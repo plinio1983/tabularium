@@ -88,7 +88,7 @@ export default function DashboardSearch() {
         <div className="app-autocomplete-control dashboard-search-control">
             <span className="app-autocomplete-search-icon" aria-hidden="true"><SearchIcon/></span>
             <input ref={input} id={id} type="text" enterKeyHint="search" role="combobox" autoComplete="off" maxLength={120}
-                   placeholder="Cerca spese, incassi, ricorrenze, fornitori, clienti e dipendenti"
+                   placeholder="Cerca nell'app"
                    value={value} aria-autocomplete="list" aria-expanded={visible}
                    aria-controls={visible ? `${id}-results` : undefined}
                    aria-activedescendant={visible && active >= 0 && items[active] ? `${id}-option-${active}` : undefined}
