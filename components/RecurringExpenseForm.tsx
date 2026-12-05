@@ -524,7 +524,6 @@ export default function RecurringExpenseForm({
         setHasElectronicInvoice(false);
         setVatRate("0");
         setBillingPeriodMode("SAME_MONTH");
-        setAffectsFiscalProfit(true);
         if (isPayroll && !description.trim()) setDescription("Competenze");
     }, [description, isPayroll, isTaxContribution]);
 
@@ -655,6 +654,7 @@ export default function RecurringExpenseForm({
                 className="app-form-wizard-step app-form-wizard-step-1"
                 disabled={isExistingExpense}
                 onSelect={type => {
+                    if (type === "tax" || type === "payroll") setAffectsFiscalProfit(true);
                     if (type === "single") setExpenseType("STANDARD");
                     if (type === "tax") setExpenseType("TAX_CONTRIBUTION");
                     if (type === "payroll") setExpenseType("PAYROLL");
@@ -851,7 +851,20 @@ export default function RecurringExpenseForm({
                         </div> : null}
                         <input type="hidden" name="vatRate" value={isDeclared ? vatRate : "0"}/>
                         {isTaxContribution || isPayroll ? <input type="hidden" name="isDeclared" value="false"/> : null}
-                        {isTaxContribution || isPayroll ? <input type="hidden" name="affectsFiscalProfit" value={affectsFiscalProfit ? "true" : "false"}/> : null}
+                        {isTaxContribution || isPayroll ? <div className="form-fiscal-control-wrap">
+                            <div className="switch-toggle-field switch-inline wide expense-profit-control">
+                                <div className="app-form-field-label switch-toggle-field-label">
+                                    <span className="app-form-field-icon" aria-hidden="true">%</span>
+                                    <span>Incide sull’utile fiscale</span>
+                                </div>
+                                <input type="hidden" name="affectsFiscalProfit" value="false"/>
+                                <label className="switch">
+                                    <input type="checkbox" name="affectsFiscalProfit" value="true" aria-label="Incide sull’utile fiscale" checked={affectsFiscalProfit} onChange={event => setAffectsFiscalProfit(event.currentTarget.checked)}/>
+                                    <span className="slider"/>
+                                    <small className="text-muted">{affectsFiscalProfit ? "Inclusa" : "Esclusa"}</small>
+                                </label>
+                            </div>
+                        </div> : null}
                         {isPayroll ? <div className="form-section-grid full payroll-money-fields">
                             <FormField label="Compensi extra" icon="+"><MoneyInput name="payrollExtraCompensation" value={payrollExtraCompensation} onValueChange={setPayrollExtraCompensation}/></FormField>
                             <FormField label="Lordo cedolino" icon="€"><MoneyInput name="payrollGrossAmount" value={payrollGrossAmount} onValueChange={setPayrollGrossAmount}/></FormField>

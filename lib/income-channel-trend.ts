@@ -39,6 +39,16 @@ export type IncomeChannelTrendData = {
   channels: IncomeChannelTrendChannel[];
 };
 
+export function filterIncomeChannelBuckets(buckets: IncomeChannelTrendMonth[], channelIds: ReadonlySet<number> | null) {
+  if (channelIds === null) return buckets;
+  return buckets.map(bucket => {
+    const channels = bucket.channels.filter(channel => channelIds.has(channel.id));
+    return {...bucket, channels,
+      total: channels.reduce((sum, channel) => sum + channel.total, 0),
+      count: channels.reduce((sum, channel) => sum + channel.count, 0)};
+  });
+}
+
 export type IncomeChannelComparisonPoint = {
   bucketIndex: number;
   amount: number;

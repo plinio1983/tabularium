@@ -41,22 +41,72 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
   const axisTicks = [minValue, 0, maxValue / 2, maxValue]
     .filter((value, index, all) => all.indexOf(value) === index)
     .map(value => ({value, label: euro.format(value)}));
-  const width = 960;
-  const height = 300;
-  // Allow room for the full currency labels, including separators and negative signs.
-  const left = Math.max(42, ...axisTicks.map(tick => tick.label.length * 7 + 16));
-  const right = 18;
-  const top = 24;
-  const bottom = 48;
-  const chartWidth = width - left - right;
-  const chartHeight = height - top - bottom;
-  const groupWidth = chartWidth / Math.max(data.length, 1);
-  const y = (value: number) => top + ((maxValue - value) / range) * chartHeight;
-  const baselineY = y(0);
-  const profitPoints = data.map((month, index) => {
-    const x = left + groupWidth * index + groupWidth / 2;
-    return `${x},${y(month.totals.utileNetto)}`;
-  }).join(' ');
+  function renderChart(chartData: MonthData[], startIndex: number, width: number) {
+    const height = 300;
+    // Allow room for the full currency labels, including separators and negative signs.
+    const left = Math.max(42, ...axisTicks.map(tick => tick.label.length * (width <= 420 ? 9 : 7) + 16));
+    const right = 18;
+    const top = 24;
+    const bottom = 48;
+    const chartWidth = width - left - right;
+    const chartHeight = height - top - bottom;
+    const groupWidth = chartWidth / Math.max(chartData.length, 1);
+    const y = (value: number) => top + ((maxValue - value) / range) * chartHeight;
+    const baselineY = y(0);
+    const profitPoints = chartData.map((month, index) => {
+      const x = left + groupWidth * index + groupWidth / 2;
+      return `${x},${y(month.totals.utileNetto)}`;
+    }).join(' ');
+    return (
+        <svg className="dashboard-economic-chart" viewBox={`0 0 ${width} ${height}`} role="img"
+             aria-label={`Entrate, uscite e ${profitLabel.toLowerCase()} mensile ${year}, da ${monthName(chartData[0]?.month)} a ${monthName(chartData[chartData.length - 1]?.month)}`}>
+          {axisTicks.map(({value, label}) => {
+            const gridY = y(value);
+            return <g key={value}>
+              <line className={value === 0 ? 'dashboard-chart-zero-line' : 'dashboard-chart-grid-line'}
+                    x1={left} y1={gridY} x2={width - right} y2={gridY}/>
+              <text className="dashboard-chart-axis-label" x={left - 8} y={gridY + 4} textAnchor="end">{label}</text>
+            </g>;
+          })}
+          {chartData.map((month, index) => {
+            const center = left + groupWidth * index + groupWidth / 2;
+            const barWidth = Math.min(22, groupWidth * .28);
+            const incomeY = y(month.totals.incassoTotale);
+            const expenseY = y(month.totals.speseTotali);
+            return <g key={`${month.year}-${month.month}`}>
+              <rect className="dashboard-chart-income-bar" x={center - barWidth - 2} y={incomeY}
+                    width={barWidth} height={Math.max(baselineY - incomeY, 0)} rx="3"/>
+              <rect className="dashboard-chart-expense-bar" x={center + 2} y={expenseY}
+                    width={barWidth} height={Math.max(baselineY - expenseY, 0)} rx="3"/>
+              <text className="dashboard-chart-month-label" x={center} y={height - 20} textAnchor="middle">{monthName(month.month).slice(0, 3)}</text>
+            </g>;
+          })}
+          <polyline className="dashboard-chart-profit-line" points={profitPoints}/>
+          {chartData.map((month, index) => {
+            const x = left + groupWidth * index + groupWidth / 2;
+            const pointY = y(month.totals.utileNetto);
+            const tooltipWidth = 270;
+            const tooltipX = Math.max(left, Math.min(x - tooltipWidth / 2, width - right - tooltipWidth));
+            const tooltipY = pointY > top + 66 ? pointY - 64 : pointY + 13;
+            const label = monthName(month.month);
+            return <g key={`profit-${month.month}`}
+                      className={`dashboard-chart-profit-marker ${selectedIndex === startIndex + index ? 'is-selected' : ''}`}
+                      tabIndex={0} role="button"
+                      aria-label={`${label}: ${profitLabel.toLowerCase()} ${euro.format(month.totals.utileNetto)}. Mostra dettaglio.`}
+                      onMouseEnter={() => setSelectedIndex(startIndex + index)} onFocus={() => setSelectedIndex(startIndex + index)}
+                      onClick={() => setSelectedIndex(startIndex + index)}>
+              <circle className="dashboard-chart-profit-hit-area" cx={x} cy={pointY} r="12"/>
+              <circle className={month.totals.utileNetto < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'} cx={x} cy={pointY} r="4"/>
+              <g className="dashboard-chart-profit-tooltip" aria-hidden="true">
+                <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height="52" rx="8"/>
+                <text x={tooltipX + 12} y={tooltipY + 19}>{label}</text>
+                <text className="dashboard-chart-profit-tooltip-value" x={tooltipX + 12} y={tooltipY + 40}>{profitLabel}: {euro.format(month.totals.utileNetto)}</text>
+              </g>
+            </g>;
+          })}
+        </svg>
+    );
+  }
 
   return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section">
     <div className="card-heading-row">
@@ -71,54 +121,18 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
       </div>
     </div>
     {data.length ? <>
-      <div className="dashboard-svg-chart-scroll">
-        <svg className="dashboard-economic-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-             aria-label={`Entrate, uscite e ${profitLabel.toLowerCase()} mensile ${year}`}>
-          {axisTicks.map(({value, label}) => {
-            const gridY = y(value);
-            return <g key={value}>
-              <line className={value === 0 ? 'dashboard-chart-zero-line' : 'dashboard-chart-grid-line'}
-                    x1={left} y1={gridY} x2={width - right} y2={gridY}/>
-              <text className="dashboard-chart-axis-label" x={left - 8} y={gridY + 4} textAnchor="end">{label}</text>
-            </g>;
-          })}
-          {data.map((month, index) => {
-            const center = left + groupWidth * index + groupWidth / 2;
-            const barWidth = Math.min(22, groupWidth * .28);
-            const incomeY = y(month.totals.incassoTotale);
-            const expenseY = y(month.totals.speseTotali);
-            return <g key={`${month.year}-${month.month}`}>
-              <rect className="dashboard-chart-income-bar" x={center - barWidth - 2} y={incomeY}
-                    width={barWidth} height={Math.max(baselineY - incomeY, 0)} rx="3"/>
-              <rect className="dashboard-chart-expense-bar" x={center + 2} y={expenseY}
-                    width={barWidth} height={Math.max(baselineY - expenseY, 0)} rx="3"/>
-              <text className="dashboard-chart-month-label" x={center} y={height - 20} textAnchor="middle">{monthName(month.month).slice(0, 3)}</text>
-            </g>;
-          })}
-          <polyline className="dashboard-chart-profit-line" points={profitPoints}/>
-          {data.map((month, index) => {
-            const x = left + groupWidth * index + groupWidth / 2;
-            const pointY = y(month.totals.utileNetto);
-            const tooltipWidth = 270;
-            const tooltipX = Math.max(left, Math.min(x - tooltipWidth / 2, width - right - tooltipWidth));
-            const tooltipY = pointY > top + 66 ? pointY - 64 : pointY + 13;
-            const label = monthName(month.month);
-            return <g key={`profit-${month.month}`}
-                      className={`dashboard-chart-profit-marker ${selectedIndex === index ? 'is-selected' : ''}`}
-                      tabIndex={0} role="button"
-                      aria-label={`${label}: ${profitLabel.toLowerCase()} ${euro.format(month.totals.utileNetto)}. Mostra dettaglio.`}
-                      onMouseEnter={() => setSelectedIndex(index)} onFocus={() => setSelectedIndex(index)}
-                      onClick={() => setSelectedIndex(index)}>
-              <circle className="dashboard-chart-profit-hit-area" cx={x} cy={pointY} r="12"/>
-              <circle className={month.totals.utileNetto < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'} cx={x} cy={pointY} r="4"/>
-              <g className="dashboard-chart-profit-tooltip" aria-hidden="true">
-                <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height="52" rx="8"/>
-                <text x={tooltipX + 12} y={tooltipY + 19}>{label}</text>
-                <text className="dashboard-chart-profit-tooltip-value" x={tooltipX + 12} y={tooltipY + 40}>{profitLabel}: {euro.format(month.totals.utileNetto)}</text>
-              </g>
-            </g>;
-          })}
-        </svg>
+      <div className="dashboard-svg-chart-scroll monthly-economic-desktop-chart">
+        {renderChart(data, 0, 960)}
+      </div>
+      <div className="monthly-economic-mobile-charts">
+        {Array.from({length: Math.ceil(data.length / 3)}, (_, row) => {
+          const startIndex = row * 3;
+          const rowData = data.slice(startIndex, startIndex + 3);
+          return <div className="monthly-economic-chart-row" key={`${rowData[0].year}-${rowData[0].month}`}>
+            <h3>{rowData.map(month => monthName(month.month)).join(' · ')}</h3>
+            {renderChart(rowData, startIndex, 420)}
+          </div>;
+        })}
       </div>
       <div className={`monthly-economic-selection-scroll ${selected ? '' : 'is-empty'}`}>
         {selected ? <div className="monthly-economic-selection">

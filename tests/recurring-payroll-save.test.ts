@@ -108,3 +108,14 @@ for (const edit of [false, true]) {
     assert.equal(writes.length, 0);
   });
 }
+
+for (const edit of [false, true]) {
+  test(`stipendio ricorrente: esclusione fiscale salvata, modifica=${edit}`, async () => {
+    const {save, writes} = handler(edit);
+    const response = await save(request({payrollNetAmount: '1500', affectsFiscalProfit: 'false'}), {params: Promise.resolve({id: '5'})});
+    assert.ok(response.status < 400);
+    assert.equal(writes[0].data.affectsFiscalProfit, false);
+    assert.equal(writes[0].data.isDeclared, false);
+    assert.equal(writes[0].data.amount, 1500);
+  });
+}

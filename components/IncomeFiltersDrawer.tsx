@@ -184,7 +184,6 @@ export default function IncomeFiltersDrawer({
       if (creditDateFrom) creditDateFrom.value = "";
       if (creditDateTo) creditDateTo.value = "";
     } else if (hasCreditDate) {
-      if (dateQuick) dateQuick.value = "";
       if (billingPeriodQuick) billingPeriodQuick.value = "";
       if (billingPeriodFrom) billingPeriodFrom.value = "";
       if (billingPeriodTo) billingPeriodTo.value = "";
@@ -233,8 +232,8 @@ export default function IncomeFiltersDrawer({
     if (!range) return;
     const from = form.elements.namedItem("creditDateFrom") as HTMLInputElement | null;
     const to = form.elements.namedItem("creditDateTo") as HTMLInputElement | null;
-    if (from) from.value = range.from;
-    if (to) to.value = range.to;
+    if (from) from.value = "";
+    if (to) to.value = "";
     clearFields(form, ["billingPeriodFrom", "billingPeriodTo", "billingPeriodQuick"]);
   }
 
@@ -274,7 +273,7 @@ export default function IncomeFiltersDrawer({
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>
         <fieldset className="filter-group filter-group-order-date">
           <legend>Data ordine</legend>
-          <FilterField label="Selezione rapida data" icon="⌁"><select name="orderDateQuick" defaultValue={inputDefault(filters, "orderDateQuick")} onChange={handleOrderDateQuickChange}>
+          <FilterField label="Selezione rapida data ordine" icon="⌁"><select id="incomeDateQuick" name="dateQuick" defaultValue={quickDateFilter} onChange={handleCreditDateQuickChange}>
             <option value="">Periodo personalizzato</option>
             {quickDateOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></FilterField>
@@ -300,12 +299,9 @@ export default function IncomeFiltersDrawer({
 
         <fieldset className="filter-group filter-group-order-date">
           <legend>Date accredito</legend>
-          <FilterField label="Selezione rapida data" icon="⌁"><select id="incomeDateQuick" name="dateQuick" defaultValue={quickDateFilter} onChange={handleCreditDateQuickChange}>
-            <option value="">Periodo personalizzato</option>
-            {quickDateOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></FilterField>
-          <FilterField label="Data accredito da" icon="◷"><input id="creditDateFrom" name="creditDateFrom" type="date" defaultValue={creditDateFromDefault} onChange={handleCreditDateInputChange} /></FilterField>
-          <FilterField label="Data accredito a" icon="◷"><input id="creditDateTo" name="creditDateTo" type="date" defaultValue={creditDateToDefault} onChange={handleCreditDateInputChange} /></FilterField>
+
+          <FilterField label="Data accredito da" icon="◷"><input id="creditDateFrom" name="creditDateFrom" type="date" defaultValue={quickDateFilter ? "" : creditDateFromDefault} onChange={handleCreditDateInputChange} /></FilterField>
+          <FilterField label="Data accredito a" icon="◷"><input id="creditDateTo" name="creditDateTo" type="date" defaultValue={quickDateFilter ? "" : creditDateToDefault} onChange={handleCreditDateInputChange} /></FilterField>
         </fieldset>
 
         <FilterField label="Canale vendita" icon="◇"><select name="salesChannel" defaultValue={inputDefault(filters, "salesChannel")}>

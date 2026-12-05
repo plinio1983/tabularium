@@ -102,3 +102,18 @@ test('modifica spesa: banca esterna al workspace rifiutata senza scritture', asy
   assert.match((await response.json()).error, /Banca/);
   assert.equal(writes.length, 0);
 });
+
+for (const included of [true, false]) {
+  test(`stipendio: conserva inclusione fiscale ${included} senza cambiare importi`, async () => {
+    const {save, writes} = handler();
+    const original = request('1500', '100', ['1600']);
+    const form = await original.formData();
+    form.set('affectsFiscalProfit', String(included));
+    const response = await save(new Request(original.url, {method: 'POST', body: form}), {params: Promise.resolve({id: '5'})});
+    assert.equal(response.status, 303);
+    assert.equal(writes[0].data.affectsFiscalProfit, included);
+    assert.equal(writes[0].data.isDeclared, false);
+    assert.equal(writes[0].data.amount, 1600);
+    assert.equal(writes[0].data.paidAmount, 1600);
+  });
+}

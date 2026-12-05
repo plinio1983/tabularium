@@ -14,10 +14,10 @@ export default function ReportMobileModeSwitch() {
         return `${pathname}?${query}`;
     }
 
-    return <div className="trend-mode-toggle" role="group" aria-label="Modalità report">
+    return <div className="trend-mode-toggle report-sliding-toggle" role="group" aria-label="Modalità report">
         {(['overall', 'fiscal'] as const).map(value => <Link
             key={value}
-            className={mode === value ? 'trend-mode-button is-active' : 'trend-mode-button'}
+            className={mode === value ? 'btn-lg trend-mode-button is-active' : 'btn-lg trend-mode-button'}
             href={modeHref(value)}
             scroll={false}
             aria-current={mode === value ? 'page' : undefined}

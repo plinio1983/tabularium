@@ -34,7 +34,7 @@ function EmployeeStateSwitch({id, active}: { id: number; active: boolean }) {
                                                      value={inProgress ? 'activate' : 'deactivate'}
                                                      aria-pressed={active === inProgress}
                                                      disabled={active === inProgress}
-                                                     className={`trend-mode-button${inProgress ? '' : ' is-off'}${active === inProgress ? ' is-active' : ''}`}>
+                                                     className={`btn-lg trend-mode-button${inProgress ? '' : ' is-off'}${active === inProgress ? ' is-active' : ''}`}>
                 {inProgress ? 'In corso' : 'Sospeso'}
             </button>)}
         </div>

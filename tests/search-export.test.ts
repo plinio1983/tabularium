@@ -198,3 +198,18 @@ test('receipt search export ignores selection, exports beyond the visible limit,
   assert.equal(url.searchParams.get('search'), 'Assente');
   assert.equal(url.searchParams.get('error'), 'export_empty');
 });
+
+
+test('income quick periods use order date even when the credit date is in the future', () => {
+  const today = date('2026-12-05');
+  const bernardini = income({amount: '4489.60', orderDate: date('2026-11-23'), creditDate: date('2026-12-08'), credits: []});
+  for (const dateQuick of ['last_30_days', 'last_90_days', 'year_to_date', 'month_11']) {
+    const search = resolveIncomeSearch({dateQuick}, 'Europe/Rome', today, [], []);
+    assert.equal(matchesIncomeSearch(bernardini, search), true, dateQuick);
+    assert.equal(matchesIncomeSearch(income({orderDate: date('2025-01-01'), creditDate: date('2026-11-23')}), search), false, dateQuick);
+  }
+  assert.equal(matchesIncomeSearch(bernardini, resolveIncomeSearch({}, 'Europe/Rome', today, [], [])), true);
+  const manual = resolveIncomeSearch({creditDateFrom: '2026-11-01', creditDateTo: '2026-12-05'}, 'Europe/Rome', today, [], []);
+  assert.equal(matchesIncomeSearch(bernardini, manual), false);
+  assert.equal(matchesIncomeSearch(income({orderDate: date('2025-01-01'), creditDate: date('2026-11-23')}), manual), true);
+});

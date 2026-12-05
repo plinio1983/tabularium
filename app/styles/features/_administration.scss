@@ -2606,7 +2606,7 @@ table {
 }
 
 .settings-hub-toolbar-actions .active-company-switcher select {
-  min-height: 38px;
+  min-height: 44px;
   max-width: 240px;
   padding: 7px 32px 7px 11px;
   border: 1px solid var(--line);
@@ -2619,7 +2619,7 @@ table {
 .settings-hub-toolbar-actions .active-company-name {
   display: flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 44px;
   padding: 7px 11px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -2774,6 +2774,11 @@ table {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fff;
+
+  @media (max-width: 576px) {
+    padding: 15px 0;
+    border: none;
+  }
 }
 
 .month-comparison-metric h4 {

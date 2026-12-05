@@ -238,7 +238,7 @@ export async function POST(request: Request) {
     paymentDate: data.paymentStatus === 'DA_PAGARE' ? null : (firstPayment?.paymentDate ? new Date(firstPayment.paymentDate) : null),
     vatRate: isVatSettlement || isPayroll || !invoiceFields.isDeclared ? 0 : data.vatRate,
     isDeclared: invoiceFields.isDeclared,
-    affectsFiscalProfit: isPayroll ? true : isTaxContribution ? data.affectsFiscalProfit : false,
+    affectsFiscalProfit: isPayroll || isTaxContribution ? data.affectsFiscalProfit : false,
     isRecurring: false,
     hasElectronicInvoice: invoiceFields.hasElectronicInvoice,
     invoiceStatus: invoiceFields.invoiceStatus,

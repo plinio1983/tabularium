@@ -108,7 +108,7 @@ export default function ExpenseCreationSwitcher(props: Props) {
                 ...props.initialExpense,
                 expenseType: "TAX_CONTRIBUTION" as const,
                 isDeclared: false,
-                affectsFiscalProfit: true,
+                affectsFiscalProfit: props.initialExpense?.affectsFiscalProfit ?? true,
                 vatRate: 0,
                 hasElectronicInvoice: false,
                 invoiceStatus: "NON_PREVISTA"
@@ -118,7 +118,7 @@ export default function ExpenseCreationSwitcher(props: Props) {
                     ...props.initialExpense,
                     expenseType: "PAYROLL" as const,
                     isDeclared: false,
-                    affectsFiscalProfit: true,
+                    affectsFiscalProfit: props.initialExpense?.affectsFiscalProfit ?? true,
                     vatRate: 0,
                     hasElectronicInvoice: false,
                     invoiceStatus: "NON_PREVISTA"

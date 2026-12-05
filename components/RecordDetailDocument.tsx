@@ -11,16 +11,18 @@ function subscribe(onChange: () => void) {
 function isMobile() { return window.matchMedia(mobileQuery).matches; }
 function serverSnapshot() { return false; }
 
-export default function RecordDetailDocument({actions, children, className}: {
+export default function RecordDetailDocument({actions, children, className, actionsInsideOnMobile = false}: {
     actions: ReactNode;
     children: ReactNode;
     className: string;
+    actionsInsideOnMobile?: boolean;
 }) {
     const mobile = useSyncExternalStore(subscribe, isMobile, serverSnapshot);
+    const actionsOutside = mobile && !actionsInsideOnMobile;
     return <>
-        {mobile ? actions : null}
+        {actionsOutside ? actions : null}
         <article className={className}>
-            {mobile ? null : actions}
+            {actionsOutside ? null : actions}
             {children}
         </article>
     </>;

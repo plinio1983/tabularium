@@ -138,7 +138,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 2px;
+  padding: 16px 2px;
   border: 1px solid rgba(226, 232, 240, .95);
   background: rgba(255, 255, 255, .97);
   box-shadow: 3px -1px 25px rgba(15, 23, 42, .20);
@@ -149,6 +149,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   border-bottom: 1px solid #b2c6ff;
 
   @media (max-width: 760px) {
+    //padding: 14px 2px;
     overflow-y: visible;
     justify-content: flex-start;
     max-width: 100%;
@@ -166,7 +167,8 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   gap: 7px;
   padding-left: 12px;
   padding-right: 12px;
-  border: 1px solid #cfd7ff;
+  //border: 1px solid #cfd7ff;
+  border: 1px solid #acbaff;
   background: #fff;
   color: var(--text);
   font-size: 12px;
@@ -175,7 +177,10 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   white-space: nowrap;
   cursor: pointer;
 
-  &:not(.btn) { padding-top: 0; padding-bottom: 0; }
+  &:not(.btn) {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }
 
 .floating-bulk-filter {
@@ -186,9 +191,9 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 .floating-bulk-actions-inner .floating-bulk-filter {
   flex: 0 0 38px;
   box-sizing: border-box;
-  width: 38px;
-  min-width: 38px;
-  max-width: 38px;
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
   padding-left: 0;
   padding-right: 0;
   gap: 0;
@@ -221,12 +226,12 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
     align-items: center;
     justify-content: center;
     flex: 0 0 38px;
-    width: 38px;
-    min-width: 38px;
-    max-width: 38px;
-    height: 38px;
-    min-height: 38px;
-    max-height: 38px;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
     padding: 0;
     margin: 0;
     gap: 0;
@@ -339,13 +344,20 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 }
 
 
-
 .bulk-action-modal-actions {
   display: flex;
   flex-direction: column;
   gap: 4px;
   overflow: auto;
   padding: 7px;
+
+  @media (max-width: 760px) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 14px;
+    gap: 12px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -371,17 +383,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   .bulk-action-modal-header {
     padding-right: 28px;
   }
-
-  .bulk-action-modal-actions {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: 14px;
-  }
-
-
 }
-
 
 .record-detail-page {
   width: 100%;
@@ -479,6 +481,33 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   text-decoration: none;
 }
 
+@media (max-width: 760px) {
+
+  .expense-detail-page .record-detail-hero {
+    grid-template-columns: 1fr;
+    margin-top: 39px;
+  }
+
+  .expense-detail-page .record-detail-hero .record-detail-amount-panel {
+    gap: 8px;
+  }
+
+  .expense-detail-page .record-detail-hero .record-detail-kicker,
+  .expense-detail-page .record-detail-hero .record-detail-meta-line,
+  .expense-detail-page .record-detail-hero .record-detail-meta-line strong,
+  .expense-detail-page .record-detail-hero .expense-detail-title,
+  .expense-detail-page .record-detail-hero .expense-detail-title strong,
+  .expense-detail-page .record-detail-hero .record-detail-badge-row,
+  .expense-detail-page .record-detail-hero .record-detail-amount-panel {
+    justify-content: center;
+  }
+
+  .expense-detail-page .record-detail-hero .record-detail-amount-panel-header-row,
+  .expense-detail-page .record-detail-hero strong {
+    text-align: center;
+  }
+}
+
 .record-detail-kicker {
   display: flex;
   align-items: center;
@@ -520,6 +549,10 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   display: grid;
   gap: 8px;
   margin-top: 6px;
+
+  @media(max-width: 760px) {
+    gap: 12px;
+  }
 }
 
 .record-detail-meta-line strong {
@@ -657,6 +690,13 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 }
 
 @media (max-width: 760px) {
+  .expense-detail-page .record-detail-document > .record-detail-action-row {
+    padding: 0 6px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 760px) {
   .recurring-record-detail-page .record-detail-action-row {
     padding: 0 0 6px;
   }
@@ -683,7 +723,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 
   > summary {
     list-style: none;
-    width: 38px;
+    width: 44px;
     height: 36px;
     padding: 0;
   }
@@ -1766,12 +1806,12 @@ body.invoice-attachments-modal-open {
 
 .mobile-record-main {
   display: grid;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 
-  @media (max-width: 760px) {
-    gap: 5px;
-  }
+  //@media (max-width: 760px) {
+  //  gap: 7px;
+  //}
 }
 
 .mobile-record-title-row,
@@ -1789,12 +1829,12 @@ body.invoice-attachments-modal-open {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .mobile-record-title-row span {
   flex: 0 0 auto;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 900;
 }
 
@@ -1854,7 +1894,7 @@ body.invoice-attachments-modal-open {
     white-space: nowrap;
     overflow: hidden;
 
-    @media (max-width:762px) {
+    @media (max-width: 762px) {
       max-width: 390px;
     }
 
@@ -2837,7 +2877,8 @@ body.invoice-attachments-modal-open {
 }
 
 .floating-bulk-button-group .floating-bulk-menu-trigger {
-  border-color: #cfd7ff;
+  //border-color: #cfd7ff;
+  border-color: #acbaff;
 }
 
 .floating-bulk-menu-trigger.is-disabled {
@@ -2885,9 +2926,13 @@ body.invoice-attachments-modal-open {
 
 @media (max-width: 760px) {
   .floating-bulk-actions-inner > .floating-bulk-close {
-    display: inline-flex;
+    display: none;
+    //display: inline-flex;
     margin-left: auto;
-    .floating-bulk-label { display: none; }
+
+    .floating-bulk-label {
+      display: none;
+    }
   }
 }
 

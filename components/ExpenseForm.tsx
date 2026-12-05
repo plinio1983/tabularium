@@ -567,7 +567,7 @@ export default function ExpenseForm({
         isNoVatExpense ? false : initialExpense?.isDeclared ?? true,
     );
     const [affectsFiscalProfit, setAffectsFiscalProfit] = useState(
-        initialExpense?.affectsFiscalProfit ?? isTaxContribution,
+        initialExpense?.affectsFiscalProfit ?? (isTaxContribution || isPayroll),
     );
     const [payments, setPayments] = useState<PaymentRow[]>(
         initialExpense?.payments?.length
@@ -1337,12 +1337,18 @@ export default function ExpenseForm({
                         </div> : null}
                     </div>
                     <input type="hidden" name="paymentStatus" value={computedPaymentStatus}/>
-                    {isTaxContribution ?
-                        <label className="app-form-field app-form-wizard-step app-form-wizard-step-2 switch-toggle-field switch-inline wide">
-                            <span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">%</span><span>Incide sull’utile fiscale</span></span>
+                    {isTaxContribution || isPayroll ? <div className="app-form-wizard-step app-form-wizard-step-2 switch-toggle-field expense-profit-control">
+                            <div className="app-form-field-label switch-toggle-field-label">
+                                <span className="app-form-field-icon" aria-hidden="true">%</span>
+                                <span>Incide sull’utile fiscale</span>
+                            </div>
                             <input type="hidden" name="affectsFiscalProfit" value="false"/>
-                            <span className="switch"><input type="checkbox" name="affectsFiscalProfit" value="true" checked={affectsFiscalProfit} onChange={event => setAffectsFiscalProfit(event.currentTarget.checked)}/><span className="slider"/></span>
-                        </label> : <input type="hidden" name="affectsFiscalProfit" value="false"/>}
+                            <label className="switch">
+                                <input type="checkbox" name="affectsFiscalProfit" value="true" aria-label="Incide sull’utile fiscale" checked={affectsFiscalProfit} onChange={event => setAffectsFiscalProfit(event.currentTarget.checked)}/>
+                                <span className="slider"/>
+                                <small className="text-muted">{affectsFiscalProfit ? "Inclusa" : "Esclusa"}</small>
+                            </label>
+                        </div> : <input type="hidden" name="affectsFiscalProfit" value="false"/>}
                 </div>
             </details>
 
@@ -1763,7 +1769,7 @@ export default function ExpenseForm({
                         <i aria-hidden="true">▦</i><span>Periodo contabile<strong>{billingPeriod || "Non indicato"}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isPayroll ? "Incide · IVA non applicabile" : isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
+                        <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isPayroll ? `${affectsFiscalProfit ? "Incide" : "Non incide"} · IVA non applicabile` : isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
                     </div>
                     <div className="record-review-item wide">
                         <i aria-hidden="true">▤</i><span>Fattura elettronica<strong>{hasElectronicInvoice ? `Sì · ${currentInvoiceStatusLabel}` : `No · ${currentInvoiceStatusLabel}`}</strong></span>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {aggregateIncomeChannelTrend, buildIncomeChannelComparisonSeries, incomeChannelComparisonDomain, leadingIncomeChannelIds} from '../lib/income-channel-trend';
+import {filterIncomeChannelBuckets, aggregateIncomeChannelTrend, buildIncomeChannelComparisonSeries, incomeChannelComparisonDomain, leadingIncomeChannelIds} from '../lib/income-channel-trend';
 
 test('aggregates monthly income totals and sales channels', () => {
   const data = aggregateIncomeChannelTrend([
@@ -50,4 +50,27 @@ test('creates a stable comparison domain for empty and constant values', () => {
   const domain = incomeChannelComparisonDomain([100, 100], 100);
   assert.ok(domain.min < 100);
   assert.ok(domain.max > 100);
+});
+
+
+test('channel filters recalculate totals, counts and comparison shares without changing source buckets', () => {
+  const data = aggregateIncomeChannelTrend([
+    {amount: 100, creditDate: new Date('2026-01-10T12:00:00Z'), salesChannelId: 1, salesChannelRef: {name: 'Online'}},
+    {amount: 50, creditDate: new Date('2026-01-11T12:00:00Z'), salesChannelId: 2, salesChannelRef: {name: 'Negozio'}},
+    {amount: 200, creditDate: new Date('2026-04-01T12:00:00Z'), salesChannelId: 1, salesChannelRef: {name: 'Online'}},
+  ], 2026, 'Europe/Rome');
+  const buckets = filterIncomeChannelBuckets(data.months, new Set([1]));
+  assert.equal(buckets.length, 12);
+  assert.equal(buckets[0].total, 100);
+  assert.equal(buckets[0].count, 1);
+  assert.equal(buckets.reduce((sum, bucket) => sum + bucket.total, 0), 300);
+  assert.deepEqual(buckets[0].channels.map(channel => channel.id), [1]);
+  const series = buildIncomeChannelComparisonSeries(buckets, data.channels.filter(channel => channel.id === 1));
+  assert.equal(series.length, 1);
+  assert.equal(series[0].share, 100);
+  assert.equal(data.months[0].total, 150);
+  assert.equal(filterIncomeChannelBuckets(data.months, null), data.months);
+  assert.deepEqual(filterIncomeChannelBuckets(data.months, new Set([1, 2])), data.months);
+  assert.ok(filterIncomeChannelBuckets(data.months, new Set()).every(bucket => bucket.total === 0 && bucket.count === 0 && bucket.channels.length === 0));
+  assert.equal(filterIncomeChannelBuckets(data.quarters[0].weeks, new Set([2])).reduce((sum, bucket) => sum + bucket.total, 0), 50);
 });

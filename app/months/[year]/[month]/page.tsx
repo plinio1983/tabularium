@@ -3,8 +3,8 @@ import ReportCurrentMonthSwitch from '@/components/ReportCurrentMonthSwitch';
 import {selectReportPeriods} from '@/lib/report-period-selection';
 import Link from 'next/link';
 import NewExpensePanel from '@/components/NewExpensePanel';
-import MonthReportMonthSelect from '@/components/MonthReportMonthSelect';
-import YearNavigationSelect from '@/components/YearNavigationSelect';
+import ReportYearControls from '@/components/ReportYearControls';
+import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import {prisma} from '@/lib/prisma';
 import {getMonthlyReport, getPeriodReport} from '@/lib/reports';
 import {moneyTone, monthName} from '@/lib/money';
@@ -15,6 +15,7 @@ import MonthComparisonPanel from '@/components/MonthComparisonPanel';
 import PeriodVatOverview from '@/components/PeriodVatOverview';
 import PeriodReportCharts from '@/components/PeriodReportCharts';
 import MonthlyEconomicTrendChart from '@/components/MonthlyEconomicTrendChart';
+import PeriodMonthlyMarginChart from '@/components/PeriodMonthlyMarginChart';
 import {comparisonPeriod, type MonthComparisonKind} from '@/lib/month-comparison';
 
 function capitalize(value: string) {
@@ -173,13 +174,12 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         ? selectedPeriods.map(period => ({
             ...period,
             totals: report.monthlyBreakdown.find(item => item.year === period.year && item.month === period.month)?.totals
-                ?? {incassoTotale: 0, speseTotali: 0, utileFiscale: 0, utileLordo: 0},
+                ?? {incassoTotale: 0, speseTotali: 0, utileFiscale: 0, utileLordo: 0, utileNetto: 0},
         }))
         : report.monthlyBreakdown.filter(item =>
             item.totals.incassoTotale !== 0 || item.totals.speseTotali !== 0 ||
             (mode === 'fiscal' ? item.totals.utileFiscale : item.totals.utileLordo) !== 0
         );
-    const quarterChartMaximum = Math.max(1, ...chartMonths.flatMap(item => [item.totals.incassoTotale, item.totals.speseTotali]));
 
     const reportDescription = mode === 'overall'
                 ? 'Accrediti e pagamenti effettivi del periodo, inclusi i movimenti non fiscali. Il risultato al netto IVA rettifica il margine lordo per l’IVA sugli incassi e sulle spese pagate, senza contare due volte i versamenti IVA.'
@@ -233,24 +233,19 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 {/*    </Link>*/}
                 {/*</span>*/}
 
-                <div className="trend-mode-toggle report-period-type-toggle" role="group" aria-label="Tipo di periodo">
-                    <Link scroll={false} className={periodType === 'month' ? 'trend-mode-button is-active' : 'trend-mode-button'} href={`/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${mode}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}>Mese</Link>
-                    <Link scroll={false} className={periodType === 'quarter' ? 'trend-mode-button is-active' : 'trend-mode-button'} href={`/months/${year}/${(quarter - 1) * 3 + 1}?mode=${mode}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}>Trimestre</Link>
-                    <Link scroll={false} className={periodType === 'year' ? 'trend-mode-button is-active' : 'trend-mode-button'} href={`/months/${year}/1?mode=${mode}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}>Anno</Link>
-                </div>
-                <YearNavigationSelect options={yearNavOptions} year={year} scroll={false}/>
-                {periodType === 'month' ? <MonthReportMonthSelect
-                    options={monthNavOptions}
-                    value={currentReportHref}
-                    ariaLabel="Seleziona mese"
-                /> : null}
+                <ReportPeriodTypeSwitch value={periodType} options={[
+                    {value: 'month', label: 'Mese', href: `/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${mode}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                    {value: 'quarter', label: 'Trimestre', href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${mode}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                    {value: 'year', label: 'Anno', href: `/months/${year}/1?mode=${mode}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
+                ]}/>
+                <ReportYearControls options={yearNavOptions} year={year}/>
                 {periodType !== 'year' ? <div className={periodType === 'quarter' ? 'btn-group month-report-month-nav month-report-quarter-nav' : 'btn-group month-report-month-nav'} aria-label={periodType === 'month' ? 'Seleziona mese' : 'Seleziona trimestre'}>
                     {(periodType === 'month' ? monthNavOptions : quarterNavOptions).map((option) => {
                         const optionValue = 'month' in option ? option.month : option.quarter;
                         const isActive = optionValue === (periodType === 'month' ? month : quarter);
                         return option.disabled
-                            ? <button className="btn-sm btn-action month-report-month-button" type="button" disabled key={optionValue}>{option.label}</button>
-                            : <Link scroll={false} className={isActive ? 'btn-sm btn-action btn-active month-report-month-button' : 'btn-sm btn-action month-report-month-button'} href={option.href} aria-current={isActive ? 'page' : undefined} key={optionValue}>{option.label}</Link>;
+                            ? <button className="btn-lg btn-action month-report-month-button" type="button" disabled key={optionValue}>{option.label}</button>
+                            : <Link scroll={false} className={isActive ? 'btn-lg btn-action btn-active month-report-month-button' : 'btn-lg btn-action month-report-month-button'} href={option.href} aria-current={isActive ? 'page' : undefined} key={optionValue}>{option.label}</Link>;
                     })}
                 </div> : null}
             </div>
@@ -262,13 +257,13 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                         <InfoHint compactOnly title={mode === 'overall' ? 'Report complessivo' : 'Report fiscale'}>{reportDescription}</InfoHint>
                     </div>
                 </div>
-                <div className="trend-mode-toggle month-report-mode-toggle" role="group" aria-label="Tipo andamento mensile">
+                <div className="trend-mode-toggle month-report-mode-toggle report-sliding-toggle" role="group" aria-label="Tipo andamento mensile">
                     <Link scroll={false}
-                        className={mode === 'overall' ? 'trend-mode-button is-active' : 'trend-mode-button'}
+                        className={mode === 'overall' ? 'btn-lg trend-mode-button is-active' : 'btn-lg trend-mode-button'}
                         href={`/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
                     >Complessivo</Link>
                     <Link scroll={false}
-                        className={mode === 'fiscal' ? 'trend-mode-button is-active' : 'trend-mode-button'}
+                        className={mode === 'fiscal' ? 'btn-lg trend-mode-button is-active' : 'btn-lg trend-mode-button'}
                         href={`/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
                     >Fiscale</Link>
                 </div>
@@ -292,29 +287,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             </div>
         </section>
 
-        {periodType === 'month' ? null : <section className={periodType === 'year' ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
-            <div className="quarter-report-trend-heading">
-                <p className="muted">Andamento del periodo</p>
-                <h3 id="quarter-report-trend-title">Entrate, uscite e margine lordo mensile</h3>
-            </div>
-            <div className="quarter-report-legend" aria-hidden="true"><span className="is-income">Entrate</span><span className="is-expense">Uscite</span></div>
-            <div className="quarter-report-chart">
-                {chartMonths.map(item => {
-                    const result = mode === 'fiscal' ? item.totals.utileFiscale : item.totals.utileLordo;
-                    return <Link className="quarter-report-month" key={item.month} href={`/months/${item.year}/${item.month}?mode=${mode}&returnTo=${encodeURIComponent(currentReportHref)}`}>
-                        <div className="quarter-report-bars" aria-label={`Entrate ${euroInt(item.totals.incassoTotale, 0)}, uscite ${euroInt(item.totals.speseTotali, 0)}`}>
-                            <i className="is-income" style={{height: `${item.totals.incassoTotale ? Math.max(3, item.totals.incassoTotale / quarterChartMaximum * 100) : 0}%`, minHeight: item.totals.incassoTotale ? undefined : 0}}/>
-                            <i className="is-expense" style={{height: `${item.totals.speseTotali ? Math.max(3, item.totals.speseTotali / quarterChartMaximum * 100) : 0}%`, minHeight: item.totals.speseTotali ? undefined : 0}}/>
-                        </div>
-                        <div className="quarter-report-label flex justify-evenly">
-                            <span>{capitalize(monthName(item.month))}</span>
-                            <strong className={result < 0 ? 'is-negative' : 'is-positive'}>{euroInt(result, 0)}</strong>
-                        </div>
-                    </Link>;
-                })}
-            </div>
-            {!chartMonths.length ? <p className="muted">Nessun dato nel periodo selezionato.</p> : null}
-        </section>}
+        {periodType !== 'month' ? <PeriodMonthlyMarginChart data={chartMonths} annual={periodType === 'year'} mode={mode} returnTo={currentReportHref}/> : null}
 
         {periodType !== 'month' ? <MonthlyEconomicTrendChart
             key={`${year}-${quarter}-${periodType}-${mode}`}

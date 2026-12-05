@@ -8,7 +8,6 @@ import SettingsMenu from '@/components/SettingsMenu';
 import NotificationBell from '@/components/NotificationBell';
 import UserMenu from '@/components/UserMenu';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
-import ReportMobileModeSwitch from '@/components/ReportMobileModeSwitch';
 import InfoHint from '@/components/InfoHint';
 import SettingsMobileHeader, {isSettingsPath} from '@/components/SettingsMobileHeader';
 import logoHorizontal from '../public/img/tabularium-logo-horiz.png';
@@ -97,91 +96,87 @@ function DesktopHeader({
                 </InfoHint>
             </div>
         </div> : null}
-        {reportPage ? <div className="report-mobile-header-actions">
-            <Suspense fallback={null}>
-                <ReportMobileModeSwitch/>
-            </Suspense>
-        </div> : null}
+        {reportPage ? <div className="report-mobile-header-actions" id="report-mobile-year-control"/> : null}
         {receiptListPage ? <div className="receipt-list-mobile-header-actions" aria-label="Azioni scontrini">
-            <Link data-page-transition="backward" className="btn btn-sm btn-ghost" href="/incomes">
+            <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/incomes">
                 <span className="btn-icon" aria-hidden="true">↩</span>Incassi
             </Link>
-            <Link className="btn btn-sm btn-secondary" href="/incomes/cash-register"
+            <Link className="btn btn-lg btn-secondary" href="/incomes/cash-register"
                   aria-label="Apri registratore di cassa">
                 <span className="btn-icon" aria-hidden="true">🧮</span>Registratore
             </Link>
         </div> : null}
         {employeePage ? <div className="employee-mobile-header-actions" aria-label="Azioni dipendenti">
-            <button className="btn btn-sm btn-primary" type="button" data-employee-new>
+            <button className="btn btn-lg btn-primary" type="button" data-employee-new>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo dipendente
             </button>
         </div> : null}
         {clientPage ? <div className="client-mobile-header-actions" aria-label="Azioni clienti">
-            <button className="btn btn-sm btn-primary" type="button" data-client-new>
+            <button className="btn btn-lg btn-primary" type="button" data-client-new>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo cliente
             </button>
         </div> : null}
         {settingsPage ? <Suspense fallback={null}><SettingsMobileHeader/></Suspense> : null}
         {importPage ? <div className="import-mobile-header-actions" aria-label="Azioni importazione">
-            <Link data-page-transition="backward" className="btn btn-sm btn-ghost" href="/"
+            <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/"
                   aria-label="Indietro alla dashboard">
                 <span className="btn-icon" aria-hidden="true">↩</span>Indietro
             </Link>
         </div> : null}
         {companyPage ? <div className="company-mobile-header-actions" aria-label="Azioni società">
-            <Link data-page-transition="backward" className="btn btn-sm btn-ghost" href="/settings"
+            <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/settings"
                   aria-label="Indietro"><span className="btn-icon">↩</span><span
                 className="company-header-back-label">Indietro</span></Link>
-            <button className="btn btn-sm btn-primary" type="button" data-company-new><span
+            <button className="btn btn-lg btn-primary" type="button" data-company-new><span
                 className="btn-icon btn-icon-add">＋</span>Nuova società
             </button>
         </div> : null}
         {supplierPage ? <div className="supplier-mobile-header-actions" aria-label="Azioni fornitori">
-            <button className="btn btn-sm btn-primary" type="button" data-supplier-new>
+            <button className="btn btn-lg btn-primary" type="button" data-supplier-new>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo Fornitore
             </button>
         </div> : null}
         {productTrackingPage ? <div id="product-tracking-mobile-header-actions" className="product-tracking-mobile-header-actions" aria-label="Azioni tracciamento prodotti"/> : null}
         {dashboardPage ? <div className="dashboard-mobile-header-actions" aria-label="Azioni dashboard">
             <Suspense fallback={null}>
-                <ExpenseNewTriggerButton className="btn btn-sm btn-primary" floatingLabel="Spesa">
+                <ExpenseNewTriggerButton className="btn btn-lg btn-primary" floatingLabel="Spesa">
                     <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Spesa
                 </ExpenseNewTriggerButton>
             </Suspense>
-            <Link className="btn btn-sm btn-primary" href="/incomes?new=1">
+            <Link className="btn btn-lg btn-primary" href="/incomes?new=1">
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Incasso
             </Link>
         </div> : null}
         {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni incassi">
-            <Link className="btn btn-sm btn-secondary" href="/recurring-incomes">
+            <Link className="btn btn-lg btn-secondary" href="/recurring-incomes">
                 <span className="btn-icon" aria-hidden="true">↻</span>
                 <span className="hidden-xs-up">Ricorrenti</span>
                 <span className="hidden-xs-down">Entrate ricorrenti</span>
             </Link>
-            <button className="btn btn-sm btn-primary income-add-btn" type="button" data-income-new>
+            <button className="btn btn-lg btn-primary income-add-btn" type="button" data-income-new>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Incasso
             </button>
         </div> : null}
         {expensePage ? <div className="expense-mobile-header-actions" aria-label="Azioni spese">
-            <Link className="btn btn-sm btn-secondary" href="/recurring-expenses">
+            <Link className="btn btn-lg btn-secondary" href="/recurring-expenses">
                 <span className="btn-icon" aria-hidden="true">↻</span>Ricorrenti</Link>
-            <ExpenseNewTriggerButton className="btn btn-sm btn-primary" floatingLabel="Spesa"><span
+            <ExpenseNewTriggerButton className="btn btn-lg btn-primary" floatingLabel="Spesa"><span
                 className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Spesa</ExpenseNewTriggerButton>
         </div> : null}
         {recurringExpensePage ?
             <div className="recurring-expense-mobile-header-actions" aria-label="Azioni uscite ricorrenti">
-                <Link data-page-transition="backward" className="btn btn-sm btn-ghost" href="/expenses"><span
+                <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/expenses"><span
                     className="btn-icon" aria-hidden="true">↩</span>Spese</Link>
-                <button className="btn btn-sm btn-primary" type="button" data-recurring-expense-new>
+                <button className="btn btn-lg btn-primary" type="button" data-recurring-expense-new>
                     <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi
                 </button>
             </div> : null}
         {recurringIncomePage ?
             <div className="recurring-income-mobile-header-actions" aria-label="Azioni entrate ricorrenti">
-                <Link data-page-transition="backward" className="btn btn-sm btn-ghost" href="/incomes">
+                <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/incomes">
                     <span className="btn-icon" aria-hidden="true">↩</span>Incassi
                 </Link>
-                <button className="btn btn-sm btn-primary" type="button" data-income-new
+                <button className="btn btn-lg btn-primary" type="button" data-income-new
                         data-income-new-type="recurring">
                     <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi
                 </button>

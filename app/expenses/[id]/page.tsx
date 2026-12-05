@@ -207,7 +207,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
         />
 
         <div className="record-detail-shell">
-            <RecordDetailDocument className="record-detail-document" actions={
+            <RecordDetailDocument className="record-detail-document" actionsInsideOnMobile actions={
                 <div className="record-detail-action-row record-detail-responsive-actions">
                     <div className="left-side">
                         <DetailBackButton href={returnTo}/>
@@ -269,24 +269,24 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                 <strong>{expense.description}</strong>
                             </div>
                             <div className="record-detail-meta-line">
+                                <span>{expense.category ? categoryLabel(expense.category, expense.category.name) : 'Senza categoria'}</span>
                                 <strong className="text-accent">{isPayroll && expense.employeeId ? <Link
                                     href={`/employees/${expense.employeeId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : expense.supplierId ?
-                                    <Link
-                                        href={`/suppliers/${expense.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : supplierName}</strong>
-                                <span>{expense.category ? categoryLabel(expense.category, expense.category.name) : 'Senza categoria'}</span>
+                                    <Link href={`/suppliers/${expense.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : supplierName}
+                                </strong>
                                 {/*<strong>{fiscalBadge(expense.isDeclared)}</strong>*/}
                             </div>
                         </div>
                     </div>
 
                     <aside className="record-detail-amount-panel">
+                        <strong>{euro(expense.amount.toString())}</strong>
                         <div className="record-detail-amount-panel-header-row">
                             <span
                                 className="record-detail-amount-panel-header">{isVatSettlement ? 'Importo interamente IVA' : isTaxContribution ? 'Importo versamento' : isPayroll ? 'Netto da corrispondere' : 'IVA inclusa'} </span>
                             {!isNoVatExpense ?
                                 <span className={badgeClass(vatStyle.className)}>{vatStyle.label}</span> : null}
                         </div>
-                        <strong>{euro(expense.amount.toString())}</strong>
                         <div className="record-detail-badge-row">
               <span className={badgeClass(isOverdue ? paymentStatusStyles.SCADUTO.className : paymentStyle.className)}>
                 {paymentHeroLabel}
@@ -344,7 +344,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     </div> : null}
                     {isTaxContribution || isPayroll ? <div>
                         <span>Utile fiscale</span>
-                        <strong>{isPayroll || expense.affectsFiscalProfit ? 'Incide' : 'Non incide'}</strong>
+                        <strong>{expense.affectsFiscalProfit ? 'Incide' : 'Non incide'}</strong>
                     </div> : null}
                     <div>
                         <span>IVA</span>

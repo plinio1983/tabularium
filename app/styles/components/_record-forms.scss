@@ -1,3 +1,24 @@
+.form .expense-profit-control {
+  @media (max-width: 900px) {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 54px;
+    max-height: none;
+    flex-direction: row;
+    align-items: center !important;
+
+    > .switch {
+      flex-shrink: 0;
+    }
+
+    > .switch > small {
+      order: -1;
+    }
+  }
+}
+
 /* UX refactor: dense forms as guided sections */
 .expense-type-step-external > .entry-type-choice {
   display: none;

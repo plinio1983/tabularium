@@ -282,18 +282,24 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
     };
 }
 
+export function matchesIncomeSearchPeriod(income: Pick<IncomeSearchRecord, 'orderDate' | 'creditDate' | 'billingMonth' | 'billingYear'>, search: ReturnType<typeof resolveIncomeSearch>) {
+    // Quick periods describe orders; explicitly entered credit dates still describe credits.
+    const date = search.quickDateFilter ? income.orderDate : income.creditDate;
+    return matchesIsoDate(date, search.creditDateFromFilter, search.creditDateToFilter, search.timeZone, true)
+        && matchesBillingPeriod(income.billingMonth, income.billingYear, search.billingPeriodFromKey, search.billingPeriodToKey);
+}
+
 export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnType<typeof resolveIncomeSearch>) {
     const {
-        useFiscalPeriodFilter, creditDateFromFilter, creditDateToFilter, salesChannelFilter,
+        useFiscalPeriodFilter, salesChannelFilter,
         amountFilterValue, paymentMethodFilter, creditChannelFilter, customerQuickFilter,
         fiscalFilter, invoiceStatusFilter, invoiceStatusModeFilter, vatRateFilter,
         dueDateFromFilter, dueDateToFilter, orderDateFromFilter, orderDateToFilter,
-        creditStatusFilter, billingPeriodFromKey, billingPeriodToKey, incomePaymentMethods,
+        creditStatusFilter, incomePaymentMethods,
         orderedBanks
     } = search;
-    if (!matchesIsoDate(income.creditDate, creditDateFromFilter, creditDateToFilter, search.timeZone, true)) return false;
+    if (!matchesIncomeSearchPeriod(income, search)) return false;
     if (!matchesIsoDate(income.orderDate, orderDateFromFilter, orderDateToFilter, search.timeZone, true)) return false;
-    if (!matchesBillingPeriod(income.billingMonth, income.billingYear, billingPeriodFromKey, billingPeriodToKey)) return false;
     if (useFiscalPeriodFilter && !income.isFiscal) return false;
     if (salesChannelFilter && income.salesChannelRef.name !== salesChannelFilter) return false;
     if (!amountMatchesFilter(Number(income.amount.toString()), amountFilterValue)) return false;

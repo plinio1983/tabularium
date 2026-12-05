@@ -1,5 +1,5 @@
 import {incomeFiscalAmount, incomeVatAmount} from '@/lib/cash-register-lines';
-import {resolveIncomeSearch, matchesIncomeSearch, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/incomes-search';
+import {resolveIncomeSearch, matchesIncomeSearch, matchesIncomeSearchPeriod, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/incomes-search';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import {isSingleMonthRange} from '@/lib/list-month-groups';
@@ -420,6 +420,9 @@ export default async function IncomesPage({searchParams}: {
         if (useFiscalPeriodFilter) {
             if (billingPeriodFromFilter) query.set('billingPeriodFrom', billingPeriodFromFilter);
             if (billingPeriodToFilter) query.set('billingPeriodTo', billingPeriodToFilter);
+        } else if (quickDateFilter) {
+            query.set('dateQuick', quickDateFilter);
+            if (dateYearFilter) query.set('dateYear', dateYearFilter);
         } else {
             if (creditDateFromDefault) query.set('creditDateFrom', creditDateFromDefault);
             if (creditDateToDefault) query.set('creditDateTo', creditDateToDefault);
@@ -444,15 +447,7 @@ export default async function IncomesPage({searchParams}: {
         ? `/months/${reportMonth.year}/${reportMonth.month}?returnTo=${encodeURIComponent(listHref)}`
         : null;
 
-    const matchesCreditDate = (income: typeof incomes[number]) => {
-        if (!creditDateFromFilter && !creditDateToFilter) return true;
-        return matchesIsoDate(income.creditDate, creditDateFromFilter, creditDateToFilter, current.company.timeZone, true);
-    };
-    const periodIncomes = incomes.filter(income => {
-        if (!matchesCreditDate(income)) return false;
-        if (!matchesBillingPeriod(income.billingMonth, income.billingYear, billingPeriodFromKey, billingPeriodToKey)) return false;
-        return true;
-    });
+    const periodIncomes = incomes.filter(income => matchesIncomeSearchPeriod(income, search));
 
     const filteredIncomes = periodIncomes.filter(record => matchesIncomeSearch(record, search));
 
@@ -544,8 +539,8 @@ export default async function IncomesPage({searchParams}: {
     const activeFilterItems = [
         orderDateFromFilter && {label: 'Data ordine da', value: formatDateInputLabel(orderDateFromFilter)},
         orderDateToFilter && {label: 'Data ordine a', value: formatDateInputLabel(orderDateToFilter)},
-        creditDateFromDefault && {label: 'Data accredito da', value: formatDateInputLabel(creditDateFromDefault)},
-        creditDateToDefault && {label: 'Data accredito a', value: formatDateInputLabel(creditDateToDefault)},
+        creditDateFromDefault && {label: quickDateFilter ? 'Data ordine da' : 'Data accredito da', value: formatDateInputLabel(creditDateFromDefault)},
+        creditDateToDefault && {label: quickDateFilter ? 'Data ordine a' : 'Data accredito a', value: formatDateInputLabel(creditDateToDefault)},
         billingPeriodFromFilter && {label: 'Periodo fatt. da', value: billingPeriodFromFilter},
         billingPeriodToFilter && {label: 'Periodo fatt. a', value: billingPeriodToFilter},
         salesChannelFilter && {label: 'Canale vendita', value: salesChannelFilter},
@@ -823,7 +818,7 @@ export default async function IncomesPage({searchParams}: {
                     if (value === 'this_month') return { from: fmt(new Date(y, m, 1)), to: fmt(new Date(y, m + 1, 0)) };
                     return null;
                   };
-                  quick.addEventListener('change', () => { const range = computeRange(quick.value); if (!range) return; from.value = range.from; to.value = range.to; ['incomeBillingPeriodFrom','incomeBillingPeriodTo','incomeBillingPeriodQuick'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; }); });
+                  quick.addEventListener('change', () => { const range = computeRange(quick.value); if (!range) return; from.value = ''; to.value = ''; ['incomeBillingPeriodFrom','incomeBillingPeriodTo','incomeBillingPeriodQuick'].forEach(id => { const field = document.getElementById(id); if (field) field.value = ''; }); });
                   [from, to].forEach((field) => field.addEventListener('change', () => { quick.value = ''; ['incomeBillingPeriodFrom','incomeBillingPeriodTo','incomeBillingPeriodQuick'].forEach(id => { const f = document.getElementById(id); if (f) f.value = ''; }); }));
                   ['incomeBillingPeriodFrom','incomeBillingPeriodTo','incomeBillingPeriodQuick'].forEach((id) => { const field = document.getElementById(id); if (field) field.addEventListener('change', () => { ['creditDateFrom','creditDateTo','incomeDateQuick'].forEach(otherId => { const other = document.getElementById(otherId); if (other) other.value = ''; }); }); });
                 })();
