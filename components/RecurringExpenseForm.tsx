@@ -848,7 +848,7 @@ export default function RecurringExpenseForm({
                                     setVatRate(rate);
                                     focusAmount();
                                 }}>{rate}%</button>)}
-                        </div> : null}
+                        </div> : null}\
                         <input type="hidden" name="vatRate" value={isDeclared ? vatRate : "0"}/>
                         {isTaxContribution || isPayroll ? <input type="hidden" name="isDeclared" value="false"/> : null}
                         {isTaxContribution || isPayroll ? <div className="form-fiscal-control-wrap">

@@ -166,14 +166,14 @@ export default async function SupplierDetailPage({params, searchParams}: {
                     {!supplier.systemRole ? <div className="right-side">
                         <DetailActionsBar
                             primary={<>
-                                <button className="btn btn-sm btn-option" type="button"
+                                <button className="btn btn-md btn-option" type="button"
                                         data-supplier-edit-id={supplier.id}><span className="btn-icon">✎</span> Modifica
                                 </button>
-                                <ExpenseNewTriggerButton className="btn btn-sm btn-option"><span
+                                <ExpenseNewTriggerButton className="btn btn-md btn-option"><span
                                     className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
                                 <DeleteActionButton action={'/api/suppliers/' + supplier.id}
                                                     confirmMessage="Confermi la rimozione del fornitore? L’operazione non può essere annullata."
-                                                    className="btn btn-sm btn-option detail-actions-delete"><span
+                                                    className="btn btn-md btn-option detail-actions-delete"><span
                                     className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                             </>}
                         />
@@ -186,15 +186,15 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         {!supplier.systemRole ? <div className="right-side">
                             <DetailActionsBar
                                 primary={<>
-                                    <button className="btn btn-sm btn-option" type="button"
+                                    <button className="btn btn-md btn-option" type="button"
                                             data-supplier-edit-id={supplier.id}><span
                                         className="btn-icon">✎</span> Modifica
                                     </button>
-                                    <ExpenseNewTriggerButton className="btn btn-sm btn-option"><span
+                                    <ExpenseNewTriggerButton className="btn btn-md btn-option"><span
                                         className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
                                     <DeleteActionButton action={'/api/suppliers/' + supplier.id}
                                                         confirmMessage="Confermi la rimozione del fornitore? L’operazione non può essere annullata."
-                                                        className="btn btn-sm btn-option detail-actions-delete"><span
+                                                        className="btn btn-md btn-option detail-actions-delete"><span
                                         className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                                 </>}
                             />
