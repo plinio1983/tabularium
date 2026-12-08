@@ -1179,10 +1179,11 @@ body.drawer-open {
   background: #ffe7e7;
 }
 
-.mobile-record-item-invoice-waiting {
+.mobile-record-item.mobile-record-item-invoice-waiting {
   background: linear-gradient(90deg, rgba(255, 248, 223, .82), transparent 72%);
+  border-left: 3px solid #d9c836;
   //background: linear-gradient(135deg, #eff6ff 0%, #ffffff 72%);
-  border-color: #93c5fd;
+  //border-color: #93c5fd;
 }
 
 .tone-sdi {

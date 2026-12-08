@@ -1789,13 +1789,24 @@ body.invoice-attachments-modal-open {
 .mobile-record-item {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
+  grid-gap: 4px;
   gap: 4px;
-  padding: 12px 8px 12px 2px;
-  border-bottom: 1px solid var(--line);
+  padding: 20px 12px 20px 6px;
+  //padding: 12px 8px 12px 2px;
+  //border: 1px solid #d1d1d1;
+  border: 1px solid #bebebe;
+  margin-block: 12px;
+  border-radius: 20px;
+  //border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
 
   @media (max-width: 390px) {
     grid-template-columns: 26px minmax(0, 1fr);
   }
+}
+
+.mobile-record-item .money-positive {
+  color: var(--accent);
 }
 
 .list-payment-icon {
@@ -1803,12 +1814,13 @@ body.invoice-attachments-modal-open {
   line-height: .7;
 }
 
-.mobile-record-item:last-child {
-  border-bottom: 0;
-}
+//.mobile-record-item:last-child {
+//  border-bottom: 0;
+//}
 
 .mobile-record-item-overdue {
   background: linear-gradient(90deg, rgba(255, 241, 241, .9), transparent 62%);
+  border-left: 3px solid #b42318;
 }
 
 .row-warning,
@@ -1821,9 +1833,21 @@ body.invoice-attachments-modal-open {
   //background: linear-gradient(135deg, #eff6ff 0%, #ffffff 72%);
 }
 
+@media (max-width: 760px) {
+  .mobile-record-item:has(> .mobile-record-select input[name='ids']:checked),
+  .recurring-mobile-item-shell:has(> .recurring-mobile-select input[name='ids']:checked),
+  .cash-register-receipt-row:has(> .mobile-record-select input[name='ids']:checked) {
+    border-color: var(--accent);
+    border-bottom: 1px solid var(--accent);
+    box-shadow: 0 0 0 2px rgb(38 86 217 / 12%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+}
+
 .mobile-record-select {
   display: flex;
-  align-items: center;
+  //align-items: center;
+  align-items: flex-start;
   justify-content: center;
 }
 
@@ -1861,7 +1885,7 @@ body.invoice-attachments-modal-open {
 
 .mobile-record-main {
   display: grid;
-  gap: 8px;
+  gap: 16px;
   min-width: 0;
 
   //@media (max-width: 760px) {
