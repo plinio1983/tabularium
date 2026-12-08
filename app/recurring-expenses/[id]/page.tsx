@@ -151,7 +151,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
         }
     };
 
-    return <RecurringStateProvider><div className="grid record-detail-page recurring-record-detail-page">
+    return <RecurringStateProvider><div className="grid record-detail-page recurring-record-detail-page recurring-expense-detail-page">
         <RecurringExpenseDetailEditModalController
             categories={categories.map(category => ({
                 id: category.id,
@@ -204,6 +204,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
         />
 
         <div className="record-detail-shell">
+            <article className="record-detail-document recurring-detail-document">
             <div className="record-detail-action-row hidden-sm-up">
                 <div className="left-side">
                     <DetailBackButton href={returnTo}/>
@@ -238,7 +239,6 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                 </div>
             </div>
 
-            <article className="record-detail-document recurring-detail-document">
                 <MobileRecordViews kind="expense" title="Spese generate" linkLabel="Visualizza spese generate" count={item.generatedExpenses.length} summary={<>
                 <div className="record-detail-action-row hidden-sm-down">
                     <div className="left-side">
@@ -288,7 +288,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                                 <Link href={`/suppliers/${item.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{merchant}</Link> : merchant}</h1>
                             <div className="record-detail-meta-line">
                                 <span>{item.category ? categoryLabel(item.category, item.category.name) : 'Senza categoria'}</span>
-                                <span>{item.description ?? 'Spesa ricorrente senza descrizione'}</span>
+                                <span className="recurring-detail-description">{item.description ?? 'Spesa ricorrente senza descrizione'}</span>
                             </div>
                         </div>
                     </div>
@@ -306,7 +306,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                     </aside>
                 </section>
 
-                <section className="record-detail-status-strip">
+                <section className="record-detail-status-strip recurring-expense-overview">
                     <div>
                         <span>Cadenza</span>
                         <strong>{cadenceLabels[item.cadence] ?? item.cadence}</strong>
@@ -336,8 +336,8 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                             <div className="info-title-row"><h2>Dati ricorrenza</h2><InfoHint compactOnly title="Dati ricorrenza">Dati specifici, categoria e impostazioni della regola.</InfoHint></div><p className="muted info-hint-desktop-text">Dati specifici, categoria e impostazioni della regola.</p>
                         </div>
                     </div>
-                    <div className="record-detail-status-strip">
-                        <div>
+                    <div className="record-detail-status-strip recurring-expense-data">
+                        <div className="recurring-expense-description-row">
                             <span>Descrizione</span>
                             <strong>{item.description ?? '-'}</strong>
                         </div>
@@ -381,7 +381,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                             <div className="info-title-row"><h2>Regola di pagamento</h2><InfoHint compactOnly title="Regola di pagamento">Metodo, banca e note configurate per la ricorrenza.</InfoHint></div><p className="muted info-hint-desktop-text">Metodo, banca e note configurate per la ricorrenza.</p>
                         </div>
                     </div>
-                    <div className="record-detail-status-strip">
+                    <div className="record-detail-status-strip recurring-expense-data">
                         <div>
                             <span>Canale pagamento</span>
                             <strong>{paymentChannelName ? `${item.paymentMethod?.icon ?? ' • '} ${paymentChannelName}` : '-'}</strong>

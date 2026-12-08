@@ -179,7 +179,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
         />
 
         <div className="record-detail-shell">
-            <RecordDetailDocument className={['record-detail-document', 'income-detail-document', detailToneClass].filter(Boolean).join(' ')} actions={
+            <RecordDetailDocument actionsInsideOnMobile className={['record-detail-document', 'income-detail-document', detailToneClass].filter(Boolean).join(' ')} actions={
                 <div className="record-detail-action-row record-detail-responsive-actions">
                 <div className="left-side">
                     <DetailBackButton href={returnTo} />
@@ -234,7 +234,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     </aside>
                 </section>
 
-                <section className="record-detail-status-strip">
+                <section className="record-detail-status-strip income-detail-overview">
                     <div>
                         <span>Imponibile</span>
                         <strong>{euro(netAmount)}</strong>
@@ -257,7 +257,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     <span style={{width: `${Math.min(100, amount ? creditSummary.credited / amount * 100 : 0)}%`}}/>
                 </div>
 
-                <section className="record-detail-section">
+                <section className="record-detail-section income-detail-data-section">
                     <div className="record-detail-section-heading">
                         <div>
                             <div className="info-title-row"><h2>Dati incasso</h2><InfoHint compactOnly title="Dati incasso">Canale, accredito e metodo di pagamento.</InfoHint></div><p className="muted info-hint-desktop-text">Canale, accredito e metodo di pagamento.</p>
@@ -267,7 +267,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                         <span>Descrizione</span>
                         <strong>{income.description ?? 'Nessuna descrizione inserita.'}</strong>
                     </div>
-                    <div className="record-detail-status-strip">
+                    <div className="record-detail-status-strip income-detail-data-strip">
                         <div className="span-2"><span>Cliente</span><strong>{income.customer ?
                             <Link href={`/clients/${income.customer.id}`}>{income.customer.businessName}</Link> : 'Non assegnato'}</strong>
                         </div>

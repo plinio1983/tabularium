@@ -1,3 +1,4 @@
+import ResponsiveDetailSection from '@/components/ResponsiveDetailSection';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
@@ -141,6 +142,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         <MobileRecordViews kind="expense" title="Spese collegate" linkLabel="Visualizza spese collegate"
                            count={employee.expenses.length} summary={<>
             <div className="record-detail-shell">
+                <article className="record-detail-document party-detail-document">
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                     <div className="left-side"><DetailBackButton href={back}/></div>
                     <div className="right-side">
@@ -160,7 +162,6 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                         />
                     </div>
                 </div>
-                <article className="record-detail-document party-detail-document">
                     <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                         <div className="left-side"><DetailBackButton href={back}/></div>
                         <div className="right-side">
@@ -207,14 +208,13 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                             className={compensation.toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(compensation.toPay)}</strong>
                         </div>
                     </section>
-                    <section className="record-detail-status-strip">
+                    <section className="record-detail-status-strip employee-relationship-summary">
                         <div><span>Stato</span><strong>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</strong>
                         </div>
                         <div><span>Assunzione</span><strong>{date(employee.hiredAt)}</strong></div>
                         <div><span>Cessazione</span><strong>{date(employee.terminatedAt)}</strong></div>
-                        <div><span>IBAN</span><strong>{employee.iban ? 'Presente' : 'Mancante'}</strong></div>
                     </section>
-                    <details className="record-detail-section party-detail-collapsible" open>
+                    <ResponsiveDetailSection className="record-detail-section party-detail-collapsible">
                         <summary className="record-detail-section-heading">
                             <div>
                                 <div className="info-title-row"><h2>Anagrafica</h2><InfoHint compactOnly
@@ -233,7 +233,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                             label="IBAN" value={show(employee.iban)}/><Field label="Note interne"
                                                                              value={show(employee.internalNotes)}/>
                         </div>
-                    </details>
+                    </ResponsiveDetailSection>
                 </article>
             </div>
         </>}>

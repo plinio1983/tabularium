@@ -96,13 +96,13 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
     </>;
     return <RecurringStateProvider>
         <RecurringIncomeEditModal items={[editableItem]} channels={channels} customers={customers} methods={methods} banks={banks}>
-            <div className="grid record-detail-page recurring-record-detail-page">
+            <div className="grid record-detail-page recurring-record-detail-page recurring-income-detail-page">
                 <ActionFeedbackBanner searchParams={query}
                     savedMessages={{updated: 'Entrata ricorrente aggiornata.', activated: 'Ricorrenza attivata.', deactivated: 'Ricorrenza disattivata.'}}
                     errorMessages={{invalid_state: 'Impossibile cambiare stato: aggiorna la data di fine delle ricorrenze scadute prima di riattivarle.', invalid: 'Controlla i dati inseriti.'}}/>
                 <div className="record-detail-shell">
-                    <div className="record-detail-action-row hidden-sm-up">{actions}</div>
                     <article className="record-detail-document recurring-detail-document">
+                    <div className="record-detail-action-row hidden-sm-up">{actions}</div>
                 <MobileRecordViews kind="income" title="Entrate generate" linkLabel="Visualizza entrate generate" count={generatedIncomes.length} summary={<>
                         <div className="record-detail-action-row hidden-sm-down">{actions}</div>
                         <section className="record-detail-hero">
@@ -110,7 +110,7 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
                                 <p className="record-detail-kicker"><span>Entrata ricorrente #{id}</span></p>
                                 <p className="record-detail-kicker"><RecurringDetailState {...stateProps} variant="badge"/></p>
                                 <h1>{customer?.businessName ?? item.description}</h1>
-                                <div className="record-detail-meta-line"><span>{salesChannel.name}</span><span>{item.description}</span></div>
+                                <div className="record-detail-meta-line"><span>{salesChannel.name}</span><span className="recurring-income-description">{item.description}</span></div>
                             </div>
                             <aside className="record-detail-amount-panel">
                                 <div className="record-detail-amount-panel-header-row"><span className="record-detail-amount-panel-header">Importo ricorrente</span></div>
@@ -118,7 +118,7 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
                                 <div className="record-detail-badge-row"><RecurringDetailState {...stateProps} variant="summary"/><span className="badge">{cadence}</span></div>
                             </aside>
                         </section>
-                        <section className="record-detail-status-strip">
+                        <section className="record-detail-status-strip income-detail-overview">
                             <div><span>Cadenza</span><strong>{cadence}</strong></div>
                             <div><span>Giorno incasso</span><strong>{creditDay}</strong></div>
                             <div><span>Fatturazione</span><strong>{billing}</strong></div>
@@ -127,7 +127,7 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
                         <RecurringDetailState {...stateProps} variant="progress"/>
                         <section className="record-detail-section">
                             <div className="record-detail-section-heading"><div><div className="info-title-row"><h2>Dati ricorrenza</h2><InfoHint compactOnly title="Dati ricorrenza">Dati e impostazioni della regola.</InfoHint></div><p className="muted info-hint-desktop-text">Dati e impostazioni della regola.</p></div></div>
-                            <div className="record-detail-status-strip">
+                            <div className="record-detail-status-strip recurring-income-data">
                                 <div><span>Descrizione</span><strong>{item.description}</strong></div>
                                 <div><span>Cliente</span><strong>{customer?.businessName ?? '-'}</strong></div>
                                 <div><span>Canale di vendita</span><strong>{salesChannel.name}</strong></div>
@@ -141,7 +141,7 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
                         </section>
                         <section className="record-detail-section">
                             <div className="record-detail-section-heading"><div><div className="info-title-row"><h2>Regola di incasso</h2><InfoHint compactOnly title="Regola di incasso">Metodo e banca configurati per la ricorrenza.</InfoHint></div><p className="muted info-hint-desktop-text">Metodo e banca configurati per la ricorrenza.</p></div></div>
-                            <div className="record-detail-status-strip">
+                            <div className="record-detail-status-strip recurring-income-data">
                                 <div><span>Metodo di incasso</span><strong>{paymentMethod?.name ?? '-'}</strong></div>
                                 <div><span>Banca</span><strong>{bank?.name ?? '-'}</strong></div>
                                 <div><span>Incasso automatico</span><strong>{item.isAutomaticCredit ? '✓ Si' : '× No'}</strong></div>

@@ -297,7 +297,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     </aside>
                 </section>
 
-                <section className="record-detail-status-strip">
+                <section className="record-detail-status-strip expense-detail-overview">
                     <div>
                         <span>Pagato</span>
                         <strong>{euro(paid)}</strong>
@@ -317,7 +317,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                      aria-label={`Pagamento completato al ${paidPercent.toFixed(0)}%`}>
                     <span style={{width: `${paidPercent}%`}}/>
                 </div>
-                <section className="record-detail-status-strip">
+                <section className="record-detail-status-strip expense-detail-data">
                     <div>
                         <span>{isPayroll ? 'Fine periodo lavorato' : isVatSettlement ? 'Data ricezione' : 'Data riferimento'}</span>
                         <strong>{dateLabel(expense.receivedDate)}</strong>
@@ -374,7 +374,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                             <span>Costo aziendale · informativo</span><strong>{expense.payrollEmployerCost != null ? euro(expense.payrollEmployerCost.toString()) : 'Non indicato'}</strong>
                         </div>
                     </> : null}
-                    <div>
+                    <div className="expense-detail-description-row">
                         <span>Descrizione</span>
                         <strong className="">{expense.description ?? 'Spesa senza descrizione'}</strong>
                     </div>

@@ -158,6 +158,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
         <MobileRecordViews kind="expense" title="Spese collegate" linkLabel="Visualizza spese collegate"
                            count={supplier.expenses.length} summary={<>
             <div className="record-detail-shell">
+                <article className="record-detail-document party-detail-document">
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                     <div className="left-side">
                         <DetailBackButton href={returnTo}/>
@@ -178,8 +179,6 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         />
                     </div> : <span className="badge">Fornitore di sistema</span>}
                 </div>
-                <article className="record-detail-document party-detail-document">
-
                     <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                         <div className="left-side">
                             <DetailBackButton href={returnTo}/>
@@ -207,11 +206,11 @@ export default async function SupplierDetailPage({params, searchParams}: {
                                 <p className="record-detail-kicker">Fornitore #{supplier.id}</p>
                                 <h1>{supplier.businessName}</h1>
                                 <div className="record-detail-meta-line">
-                                    <span>{valueOrDash(supplier.alias)}</span>
+                                    {supplier.alias?.trim() ? <span className="supplier-detail-alias">{supplier.alias}</span> : null}
                                     <span className="badge supplier-default-category-badge">
                 {supplier.defaultExpenseCategory
                     ? `${supplier.defaultExpenseCategory.icon ? `${supplier.defaultExpenseCategory.icon} ` : ''}${supplier.defaultExpenseCategory.name}`
-                    : 'Non impostata'}
+                    : 'Cat. non impostata'}
                 </span>
                                 </div>
                             </div>

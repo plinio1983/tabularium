@@ -70,10 +70,11 @@ export default async function ClientDetailPage({params, searchParams}: {
     const returnTo = encodeURIComponent(`/clients/${customer.id}?${new URLSearchParams({mobileList: '1', returnTo: backHref})}`);
     const {standardIncomes: listedIncomes, cashRegisterGroups} = prepareIncomeList(customer.incomes);
 
-    return <div className="grid record-detail-page party-detail-page">
+    return <div className="grid record-detail-page party-detail-page client-detail-page">
         <ClientEditModalController salesChannels={salesChannels}/>
         <MobileRecordViews kind="income" title="Incassi collegati" linkLabel="Visualizza incassi collegati" count={listedIncomes.length + cashRegisterGroups.length} summary={<>
         <div className="record-detail-shell">
+            <article className="record-detail-document party-detail-document">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                 <div className="left-side"><DetailBackButton href={backHref}/></div>
                 {!customer.systemRole ? <div className="right-side">
@@ -86,7 +87,6 @@ export default async function ClientDetailPage({params, searchParams}: {
                     />
                 </div> : <span className="badge">Cliente di sistema</span>}
             </div>
-            <article className="record-detail-document party-detail-document">
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={backHref}/></div>
                     {!customer.systemRole ? <div className="right-side">
@@ -105,7 +105,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                             <p className="record-detail-kicker">Cliente #{customer.id}</p>
                             <h1>{customer.businessName}</h1>
                             <div className="record-detail-meta-line">
-                                <span>{valueOrDash(customer.alias)}</span><span className="badge">{customer.incomes.length} incassi collegati</span>
+                                {customer.alias?.trim() ? <span className="client-detail-alias">{customer.alias}</span> : null}<span className="badge">{customer.incomes.length} incassi collegati</span>
                             </div>
                         </div>
                     </div>
@@ -118,7 +118,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                         </div>
                     </aside>
                 </section>
-                <section className="record-detail-status-strip">
+                <section className="record-detail-status-strip client-income-summary">
                     <div><span>Incassi collegati</span><strong>{customer.incomes.length}</strong></div>
                     <div><span>Da accreditare</span><strong>{uncredited.length}</strong></div>
                     <div>
