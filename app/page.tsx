@@ -1642,7 +1642,7 @@ export default async function Dashboard({searchParams}: {
                             <h2 className="hidden-sm-down">Riepilogo</h2>
                             <h2 className="hidden-sm-up">Dashboard</h2>
                             <InfoHint compactOnly title="Dashboard">I riepiloghi fanno riferimento al periodo consolidato indicato. Liquidità e scadenze sono aggiornate a oggi.</InfoHint></div>
-                        <p className="muted hidden-sm-up">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
+                        <p className="muted hidden-sm-down">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
                     </div>
                     <div className="dashboard-selector-wrapper">
                     <span className="selector-label">Anno fiscale</span>

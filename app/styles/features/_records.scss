@@ -2560,7 +2560,7 @@ table th, table td {
     flex-wrap: wrap;
   }
   @media (max-width: 460px) {
-    display: block;
+    //display: block;
   }
 }
 
@@ -2733,6 +2733,11 @@ table th, table td {
     position: relative;
     transform: none;
   }
+  .mobile-record-list-pane .record-list-card {
+    margin-bottom: -100px;
+    padding-bottom: 100px !important;
+  }
+
   .mobile-record-list-pane {
     position: absolute;
     top: 0;

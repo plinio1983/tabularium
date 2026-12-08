@@ -3164,6 +3164,7 @@ html, body {
 
   .monthly-profit-comparison-card .dashboard-chart-main-totals > .dashboard-chart-main-total:first-of-type {
     max-width: 100%;
+    grid-column: 1 / -1;
   }
 }
 
@@ -5358,9 +5359,12 @@ html, body {
 
 @media (max-width: 760px) {
   .income-channel-trend-legend {
-    flex-wrap: nowrap;
-    overflow-x: auto;
     padding-bottom: 4px;
+  }
+
+  .expense-category-trend-card .income-channel-trend-legend {
+    overflow-y: auto;
+    max-height: 240px;
   }
 }
 

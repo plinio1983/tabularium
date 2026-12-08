@@ -277,7 +277,7 @@ function DocumentCount({count, kind, attachments, today, mobile = false}: {
     kind: 'INVOICE' | 'TRACKING';
     mobile?: boolean
 }) {
-    if (!count) return <span className="badge color-badge tone-warning">
+    if (!count) return <span className={`badge color-badge ${kind === 'TRACKING' ? 'tone-critical' : 'tone-warning'}`}>
         <span className="hidden-sm-down">
             {kind === 'INVOICE' ? 'Fattura mancante' : 'Tracciamento mancante'}
         </span>

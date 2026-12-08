@@ -1987,7 +1987,7 @@ table {
   }
 
   .record-filters, .compact-filters {
-    grid-template-columns:1fr;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2001,7 +2001,7 @@ table {
 
 @media (max-width: 900px) {
   .summary-metrics-grid-priority {
-    grid-template-columns:1fr;
+    grid-template-columns: 1fr;
   }
 
   .record-top-summary-grid {
@@ -2010,7 +2010,7 @@ table {
 
   .record-top-summary-item,
   .record-top-summary-item:nth-child(3n) {
-    border-right: 1px solid var(--line);
+    //border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
   }
 
@@ -2018,8 +2018,15 @@ table {
     border-right: 0;
   }
 
+  .record-top-summary-item:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
   .record-top-summary-item:nth-last-child(-n + 2) {
-    border-bottom: 0;
+    //border-bottom: 0;
   }
 
   .fiscal-overview-matrix {

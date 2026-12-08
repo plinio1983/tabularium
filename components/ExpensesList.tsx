@@ -467,6 +467,27 @@ export default function ExpensesList({
                                 </div>
                             </div>
                         </div>
+                        {/*<div className="mobile-record-footer">*/}
+                        {/*    <div className="mobile-record-subtitle-left">*/}
+                        {/*        /!*-- Categoria -->*!/*/}
+                        {/*        {expense.category ?*/}
+                        {/*            <span title={expense.category.name} className="text-secondary strong">*/}
+                        {/*                    {categoryLabel(expense.category, expense.category.code)}*/}
+                        {/*                </span> : null}*/}
+                        {/*        <span>&nbsp;•&nbsp;</span>*/}
+                        {/*        /!*{expense.category ?*!/*/}
+                        {/*        /!*    <span title={expense.category.name} className={badgeClass(categoryClassName)}>*!/*/}
+                        {/*        /!*        {categoryLabel(expense.category, expense.category.code)}*!/*/}
+                        {/*        /!*    </span> : null}*!/*/}
+
+                        {/*        /!*-- Descrizione / Fornitore -->*!/*/}
+                        {/*        {showSupplierColumn ? <span*/}
+                        {/*            className="expense-mobile-description">{expense.description || 'Spesa senza descrizione'}</span> : supplierName}*/}
+                        {/*    </div>*/}
+                        {/*    <div>*/}
+                        {/*        <span className={badgeClass(statusStyle.className)}> {statusLabel}</span>*/}
+                        {/*    </div>*/}
+                        {/*</div>*/}
                     </Link>
                 </div>};
             })}/>

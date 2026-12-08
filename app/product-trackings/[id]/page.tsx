@@ -46,10 +46,11 @@ export default async function Page({params, searchParams}: {
             documentDate: calendarDateInput(a.documentDate)
         }))
     };
-    return <div className="grid record-detail-page party-detail-page">
+    return <div className="grid record-detail-page party-detail-page product-tracking-detail-page">
         <ActionFeedbackBanner searchParams={query} savedMessages={{updated: 'Tracciatura aggiornata.'}}
                               errorMessages={{}}/>
         <div className="record-detail-shell">
+            <article className="record-detail-document party-detail-document record-tracking">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                 <div className="left-side"><DetailBackButton href={returnTo}/></div>
                 {canEdit && <div className="right-side"><DetailActionsBar primary={<>
@@ -58,7 +59,6 @@ export default async function Page({params, searchParams}: {
                                            className="btn btn-sm btn-option detail-actions-delete"/>
                 </>}/></div>}
             </div>
-            <article className="record-detail-document party-detail-document record-tracking">
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={returnTo}/></div>
                     {canEdit && <div className="right-side"><DetailActionsBar primary={<>
@@ -69,11 +69,12 @@ export default async function Page({params, searchParams}: {
                 </div>
                 <section className="record-detail-hero">
                     <div className="record-detail-title-block">
-                        <p className="record-detail-kicker">Tracciatura #{record.id}</p>
+                        <p className="record-detail-kicker">Tracciatura #{record.id}
+                            <strong className={`badge color-badge ${record.inStock ? 'tone-yes' : 'tone-muted'}`}>{record.inStock ? 'In stock' : 'Out of stock'}</strong>
+                        </p>
                         <div className="record-detail-title-main">
                             <h1>{record.name}</h1>
                             <div className="record-detail-meta-line">
-                                <strong className={`badge color-badge ${record.inStock ? 'tone-yes' : 'tone-muted'}`}>{record.inStock ? 'In stock' : 'Out of stock'}</strong>
                                 <span>Lotto: {record.batch} · {record.batchYear}</span>
                                 {/*{record.alias && <span>{record.alias}</span>}*/}
                             </div>

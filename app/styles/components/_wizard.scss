@@ -598,6 +598,7 @@
   text-decoration: none;
 }
 
+.record-top-summary-item:nth-child(5n),
 .record-top-summary-item:nth-child(3n) {
   border-right: 0;
 }
@@ -618,6 +619,14 @@
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.record-top-summary-item.is-primary {
+  grid-column: 1 / -1;
+  border-right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .record-top-summary-item.is-primary > strong {

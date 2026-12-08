@@ -783,7 +783,7 @@ export default async function ExpensesPage({searchParams}: {
                     <Link className={`record-top-summary-item ${totals.overdueCount > 0 ? 'is-critical' : ''}`}
                           href={overduePaymentsHref}>
                         <span>Pagamenti scaduti</span>
-                        <strong>{totals.overdueCount}</strong>
+                        <strong className={totals.overdueCount > 0 ? `badge color-badge tone-critical` : ``}>{totals.overdueCount}</strong>
                     </Link>
                 </div>
             </section>
