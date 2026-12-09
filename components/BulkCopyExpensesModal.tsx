@@ -48,11 +48,11 @@ export default function BulkCopyExpensesModal({formId, action}: {formId: string;
                     <fieldset>
                         <legend>Data ordine e scadenza</legend>
                         <label className="bulk-copy-option">
-                            <input type="radio" name="dateMode" value="ORIGINAL"/>
+                            <input type="radio" name="dateMode" value="ORIGINAL" defaultChecked/>
                             <span><strong>Mantieni date originali</strong><small>Le copie conservano data ordine e scadenza.</small></span>
                         </label>
                         <label className="bulk-copy-option">
-                            <input type="radio" name="dateMode" value="CURRENT_MONTH_SAME_DAY" defaultChecked/>
+                            <input type="radio" name="dateMode" value="CURRENT_MONTH_SAME_DAY"/>
                             <span><strong>Ricalcola mantenendo il giorno del mese</strong><small>Sposta le date sul periodo corrente conservando i rispettivi giorni.</small></span>
                         </label>
                         <label className="bulk-copy-option">

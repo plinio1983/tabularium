@@ -1793,15 +1793,7 @@ body.invoice-attachments-modal-open {
   grid-gap: 4px;
   gap: 4px;
   padding: 20px 12px 20px 6px;
-  //padding: 12px 8px 12px 2px;
-  //border: 1px solid #d1d1d1;
-  //border: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  //border-bottom: 1px solid #bebebe;
-  //border-left: 3px solid #bebebe;
-  //margin-block: 6px;
-  //border-radius: 20px;
-  //border-bottom-right-radius: 0;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
 
   @media (max-width: 390px) {
@@ -1818,10 +1810,6 @@ body.invoice-attachments-modal-open {
   line-height: .7;
 }
 
-//.mobile-record-item:last-child {
-//  border-bottom: 0;
-//}
-
 .mobile-record-item-overdue {
   background: linear-gradient(90deg, rgba(255, 241, 241, .9), transparent 62%);
   border-left: 3px solid #b42318;
@@ -1837,8 +1825,10 @@ body.invoice-attachments-modal-open {
 }
 
 .mobile-record-item-unpaid {
-  //background: linear-gradient(90deg, rgba(255, 248, 223, .82), transparent 72%);
-  //background: linear-gradient(135deg, #eff6ff 0%, #ffffff 72%);
+  @media (max-width: 760px) {
+    background: linear-gradient(90deg, rgba(255, 248, 223, .76), transparent 62%);
+    border-left: 3px solid #d9c836;
+  }
 }
 
 @media (max-width: 760px) {

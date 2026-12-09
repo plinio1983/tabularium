@@ -371,7 +371,7 @@ export default function IncomesList({
                 const recordClass = ['income-mobile-item', 'mobile-record-item', status === incomeCreditStatusStyles.SCADUTO ? 'mobile-record-item-overdue' : !income.isCredited || income.invoiceStatus === 'NON_INVIATA' || income.invoiceStatus === 'PARZIALE' ? 'income-row-warning' : ''].filter(Boolean).join(' ');
                 return {
                     key: income.id,
-                    value: listDateValue(income, dateSort),
+                    value: listDateValue({...income, orderDate: income.orderDate ?? income.creditDate}, dateSort),
                     content: <div className={recordClass} key={`mobile-income-${income.id}`}>
                         <div className="mobile-record-select">
                             <input form={formId} type="checkbox" name="ids" value={income.id}

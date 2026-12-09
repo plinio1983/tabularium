@@ -31,6 +31,8 @@ const invoiceStatusOptions = [
 ];
 
 const incomeMobileSortOptions = [
+    {value: 'orderDate_desc', label: 'Data ordine recente'},
+    {value: 'orderDate_asc', label: 'Data ordine meno recente'},
     {value: 'creditDate_desc', label: 'Data accredito recente'},
     {value: 'creditDate_asc', label: 'Data accredito meno recente'},
     {value: 'billingPeriod_desc', label: 'Periodo fatt. recente'},
@@ -569,6 +571,10 @@ export default async function IncomesPage({searchParams}: {
         const creditB = b.creditBank.name;
 
         switch (mobileSort) {
+            case 'orderDate_desc':
+                return compareDate(a.orderDate ?? a.creditDate, b.orderDate ?? b.creditDate, 'desc');
+            case 'orderDate_asc':
+                return compareDate(a.orderDate ?? a.creditDate, b.orderDate ?? b.creditDate, 'asc');
             case 'creditDate_asc':
                 return compareDate(a.creditDate, b.creditDate, 'asc');
             case 'billingPeriod_desc':

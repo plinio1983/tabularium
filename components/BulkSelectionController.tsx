@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import {useSearchParams} from "next/navigation";
+import {confirmBulkOperation, snapshotBulkSubmission} from './bulk-confirmation-dialog';
+import {eligibleInvoiceSelection} from '@/lib/expense-invoice-action';
 
 function selectedInputsForForm(formId: string) {
   const inputs = Array.from(
@@ -536,6 +538,17 @@ function syncFloatingBar(sourceBar: HTMLElement, floating: HTMLElement) {
 export default function BulkSelectionController() {
   const query = useSearchParams().toString();
   useEffect(() => {
+    const confirmationAbort = new AbortController();
+    let confirmationPending = false;
+    async function confirmOperation(action: string, count: number, execute: () => void, excluded = 0) {
+      if (confirmationPending) return;
+      confirmationPending = true;
+      try {
+        if (await confirmBulkOperation(action, count, confirmationAbort.signal, excluded)) execute();
+      } finally {
+        confirmationPending = false;
+      }
+    }
     document.querySelectorAll<HTMLInputElement>('input[name="ids"], input[data-bulk-target]').forEach(input => {
       input.checked = false;
       input.indeterminate = false;
@@ -628,6 +641,16 @@ export default function BulkSelectionController() {
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
+
+      const searchExport = target.closest<HTMLAnchorElement>('a[data-bulk-search-export]');
+      if (searchExport?.closest('[data-bulk-confirm-modal="true"]')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (searchExport.getAttribute('aria-disabled') === 'true' || !searchExport.hasAttribute('href')) return;
+        const href = searchExport.href;
+        void confirmOperation('export_search', 0, () => {window.location.assign(href);});
+        return;
+      }
 
       const bulkActionTrigger = target.closest<HTMLElement>(".bulk-action-trigger");
       const bulkActionMenu = bulkActionTrigger?.closest<HTMLElement>("[data-bulk-menu]");
@@ -733,6 +756,23 @@ export default function BulkSelectionController() {
       }
 
       const label = submitterLabel(submitter);
+      if (form.dataset.bulkConfirmModal === 'true') {
+        event.preventDefault();
+        let ids = selectedInputsForForm(form.id).map(input => input.value);
+        let excluded = 0;
+        if (action === 'invoice_emitted') {
+          const selection = eligibleInvoiceSelection(ids, (submitter?.dataset.invoiceEligibleIds ?? '').split(','));
+          if (!selection.ids.length) {
+            void confirmOperation('invalid_invoice', ids.length, () => {});
+            return;
+          }
+          ids = selection.ids;
+          excluded = selection.excluded;
+        }
+        const execute = snapshotBulkSubmission(form, submitter, ids, action);
+        void confirmOperation(action, ids.length, execute, excluded);
+        return;
+      }
       if (action === "export_csv") return;
       const subject = formSubject(form);
       const message = `Confermi di eseguire "${label}" su ${selected} ${subject} selezionati?`;
@@ -767,6 +807,7 @@ export default function BulkSelectionController() {
     });
 
     return () => {
+      confirmationAbort.abort();
       window.cancelAnimationFrame(frame);
       document.removeEventListener("change", onChange);
       document.removeEventListener("click", onClick);

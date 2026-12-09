@@ -463,6 +463,7 @@ export default async function ExpensesPage({searchParams}: {
             updated: 'Spesa aggiornata.',
             deleted: 'Spesa rimossa.',
             bulk_updated: 'Spese aggiornate.',
+            bulk_invoice_received: 'Stato fattura impostato su Ricevuta per le spese selezionate.',
             bulk_deleted: 'Spese rimosse.',
             bulk_copied: 'Spese copiate.'
         },
@@ -470,6 +471,7 @@ export default async function ExpensesPage({searchParams}: {
             export_empty: 'Nessun record da esportare per la ricerca corrente.',
             export_failed: 'Esportazione non completata. Riprova.',
             invalid: 'Controlla i campi della spesa.',
+            invalid_bulk_invoice: 'Operazione non eseguita: seleziona soltanto spese standard fiscali con fattura prevista. Nessuna spesa è stata modificata.',
             invalid_bulk_payment_dates: 'Copia non eseguita: per spostare le date dei pagamenti serve la data ordine di ogni spesa selezionata.',
             invalid_bulk_dates: 'Modifica non eseguita: controlla data ordine e scadenza dei record selezionati.',
             invalid_bulk_supplier: 'Seleziona un esercente valido.',
@@ -711,7 +713,7 @@ export default async function ExpensesPage({searchParams}: {
 
         <MobileRecordViews title="Lista spese" count={filteredExpenses.length} summary={<>
 
-        <div className="card record-list-card">
+        <div className="card record-list-card expense-overview-card">
             <div className="mobile-page-title expense-mobile-page-title">
                 <h2>Spese</h2><p className="muted">Gestione delle spese fiscali e non fiscali.</p>
 
@@ -838,7 +840,6 @@ export default async function ExpensesPage({searchParams}: {
         });
 
         document.addEventListener('submit', function(event) { const form = event.target; if (form && form.classList && form.classList.contains('confirm-delete-form')) { const message = form.getAttribute('data-confirm') || 'Confermi la rimozione?'; if (!confirm(message)) event.preventDefault(); } });
-        document.addEventListener('submit', function(event) { const form = event.target; if (form && form.classList && form.classList.contains('confirm-bulk-form')) { const selected = form.querySelectorAll('input[name="ids"]:checked').length || document.querySelectorAll('input[form="' + form.id + '"][name="ids"]:checked').length; if (!selected) { alert('Seleziona almeno una riga.'); event.preventDefault(); return; } const submitter = event.submitter; const action = submitter && submitter.getAttribute ? submitter.getAttribute('value') : ''; if (!action) { alert('Seleziona un’azione bulk.'); event.preventDefault(); return; } const label = submitter && submitter.textContent ? submitter.textContent.trim() : 'questa azione'; const message = 'Confermi di eseguire "' + label + '" sui record selezionati?'; if (!confirm(message)) event.preventDefault(); } });
         (() => {
           const quick = document.getElementById('billingPeriodQuick');
           const from = document.getElementById('billingPeriodFrom');

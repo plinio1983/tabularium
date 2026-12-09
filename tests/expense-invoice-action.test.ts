@@ -1,35 +1,67 @@
-import assert from 'node:assert/strict';
 import test from 'node:test';
-import {canMarkExpenseInvoiceEmitted, isExpenseInvoiceReceived} from '../lib/expense-invoice';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import ts from 'typescript';
+import {canMarkExpenseInvoiceReceived} from '../lib/expense-invoice-action';
 
-test('supplier invoiced total includes only fiscal orders with an issued invoice', () => {
-  for (const invoiceStatus of ['RICEVUTA', 'INVIATA_SDI']) {
-    assert.equal(isExpenseInvoiceReceived({expenseType: 'STANDARD', isDeclared: true, invoiceStatus}), true);
-    assert.equal(isExpenseInvoiceReceived({expenseType: 'STANDARD', isDeclared: false, invoiceStatus}), false);
-    for (const expenseType of ['PAYROLL', 'VAT_SETTLEMENT', 'TAX_CONTRIBUTION']) {
-      assert.equal(isExpenseInvoiceReceived({expenseType, isDeclared: true, invoiceStatus}), false);
-    }
+const source = ts.transpileModule(readFileSync(new URL('../app/api/expenses/bulk/route.ts', import.meta.url), 'utf8'), {
+  compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
+}).outputText;
+const valid = {id: 1, expenseType: 'STANDARD', isDeclared: true, invoiceStatus: 'IN_ATTESA'};
+async function invoke(records: typeof valid[], ids = ['1']) {
+  const writes: unknown[] = [];
+  const exports: any = {};
+  const mocks: Record<string, unknown> = {
+    '@/lib/expense-invoice-action': {canMarkExpenseInvoiceReceived},
+    '@/lib/auth': {workspaceOperationalRoles: [], getWorkspaceApiAccess: async () => ({ok: true, current: {workspace: {id: 2}, company: {id: 3}, user: {id: 4}}})},
+    '@/lib/prisma': {prisma: {expense: {
+      findMany: async ({where}: any) => {assert.equal(where.workspaceId, 2); assert.equal(where.companyId, 3); return records;},
+      update: (args: unknown) => {writes.push(args); return Promise.resolve();},
+    }, $transaction: (values: Promise<unknown>[]) => Promise.all(values)}},
+    '@/lib/audit': {writeAuditLog: async () => {writes.push('audit');}},
+    '@/lib/redirect': {pathFromUrl: () => '/expenses', redirectToPath: (path: string) => path},
+    '@/lib/flash': {appendFlash: (path: string, values: Record<string, string>) => `${path}?${new URLSearchParams(values)}`},
+  };
+  runInNewContext(source, {exports, require: (name: string) => mocks[name] ?? {}, URL});
+  const data = new FormData();
+  data.set('bulkAction', 'invoice_emitted');
+  ids.forEach(id => data.append('ids', id));
+  const result = await exports.POST({url: 'http://localhost/api/expenses/bulk', formData: async () => data});
+  return {result, writes};
+}
+
+test('fattura non prevista, spesa non fiscale, tipologia esclusa e selezioni miste non scrivono nulla', async () => {
+  for (const invalid of [
+    {...valid, invoiceStatus: 'NON_PREVISTA'}, {...valid, isDeclared: false},
+    {...valid, expenseType: 'PAYROLL'}, {...valid, expenseType: 'VAT_SETTLEMENT'},
+    {...valid, expenseType: 'TAX_CONTRIBUTION'},
+  ]) {
+    const single = await invoke([invalid]);
+    assert.match(single.result, /error=invalid_bulk_invoice/);
+    assert.equal(single.writes.length, 0);
+    const mixed = await invoke([valid, {...invalid, id: 2}], ['1', '2']);
+    assert.match(mixed.result, /error=invalid_bulk_invoice/);
+    assert.equal(mixed.writes.length, 0);
   }
-  for (const invoiceStatus of ['IN_ATTESA', 'PARZIALE', 'CONTESTAZIONE', 'NON_PREVISTA', 'UNKNOWN', null]) {
-    assert.equal(isExpenseInvoiceReceived({expenseType: 'STANDARD', isDeclared: true, invoiceStatus}), false);
-  }
+  const missing = await invoke([valid], ['1', '2']);
+  assert.equal(missing.writes.length, 0);
+  assert.match(missing.result, /error=invalid_bulk_invoice/);
 });
 
-test('la fattura può essere completata da attesa, parziale e contestazione', () => {
-  for (const invoiceStatus of ['IN_ATTESA', 'PARZIALE', 'CONTESTAZIONE']) {
-    assert.equal(canMarkExpenseInvoiceEmitted({expenseType: 'STANDARD', isDeclared: true, invoiceStatus}), true);
-  }
+test('spese idonee aggiornano lo stato a Ricevuta con esito esplicito', async () => {
+  const {result, writes} = await invoke([valid]);
+  assert.match(result, /saved=bulk_invoice_received/);
+  assert.equal(writes.length, 2);
+  assert.equal((writes[0] as any).data.invoiceStatus, 'RICEVUTA');
 });
 
-test('non offre la modifica per fatture già emesse, non previste o stati sconosciuti', () => {
-  for (const invoiceStatus of ['RICEVUTA', 'INVIATA_SDI', 'NON_PREVISTA', 'UNKNOWN']) {
-    assert.equal(canMarkExpenseInvoiceEmitted({expenseType: 'STANDARD', isDeclared: true, invoiceStatus}), false);
-  }
-});
-
-test('esclude spese non dichiarate e tipologie senza fattura anche con stato incoerente', () => {
-  assert.equal(canMarkExpenseInvoiceEmitted({expenseType: 'STANDARD', isDeclared: false, invoiceStatus: 'IN_ATTESA'}), false);
-  for (const expenseType of ['VAT_SETTLEMENT', 'TAX_CONTRIBUTION', 'PAYROLL', 'COUNTER']) {
-    assert.equal(canMarkExpenseInvoiceEmitted({expenseType, isDeclared: true, invoiceStatus: 'IN_ATTESA'}), false);
-  }
+test('la selezione mista confermata invia solo gli ID idonei, senza duplicati', async () => {
+  const {eligibleInvoiceSelection} = await import('../lib/expense-invoice-action');
+  const selected = eligibleInvoiceSelection(['1', '2', '1', '3'], ['1', '3']);
+  assert.deepEqual(selected, {ids: ['1', '3'], excluded: 1});
+  const result = await invoke([valid, {...valid, id: 3}], selected.ids);
+  assert.match(result.result, /saved=bulk_invoice_received/);
+  assert.deepEqual(result.writes.filter(item => item !== 'audit').map((item: any) => item.where.id), [1, 3]);
+  assert.deepEqual(eligibleInvoiceSelection(['2'], ['1']), {ids: [], excluded: 1});
 });

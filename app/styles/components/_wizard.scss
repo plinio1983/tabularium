@@ -584,8 +584,8 @@
 .record-top-summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  //border-top: 1px solid var(--line);
+  //border-bottom: 1px solid var(--line);
 }
 
 .record-top-summary-item {
@@ -619,6 +619,7 @@
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: max-content;
 }
 
 .record-top-summary-item.is-primary {
@@ -630,7 +631,7 @@
 }
 
 .record-top-summary-item.is-primary > strong {
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .record-top-summary-item.is-warning {

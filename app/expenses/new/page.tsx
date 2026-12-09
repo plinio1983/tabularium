@@ -3,7 +3,6 @@ import { prisma } from '@/lib/prisma';
 import ExpenseCreationSwitcher from '@/components/ExpenseCreationSwitcher';
 import { requireWorkspace } from '@/lib/auth';
 import { orderBanks, orderExpenseCategories, orderPaymentMethods } from '@/lib/workspace-defaults';
-import { clampDateToToday, clampPeriodToCurrentMonth } from '@/lib/copy-dates';
 
 export default async function NewExpensePage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const current = await requireWorkspace('/expenses/new');
@@ -30,7 +29,6 @@ export default async function NewExpensePage({ searchParams }: { searchParams?: 
   const orderedBanks = orderBanks(banks);
   const expensePaymentMethods = orderPaymentMethods(paymentMethods, 'EXPENSE');
   const orderedCategories = orderExpenseCategories(categories);
-  const copyBillingPeriod = copyExpense ? clampPeriodToCurrentMonth(copyExpense.month, copyExpense.year) : null;
 
   return <div className="modal-page-wrap">
     <div className="modal-card modal-card-wide modal-page-card">
@@ -55,7 +53,7 @@ export default async function NewExpensePage({ searchParams }: { searchParams?: 
       cancelHref={returnTo}
       submitLabel={copyExpense ? 'Salve spesa copiata' : 'Salva spesa'}
       initialExpense={copyExpense ? {
-        receivedDate: clampDateToToday(copyExpense.receivedDate),
+        receivedDate: copyExpense.receivedDate,
         dueDate: copyExpense.dueDate,
         supplierId: copyExpense.supplierId,
         taxAuthorityId: copyExpense.taxAuthorityId,
@@ -73,8 +71,8 @@ export default async function NewExpensePage({ searchParams }: { searchParams?: 
         expenseType: copyExpense.expenseType,
         vatRate: copyExpense.vatRate.toString(),
         paymentStatus: 'DA_PAGARE',
-        month: copyBillingPeriod?.month,
-        year: copyBillingPeriod?.year,
+        month: copyExpense.month,
+        year: copyExpense.year,
         hasElectronicInvoice: copyExpense.hasElectronicInvoice,
         invoiceStatus: copyExpense.invoiceStatus,
         isDeclared: copyExpense.isDeclared,

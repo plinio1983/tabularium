@@ -36,6 +36,7 @@ import {
     sortExpensesByReceivedDateDesc
 } from '@/lib/expense-calculations';
 import type {ReactNode} from 'react';
+import {canMarkExpenseInvoiceReceived} from '@/lib/expense-invoice-action';
 
 type ExpenseListItem = {
     id: number;
@@ -268,7 +269,7 @@ export default function ExpensesList({
             />
             <form id={formId} action={`/api/expenses/bulk?returnTo=${returnTo}`} method="post"
                   className="bulk-actions-bar grouped-bulk-actions-bar expense-bulk-actions-bar confirm-bulk-form"
-                  data-bulk-button-group="true">
+                  data-bulk-button-group="true" data-bulk-confirm-modal="true">
                 <label className="bulk-select-all-inline">
                     <input type="checkbox" className="bulk-select-all" data-bulk-target={formId}
                            aria-label="Seleziona tutte le spese visibili"/>
@@ -295,7 +296,8 @@ export default function ExpensesList({
                                 <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                             </button>
                             <button className="btn btn-sm btn-option" type="submit" name="bulkAction"
-                                    value="invoice_emitted">
+                                    value="invoice_emitted"
+                                    data-invoice-eligible-ids={expenses.filter(canMarkExpenseInvoiceReceived).map(expense => expense.id).join(',')}>
                                 <span className="btn-icon">✓</span><span
                                 className="hidden-sm-down">Fattura emessa</span>
                             </button>
@@ -376,10 +378,10 @@ export default function ExpensesList({
                 let recordAddClass = '';
                 if (overdue) {
                     recordAddClass = 'mobile-record-item-overdue';
-                } else if (invoiceWaiting) {
-                    recordAddClass = 'mobile-record-item-invoice-waiting';
                 } else if (unpaid) {
                     recordAddClass = 'mobile-record-item-unpaid';
+                } else if (invoiceWaiting) {
+                    recordAddClass = 'mobile-record-item-invoice-waiting';
                 }
                 const recordClass = `mobile-record-item ${recordAddClass}`;
                 const detailHref = expenseDetailHref(expense, returnTo, linkRecurringExpensesToDefinition);

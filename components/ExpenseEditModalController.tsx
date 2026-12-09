@@ -5,7 +5,6 @@ import CounterExpenseForm from "@/components/CounterExpenseForm";
 import {useRouter} from "next/navigation";
 import BulkExpensePaymentModal from "@/components/BulkExpensePaymentModal";
 import ExpenseForm from "@/components/ExpenseForm";
-import { clampDateToToday, clampPeriodToCurrentMonth } from "@/lib/copy-dates";
 
 type Option = { id: number; code?: string; name: string; icon?: string | null; isFallback?: boolean | null; kind?: string; systemRole?: string | null; isVatSettlementDefault?: boolean };
 type SupplierOption = {
@@ -107,12 +106,9 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
       const payload = await response.json();
       const loadedExpense = payload.expense as EditExpense;
       if (nextMode === "copy") {
-        const billingPeriod = clampPeriodToCurrentMonth(loadedExpense.month, loadedExpense.year);
         setExpense({
           ...loadedExpense,
-          receivedDate: clampDateToToday(loadedExpense.receivedDate),
-          month: billingPeriod.month,
-          year: billingPeriod.year,
+          receivedDate: loadedExpense.receivedDate,
           paymentStatus: "DA_PAGARE",
           payments: [],
         });

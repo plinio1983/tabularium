@@ -999,9 +999,15 @@ body.drawer-open {
   min-width: 1260px;
 }
 
-.expenses-table th, .expenses-table td {
+.expenses-table th,
+.expenses-table td {
   white-space: nowrap;
   vertical-align: middle;
+}
+
+.expenses-table th:last-child,
+.expenses-table td:last-child {
+  padding-right: 12px;
 }
 
 .expenses-table th {
@@ -1180,10 +1186,8 @@ body.drawer-open {
 }
 
 .mobile-record-item.mobile-record-item-invoice-waiting {
-  background: linear-gradient(90deg, rgba(255, 248, 223, .82), transparent 72%);
-  border-left: 3px solid #d9c836;
-  //background: linear-gradient(135deg, #eff6ff 0%, #ffffff 72%);
-  //border-color: #93c5fd;
+  background: linear-gradient(90deg, #eff6ff, transparent 72%);
+  border-left: 3px solid #93c5fd;
 }
 
 .tone-sdi {
@@ -2854,3 +2858,125 @@ table th, table td {
 //    }
 //  }
 //}
+
+// Desktop expense overview on a single surface, without individual metric cards.
+@media (min-width: 761px) {
+  .expense-page-content .expense-overview-card {
+    padding: 28px;
+
+    .trend-selectors {
+      margin: 0;
+      padding: 16px;
+      border-color: var(--line);
+      background: #f8fafc;
+      border-radius: 14px;
+    }
+
+    .record-top-summary {
+      margin-top: 24px;
+      padding-top: 0;
+      border-top: 0;
+      gap: 16px;
+
+      .card-heading-row { margin: 0; }
+
+      h2 {
+        font-size: 21px;
+        line-height: 1.35;
+        letter-spacing: -.025em;
+      }
+
+      .info-hint-desktop-text {
+        margin: 6px 0 0;
+        font-size: 14px;
+        font-weight: 400;
+      }
+
+      .record-top-summary-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0 24px;
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+
+        @media (max-width: 1100px) {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .record-top-summary-item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: flex-start;
+        grid-column: auto;
+        min-width: 0;
+        padding: 20px 0 12px;
+        gap: 8px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        text-decoration: none;
+
+        > span {
+          min-height: 36px;
+          font-size: 13px;
+          font-weight: 500;
+          line-height: 1.4;
+          color: var(--muted);
+        }
+
+        > strong {
+          max-width: 100%;
+          overflow: visible;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          font-size: clamp(20px, 1.8vw, 26px);
+          font-weight: 650;
+          line-height: 1.2;
+          letter-spacing: -.025em;
+          font-variant-numeric: tabular-nums;
+        }
+
+        &:not(.is-primary) > strong { color: var(--text); }
+
+        &.is-primary {
+          grid-column: 1 / -1;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 12px 24px;
+          padding: 8px 0 22px;
+          border-bottom: 1px solid var(--line);
+
+          > span { min-height: 0; font-size: 15px; }
+          > strong { font-size: clamp(30px, 3vw, 40px); }
+        }
+
+        &.is-warning > strong { color: #92400e; }
+        &.is-invoice-waiting > strong { color: #155aa8; }
+        &.is-critical > strong {
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          color: #b42318;
+        }
+      }
+
+      a.record-top-summary-item {
+        &:hover {
+          background: transparent;
+
+          > span { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: 4px;
+        }
+      }
+    }
+  }
+}

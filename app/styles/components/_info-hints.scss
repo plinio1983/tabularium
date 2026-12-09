@@ -29,6 +29,20 @@ button.info-hint-trigger {
 }
 
 @media (min-width: 761px) {
+  // Hide only help that already has an equivalent visible desktop description.
+  button.info-hint-trigger:has(+ .info-hint-desktop-text),
+  .info-title-row:has(+ .info-hint-desktop-text) > button.info-hint-trigger,
+  .dashboard-title-block .info-title-row:has(+ p.hidden-sm-down) > button.info-hint-trigger {
+    display: none;
+  }
+
+  .info-title-row + .info-hint-desktop-text,
+  .dashboard-title-block > p.hidden-sm-down {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
   .form-section > summary .info-hint-desktop-text {
     display: block;
     font-size: 12px;

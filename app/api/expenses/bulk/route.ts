@@ -9,6 +9,7 @@ import { writeAuditLog } from '@/lib/audit';
 import {addExpenseDays, expenseDateDayOffset, expenseDateInRelativeMonth} from '@/lib/expense-bulk-copy';
 import {calendarDateInput, dateInputInTimeZone} from '@/lib/company-time';
 import type {InvoiceStatus} from '@/generated/prisma/client';
+import {canMarkExpenseInvoiceReceived} from '@/lib/expense-invoice-action';
 
 function selectedIds(formData: FormData) {
   return formData.getAll('ids').map(value => Number(value)).filter(value => Number.isInteger(value) && value > 0);
@@ -291,7 +292,7 @@ export async function POST(request: Request) {
   if (action === 'copy') {
     const now = todayAtMidnight(current.company.timeZone);
     const today = now;
-    const dateMode = String(formData.get('dateMode') || 'CURRENT_MONTH_SAME_DAY');
+    const dateMode = String(formData.get('dateMode') || 'ORIGINAL');
     const paymentMode = String(formData.get('paymentMode') || 'NONE');
     const validDateModes = ['ORIGINAL', 'CURRENT_MONTH_SAME_DAY', 'FROM_TODAY'];
     const validPaymentModes = ['NONE', 'ORIGINAL', 'TODAY', 'RELATIVE_TO_ORDER'];
@@ -391,7 +392,13 @@ export async function POST(request: Request) {
   }
 
   if (action === 'invoice_emitted') {
-    const expenses = await prisma.expense.findMany({ where: { id: { in: ids }, workspaceId: current.workspace.id, companyId: current.company.id, expenseType: 'STANDARD' }, select: { id: true, hasElectronicInvoice: true } });
+    const expenses = await prisma.expense.findMany({
+      where: { id: { in: ids }, workspaceId: current.workspace.id, companyId: current.company.id },
+      select: { id: true, expenseType: true, isDeclared: true, invoiceStatus: true }
+    });
+    if (expenses.length !== new Set(ids).size || expenses.some(expense => !canMarkExpenseInvoiceReceived(expense))) {
+      return redirectToPath(appendFlash(redirectTo, {error: 'invalid_bulk_invoice'}));
+    }
     await prisma.$transaction(expenses.map(expense => prisma.expense.update({
       where: { id: expense.id },
       data: { invoiceStatus: 'RICEVUTA' }
@@ -400,7 +407,7 @@ export async function POST(request: Request) {
       workspaceId: current.workspace.id, userId: current.user.id, action: 'BULK_UPDATE',
       entityType: 'Expense', metadata: { ids, operation: action }, request
     });
-    return redirectToPath(appendFlash(redirectTo, { saved: 'bulk_updated' }));
+    return redirectToPath(appendFlash(redirectTo, { saved: 'bulk_invoice_received' }));
   }
 
   if (action === 'payment_completed') {
