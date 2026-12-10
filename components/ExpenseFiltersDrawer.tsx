@@ -1,5 +1,7 @@
 "use client";
 
+import {accountingMonthRange} from '@/lib/period-selector';
+
 import { useId, useState, type ReactNode } from "react";
 import FilterDrawer from "./FilterDrawer";
 import EntityFormActions from "./EntityFormActions";
@@ -71,8 +73,8 @@ const quickDateOptions = [
 ];
 
 const quickBillingPeriodOptions = [
-  ["last_30_days", "Ultimi 30 giorni"],
-  ["last_90_days", "Ultimi 90 giorni"],
+  ["this_month", "Mese in corso"],
+  ["last_3_months", "Mese in corso e 2 precedenti"],
   ["year_to_date", "Anno intero"],
   ...monthQuickOptions,
   ...quarterQuickOptions,
@@ -100,17 +102,13 @@ function dateInputValue(date: Date) {
 }
 
 function quickBillingPeriodRange(value: string, now: Date) {
+  const calendarMonths = accountingMonthRange(value === 'last_30_days' ? 'this_month' : value === 'last_90_days' ? 'last_3_months' : value, now);
+  if (calendarMonths) return calendarMonths;
   const year = now.getFullYear();
   const month = now.getMonth();
   const currentQuarter = Math.floor(month / 3);
   const monthMatch = value.match(/^month_(\d{2})$/);
   const quarterMatch = value.match(/^quarter_(\d)$/);
-
-  if (value === "last_30_days" || value === "last_90_days") {
-    const days = value === "last_30_days" ? 30 : 90;
-    const start = new Date(year, month, now.getDate() - (days - 1));
-    return { from: monthInputValue(start.getFullYear(), start.getMonth()), to: monthInputValue(year, month) };
-  }
 
   if (monthMatch) {
     const selectedMonth = Number(monthMatch[1]) - 1;

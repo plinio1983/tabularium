@@ -1,3 +1,4 @@
+import {accountingMonthRange} from './period-selector';
 import type {Prisma} from '@/generated/prisma/client';
 import {calendarDateInput, civilDateInTimeZone, dateInputInTimeZone} from './company-time';
 import {isExpensePastDue} from './expense-calculations';
@@ -170,18 +171,14 @@ export function toMonthInputValue(year: number, monthIndexZeroBased: number) {
 }
 
 export function getQuickBillingPeriodRange(value: string, selectedYear: string | undefined, now: Date) {
+    const calendarMonths = accountingMonthRange(value === 'last_30_days' ? 'this_month' : value === 'last_90_days' ? 'last_3_months' : value, now);
+    if (calendarMonths) return calendarMonths;
     const parsedYear = Number(selectedYear);
     const year = Number.isFinite(parsedYear) && parsedYear > 0 ? parsedYear : now.getFullYear();
     const month = now.getMonth();
     const currentQuarter = Math.floor(month / 3);
     const monthMatch = String(value).match(/^month_(\d{2})$/);
     const quarterMatch = String(value).match(/^quarter_(\d)$/);
-
-    if (value === 'last_30_days' || value === 'last_90_days') {
-        const days = value === 'last_30_days' ? 30 : 90;
-        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
-        return {from: toMonthInputValue(start.getFullYear(), start.getMonth()), to: toMonthInputValue(now.getFullYear(), now.getMonth())};
-    }
 
     if (monthMatch) {
         const selectedMonth = Number(monthMatch[1]) - 1;
@@ -270,7 +267,7 @@ export function resolveExpenseSearch(filters: SearchParams, timeZone: string, no
     const orderDateToDefault = useOrderDateFilter ? (quickDateRange?.to || inputDefault(filters, 'orderDateTo')) : '';
     const quickBillingPeriodFilter = useFiscalPeriodFilter ? (inputDefault(filters, 'billingPeriodQuick') || (
         !inputDefault(filters, 'billingPeriodFrom') && !inputDefault(filters, 'billingPeriodTo') && !inputDefault(filters, 'period')
-            ? 'last_90_days'
+            ? 'last_3_months'
             : ''
     )) : '';
     const quickBillingPeriodRange = quickBillingPeriodFilter ? getQuickBillingPeriodRange(quickBillingPeriodFilter, billingPeriodYearFilter, companyNow) : null;

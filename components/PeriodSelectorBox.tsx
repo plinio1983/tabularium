@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState} from 'react';
+import {useEffect, useState, type ReactNode} from 'react';
 import FilterIcon from '@/components/FilterIcon';
 import {defaultQuickPeriod, periodOptions, quickPeriodButtons, quickPeriodTarget, quickPeriodLabel, isRollingPeriod} from '@/lib/period-selector';
 
@@ -12,23 +12,32 @@ type Props = {
   companyNow: Date;
   label: string;
   years?: string[];
+  headingControl?: ReactNode;
+  quickButtons?: readonly string[];
   onSelect: (value: string, year: string) => void;
   onOpenFilters: () => void;
 };
 
-export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodFilter = false, inactivePeriodLabel, companyNow, label, years: availableYears, onSelect, onOpenFilters}: Props) {
+export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodFilter = false, inactivePeriodLabel, companyNow, label, years: availableYears, headingControl, quickButtons = quickPeriodButtons, onSelect, onOpenFilters}: Props) {
   const [pendingQuickButton, setPendingQuickButton] = useState<string | null>(null);
   useEffect(() => setPendingQuickButton(null), [dateQuick, dateYear, inactivePeriodLabel]);
-  const currentQuickValue = useFiscalPeriodFilter || inactivePeriodLabel ? '' : dateQuick || defaultQuickPeriod;
+  const filterOnly = useFiscalPeriodFilter && !headingControl;
+  const currentQuickValue = filterOnly || inactivePeriodLabel ? '' : dateQuick || defaultQuickPeriod;
   const currentQuickYear = dateYear || String(companyNow.getFullYear());
   const years = Array.from(new Set([...(availableYears ?? Array.from({length: 8}, (_, index) => String(companyNow.getFullYear() - index))), currentQuickYear])).sort((a, b) => Number(b) - Number(a));
+  const yearControl = <select aria-label="Anno" value={currentQuickYear}
+                disabled={filterOnly || Boolean(inactivePeriodLabel) || currentQuickValue === 'custom' || currentQuickValue === 'all' || isRollingPeriod(currentQuickValue)}
+                onChange={(event) => onSelect(currentQuickValue, event.currentTarget.value)}>
+          {years.map(year => <option key={year} value={year}>{year}</option>)}
+        </select>;
   return <div className="trend-selectors trend-selectors-switch" aria-label={label}>
 
     <span className="w100">Periodo</span>
 
-    <label className="flex-grow">
+    <div className="flex-grow">
       <div className="trend-selectors-heading">
-        <select aria-label="Periodo" value={currentQuickValue} onChange={(event) => {
+        {headingControl ? yearControl : null}
+        {headingControl || <select aria-label="Periodo" value={currentQuickValue} onChange={(event) => {
           if (event.currentTarget.value === "custom") {
             onOpenFilters();
             return;
@@ -38,21 +47,17 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
           {useFiscalPeriodFilter ? <option value="" disabled>Periodo fiscale dai filtri</option> : null}
           {inactivePeriodLabel && !useFiscalPeriodFilter ? <option value="" disabled>{inactivePeriodLabel}</option> : null}
           {periodOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        <select aria-label="Anno" value={currentQuickYear}
-                disabled={useFiscalPeriodFilter || Boolean(inactivePeriodLabel) || currentQuickValue === 'custom' || currentQuickValue === 'all' || isRollingPeriod(currentQuickValue)}
-                onChange={(event) => onSelect(currentQuickValue, event.currentTarget.value)}>
-          {years.map(year => <option key={year} value={year}>{year}</option>)}
-        </select>
+        </select>}
+        {!headingControl ? yearControl : null}
       </div>
-    </label>
+    </div>
     <section className="trend-period-actions">
     <div className="trend-quick-date btn-group" role="group" aria-label="Scorciatoie periodo">
-      {quickPeriodButtons.map((value) => {
+      {quickButtons.map((value) => {
           const target = quickPeriodTarget(value, companyNow);
-          const label = quickPeriodLabel(value, companyNow);
+          const label = value === 'this_month' ? 'Mese' : value === 'last_3_months' ? '3 Mesi' : quickPeriodLabel(value, companyNow);
         const isActive = currentQuickValue === target.value && (isRollingPeriod(target.value) || currentQuickYear === target.year);
-        const accessibleLabel = value === "current_quarter" ? `Trimestre in corso, ${label}` : value === "previous_quarter" ? `Ultimo trimestre concluso, ${label}` : label;
+        const accessibleLabel = value === 'this_month' ? 'Mese in corso' : value === 'last_3_months' ? 'Mese in corso e due mesi precedenti' : value === "current_quarter" ? `Trimestre in corso, ${label}` : value === "previous_quarter" ? `Ultimo trimestre concluso, ${label}` : label;
         return <button
           key={value}
           type="button"

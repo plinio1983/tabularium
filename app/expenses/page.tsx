@@ -1,5 +1,6 @@
 import {resolveExpenseSearch, matchesExpenseSearch, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/expenses-search';
 import InfoHint from '@/components/InfoHint';
+import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import {isSingleMonthRange} from '@/lib/list-month-groups';
 import {normalizeDashboardTaskParams} from '@/lib/dashboard-tasks';
@@ -740,6 +741,8 @@ export default async function ExpensesPage({searchParams}: {
                 dateQuick={dateQuickSelectorValue}
                 dateYear={dateYearFilter}
                 useFiscalPeriodFilter={useFiscalPeriodFilter}
+                billingPeriodQuick={quickBillingPeriodFilter}
+                billingPeriodYear={inputDefault(filters, 'billingPeriodYear')}
             />
 
             <section className="record-top-summary" aria-labelledby="record-top-summary-title">
@@ -801,6 +804,9 @@ export default async function ExpensesPage({searchParams}: {
                     </div>
                 </div>
             </div> : null}
+            <ExpenseNewTriggerButton className="btn btn-md btn-primary expense-mobile-summary-add">
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi Spesa
+            </ExpenseNewTriggerButton>
             {/*<div className="record-summary-chart">*/}
             {/*    <ExpenseCategoryPieChart data={expensesByCategory}/>*/}
             {/*</div>*/}

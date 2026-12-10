@@ -7,7 +7,13 @@ export const periodOptions = [
   ['custom', 'Data personalizzata'],
 ];
 export const quickPeriodButtons = ['last_30_days', 'last_90_days', 'current_quarter', 'previous_quarter', 'year_to_date'] as const;
-export function isRollingPeriod(value: string) { return value === 'last_30_days' || value === 'last_90_days'; }
+export function isRollingPeriod(value: string) { return ['last_30_days', 'last_90_days', 'this_month', 'last_3_months'].includes(value); }
+export function accountingMonthRange(value: string, now: Date) {
+  if (value !== 'this_month' && value !== 'last_3_months') return null;
+  const start = new Date(now.getFullYear(), now.getMonth() - (value === 'last_3_months' ? 2 : 0), 1);
+  const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return {from: format(start), to: format(now)};
+}
 export function quickPeriodTarget(value: string, now: Date) {
   const year = now.getFullYear();
   const quarter = Math.floor(now.getMonth() / 3) + 1;

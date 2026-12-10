@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useEffect, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 
-type Option = {value: string; label: string; href: string};
+type Option = {value: string; label: string; mobileLabel?: string; href: string};
 
 export default function ReportPeriodTypeSwitch({value, options}: {value: string; options: Option[]}) {
     const router = useRouter();
@@ -29,6 +29,9 @@ export default function ReportPeriodTypeSwitch({value, options}: {value: string;
                 const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240;
                 pending.current = setTimeout(() => router.push(option.href, {scroll: false}), delay);
             }}
-        >{option.label}</Link>)}
+        >{option.mobileLabel ? <>
+            <span className="period-switch-label period-switch-label-desktop">{option.label}</span>
+            <span className="period-switch-label period-switch-label-mobile">{option.mobileLabel}</span>
+        </> : option.label}</Link>)}
     </div>;
 }
