@@ -2372,7 +2372,7 @@ body.invoice-attachments-modal-open {
 
 @media (max-width: 760px) {
   .record-detail-action-row .left-side {
-    flex: 1 1 0;
+    flex: 0 1 0;
   }
 }
 
@@ -2851,9 +2851,9 @@ body.invoice-attachments-modal-open {
     gap: 8px;
   }
   .detail-actions-inline .btn {
-    padding-left: 10px;
-    padding-right: 10px;
-    font-size: 12px;
+    //padding-left: 10px;
+    //padding-right: 10px;
+    //font-size: 12px;
   }
   .detail-actions-inline > .detail-action-item:nth-child(n + 2) {
     display: none;
@@ -3184,6 +3184,10 @@ body.invoice-attachments-modal-open {
 }
 
 @media (max-width: 760px) {
+  .expense-detail-page .record-detail-status-strip.expense-detail-overview > div:nth-child(2) {
+    justify-self: flex-end;
+  }
+
   .recurring-expense-detail-page .record-detail-status-strip.recurring-expense-overview,
   .expense-detail-page .record-detail-status-strip.expense-detail-overview,
   :is(.income-detail-page, .recurring-income-detail-page, .product-tracking-detail-page) .record-detail-status-strip.income-detail-overview {
@@ -3390,6 +3394,10 @@ body.invoice-attachments-modal-open {
       letter-spacing: 0;
     }
 
+    > div:nth-child(2) {
+      justify-self: flex-end;
+    }
+
     > div:nth-child(-n + 2) {
       padding-bottom: 18px;
 
@@ -3496,6 +3504,45 @@ body.invoice-attachments-modal-open {
         white-space: normal;
         overflow-wrap: anywhere;
       }
+    }
+  }
+}
+
+.client-detail-mobile-add-order,
+.supplier-detail-mobile-add-order,
+.employee-detail-mobile-add-payroll {
+  display: none;
+
+  @media (max-width: 760px) {
+    display: flex;
+    margin: 16px 12px;
+
+    > .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+
+.detail-actions-mobile-controls { display: none; }
+
+@media (max-width: 760px) {
+  :is(.supplier-detail-page, .client-detail-page, .employee-detail-page) .record-detail-responsive-actions .detail-actions-bar {
+    > .detail-actions-inline,
+    > .detail-actions-controls { display: none; }
+    > .detail-actions-menu { display: block; }
+
+    .detail-actions-mobile-controls {
+      display: block;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail-actions-mobile-primary {
+      display: grid;
+      gap: 4px;
+
+      > .detail-action-item:nth-child(n) { display: block; }
     }
   }
 }

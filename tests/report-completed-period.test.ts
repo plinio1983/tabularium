@@ -33,6 +33,7 @@ for (const mode of ['overall', 'fiscal'] as const) {
       credits: [{amount: 122, creditDate: new Date(`2026-${String(month).padStart(2, '0')}-15T12:00:00Z`)}]}));
     const expenses = [7,8,9,10].map(month => ({id: month, amount: 61, isDeclared: true, affectsFiscalProfit: true,
       expenseType: 'STANDARD', vatRate: 22, year: 2026, month, categoryId: 1, category: {name: 'Servizi'},
+      receivedDate: new Date(`2026-${String(month).padStart(2, '0')}-15T00:00:00Z`),
       payments: [{amount: 61, paymentDate: new Date(`2026-${String(month).padStart(2, '0')}-15T00:00:00Z`)}]}));
     const report = buildPeriodReport(periods, incomes, expenses, mode);
     assert.equal(report.totals.totalRevenue, 244);

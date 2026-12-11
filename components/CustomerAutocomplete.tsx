@@ -113,7 +113,7 @@ export default function CustomerAutocomplete({ customers, salesChannels = [], in
           {allowCreate ? <span className="flex flex-grow justify-end mr-22">
               <button
                   type="button"
-                  className="btn btn-sm btn-link"
+                  className="btn btn-md btn-link"
                   onClick={() => {
                       setCreateData({ ...emptyCustomer });
                       setCreateError('');

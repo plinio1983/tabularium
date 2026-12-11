@@ -1,3 +1,4 @@
+import BackTrigger from '@/components/BackTrigger';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import {receiptSearchWhere} from '@/lib/receipt-search';
 import {existingReceiptLines, receiptLineSummary} from '@/lib/cash-register-lines';
@@ -151,9 +152,9 @@ export default async function CashRegisterReceiptsPage({searchParams}: {
                            count={receiptCount} summary={<>
             <CashRegisterReceiptTrendChart key={`${dateFrom}-${dateTo}-${annual}`} points={trend} annual={annual}
                                            headerActions={<div key="receipt-header-actions" className="toolbar-actions">
-                                               <Link data-page-transition="backward" className="btn btn-sm btn-ghost"
-                                                     href="/incomes"><span className="btn-icon">↩</span>Torna a Incassi</Link>
-                                               <Link className="btn btn-sm btn-secondary" href="/incomes/cash-register"><span
+                                               <BackTrigger
+                                                     href="/incomes">Torna a Incassi</BackTrigger>
+                                               <Link className="btn btn-md btn-secondary" href="/incomes/cash-register"><span
                                                    className="btn-icon">🧮</span> Reg. di cassa</Link>
                                            </div>}
                                            activeFilters={activeFiltersBox}

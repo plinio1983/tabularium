@@ -8,7 +8,7 @@ const incomes = [{id: 1, amount: 300, isFiscal: true, vatRate: 0, billingYear: 2
   salesChannelId: 1, salesChannelRef: {name: 'Vendite'},
   credits: [{amount: 100, creditDate: new Date('2026-07-01T00:30:00Z')}, {amount: 200, creditDate: new Date('2026-10-10T12:00:00Z')}]}];
 const expenses = [{id: 1, amount: 120, isDeclared: true, expenseType: 'STANDARD', vatRate: 0,
-  year: 2026, month: 8, categoryId: 1, category: {name: 'Servizi'},
+  receivedDate: new Date('2026-08-01'), year: 2026, month: 8, categoryId: 1, category: {name: 'Servizi'},
   payments: [{amount: 40, paymentDate: new Date('2026-07-01')}, {amount: 80, paymentDate: new Date('2026-10-01')}]}];
 
 for (const timeZone of ['Europe/Rome', 'America/New_York']) {

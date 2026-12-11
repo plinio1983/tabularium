@@ -282,7 +282,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
         };
     };
 
-    return <section className="card dashboard-insight-card monthly-profit-comparison-card">
+    return <section className="card dashboard-insight-card monthly-profit-comparison-card report-monthly-analysis">
         <div className="card-heading-row">
             <div>
                 <h2>Andamento e report mensile</h2>
@@ -371,7 +371,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                             <span>Spese non fiscali <strong>{chartEuro(month.totals.usciteNonFiscali)}</strong></span>
                             <span>Spese non saldate <strong>{chartEuro(month.totals.nonSaldato)}</strong></span>
                             <span>Saldo IVA <strong className={moneyTone(month.totals.debitoIva)}>{chartEuro(month.totals.debitoIva)}</strong></span>
-                            <Link className="btn btn-sm btn-link" href={monthReportLink(month.year, month.month)}>Apri report mensile</Link>
+                            <Link className="btn btn-md btn-link" href={monthReportLink(month.year, month.month)}>Apri report mensile</Link>
                         </div>
                     </details>
                 </div>;

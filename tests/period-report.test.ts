@@ -21,7 +21,7 @@ function reconcile(report: ReturnType<typeof buildPeriodReport>) {
   close(report.monthlyBreakdown.reduce((sum, row) => sum + row.totals.incassoTotale, 0), report.totals.totalRevenue);
 }
 
-test('complessivo: rate effettive, documenti precedenti e movimenti non fiscali', () => {
+test('complessivo: spese intere per data ordine, anche non saldate; accrediti effettivi', () => {
   const report = buildPeriodReport(september, [income({billingMonth: 8, credits: [
     {id: 1, amount: 610, creditDate: date('2026-09-10T12:00:00Z')},
     {id: 2, amount: 610, creditDate: date('2026-10-10T12:00:00Z')},
@@ -31,20 +31,21 @@ test('complessivo: rate effettive, documenti precedenti e movimenti non fiscali'
     expense({id: 3, payments: []}),
   ], 'overall');
   close(report.totals.totalRevenue, 710);
-  close(report.totals.totalExpenses, 172);
-  close(report.totals.grossProfit, 538);
-  close(report.totals.totalVatOnExpenses, 22);
+  close(report.totals.totalExpenses, 294);
+  close(report.totals.grossProfit, 416);
+  close(report.totals.totalVatOnExpenses, 0);
   close(report.totals.vatToPay, 110);
-  close(report.totals.estimatedNetProfit, 450);
+  close(report.totals.estimatedNetProfit, 306);
   reconcile(report);
 });
 
-test('un pagamento futuro non cambia il report complessivo di un mese passato', () => {
+test('data e rate di pagamento non cambiano la spesa attribuita al mese ordine', () => {
   const past = buildPeriodReport(september, [income()], [expense({payments: []})], 'overall');
   const later = buildPeriodReport(september, [income()], [expense({payments: [{amount: 244, paymentDate: date('2026-10-01')}]})], 'overall');
-  assert.deepEqual(later.totals, past.totals);
-  close(later.totals.totalExpenses, 0);
-  close(later.totals.estimatedNetProfit, 1000);
+  close(past.totals.totalExpenses, 244);
+  close(later.totals.totalExpenses, 244);
+  assert.deepEqual(later.expenseMovements, past.expenseMovements);
+  reconcile(past); reconcile(later);
 });
 
 test('fiscale: documenti interi di competenza e IVA intera anche senza pagamenti', () => {
@@ -74,8 +75,8 @@ test('saldo IVA: uscita di cassa separata dalle uscite fiscali, senza doppia sot
   close(fiscal.totals.remainingVat, 0);
   reconcile(overall); reconcile(fiscal);
   const unpaid = buildPeriodReport(september, [income()], [expense(), {...settlement, payments: []}], 'overall');
-  close(unpaid.totals.totalExpenses, 244);
-  close(unpaid.totals.estimatedNetProfit, 800);
+  close(unpaid.totals.totalExpenses, 420);
+  close(unpaid.totals.estimatedNetProfit, 624);
 });
 
 test('imposte e personale rilevanti sono uscite fiscali senza IVA, anche non pagati', () => {
@@ -96,7 +97,7 @@ test('i riepiloghi fiscali trimestrali non duplicano incassi non accreditati con
   reconcile(report);
 });
 
-test('confini mensili: accrediti nel fuso aziendale e pagamenti come date civili', () => {
+test('confini mensili: accrediti nel fuso aziendale e date ordine come date civili', () => {
   const report = buildPeriodReport(september, [income({credits: [
     {amount: 100, creditDate: date('2026-08-31T21:59:59Z')},
     {amount: 200, creditDate: date('2026-08-31T22:00:00Z')},
@@ -110,13 +111,13 @@ test('confini mensili: accrediti nel fuso aziendale e pagamenti come date civili
     {amount: 50, paymentDate: null},
   ]})], 'overall', 'Europe/Rome');
   close(report.totals.totalRevenue, 500);
-  close(report.totals.totalExpenses, 50);
+  close(report.totals.totalExpenses, 244);
   reconcile(report);
 });
 
 test('trimestre e anno complessivi sommano le quote di ogni mese, anche oltre il cambio anno', () => {
   const periods = [{year: 2025, month: 12}, {year: 2026, month: 1}, {year: 2026, month: 2}];
-  const report = buildPeriodReport(periods, [income({credits: [{amount: 200, creditDate: date('2025-12-15')}, {amount: 300, creditDate: date('2026-01-15')} ]})], [expense({payments: [{amount: 61, paymentDate: date('2025-12-15')}, {amount: 183, paymentDate: date('2026-02-15')}]})], 'overall');
+  const report = buildPeriodReport(periods, [income({credits: [{amount: 200, creditDate: date('2025-12-15')}, {amount: 300, creditDate: date('2026-01-15')} ]})], [expense({receivedDate: date('2025-12-15'), payments: [{amount: 61, paymentDate: date('2025-12-15')}, {amount: 183, paymentDate: date('2026-02-15')}]})], 'overall');
   reconcile(report);
   close(report.monthlyBreakdown.reduce((sum, row) => sum + row.totals.utileNetto, 0), report.totals.estimatedNetProfit);
   const annual = buildPeriodReport(Array.from({length:12}, (_, index) => ({year:2026, month:index+1})), [income()], [expense()], 'overall');
@@ -168,4 +169,18 @@ test('multi-rate mixed receipts preserve VAT and fiscal subtotals in overall and
   close(fiscal.summary.ivaGenerataIncassi, 3.2);
   close(fiscal.summary.imponibileIncassi, 20);
   reconcile(fiscal);
+});
+
+test('regressione novembre: spese per data ordine, indipendenti da competenza e rate', () => {
+  const november = [{year: 2026, month: 11}];
+  const report = buildPeriodReport(november, [], [
+    expense({id: 1, amount: 100, month: 12, receivedDate: date('2026-11-01'), payments: []}),
+    expense({id: 2, amount: 200, month: 10, receivedDate: date('2026-11-30'), payments: [{amount: 50, paymentDate: date('2026-10-15')}, {amount: 150, paymentDate: date('2026-12-15')}]}),
+    expense({id: 3, amount: 300, receivedDate: date('2026-10-31'), payments: [{amount: 300, paymentDate: date('2026-11-15')}]}),
+    expense({id: 4, amount: 400, receivedDate: date('2026-12-01'), payments: []}),
+  ], 'overall');
+  close(report.totals.totalExpenses, 300);
+  assert.deepEqual(report.expenseMovements.map(row => row.recordId), [1, 2]);
+  assert.deepEqual(report.expenseMovements.map(row => row.amount), [100, 200]);
+  reconcile(report);
 });

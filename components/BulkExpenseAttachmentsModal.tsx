@@ -220,7 +220,7 @@ export default function BulkExpenseAttachmentsModal({
     ) : null;
 
     return <>
-        <button className="btn btn-sm btn-option" type="button" onClick={showModal} disabled={disabled} data-bulk-download-attachments>
+        <button className="btn btn-md btn-option" type="button" onClick={showModal} disabled={disabled} data-bulk-download-attachments>
             <span className="btn-icon">📎</span><span className={recordIds ? undefined : "hidden-sm-down"}>Scarica allegati</span>
         </button>
         {modal}

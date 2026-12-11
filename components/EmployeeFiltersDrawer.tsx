@@ -36,5 +36,5 @@ export default function EmployeeFiltersDrawer({filters}: {filters: Filters}) {
         <FilterField label="Cessazione a" icon="◷"><input type="date" name="terminatedTo" defaultValue={value(filters, 'terminatedTo')}/></FilterField>
       </form>
     </FilterDrawer>;
-  return <><button className="btn btn-sm btn-default app-filter-trigger bulk-direct-link bulk-filter-action" data-bulk-filter="true" type="button" onClick={() => setOpen(true)}><span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span></button>{drawer}</>;
+  return <><button className="btn btn-md btn-default app-filter-trigger bulk-direct-link bulk-filter-action" data-bulk-filter="true" type="button" onClick={() => setOpen(true)}><span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span></button>{drawer}</>;
 }

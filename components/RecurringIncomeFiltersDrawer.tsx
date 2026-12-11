@@ -30,7 +30,7 @@ export default function RecurringIncomeFiltersDrawer({filters}: {filters: Filter
   };
 
   return <>
-    <button className="btn btn-sm btn-default app-filter-trigger bulk-direct-link bulk-filter-action" data-bulk-filter="true" type="button" onClick={() => setOpen(true)}>
+    <button className="btn btn-md btn-default app-filter-trigger bulk-direct-link bulk-filter-action" data-bulk-filter="true" type="button" onClick={() => setOpen(true)}>
       <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>
     </button>
     <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri entrate ricorrenti" panelClassName="record-filter-drawer-panel"

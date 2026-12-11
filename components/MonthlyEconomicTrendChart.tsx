@@ -14,6 +14,7 @@ type MonthData = {
 };
 
 const euro = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+const compactEuro = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1});
 const months = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 
 function monthName(month: number) {
@@ -43,9 +44,10 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
     .map(value => ({value, label: euro.format(value)}));
   function renderChart(chartData: MonthData[], startIndex: number, width: number) {
     const height = 300;
-    // Allow room for the full currency labels, including separators and negative signs.
-    const left = Math.max(42, ...axisTicks.map(tick => tick.label.length * (width <= 420 ? 9 : 7) + 16));
-    const right = 18;
+    const mobile = width <= 420;
+    const ticks = axisTicks.map(tick => ({...tick, label: mobile ? compactEuro.format(tick.value) : tick.label}));
+    const left = Math.max(mobile ? 38 : 42, ...ticks.map(tick => tick.label.length * (mobile ? 7.5 : 7) + (mobile ? 10 : 16)));
+    const right = mobile ? 6 : 18;
     const top = 24;
     const bottom = 48;
     const chartWidth = width - left - right;
@@ -60,17 +62,17 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
     return (
         <svg className="dashboard-economic-chart" viewBox={`0 0 ${width} ${height}`} role="img"
              aria-label={`Entrate, uscite e ${profitLabel.toLowerCase()} mensile ${year}, da ${monthName(chartData[0]?.month)} a ${monthName(chartData[chartData.length - 1]?.month)}`}>
-          {axisTicks.map(({value, label}) => {
+          {ticks.map(({value, label}) => {
             const gridY = y(value);
             return <g key={value}>
               <line className={value === 0 ? 'dashboard-chart-zero-line' : 'dashboard-chart-grid-line'}
                     x1={left} y1={gridY} x2={width - right} y2={gridY}/>
-              <text className="dashboard-chart-axis-label" x={left - 8} y={gridY + 4} textAnchor="end">{label}</text>
+              <text className="dashboard-chart-axis-label" x={left - (mobile ? 5 : 8)} y={gridY + 4} textAnchor="end"><title>{euro.format(value)}</title>{label}</text>
             </g>;
           })}
           {chartData.map((month, index) => {
             const center = left + groupWidth * index + groupWidth / 2;
-            const barWidth = Math.min(22, groupWidth * .28);
+            const barWidth = Math.min(mobile ? 32 : 22, groupWidth * (mobile ? .32 : .28));
             const incomeY = y(month.totals.incassoTotale);
             const expenseY = y(month.totals.speseTotali);
             return <g key={`${month.year}-${month.month}`}>
@@ -139,7 +141,7 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
           <div><span>Entrate</span><strong>{euro.format(selected.totals.incassoTotale)}</strong></div>
           <div><span>Uscite</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
           <div><span>{profitLabel}</span><strong>{euro.format(selected.totals.utileNetto)}</strong></div>
-          <Link className="btn btn-sm btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
+          <Link className="btn btn-md btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
         </div> : <p className="muted">Seleziona un punto per vedere il dettaglio del mese.</p>}
       </div>
     </> : <p className="muted">Nessun mese concluso nel periodo selezionato.</p>}

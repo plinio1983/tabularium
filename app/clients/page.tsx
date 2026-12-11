@@ -96,7 +96,7 @@ export default async function ClientsPage({searchParams}: {
 
             </div>
             <div className="toolbar-actions">
-                <button className="btn btn-sm btn-primary" type="button" data-client-new><span
+                <button className="btn btn-md btn-primary" type="button" data-client-new><span
                     className="btn-icon btn-icon-add">＋</span> Nuovo cliente
                 </button>
             </div>
@@ -148,12 +148,12 @@ export default async function ClientsPage({searchParams}: {
                             <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                            <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="export_csv"
+                            <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/clients" formMethod="post"
                                     data-confirm-label="Esporta CSV">
                                 <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
                             </button>
-                            <button className="btn btn-sm btn-option danger-menu-item" type="submit" name="bulkAction"
+                            <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
                                 <span className="btn-icon">🗑</span><span
                                 className="hidden-sm-down">Rimuovi selezionati</span>

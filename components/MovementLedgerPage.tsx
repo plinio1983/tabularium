@@ -1,3 +1,4 @@
+import BackTrigger from '@/components/BackTrigger';
 import ActionFeedbackBanner from './ActionFeedbackBanner';
 import {ledgerExportLimit} from '@/lib/movement-ledger-export';
 import MobileRecordViews, {MobileRecordCloseButton} from './MobileRecordViews';
@@ -78,7 +79,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
     const returnTo = filteredListHref(path, {...params, page: String(page), mobileList: '1'});
     const exportHref = filteredListHref(`/api/exports/${kind}`, {...params, exportFrom: filters.period.from, exportTo: filters.period.to, mobileList: '1'});
     const canExport = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
-    const exportButton = (compact: boolean) => canExport && summary.count > 0 ? <a className={`btn btn-sm btn-default${compact ? ' btn-icon-only' : ''}`} href={exportHref} aria-label="Esporta CSV" title="Esporta tutti i movimenti filtrati">
+    const exportButton = (compact: boolean) => canExport && summary.count > 0 ? <a className={`btn btn-md btn-default${compact ? ' btn-icon-only' : ''}`} href={exportHref} aria-label="Esporta CSV" title="Esporta tutti i movimenti filtrati">
         <span className="btn-icon" aria-hidden="true">⇩</span>{compact ? null : 'Esporta CSV'}
     </a> : null;
 
@@ -130,10 +131,9 @@ export default async function MovementLedgerPage({kind, searchParams}: {
 
                 </div>
                 <div className="toolbar-actions">
-                    <Link data-page-transition="backward" className="btn btn-md btn-default" href={documentPath}><span className="btn-icon"
-                                                                                       aria-hidden="true">↩</span>Torna
+                    <BackTrigger href={documentPath}>Torna
                         a {isPayment ? 'Spese' : 'Incassi'}
-                    </Link><Link className="btn btn-md btn-default"
+                    </BackTrigger><Link className="btn btn-md btn-default"
                                  href={isPayment ? '/incomes/credits' : '/expenses/payments'}><span className="btn-icon"
                                                                                                     aria-hidden="true">{isPayment ? '↙' : '↗'}</span>{isPayment ? 'Accrediti' : 'Pagamenti'}
                 </Link></div>

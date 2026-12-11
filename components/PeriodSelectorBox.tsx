@@ -78,7 +78,7 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
         </button>;
       })}
     </div>
-      <button className="btn btn-sm btn-default app-filter-trigger trend-filter-trigger"
+      <button className="btn btn-md btn-default app-filter-trigger trend-filter-trigger"
               type="button" onClick={onOpenFilters} aria-label="Filtri">
         <span className="btn-icon"><FilterIcon /></span><span className="app-filter-trigger-text">Filtri</span>
       </button>

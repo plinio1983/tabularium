@@ -78,11 +78,11 @@ export default async function ClientDetailPage({params, searchParams}: {
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                 <div className="left-side"><DetailBackButton href={backHref}/></div>
                 {!customer.systemRole ? <div className="right-side">
-                    <DetailActionsBar
+                    <DetailActionsBar mobileMenuOnly
                         primary={<>
-                            <button className="btn btn-sm btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                            <button className="btn btn-sm btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
-                            <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-sm btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                            <button className="btn btn-md btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-md btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
+                            <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-md btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                         </>}
                     />
                 </div> : <span className="badge">Cliente di sistema</span>}
@@ -90,11 +90,11 @@ export default async function ClientDetailPage({params, searchParams}: {
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={backHref}/></div>
                     {!customer.systemRole ? <div className="right-side">
-                        <DetailActionsBar
+                        <DetailActionsBar mobileMenuOnly
                             primary={<>
-                                <button className="btn btn-sm btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                                <button className="btn btn-sm btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
-                                <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-sm btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                <button className="btn btn-md btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
+                                <button className="btn btn-md btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
+                                <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-md btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                             </>}
                         />
                     </div> : <span className="badge">Cliente di sistema</span>}
@@ -126,6 +126,11 @@ export default async function ClientDetailPage({params, searchParams}: {
                     </div>
                     <div><span>Incassati {currentYear}</span><strong>{euro(annualTotal)}</strong></div>
                 </section>
+                <div className="client-detail-mobile-add-order">
+                    <button className="btn btn-md btn-primary" type="button" data-income-new>
+                        <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi ordine
+                    </button>
+                </div>
                 <details className="record-detail-section party-detail-collapsible">
                     <summary className="record-detail-section-heading">
                         <div><div className="info-title-row"><h2>Anagrafica</h2><InfoHint compactOnly title="Anagrafica">Dati principali del cliente.</InfoHint></div><p className="muted info-hint-desktop-text">Dati principali del cliente.</p></div>

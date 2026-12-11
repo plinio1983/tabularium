@@ -50,8 +50,8 @@ export default function IncomeSalesChannelGrid({channels, iconOptions, updateAct
         <div className="settings-entity-actions">
           {!channel.isFallback
             ? <IncomeEntityDeleteForm id={channel.id} kind="channel" name={channel.name} action={deleteAction}/>
-            : <button className="btn btn-sm btn-danger" type="button" disabled>Rimuovi</button>}
-          <button className="btn btn-sm btn-primary" type="button" onClick={() => setEditing(channel)}>
+            : <button className="btn btn-md btn-danger" type="button" disabled>Rimuovi</button>}
+          <button className="btn btn-md btn-primary" type="button" onClick={() => setEditing(channel)}>
             <span className="btn-icon">✎</span> Modifica
           </button>
         </div>

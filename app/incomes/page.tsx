@@ -627,13 +627,13 @@ export default async function IncomesPage({searchParams}: {
 
             </div>
             <div className="toolbar-actions income-page-toolbar-actions">
-                {/*<Link className="btn btn-sm btn-default" href="/incomes/credits">Accrediti</Link>*/}
-                <Link className="btn btn-sm btn-secondary" href="/recurring-incomes">
+                {/*<Link className="btn btn-md btn-default" href="/incomes/credits">Accrediti</Link>*/}
+                <Link className="btn btn-md btn-secondary" href="/recurring-incomes">
                     <span className="btn-icon" aria-hidden="true">↻</span>
                     <span className="hidden-xs-up">Ricorrenti</span>
                     <span className="hidden-xs-down">Entrate ricorrenti</span>
                 </Link>
-                <button className="btn btn-sm btn-primary income-add-btn" type="button" data-income-new>
+                <button className="btn btn-md btn-primary income-add-btn" type="button" data-income-new>
                     <span className="btn-icon btn-icon-add">＋</span>Inserisci incasso
                 </button>
             </div>
@@ -683,7 +683,7 @@ export default async function IncomesPage({searchParams}: {
                     <div>
                         <div className="info-title-row"><h2 id="income-top-summary-title">{totalsPeriodLabel}</h2><InfoHint compactOnly title="Riepilogo incassi">Riepilogo immediato degli incassi compresi nei filtri correnti.</InfoHint></div><p className="muted info-hint-desktop-text">Riepilogo immediato degli incassi compresi nei filtri correnti.</p>
                     </div>
-                    {/*{monthlyReportHref ? <Link className="btn btn-sm btn-secondary" href={monthlyReportHref}>*/}
+                    {/*{monthlyReportHref ? <Link className="btn btn-md btn-secondary" href={monthlyReportHref}>*/}
                     {/*    <span className="btn-icon" aria-hidden="true">*/}
                     {/*        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"*/}
                     {/*             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">*/}
@@ -734,6 +734,10 @@ export default async function IncomesPage({searchParams}: {
                 </div>
                 <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href="/incomes"><span className="btn-icon">×</span> Reset</Link>
             </div> : null}
+
+            <button type="button" className="btn btn-md btn-primary income-mobile-summary-add" data-income-new>
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi Incasso
+            </button>
 
             {/*<div className="record-summary-chart">*/}
             {/*    <IncomePieBreakdownChart title="Incassi per canale di vendita" data={incomesBySalesChannel}/>*/}

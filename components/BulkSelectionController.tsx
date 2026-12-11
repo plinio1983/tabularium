@@ -456,7 +456,7 @@ function makeFloatingBar(sourceBar: HTMLElement) {
     const icon = newItem.getAttribute("data-floating-icon") ?? (newItem.querySelector(".btn-icon") ? "" : "+");
     newItemWrap.className = "bulk-inner-container";
     newItemWrap.appendChild(buildFloatingButton(newItem, label, icon, "floating-bulk-new bulk-direct-link bulk-add-link btn btn-md btn-primary"));
-    if (filter) newItemWrap.appendChild(buildFloatingButton(filter, "Filtri", "", "floating-bulk-filter bulk-direct-link bulk-filter-action app-filter-trigger btn btn-sm btn-default"));
+    if (filter) newItemWrap.appendChild(buildFloatingButton(filter, "Filtri", "", "floating-bulk-filter bulk-direct-link bulk-filter-action app-filter-trigger btn btn-md btn-default"));
     inner.appendChild(newItemWrap);
   }
 

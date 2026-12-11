@@ -97,7 +97,7 @@
 
 .trend-quick-date button {
 
-  &:not(:is(.btn, .btn-xs, .btn-sm, .btn-md, .btn-lg)) {
+  &:not(:is(.btn, .btn-xs, .btn-md, .btn-lg)) {
     height: 36px;
   }
 }
@@ -3014,7 +3014,7 @@ table th, table td {
 
   @media (min-width: 761px) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 100px;
+    grid-template-columns: 400px minmax(0, 1fr);
     justify-content: start;
 
     .expense-period-mode {
@@ -3030,8 +3030,8 @@ table th, table td {
 
   > select {
     order: 1;
-    width: 100px;
-    max-width: 100px;
+    //width: 100px;
+    //max-width: 100px;
     flex: 0 0 100px;
   }
 
@@ -3046,7 +3046,8 @@ table th, table td {
   }
 }
 
-.expense-mobile-summary-add {
+.expense-mobile-summary-add,
+.income-mobile-summary-add {
   display: none;
 
   @media (max-width: 760px) {

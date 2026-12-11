@@ -356,7 +356,7 @@ function SupplierAutocomplete({
                 </label>
                 <button
                     type="button"
-                    className="btn btn-sm btn-link entity-autocomplete-create mr-22"
+                    className="btn btn-md btn-link entity-autocomplete-create mr-22"
                     onClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -1528,7 +1528,7 @@ export default function ExpenseForm({
                                 </div>
                                 <button
                                     type="button"
-                                    className="btn btn-sm btn-default"
+                                    className="btn btn-md btn-default"
                                     onClick={addPaymentRow}
                                     disabled={!canAddPayment}
                                 >
@@ -1567,14 +1567,14 @@ export default function ExpenseForm({
                                         <div className="payment-row-actions">
                                             <button
                                                 type="button"
-                                                className="btn btn-sm btn-default"
+                                                className="btn btn-md btn-default"
                                                 onClick={() => setOpenPaymentKey(payment.key)}
                                             >
                                                 <span className="btn-icon">✎</span> Modifica
                                             </button>
                                             <button
                                                 type="button"
-                                                className="btn btn-sm btn-danger remove-row"
+                                                className="btn btn-md btn-danger remove-row"
                                                 onClick={() => removePaymentRow(index)}
                                                 disabled={isSubmitting}
                                             >
@@ -1671,7 +1671,7 @@ export default function ExpenseForm({
                                     <div className="payment-edit-actions">
                                         <button
                                             type="button"
-                                            className="btn btn-sm btn-danger remove-row"
+                                            className="btn btn-md btn-danger remove-row"
                                             onClick={() => removePaymentRow(index)}
                                             disabled={isSubmitting}
                                         >
@@ -1679,7 +1679,7 @@ export default function ExpenseForm({
                                         </button>
                                         <button
                                             type="button"
-                                            className="btn btn-sm btn-primary payment-collapse-action"
+                                            className="btn btn-md btn-primary payment-collapse-action"
                                             disabled={!isPaymentComplete(normalizePaymentRow(payment))}
                                             onClick={() => setOpenPaymentKey(null)}
                                         >
@@ -1687,7 +1687,7 @@ export default function ExpenseForm({
                                         </button>
                                         {/*<button*/}
                                         {/*    type="button"*/}
-                                        {/*    className="btn btn-sm btn-default"*/}
+                                        {/*    className="btn btn-md btn-default"*/}
                                         {/*    onClick={() => payment.id ? setOpenPaymentKey(null) : removePaymentRow(index)}*/}
                                         {/*>*/}
                                         {/*    × Annulla*/}
@@ -1849,7 +1849,7 @@ export default function ExpenseForm({
                                         [attachment.id]: option.value
                                     }))}><span className="btn-icon" aria-hidden="true">{option.icon}</span>{option.label}</button>)}
                             </div>
-                            <button className="btn btn-sm btn-danger attachment-remove-button" type="button" onClick={() => removeExistingAttachment(attachment.id)}><span className="btn-icon">🗑</span> Elimina</button>
+                            <button className="btn btn-md btn-danger attachment-remove-button" type="button" onClick={() => removeExistingAttachment(attachment.id)}><span className="btn-icon">🗑</span> Elimina</button>
                         </div>;
                     })}
 
@@ -1865,7 +1865,7 @@ export default function ExpenseForm({
                                     <button className={currentType === option.value ? "is-selected" : ""} type="button" key={option.value} onClick={() => setSelectedAttachmentTypes(current => current.map((value, itemIndex) => itemIndex === index ? option.value : value))}>
                                         <span className="btn-icon" aria-hidden="true">{option.icon}</span>{option.label}</button>)}
                             </div>
-                            <button className="btn btn-sm btn-danger attachment-remove-button" type="button" onClick={() => removeSelectedAttachment(index)}><span className="btn-icon">🗑</span> Elimina</button>
+                            <button className="btn btn-md btn-danger attachment-remove-button" type="button" onClick={() => removeSelectedAttachment(index)}><span className="btn-icon">🗑</span> Elimina</button>
                         </div>;
                     })}
 

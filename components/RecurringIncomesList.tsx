@@ -114,7 +114,7 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                 <p className="muted">Gestisci le regole che generano periodicamente gli incassi.</p></div>
         </div>
     <LiveSearch name="search" label="Ricerca incasso ricorrente" placeholder="Cliente o descrizione"/>
-    {activeFilters.length ? <div className="recurring-active-filters"><div><span className="recurring-active-filters-title">Filtri attivi</span><div className="recurring-active-filter-tags">{activeFilters.map(filter => <span className="badge" key={filter}>{filter}</span>)}</div></div><Link className="btn btn-sm btn-default recurring-active-filters-reset" href="/recurring-incomes"><span className="btn-icon">↺</span> Reset</Link></div> : null}
+    {activeFilters.length ? <div className="recurring-active-filters"><div><span className="recurring-active-filters-title">Filtri attivi</span><div className="recurring-active-filter-tags">{activeFilters.map(filter => <span className="badge" key={filter}>{filter}</span>)}</div></div><Link className="btn btn-md btn-default recurring-active-filters-reset" href="/recurring-incomes"><span className="btn-icon">↺</span> Reset</Link></div> : null}
         <p className="muted">Risultati mostrati: {items.length}</p>
         <form id={formId} action={`/api/recurring-incomes/bulk?returnTo=${returnTo}`} method="post" className="bulk-actions-bar grouped-bulk-actions-bar recurring-bulk-actions-bar confirm-bulk-form" data-bulk-button-group="true">
             <label className="bulk-select-all-inline"><input type="checkbox" className="bulk-select-all" data-bulk-target={formId} aria-label="Seleziona tutte le entrate ricorrenti visibili"/></label>
@@ -124,8 +124,8 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
 
                     </div>
                 </details>

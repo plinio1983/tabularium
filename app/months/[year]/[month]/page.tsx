@@ -112,6 +112,12 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         billingPeriodFrom: monthValue(reportPeriods[0]),
         billingPeriodTo: monthValue(reportPeriods[reportPeriods.length - 1])
     }).toString() : '';
+    const expenseListQuery = mode === 'overall' && reportPeriods.length
+        ? new URLSearchParams({
+            view: 'andamento',
+            orderDateFrom: `${monthValue(reportPeriods[0])}-01`,
+            orderDateTo: new Date(Date.UTC(reportPeriods[reportPeriods.length - 1].year, reportPeriods[reportPeriods.length - 1].month, 0)).toISOString().slice(0, 10)
+        }).toString() : recordListQuery;
     const fiscalTotals = report.summary;
     const metrics: Array<{label: string; value: number; className?: string}> = [
         {label: mode === 'overall' ? 'Entrate' : 'Entrate fiscali', value: report.totals.totalRevenue, className: 'is-gross'},
@@ -182,7 +188,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         );
 
     const reportDescription = mode === 'overall'
-                ? 'Accrediti e pagamenti effettivi del periodo, inclusi i movimenti non fiscali. Il risultato al netto IVA rettifica il margine lordo per l’IVA sugli incassi e sulle spese pagate, senza contare due volte i versamenti IVA.'
+                ? 'Accrediti effettivi e spese per data ordine del periodo, anche non saldate, inclusi i movimenti non fiscali. Il risultato al netto IVA rettifica il margine lordo per l’IVA sugli incassi e sulle spese pagate, senza contare due volte i versamenti IVA.'
                 : 'Entrate e uscite fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA; i versamenti IVA sono separati dai costi.';
 
     return <div className="grid month-report-page">
@@ -228,7 +234,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         <section className="month-report-header">
             <div className="month-report-navigation">
                 {/*<span>*/}
-                {/*    <Link className="btn btn-sm btn-default" href={backHref}>*/}
+                {/*    <Link className="btn btn-md btn-default" href={backHref}>*/}
                 {/*        <span className="btn-icon">↩</span><span className="hidden-mobile"> Indietro</span>*/}
                 {/*    </Link>*/}
                 {/*</span>*/}
@@ -250,11 +256,14 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 </div> : null}
             </div>
 
-            <div className="month-report-title">
+            <div className={`month-report-title${periodType === 'year' ? ' annual-report-title' : ''}`}>
                 <div>
                     <p>{periodType === 'month' ? 'Report mensile' : periodType === 'quarter' ? 'Report trimestrale' : 'Report annuale'}</p>
                     <div className="info-title-row"><h2>{periodType === 'month' ? `${capitalize(monthName(month))} ${year}` : periodType === 'quarter' ? `${quarter}° trimestre ${year} · ${capitalize(monthName(selectedPeriods[0].month))}–${capitalize(monthName(selectedPeriods[2].month))}` : `${year}`}</h2>
                         <InfoHint compactOnly title={mode === 'overall' ? 'Report complessivo' : 'Report fiscale'}>{reportDescription}</InfoHint>
+                        {periodType === 'year' && canIncludeCurrentMonth ? <div className="annual-report-title-month-switch">
+                            <ReportCurrentMonthSwitch checked={includeCurrentMonth}/>
+                        </div> : null}
                     </div>
                 </div>
                 <div className="trend-mode-toggle month-report-mode-toggle report-sliding-toggle" role="group" aria-label="Tipo andamento mensile">
@@ -268,7 +277,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     >Fiscale</Link>
                 </div>
             </div>
-            {periodType !== 'month' ? <div className="report-period-scope">
+            {periodType !== 'month' ? <div className={`report-period-scope${periodType === 'year' ? ' annual-report-period-scope' : ''}`}>
                 <span className="muted">{lastReportPeriod
                     ? `Dati fino a ${monthName(lastReportPeriod.month)} ${lastReportPeriod.year}. ${includeCurrentMonth ? 'Mese in corso incluso.' : 'Sono inclusi soltanto i mesi conclusi.'}`
                     : 'Nessun mese concluso nel periodo.'}</span>
@@ -347,7 +356,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             isCurrentMonth={year === currentYear && month === currentMonth}
         /> : null}
         {reportPeriods.length > 0 ? <nav className="month-report-record-links" aria-label={`Movimenti ${periodTitle}`}>
-            <Link className="card month-report-record-link is-expense" href={`/expenses?${recordListQuery}&mobileList=1`}>
+            <Link className="card month-report-record-link is-expense" href={`/expenses?${expenseListQuery}&mobileList=1`}>
                 <span>Spese {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
             <Link className="card month-report-record-link is-income" href={`/incomes?${recordListQuery}&mobileList=1`}>

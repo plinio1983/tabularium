@@ -1,5 +1,6 @@
 'use client';
 
+import BackTrigger from '@/components/BackTrigger';
 import {Suspense} from 'react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
@@ -98,9 +99,9 @@ function DesktopHeader({
         </div> : null}
         {reportPage ? <div className="report-mobile-header-actions" id="report-mobile-year-control"/> : null}
         {receiptListPage ? <div className="receipt-list-mobile-header-actions" aria-label="Azioni scontrini">
-            <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/incomes">
-                <span className="btn-icon" aria-hidden="true">↩</span>Incassi
-            </Link>
+            <BackTrigger href="/incomes">
+                Incassi
+            </BackTrigger>
             <Link className="btn btn-lg btn-secondary" href="/incomes/cash-register"
                   aria-label="Apri registratore di cassa">
                 <span className="btn-icon" aria-hidden="true">🧮</span>Registratore
@@ -118,15 +119,15 @@ function DesktopHeader({
         </div> : null}
         {settingsPage ? <Suspense fallback={null}><SettingsMobileHeader/></Suspense> : null}
         {importPage ? <div className="import-mobile-header-actions" aria-label="Azioni importazione">
-            <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/"
+            <BackTrigger href="/"
                   aria-label="Indietro alla dashboard">
-                <span className="btn-icon" aria-hidden="true">↩</span>Indietro
-            </Link>
+                Indietro
+            </BackTrigger>
         </div> : null}
         {companyPage ? <div className="company-mobile-header-actions" aria-label="Azioni società">
-            <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/settings"
-                  aria-label="Indietro"><span className="btn-icon">↩</span><span
-                className="company-header-back-label">Indietro</span></Link>
+            <BackTrigger href="/settings"
+                  aria-label="Indietro"><span
+                className="company-header-back-label">Indietro</span></BackTrigger>
             <button className="btn btn-lg btn-primary" type="button" data-company-new><span
                 className="btn-icon btn-icon-add">＋</span>Nuova società
             </button>
@@ -150,12 +151,8 @@ function DesktopHeader({
         {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni incassi">
             <Link className="btn btn-lg btn-secondary" href="/recurring-incomes">
                 <span className="btn-icon" aria-hidden="true">↻</span>
-                <span className="hidden-xs-up">Ricorrenti</span>
-                <span className="hidden-xs-down">Entrate ricorrenti</span>
+                Entrate Ricorrenti
             </Link>
-            <button className="btn btn-lg btn-primary income-add-btn" type="button" data-income-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Incasso
-            </button>
         </div> : null}
         {expensePage ? <div className="expense-mobile-header-actions" aria-label="Azioni spese">
             <Link className="btn btn-lg btn-secondary" href="/recurring-expenses">
@@ -163,17 +160,16 @@ function DesktopHeader({
         </div> : null}
         {recurringExpensePage ?
             <div className="recurring-expense-mobile-header-actions" aria-label="Azioni uscite ricorrenti">
-                <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/expenses"><span
-                    className="btn-icon" aria-hidden="true">↩</span>Spese</Link>
+                <BackTrigger href="/expenses">Spese</BackTrigger>
                 <button className="btn btn-lg btn-primary" type="button" data-recurring-expense-new>
                     <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi
                 </button>
             </div> : null}
         {recurringIncomePage ?
             <div className="recurring-income-mobile-header-actions" aria-label="Azioni entrate ricorrenti">
-                <Link data-page-transition="backward" className="btn btn-lg btn-ghost" href="/incomes">
-                    <span className="btn-icon" aria-hidden="true">↩</span>Incassi
-                </Link>
+                <BackTrigger href="/incomes">
+                    Incassi
+                </BackTrigger>
                 <button className="btn btn-lg btn-primary" type="button" data-income-new
                         data-income-new-type="recurring">
                     <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi

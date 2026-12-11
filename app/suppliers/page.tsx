@@ -286,12 +286,12 @@ export default async function SuppliersPage({searchParams}: {
                             <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                            <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="export_csv"
+                            <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/suppliers" formMethod="post"
                                     data-confirm-label="Esporta CSV">
                                 <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
                             </button>
-                            <button className="btn btn-sm btn-option danger-menu-item" type="submit" name="bulkAction"
+                            <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
                                 <span className="btn-icon">🗑</span><span
                                 className="hidden-sm-down">Rimuovi selezionati</span>

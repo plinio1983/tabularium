@@ -93,3 +93,19 @@
     font-size: 16px;
   }
 }
+
+// The large ghost trigger is used on mobile; use the medium desktop control.
+@media (min-width: 761px) {
+  .detail-actions-menu > summary.btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+    background: #fff;
+    border-color: #cfd7ff;
+
+    &:hover {
+      background: #f8faff;
+      border-color: #b9c7ff;
+    }
+  }
+}

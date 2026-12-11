@@ -130,7 +130,7 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
     return <div className="modal-page-wrap record-conversion"><div className="modal-card modal-card-wide modal-page-card">
         <div className="toolbar-card modal-toolbar-card">
             <div><h2>Converti incasso #{props.id}</h2><p className="muted">Tipo attuale: {typeLabel(props.sourceType)}</p></div>
-            <Link data-page-transition="backward" className="btn btn-sm btn-default" href={props.returnHref}>Annulla</Link>
+            <Link data-page-transition="backward" className="btn btn-md btn-default" href={props.returnHref}>Annulla</Link>
         </div>
         {content}
     </div></div>;

@@ -260,7 +260,7 @@ export default function RecurringExpensesList({
                     {activeFilterItems.map(item => <span className="badge" key={item}>{item}</span>)}
                 </div>
             </div>
-            <Link className="btn btn-sm btn-default recurring-active-filters-reset" href="/recurring-expenses"><span className="btn-icon">↺</span> Reset</Link>
+            <Link className="btn btn-md btn-default recurring-active-filters-reset" href="/recurring-expenses"><span className="btn-icon">↺</span> Reset</Link>
         </div> : null}
 
         <BulkSelectionController/>
@@ -297,10 +297,10 @@ export default function RecurringExpensesList({
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button className="btn btn-sm btn-option danger-menu-item" type="submit" name="bulkAction" value="delete" data-confirm-label="Elimina"><span className="btn-icon">🗑</span><span>Elimina selezionati</span></button>
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="export_csv"
+                        <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction" value="delete" data-confirm-label="Elimina"><span className="btn-icon">🗑</span><span>Elimina selezionati</span></button>
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
                                 formAction="/api/exports/recurring-expenses" formMethod="post" data-confirm-label="Esporta CSV">
                             <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
                         </button>

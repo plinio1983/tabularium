@@ -12,7 +12,7 @@ export default function PeriodReportMovements({kind, mode, movements, total, tim
 }) {
   const expense = kind === 'expense';
   const title = mode === 'overall'
-    ? expense ? 'Pagamenti del periodo' : 'Accrediti del periodo'
+    ? expense ? 'Spese per data ordine' : 'Accrediti del periodo'
     : expense ? 'Costi del periodo contabile' : 'Entrate del periodo contabile';
   const dateFormat = new Intl.DateTimeFormat('it-IT', mode === 'fiscal'
     ? {month: 'short', year: 'numeric', timeZone: 'UTC'}
@@ -21,12 +21,12 @@ export default function PeriodReportMovements({kind, mode, movements, total, tim
   return <section id={`report-${kind}-movements`} className="card period-report-movements">
     <h3>{title}</h3>
     <p className="muted">{mode === 'overall'
-      ? 'Ogni riga rappresenta un movimento effettivo, anche parziale. Gli importi includono l’IVA quando prevista.'
+      ? expense ? 'Ogni riga rappresenta l’intero importo della spesa per data ordine, anche se non ancora saldata. Gli importi includono l’IVA quando prevista.' : 'Ogni riga rappresenta un accredito effettivo, anche parziale. Gli importi includono l’IVA quando prevista.'
       : 'Ogni riga rappresenta l’intero importo del documento, IVA inclusa quando prevista, nel periodo di fatturazione.'}</p>
     {movements.length ? <div className="period-report-movements-scroll" tabIndex={0} role="region" aria-label={title}>
       <table>
         <thead><tr>
-          <th>{mode === 'overall' ? 'Data movimento' : 'Periodo contabile'}</th>
+          <th>{mode === 'overall' ? expense ? 'Data ordine' : 'Data accredito' : 'Periodo contabile'}</th>
           <th>{expense ? 'Fornitore / beneficiario' : 'Cliente'}</th>
           <th>Descrizione</th>
           <th>Rilevanza fiscale</th>

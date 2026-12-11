@@ -1,3 +1,4 @@
+import BackTrigger from '@/components/BackTrigger';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { requireSystemAdmin } from '@/lib/auth';
@@ -17,7 +18,7 @@ export default async function SystemWorkspacesPage() {
   return <div className="grid admin-page">
     <div className="toolbar-card">
       <div>
-        <Link data-page-transition="backward" className="btn btn-sm btn-default" href="/admin"><span className="btn-icon">↩</span> Admin</Link>
+        <BackTrigger href="/admin">Admin</BackTrigger>
         <h2>Workspace sistema</h2>
         <p className="muted">Workspace creati dagli utenti e relativi proprietari.</p>
       </div>
@@ -34,7 +35,7 @@ export default async function SystemWorkspacesPage() {
           <td>{workspace.name}</td>
           <td>{workspace.owner.email}</td>
           <td>{workspace.members.length}</td>
-          <td><Link className="btn btn-sm btn-default" href={`/admin/workspaces/${workspace.id}`}>Gestisci</Link></td>
+          <td><Link className="btn btn-md btn-default" href={`/admin/workspaces/${workspace.id}`}>Gestisci</Link></td>
         </tr>)}
       </tbody></table></div>
     </div>

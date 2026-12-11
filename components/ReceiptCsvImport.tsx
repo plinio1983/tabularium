@@ -33,7 +33,7 @@ export default function ReceiptCsvImport() {
       <p>Data e ora devono includere il fuso orario. Usa i nomi configurati per metodo e banca e un identificativo origine diverso per ogni vendita. Mantieni lo stesso identificativo nelle importazioni successive.</p></p>
       <p className="muted">Massimo 1.000 scontrini e 5 MB per file.</p>
       <p>Le righe già presenti vengono ignorate. Errori e identificativi con dati diversi bloccano il salvataggio dell’intero file.</p>
-      <div className="actions-row"><a className="btn btn-sm btn-default" href="/api/cash-register/receipts/import" download>Scarica modello CSV</a><Link className="btn btn-sm btn-default" href="/incomes/cash-register/receipts">Vai agli scontrini</Link></div>
+      <div className="actions-row"><a className="btn btn-md btn-default" href="/api/cash-register/receipts/import" download>Scarica modello CSV</a><Link className="btn btn-md btn-default" href="/incomes/cash-register/receipts">Vai agli scontrini</Link></div>
       <form onSubmit={event => {event.preventDefault(); void send('preview');}}>
         <label className="import-file-drop"><strong>File CSV scontrini</strong><input aria-label="File CSV scontrini" type="file" accept=".csv,text/csv" required disabled={busy} onChange={event => {setFile(event.target.files?.[0] ?? null); setPreview(null); setResult(null); setError('');}}/></label>
         <button className="btn btn-md btn-primary" disabled={!file || busy} type="submit">{busy ? 'Elaborazione…' : 'Analizza file'}</button>

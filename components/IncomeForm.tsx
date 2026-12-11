@@ -558,7 +558,7 @@ export default function IncomeForm({
                             <div>
                                 <span className="muted">Stato</span><strong className={isCredited ? "text-ok" : creditState === 'PARZIALE' ? "text-warning" : "text-critical"}>{creditStatusLabel}</strong>
                             </div>
-                            <button type="button" className="btn btn-sm btn-default" disabled={!canAddCredit}
+                            <button type="button" className="btn btn-md btn-default" disabled={!canAddCredit}
                                     onClick={addCredit}>
                                 <span className="btn-icon" aria-hidden="true">€</span> Aggiungi accredito
                             </button>
@@ -588,8 +588,8 @@ export default function IncomeForm({
                                     </div>
                                 </div>
                                 <div className="payment-row-actions">
-                                    <button type="button" className="btn btn-sm btn-default" onClick={() => setOpenCreditKey(credit.key)}><span className="btn-icon">✎</span> Modifica</button>
-                                    <button type="button" className="btn btn-sm btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Elimina</button>
+                                    <button type="button" className="btn btn-md btn-default" onClick={() => setOpenCreditKey(credit.key)}><span className="btn-icon">✎</span> Modifica</button>
+                                    <button type="button" className="btn btn-md btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Elimina</button>
                                 </div>
                             </div>;
 
@@ -632,8 +632,8 @@ export default function IncomeForm({
                                     </div>
                                 </div>
                                 <div className="payment-edit-actions">
-                                    <button type="button" className="btn btn-sm btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Rimuovi</button>
-                                    <button type="button" className="btn btn-sm btn-primary payment-collapse-action" disabled={!isCreditComplete({
+                                    <button type="button" className="btn btn-md btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Rimuovi</button>
+                                    <button type="button" className="btn btn-md btn-primary payment-collapse-action" disabled={!isCreditComplete({
                                         ...credit,
                                         bankId
                                     })} onClick={() => setOpenCreditKey(null)}>&nbsp;&nbsp;<span className="btn-icon">✓</span> Ok&nbsp;&nbsp;

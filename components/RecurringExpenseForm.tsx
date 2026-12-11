@@ -237,7 +237,7 @@ function SupplierAutocomplete({
                 </label>
                 <button
                     type="button"
-                    className="btn btn-sm btn-link entity-autocomplete-create mr-22"
+                    className="btn btn-md btn-link entity-autocomplete-create mr-22"
                     onClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();

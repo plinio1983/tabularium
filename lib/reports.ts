@@ -371,8 +371,8 @@ export async function getPeriodReport(periods: Array<{year: number; month: numbe
     prisma.expense.findMany({
       where: mode === 'fiscal'
         ? {...periodWhere(periods, workspaceId, companyId), AND: [{OR: [{isDeclared: true}, {affectsFiscalProfit: true}, {expenseType: 'VAT_SETTLEMENT'}]}]}
-        : { ...(workspaceId ? { workspaceId } : {}), ...(companyId ? {companyId} : {}), payments: {some: {OR: dateRanges.map(paymentDate => ({paymentDate}))}} },
-      include: { category: true, company: true, supplier: true, payments: { ...(mode === 'overall' ? {where: {OR: dateRanges.map(paymentDate => ({paymentDate}))}} : {}), include: { bank: true, paymentMethod: true }, orderBy: { id: 'asc' } } },
+        : { ...(workspaceId ? { workspaceId } : {}), ...(companyId ? {companyId} : {}), OR: dateRanges.map(receivedDate => ({receivedDate})) },
+      include: { category: true, company: true, supplier: true, payments: { include: { bank: true, paymentMethod: true }, orderBy: { id: 'asc' } } },
       orderBy: [{ receivedDate: 'asc' }, { id: 'asc' }]
     }),
     prisma.income.findMany({
@@ -389,7 +389,7 @@ export async function getPeriodReport(periods: Array<{year: number; month: numbe
   return buildPeriodReport(periods, incomes, expenses, mode, timeZone);
 }
 
-// Gli accrediti sono istanti nel fuso aziendale; le date dei pagamenti sono date civili UTC.
+// Gli accrediti sono istanti nel fuso aziendale; le date ordine delle spese sono date civili UTC.
 function periodReportRecords(periods: Array<{year: number; month: number}>, incomes: any[], expenses: any[], mode: 'fiscal' | 'overall', timeZone: string) {
   const matchesBillingPeriod = (year: number, month: number) => periods.some(period => period.year === year && period.month === month);
   if (mode === 'fiscal') {
@@ -410,10 +410,7 @@ function periodReportRecords(periods: Array<{year: number; month: number}>, inco
       const credits = income.credits.filter((credit: any) => inRanges(credit.creditDate, instantRanges));
       return credits.length ? [{...income, credits, amount: credits.reduce((sum: number, credit: any) => sum + Number(credit.amount), 0), isCredited: true}] : [];
     }),
-    expenses: expenses.flatMap(expense => {
-      const payments = expense.payments.filter((payment: any) => inRanges(payment.paymentDate, dateRanges));
-      return payments.length ? [{...expense, payments, amount: payments.reduce((sum: number, payment: any) => sum + Number(payment.amount), 0)}] : [];
-    }),
+    expenses: expenses.filter(expense => inRanges(expense.receivedDate, dateRanges)),
   };
 }
 
@@ -436,6 +433,7 @@ function reportMovements(records: any[], kind: 'income' | 'expense', mode: 'fisc
       fiscal: kind === 'income' ? record.isFiscal : expenseAffectsFiscalProfit(record),
     };
     if (mode === 'fiscal') return [{...common, key: String(record.id), date: new Date(Date.UTC(kind === 'income' ? record.billingYear : record.year, (kind === 'income' ? record.billingMonth : record.month) - 1, 1)), amount: kind === 'income' ? incomeFiscalAmount(record) : Number(record.amount)}];
+    if (kind === 'expense') return [{...common, key: String(record.id), date: new Date(record.receivedDate), amount: Number(record.amount)}];
     return (kind === 'income' ? record.credits : record.payments).map((movement: any, index: number) => ({
       ...common,
       key: `${record.id}-${movement.id ?? index}`,

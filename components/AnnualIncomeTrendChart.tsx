@@ -139,7 +139,7 @@ export default function AnnualIncomeTrendChart({initialData}: { initialData: Inc
                     <span>{mode === 'cumulative' ? 'Cumulato' : 'Incassato'}</span><strong>{euro.format(mode === 'cumulative' ? selected.cumulative : selected.value)}</strong>
                 </div>
                 <div><span>Movimenti</span><strong>{selected.count}</strong></div>
-                <Link className="btn btn-sm btn-default" href={rangeHref(selected)}>Vedi incassi</Link>
+                <Link className="btn btn-md btn-default" href={rangeHref(selected)}>Vedi incassi</Link>
             </> : <p className="muted">Seleziona un punto per vedere il dettaglio dell’intervallo.</p>}
         </div>
     </section>;

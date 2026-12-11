@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import BackTrigger from '@/components/BackTrigger';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { requireSystemAdmin } from '@/lib/auth';
@@ -35,7 +35,7 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
   return <div className="grid admin-page">
     <div className="toolbar-card">
       <div>
-        <Link data-page-transition="backward" className="btn btn-sm btn-default" href="/admin/workspaces"><span className="btn-icon">↩</span> Workspace</Link>
+        <BackTrigger href="/admin/workspaces">Workspace</BackTrigger>
         <h2>{workspace.name}</h2>
         <p className="muted">Owner: {workspace.owner.email}</p>
       </div>
@@ -80,8 +80,8 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
             </form>
           </td>
           <td className="actions-row">
-            <button form={`system-member-${member.id}`} className="btn btn-sm btn-default" name="action" value="assign" type="submit">Salva</button>
-            <button form={`system-member-${member.id}`} className="btn btn-sm btn-default" name="action" value="remove" type="submit">Rimuovi</button>
+            <button form={`system-member-${member.id}`} className="btn btn-md btn-default" name="action" value="assign" type="submit">Salva</button>
+            <button form={`system-member-${member.id}`} className="btn btn-md btn-default" name="action" value="remove" type="submit">Rimuovi</button>
           </td>
         </tr>)}
       </tbody></table></div>

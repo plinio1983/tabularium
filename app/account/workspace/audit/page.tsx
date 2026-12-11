@@ -1,3 +1,4 @@
+import BackTrigger from '@/components/BackTrigger';
 import Link from 'next/link';
 import { requireWorkspaceRole, workspaceManagementRoles } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -29,9 +30,9 @@ export default async function WorkspaceAuditPage() {
         <h2>Registro attività</h2>
         <p className="muted">Ultime 200 operazioni sensibili eseguite nel workspace.</p>
       </div>
-      <Link data-page-transition="backward" className="btn btn-md btn-ghost" href="/account/workspace">
-        <span className="btn-icon">↩</span> Indietro
-      </Link>
+      <BackTrigger href="/account/workspace">
+        Indietro
+      </BackTrigger>
       {/*<Link className="btn btn-md btn-default" href="/account/workspace">↩ Indietro</Link>*/}
     </div>
 

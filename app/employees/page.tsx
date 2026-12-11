@@ -145,7 +145,7 @@ export default async function EmployeesPage({searchParams}: {
                                                                                                     aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                            <button className="btn btn-sm btn-option danger-menu-item"
+                            <button className="btn btn-md btn-option danger-menu-item"
                                     type="submit" name="bulkAction" value="delete"><span
                                 className="btn-icon">🗑</span><span className="hidden-sm-down">Rimuovi selezionati</span>
                             </button>

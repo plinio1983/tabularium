@@ -5,7 +5,7 @@ import {useRouter} from 'next/navigation';
 import {appendFlash} from '@/lib/flash';
 import {preparePageReturn} from '@/lib/page-transition';
 
-export default function ProductTrackingDelete({id, returnTo = '/product-trackings', className = 'btn btn-sm btn-danger'}: {id: number; returnTo?: string; className?: string}) {
+export default function ProductTrackingDelete({id, returnTo = '/product-trackings', className = 'btn btn-md btn-danger'}: {id: number; returnTo?: string; className?: string}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

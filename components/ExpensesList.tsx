@@ -282,20 +282,20 @@ export default function ExpensesList({
                             <span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                        <button type="button" className="btn btn-sm btn-option" data-bulk-convert="expenses" data-bulk-form={formId}
+                        <button type="button" className="btn btn-md btn-option" data-bulk-convert="expenses" data-bulk-form={formId}
                             data-convert-eligible-ids={expenses.filter(item => canConvertExpense({expenseType: item.expenseType ?? 'STANDARD', isRecurring: item.isRecurring, recurringExpenseId: item.recurringExpenseId ?? null})).map(item => item.id).join(',')}
                             data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
                             <span className="btn-icon">⇄</span><span>Converti tipo</span>
                         </button>
-                        <button type="button" className="btn btn-sm btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
-                        <button type="button" className="btn btn-sm btn-option" data-bulk-action-proxy="[data-bulk-add-payment]" disabled><span className="btn-icon">€</span><span>Inserisci pagamento</span></button>
-                            <button className="btn btn-sm btn-option" type="submit" name="bulkAction"
+                        <button type="button" className="btn btn-md btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
+                        <button type="button" className="btn btn-md btn-option" data-bulk-action-proxy="[data-bulk-add-payment]" disabled><span className="btn-icon">€</span><span>Inserisci pagamento</span></button>
+                            <button className="btn btn-md btn-option" type="submit" name="bulkAction"
                                     value="export_csv"
                                     formAction="/api/exports/expenses" formMethod="post"
                                     data-confirm-label="Esporta selezionati">
                                 <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                             </button>
-                            <button className="btn btn-sm btn-option" type="submit" name="bulkAction"
+                            <button className="btn btn-md btn-option" type="submit" name="bulkAction"
                                     value="invoice_emitted"
                                     data-invoice-eligible-ids={expenses.filter(canMarkExpenseInvoiceReceived).map(expense => expense.id).join(',')}>
                                 <span className="btn-icon">✓</span><span
@@ -303,7 +303,7 @@ export default function ExpensesList({
                             </button>
 
                             <BulkExpenseAttachmentsModal formId={formId}/>
-                            <button className="btn btn-sm btn-option danger-menu-item"
+                            <button className="btn btn-md btn-option danger-menu-item"
                                     type="submit"
                                     name="bulkAction" value="delete" data-confirm-label="Rimuovi selezionati">
                                 <span className="btn-icon">🗑</span><span

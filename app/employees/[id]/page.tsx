@@ -146,17 +146,17 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                     <div className="left-side"><DetailBackButton href={back}/></div>
                     <div className="right-side">
-                        <DetailActionsBar
+                        <DetailActionsBar mobileMenuOnly
                             controls={<EmployeeStateSwitch id={employee.id} active={employee.status === 'ACTIVE'}/>}
                             primary={<>
-                                <button className="btn btn-sm btn-option" type="button"
+                                <button className="btn btn-md btn-option" type="button"
                                         data-employee-edit-id={employee.id}><span className="btn-icon">✎</span> Modifica
                                 </button>
-                                <ExpenseNewTriggerButton className="btn btn-sm btn-option"><span
+                                <ExpenseNewTriggerButton className="btn btn-md btn-option"><span
                                     className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
                                 <DeleteActionButton action={'/api/employees/' + employee.id}
                                                     confirmMessage="Eliminare definitivamente il dipendente?"
-                                                    className="btn btn-sm btn-option detail-actions-delete"><span
+                                                    className="btn btn-md btn-option detail-actions-delete"><span
                                     className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                             </>}
                         />
@@ -165,18 +165,18 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                     <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                         <div className="left-side"><DetailBackButton href={back}/></div>
                         <div className="right-side">
-                            <DetailActionsBar
+                            <DetailActionsBar mobileMenuOnly
                                 controls={<EmployeeStateSwitch id={employee.id} active={employee.status === 'ACTIVE'}/>}
                                 primary={<>
-                                    <button className="btn btn-sm btn-option" type="button"
+                                    <button className="btn btn-md btn-option" type="button"
                                             data-employee-edit-id={employee.id}><span
                                         className="btn-icon">✎</span> Modifica
                                     </button>
-                                    <ExpenseNewTriggerButton className="btn btn-sm btn-option"><span
+                                    <ExpenseNewTriggerButton className="btn btn-md btn-option"><span
                                         className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
                                     <DeleteActionButton action={'/api/employees/' + employee.id}
                                                         confirmMessage="Eliminare definitivamente il dipendente?"
-                                                        className="btn btn-sm btn-option detail-actions-delete"><span
+                                                        className="btn btn-md btn-option detail-actions-delete"><span
                                         className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                                 </>}
                             />
@@ -214,6 +214,11 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                         <div><span>Assunzione</span><strong>{date(employee.hiredAt)}</strong></div>
                         <div><span>Cessazione</span><strong>{date(employee.terminatedAt)}</strong></div>
                     </section>
+                    <div className="employee-detail-mobile-add-payroll">
+                        <ExpenseNewTriggerButton className="btn btn-md btn-primary">
+                            <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi Paga
+                        </ExpenseNewTriggerButton>
+                    </div>
                     <ResponsiveDetailSection className="record-detail-section party-detail-collapsible">
                         <summary className="record-detail-section-heading">
                             <div>

@@ -164,7 +164,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         <DetailBackButton href={returnTo}/>
                     </div>
                     {!supplier.systemRole ? <div className="right-side">
-                        <DetailActionsBar
+                        <DetailActionsBar mobileMenuOnly
                             primary={<>
                                 <button className="btn btn-md btn-option" type="button"
                                         data-supplier-edit-id={supplier.id}><span className="btn-icon">✎</span> Modifica
@@ -184,7 +184,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
                             <DetailBackButton href={returnTo}/>
                         </div>
                         {!supplier.systemRole ? <div className="right-side">
-                            <DetailActionsBar
+                            <DetailActionsBar mobileMenuOnly
                                 primary={<>
                                     <button className="btn btn-md btn-option" type="button"
                                             data-supplier-edit-id={supplier.id}><span
@@ -261,6 +261,11 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         </div>
                     </section>
 
+                    {!supplier.systemRole ? <div className="supplier-detail-mobile-add-order">
+                        <ExpenseNewTriggerButton className="btn btn-md btn-primary">
+                            <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi ordine
+                        </ExpenseNewTriggerButton>
+                    </div> : null}
                     <details className="record-detail-section party-detail-collapsible">
                         <summary className="record-detail-section-heading">
                             <div>

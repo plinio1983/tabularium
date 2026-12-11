@@ -379,7 +379,7 @@ export default function CashRegister({
         <header className="cash-register-header">
             <div>
                 <h1>{mode === 'edit' ? `Modifica scontrino #${initialReceipt?.id}` : mode === 'copy' ? 'Copia scontrino' : 'Registratore di cassa'}</h1>
-                <a className="btn btn-sm btn-link" href="/incomes/cash-register/receipts">Report scontrini</a></div>
+                <a className="btn btn-md btn-link" href="/incomes/cash-register/receipts">Report scontrini</a></div>
             <Link data-page-transition="backward" aria-label="Chiudi"
                   className="btn btn-neutral btn-icon-only modal-close-button"
                   href={mode === 'edit' ? returnTo : '/incomes'}><span className="btn-icon">×</span></Link>
@@ -457,11 +457,11 @@ export default function CashRegister({
             </div>
             <div ref={methodPanel} className="cash-register-method-pane">
                 <div className="cash-register-cancel-links">
-                    <button type="button" className="btn btn-sm btn-link" disabled={sending || Boolean(selectedMethod)}
+                    <button type="button" className="btn btn-md btn-link" disabled={sending || Boolean(selectedMethod)}
                             onClick={undoLastLine}>
                         <span className="btn-icon">↩</span> Annulla ultimo
                     </button>
-                    <button type="button" className="btn btn-sm btn-link text-critical"
+                    <button type="button" className="btn btn-md btn-link text-critical"
                             disabled={sending || Boolean(selectedMethod)}
                             onClick={cancelReceipt}>
                         <span className="btn-icon">×</span> Annulla scontrino

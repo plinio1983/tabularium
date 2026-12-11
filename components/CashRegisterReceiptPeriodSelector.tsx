@@ -14,7 +14,7 @@ export default function CashRegisterReceiptPeriodSelector({dateQuick, dateYear, 
   const openFilters = () => document.querySelector<HTMLButtonElement>('[data-period-filter-source="receipt"]')?.click();
   return <div>
     <div className="filter-drawer-wrapper period-filter-drawer-wrapper">
-      <button className="btn btn-sm btn-default app-filter-trigger" type="button" onClick={openFilters} aria-label="Filtri">
+      <button className="btn btn-md btn-default app-filter-trigger" type="button" onClick={openFilters} aria-label="Filtri">
         <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>
       </button>
     </div>

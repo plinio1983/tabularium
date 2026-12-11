@@ -38,7 +38,7 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
         return () => media.removeEventListener('change', updateTarget);
     }, [path]);
     const companyNow = civilDateInTimeZone(useCompanyTimeZone());
-    const filterButton = <button className="btn btn-sm btn-default app-filter-trigger" type="button"
+    const filterButton = <button className="btn btn-md btn-default app-filter-trigger" type="button"
                                  onClick={() => setOpen(true)} aria-label="Filtri" aria-haspopup="dialog"
                                  aria-expanded={open}>
         <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>

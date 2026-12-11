@@ -354,7 +354,7 @@ export default function IncomeFiltersDrawer({
 
   return <>
     <button
-      className={`btn btn-sm btn-default app-filter-trigger${listAction ? " bulk-direct-link bulk-filter-action" : ""}`}
+      className={`btn btn-md btn-default app-filter-trigger${listAction ? " bulk-direct-link bulk-filter-action" : ""}`}
       type="button"
       onClick={() => setOpen(true)}
       data-period-filter-source={!listAction ? "income" : undefined}

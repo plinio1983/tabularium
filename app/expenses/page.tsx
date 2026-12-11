@@ -750,7 +750,7 @@ export default async function ExpensesPage({searchParams}: {
                     <div>
                         <div className="info-title-row"><h2 id="record-top-summary-title">{totalsPeriodLabel}</h2><InfoHint compactOnly title="Riepilogo spese">Riepilogo delle spese comprese nei filtri impostati.</InfoHint></div><p className="muted info-hint-desktop-text">Riepilogo delle spese comprese nei filtri impostati.</p>
                     </div>
-                    {/*{monthlyReportHref ? <Link className="btn btn-sm btn-secondary" href={monthlyReportHref}>*/}
+                    {/*{monthlyReportHref ? <Link className="btn btn-md btn-secondary" href={monthlyReportHref}>*/}
                     {/*    <span className="btn-icon" aria-hidden="true">*/}
                     {/*        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"*/}
                     {/*             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">*/}

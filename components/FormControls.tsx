@@ -38,7 +38,7 @@ export function SupplierFormField({ label, icon, hint, className = '', htmlFor, 
     </label>}
       <button
           type="button"
-          className="btn btn-sm btn-link"
+          className="btn btn-md btn-link"
           onClick={onCreate}
       >
           <span className="btn-icon btn-icon-add">＋</span> Nuovo

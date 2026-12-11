@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import BackTrigger from '@/components/BackTrigger';
 import {usePathname, useSearchParams} from 'next/navigation';
 import InfoHint from '@/components/InfoHint';
 
@@ -40,13 +40,12 @@ export default function SettingsMobileHeader() {
     const back = section ? '/settings/payment-credit' : page.back;
 
     return <div className="settings-mobile-header-actions" aria-label="Impostazioni">
-        <Link data-page-transition="backward" className="btn btn-ghost btn-icon-only" href={back} replace aria-label={back === '/' ? 'Indietro alla dashboard' : 'Indietro'} title="Indietro">
-            <span className="btn-icon" aria-hidden="true">↩</span>
-        </Link>
+        <BackTrigger href={back} replace aria-label={back === '/' ? 'Indietro alla dashboard' : 'Indietro'} title="Indietro">
+            </BackTrigger>
         <div className="info-title-row settings-mobile-title">
             <h2>{title}</h2>
             <InfoHint compactOnly title={title}>{page.help}</InfoHint>
         </div>
-        {pathname === '/settings/company-settings' ? <button className="btn btn-sm btn-primary btn-icon-only" type="button" data-company-new aria-label="Nuova società" title="Nuova società"><span className="btn-icon btn-icon-add" aria-hidden="true">＋</span></button> : null}
+        {pathname === '/settings/company-settings' ? <button className="btn btn-md btn-primary btn-icon-only" type="button" data-company-new aria-label="Nuova società" title="Nuova società"><span className="btn-icon btn-icon-add" aria-hidden="true">＋</span></button> : null}
     </div>;
 }

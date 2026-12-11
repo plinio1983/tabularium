@@ -1700,7 +1700,9 @@ html, body {
   width: 100%;
   transition: filter .15s ease;
 
-  &:hover { filter: brightness(.88); }
+  &:hover {
+    filter: brightness(.88);
+  }
 }
 
 .expense-category-total-bar {
@@ -3068,6 +3070,10 @@ html, body {
   .monthly-economic-mobile-charts .dashboard-chart-month-label {
     font-size: 18px;
   }
+
+  .monthly-economic-mobile-charts .dashboard-chart-axis-label {
+    font-size: 14px;
+  }
 }
 
 .monthly-economic-selection-scroll {
@@ -3805,7 +3811,7 @@ html, body {
   background: #f8fafc;
 
   @media (max-width: 760px) {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.5fr 0.5fr;
   }
 
   @media (max-width: 480px) {
@@ -3828,6 +3834,17 @@ html, body {
   align-self: center;
   color: #94a3b8;
   font-size: 20px;
+
+  @media (max-width: 900px) {
+    justify-self: center;
+    line-height: 1;
+  }
+  @media (max-width: 760px) {
+    justify-self: flex-start;
+  }
+  @media (max-width: 576px) {
+    justify-self: center;
+  }
 }
 
 .report-vat-equation span {
@@ -3925,21 +3942,38 @@ html, body {
     display: flex;
     align-items: center;
     gap: 13px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 3px !important;
   }
 }
 
 .report-vat-period-values > div:first-child {
   padding-left: 0;
+
+  @media (max-width: 900px) {
+    padding: 0;
+    border-right: 0;
+    white-space: nowrap;
+  }
 }
 
 .report-vat-period-values > div:last-child {
   padding-right: 0;
   border-right: 0;
+
+  @media (max-width: 576px) {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 900px) {
+    padding: 0;
+    white-space: nowrap;
+  }
 }
 
 .report-vat-period-values > div > span {
   @media (max-width: 576px) {
-    width: 50%;
+    width: 60%;
   }
 }
 
@@ -3992,20 +4026,9 @@ html, body {
 }
 
 @media (max-width: 900px) {
-  .report-vat-equation > b {
-    justify-self: center;
-    line-height: 1;
-  }
   .report-vat-period-values {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
-  }
-  .report-vat-period-values > div,
-  .report-vat-period-values > div:first-child,
-  .report-vat-period-values > div:last-child {
-    padding: 0;
-    border-right: 0;
-    white-space: nowrap;
   }
 }
 
@@ -4017,6 +4040,7 @@ html, body {
 
   .report-vat-statement-heading {
     display: grid;
+    grid-template-columns: 1fr;
   }
 
   .report-vat-balance {
@@ -4185,7 +4209,6 @@ html, body {
   white-space: nowrap;
 }
 
-
 .money-warning {
   color: #a15c00 !important;
 }
@@ -4215,7 +4238,6 @@ html, body {
 .embedded-chart-card {
   box-shadow: none;
 }
-
 
 .form-actions-row {
   justify-content: flex-end;
@@ -4328,7 +4350,6 @@ html, body {
   display: grid;
   gap: 10px;
 }
-
 
 .annual-totals-grid {
   display: grid;
@@ -5031,8 +5052,8 @@ html, body {
   }
 
   //.dashboard-year-selector {
-    //display: grid;
-    //grid-template-columns: 1fr auto;
+  //display: grid;
+  //grid-template-columns: 1fr auto;
   //}
 
   .dashboard-year-selector .selector-label {
@@ -5950,7 +5971,12 @@ html, body {
     grid-template-columns: 9px minmax(0, 1fr) auto;
     column-gap: 10px;
   }
-  strong { font-size: 13px; overflow-wrap: anywhere; }
+
+  strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
   .income-channel-item-values {
     grid-column: 2;
     display: flex;
@@ -5982,7 +6008,9 @@ html, body {
   min-height: 44px;
   white-space: nowrap;
 
-  svg { flex: 0 0 auto; }
+  svg {
+    flex: 0 0 auto;
+  }
 
   &.is-filtered {
     color: #1d4ed8;
@@ -6000,7 +6028,10 @@ html, body {
   line-height: 1.4;
   font-weight: 800;
 
-  .is-filtered & { background: #dbeafe; color: #1d4ed8; }
+  .is-filtered & {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
 }
 
 .income-channel-filter-dialog {
@@ -6021,9 +6052,22 @@ html, body {
   gap: 16px;
   padding: 24px 24px 18px;
 
-  h2 { margin: 4px 0 8px; font-size: 22px; line-height: 1.2; }
-  p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-  .modal-close-button { flex: 0 0 auto; }
+  h2 {
+    margin: 4px 0 8px;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .modal-close-button {
+    flex: 0 0 auto;
+  }
 }
 
 .income-channel-filter-eyebrow {
@@ -6061,8 +6105,15 @@ html, body {
     font: inherit;
     font-weight: 750;
     cursor: pointer;
-    &:hover { background: #e8effc; }
-    &:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+    &:hover {
+      background: #e8effc;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -6085,9 +6136,20 @@ html, body {
     border-radius: 12px;
     cursor: pointer;
     transition: background 150ms ease, border-color 150ms ease;
-    &:hover { border-color: #93b4fb; }
-    &.is-selected { border-color: #93b4fb; background: #eff6ff; }
-    &:focus-within { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+    &:hover {
+      border-color: #93b4fb;
+    }
+
+    &.is-selected {
+      border-color: #93b4fb;
+      background: #eff6ff;
+    }
+
+    &:focus-within {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
   }
 
   input[type='checkbox'] {
@@ -6126,16 +6188,27 @@ html, body {
   border-top: 1px solid var(--line);
   background: var(--card, #fff);
 
-  .btn { min-height: 44px; }
+  .btn {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 576px) {
-  .income-channel-filter-heading { padding: 20px 16px 16px; }
-  .income-channel-filter-toolbar { padding: 10px 16px; }
-  .income-channel-filter-options { padding: 12px 16px; }
+  .income-channel-filter-heading {
+    padding: 20px 16px 16px;
+  }
+  .income-channel-filter-toolbar {
+    padding: 10px 16px;
+  }
+  .income-channel-filter-options {
+    padding: 12px 16px;
+  }
   .income-channel-filter-footer {
     padding: 12px 16px;
-    .btn { flex: 1; }
+
+    .btn {
+      flex: 1;
+    }
   }
 }
 
@@ -6247,5 +6320,59 @@ html, body {
     width: 100%;
     min-width: 0;
     height: 42px;
+  }
+}
+
+.annual-report-title-month-switch {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .annual-report-title > div:first-child {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .annual-report-title .annual-report-title-month-switch {
+    display: flex;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    margin-left: auto;
+
+    .report-current-month-switch {
+      margin: 0;
+    }
+
+    .report-current-month-label {
+      justify-content: flex-end;
+    }
+  }
+
+  .annual-report-period-scope > .report-current-month-switch {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .report-monthly-analysis .dashboard-chart-main-totals:has(> .dashboard-chart-main-total:nth-child(2):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+
+    > .dashboard-chart-main-total {
+      grid-column: auto;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      padding: 10px;
+      align-self: stretch;
+
+      > strong {
+        font-size: clamp(16px, 4.5vw, 20px);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
   }
 }

@@ -117,10 +117,10 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
   const title = record ? 'Modifica tracciatura' : 'Nuova tracciatura';
   const mobileHeader = mobileHeaderAction && mounted ? document.getElementById('product-tracking-mobile-header-actions') : null;
   return <>
-    {mobileHeader && !record && !initiallyOpen && createPortal(<button type="button" className="btn btn-sm btn-primary" onClick={startEditing} disabled={disabled || saving}>
+    {mobileHeader && !record && !initiallyOpen && createPortal(<button type="button" className="btn btn-md btn-primary" onClick={startEditing} disabled={disabled || saving}>
       <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuova tracciatura
     </button>, mobileHeader)}
-    {!initiallyOpen && <button type="button" className={className ?? (record ? 'btn btn-sm btn-default' : 'btn btn-sm btn-primary btn-stretch')} onClick={startEditing} disabled={disabled}>
+    {!initiallyOpen && <button type="button" className={className ?? (record ? 'btn btn-md btn-default' : 'btn btn-md btn-primary btn-stretch')} onClick={startEditing} disabled={disabled}>
       <span className={record && !openNewInvoice && !openNewDocument ? 'btn-icon' : 'btn-icon btn-icon-add'} aria-hidden="true">{record && !openNewInvoice && !openNewDocument ? '✎' : '＋'}</span>{triggerLabel ?? (openNewDocument ? 'Aggiungi documento' : openNewInvoice ? 'Aggiungi fattura' : record ? 'Modifica' : 'Nuova tracciatura')}
     </button>}
     {mounted && open && createPortal(<div className="modal-backdrop app-form-modal product-tracking-modal" role="dialog" aria-modal="true" aria-label={title}

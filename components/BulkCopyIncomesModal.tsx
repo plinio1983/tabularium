@@ -45,7 +45,7 @@ export default function BulkCopyIncomesModal({formId, action}: {formId: string; 
           <label className="bulk-copy-option"><input type="radio" name="creditMode" value="TODAY"/><span><strong>Copia accrediti con data odierna</strong><small>Sostituisce tutte le date di accredito con oggi.</small></span></label>
           <label className="bulk-copy-option"><input type="radio" name="creditMode" value="RELATIVE_TO_ORDER"/><span><strong>Ricalcola dalla data ordine</strong><small>Mantiene per ogni accredito la distanza dall’ordine originale.</small></span></label>
         </fieldset>
-        <div className="actions-row form-actions-row"><button type="button" className="btn btn-sm btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button><button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">⧉</span> Copia incassi</button></div>
+        <div className="actions-row form-actions-row"><button type="button" className="btn btn-md btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button><button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">⧉</span> Copia incassi</button></div>
       </form>
     </div>
   </div>, document.body);

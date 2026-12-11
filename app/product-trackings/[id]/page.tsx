@@ -54,17 +54,17 @@ export default async function Page({params, searchParams}: {
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                 <div className="left-side"><DetailBackButton href={returnTo}/></div>
                 {canEdit && <div className="right-side"><DetailActionsBar primary={<>
-                    <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-sm btn-option"/>
+                    <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-md btn-option"/>
                     <ProductTrackingDelete id={id} returnTo={returnTo}
-                                           className="btn btn-sm btn-option detail-actions-delete"/>
+                                           className="btn btn-md btn-option detail-actions-delete"/>
                 </>}/></div>}
             </div>
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={returnTo}/></div>
                     {canEdit && <div className="right-side"><DetailActionsBar primary={<>
-                        <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-sm btn-option"/>
+                        <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-md btn-option"/>
                         <ProductTrackingDelete id={id} returnTo={returnTo}
-                                               className="btn btn-sm btn-option detail-actions-delete"/>
+                                               className="btn btn-md btn-option detail-actions-delete"/>
                     </>}/></div>}
                 </div>
                 <section className="record-detail-hero">
@@ -115,7 +115,7 @@ export default async function Page({params, searchParams}: {
                                                                                      returnTo={detailHref}
                                                                                      initialMobileStep={2}
                                                                                      triggerLabel="Gestisci documenti"
-                                                                                     className="btn btn-sm btn-default"/>}
+                                                                                     className="btn btn-md btn-default"/>}
                                           initialDocuments={record.attachments.filter(a => a.kind === 'TRACKING').map(a => ({
                                               id: a.id,
                                               originalName: a.originalName,
@@ -126,7 +126,7 @@ export default async function Page({params, searchParams}: {
                                          addInvoiceTrigger={<ProductTrackingEditor record={editor} returnTo={detailHref}
                                                                                    initialMobileStep={3}
                                                                                    triggerLabel="Gestisci fatture"
-                                                                                   className="btn btn-sm btn-default"/>}
+                                                                                   className="btn btn-md btn-default"/>}
                                          readOnly={!canEdit}
                                          initialInvoices={record.attachments.filter(a => a.kind === 'INVOICE').map(a => ({
                                              id: a.id,

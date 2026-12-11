@@ -13,7 +13,7 @@ export default function ProductTrackingFilters({filters}: {filters: Record<strin
   const id = useId();
   const router = useRouter();
   return <>
-    <button type="button" className="btn btn-sm btn-default app-filter-trigger" onClick={() => setOpen(true)}>
+    <button type="button" className="btn btn-md btn-default app-filter-trigger" onClick={() => setOpen(true)}>
       <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>
     </button>
     <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri tracciamento prodotti" panelClassName="record-filter-drawer-panel" actions={<EntityFormActions layout="drawer" formId={id} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {

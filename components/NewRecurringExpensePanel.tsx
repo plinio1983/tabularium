@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import BackTrigger from '@/components/BackTrigger';
 import {useEffect, useState} from 'react';
 import RecurringExpenseForm from '@/components/RecurringExpenseForm';
 import {flashParamNames} from '@/lib/flash';
@@ -68,9 +68,8 @@ export default function NewRecurringExpensePanel({categories, banks, paymentMeth
 
     return <>
         <div className="toolbar-actions record-toolbar-actions">
-            <Link data-page-transition="backward" className="btn btn-sm btn-ghost" href="/expenses"><span
-                className="btn-icon">↩</span> Lista spese</Link>
-            <button className="btn btn-sm btn-secondary" type="button" data-recurring-expense-new><span
+            <BackTrigger href="/expenses">Lista spese</BackTrigger>
+            <button className="btn btn-md btn-secondary" type="button" data-recurring-expense-new><span
                 className="btn-icon btn-icon-add">＋</span>Spesa ricorrente
             </button>
         </div>

@@ -1313,7 +1313,7 @@ function VatSituationCard({months, year}: { months: DashboardMonth[]; year: numb
             <span><i className="legend-vat-deductible"/>IVA detraibile</span>
             <span><i className="legend-vat-settled"/>IVA già liquidata</span>
         </div>
-        <Link className="btn btn-sm btn-default mt-12" href={`/months/${year}/1?mode=fiscal&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
+        <Link className="btn btn-md btn-default mt-12" href={`/months/${year}/1?mode=fiscal&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
     </section>;
 }
 
@@ -1607,17 +1607,17 @@ export default async function Dashboard({searchParams}: {
                 <p className="muted">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
             </div>
             <div className="actions-row dashboard-top-actions">
-                <ExpenseNewTriggerButton className="btn btn-sm btn-primary">
+                <ExpenseNewTriggerButton className="btn btn-md btn-primary">
                     <span className="btn-icon btn-icon-add">＋</span> Spesa
                 </ExpenseNewTriggerButton>
-                <Link className="btn btn-sm btn-primary" href="/incomes?new=1">
+                <Link className="btn btn-md btn-primary" href="/incomes?new=1">
                     <span className="btn-icon btn-icon-add">＋</span> Incasso
                 </Link>
                 {/*<Link className="btn btn-lg btn-primary" href="/suppliers?new=1"><span className="btn-icon btn-icon-add">＋</span> Fornitore</Link>*/}
             </div>
             {/*<div className="flex align-center justify-end dashboard-link-selector h100">*/}
             {/*    {fiscalMonth ?*/}
-            {/*        <Link className="btn btn-sm btn-ghost dashboard-month-report-link" href={monthReportLink(fiscalMonth.year, fiscalMonth.month)}>*/}
+            {/*        <Link className="btn btn-md btn-ghost dashboard-month-report-link" href={monthReportLink(fiscalMonth.year, fiscalMonth.month)}>*/}
             {/*        <span className="btn-icon" aria-hidden="true">*/}
             {/*            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"*/}
             {/*                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">*/}

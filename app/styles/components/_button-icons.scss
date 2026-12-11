@@ -6,3 +6,63 @@
   // Optical alignment of the full-width plus glyph inside its line box.
   transform: translateY(1px);
 }
+
+// Back navigation is a full-size icon control on mobile and a labelled link on desktop.
+a.btn.back-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: none;
+  transition: background-color 160ms ease, transform 100ms ease;
+
+  .back-trigger-icon {
+    display: block;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 28px;
+    transition: transform 160ms ease;
+  }
+
+  .back-trigger-label { font: inherit; }
+
+  @media (hover: hover) {
+    &:hover {
+      background: #eef3ff;
+      color: var(--accent);
+
+      .back-trigger-icon { transform: translateX(-3px); }
+    }
+  }
+
+  &:active {
+    background: #dfe8ff;
+    transform: scale(.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 760px) {
+    width: 44px;
+    height: 44px;
+    padding: 7px;
+
+    .back-trigger-label { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &, .back-trigger-icon { transition: none; transform: none; }
+    &:active, &:hover .back-trigger-icon { transform: none; }
+  }
+}

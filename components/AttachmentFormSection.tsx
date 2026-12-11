@@ -60,7 +60,7 @@ export default function AttachmentFormSection({initialAttachments = [], onStateC
           <input type="hidden" name="existingAttachmentIds" value={attachment.id}/><input type="hidden" name="existingAttachmentTypes" value={currentType}/>
           <div className="attachment-type-item-heading"><span aria-hidden="true">📎</span><strong>{attachment.originalName}</strong><small>{attachment.sizeBytes ? `${Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB` : "Allegato salvato"}</small></div>
           <div className="btn-group attachment-type-selector" role="group" aria-label={`Tipo di ${attachment.originalName}`}>{typeOptions.map(option => <button type="button" key={option.value} className={currentType === option.value ? "is-selected" : ""} onClick={() => setExistingTypes(current => ({...current, [attachment.id]: option.value}))}><span className="btn-icon" aria-hidden="true">{option.icon}</span>{option.label}</button>)}</div>
-          <button className="btn btn-sm btn-danger attachment-remove-button" type="button" onClick={() => setRemovedIds(current => [...current, attachment.id])}><span className="btn-icon">🗑</span> Elimina</button>
+          <button className="btn btn-md btn-danger attachment-remove-button" type="button" onClick={() => setRemovedIds(current => [...current, attachment.id])}><span className="btn-icon">🗑</span> Elimina</button>
         </div>;
       })}
       {files.map((file, index) => {
@@ -69,7 +69,7 @@ export default function AttachmentFormSection({initialAttachments = [], onStateC
           <input type="hidden" name="attachmentTypes" value={currentType}/>
           <div className="attachment-type-item-heading"><span aria-hidden="true">＋</span><strong>{file.name}</strong><small>{Math.max(1, Math.round(file.size / 1024))} KB</small></div>
           <div className="btn-group attachment-type-selector" role="group" aria-label={`Tipo di ${file.name}`}>{typeOptions.map(option => <button type="button" key={option.value} className={currentType === option.value ? "is-selected" : ""} onClick={() => setFileTypes(current => current.map((value, itemIndex) => itemIndex === index ? option.value : value))}><span className="btn-icon" aria-hidden="true">{option.icon}</span>{option.label}</button>)}</div>
-          <button className="btn btn-sm btn-danger attachment-remove-button" type="button" onClick={() => removeFile(index)}><span className="btn-icon">🗑</span> Elimina</button>
+          <button className="btn btn-md btn-danger attachment-remove-button" type="button" onClick={() => removeFile(index)}><span className="btn-icon">🗑</span> Elimina</button>
         </div>;
       })}
       {error ? <p className="inline-warning full">{error}</p> : null}

@@ -238,7 +238,7 @@ export default function IncomesList({
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button type="button" className="btn btn-sm btn-option" data-bulk-convert="incomes"
+                        <button type="button" className="btn btn-md btn-option" data-bulk-convert="incomes"
                                 data-bulk-form={formId}
                                 data-convert-eligible-ids={incomes.filter(item => canConvertIncome({
                                     incomeType: item.incomeType ?? 'STANDARD',
@@ -247,24 +247,24 @@ export default function IncomesList({
                                 data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
                             <span className="btn-icon">⇄</span><span>Converti tipo</span>
                         </button>
-                        <button type="button" className="btn btn-sm btn-option"
+                        <button type="button" className="btn btn-md btn-option"
                                 data-bulk-action-proxy="[data-bulk-copy]" disabled><span
                             className="btn-icon">⧉</span><span>Copia</span></button>
-                        <button type="button" className="btn btn-sm btn-option"
+                        <button type="button" className="btn btn-md btn-option"
                                 data-bulk-action-proxy="[data-bulk-add-credit]" disabled><span
                             className="btn-icon">€</span><span>Inserisci accredito</span></button>
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction" value="export_csv"
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
                                 formAction="/api/exports/incomes" formMethod="post" data-confirm-label="Esporta selezionati">
                             <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                         </button>
-                        <button className="btn btn-sm btn-option" type="submit" name="bulkAction"
+                        <button className="btn btn-md btn-option" type="submit" name="bulkAction"
                                 value="invoice_emitted">
                             <span className="btn-icon">✓</span><span className="hidden-sm-down">Fattura emessa</span>
                         </button>
 
                         <BulkExpenseAttachmentsModal formId={formId} endpoint="/api/incomes/attachments/archive"
                                                      subject="incassi"/>
-                        <button className="btn btn-sm btn-option danger-menu-item" type="submit"
+                        <button className="btn btn-md btn-option danger-menu-item" type="submit"
                                 name="bulkAction" value="delete" data-confirm-label="Rimuovi selezionati">
                             <span className="btn-icon">🗑</span><span
                             className="hidden-sm-down">Rimuovi selezionati</span>

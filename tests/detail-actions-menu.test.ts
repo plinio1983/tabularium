@@ -116,14 +116,14 @@ test('senza azioni secondarie il burger è riservato al mobile', () => {
 
 test('i pulsanti esterni usano btn-default e le stesse azioni nel burger mantengono btn-option', () => {
   const Bar = load('DetailActionsBar', {'./DetailActionsMenu': {default: 'detail-menu'}});
-  const action = createElement('button', {className: 'btn btn-sm btn-option detail-actions-delete', disabled: true}, 'Elimina');
+  const action = createElement('button', {className: 'btn btn-md btn-option detail-actions-delete', disabled: true}, 'Elimina');
   const primary = createElement(Fragment, null, action);
   const tree = Bar({primary});
   const inline = tree.props.children[1].props.children[0].props.children;
   const mobile = tree.props.children[2].props.children[0].props.children[0].props.children;
-  assert.equal(inline.props.className, 'btn btn-sm btn-default detail-actions-delete');
+  assert.equal(inline.props.className, 'btn btn-md btn-default detail-actions-delete');
   assert.equal(inline.props.disabled, true);
-  assert.equal(mobile.props.className, 'btn btn-sm btn-option detail-actions-delete');
+  assert.equal(mobile.props.className, 'btn btn-md btn-option detail-actions-delete');
 });
 
 test('le azioni nei fragment mantengono ordine e corrispondenza tra barra e menu', () => {

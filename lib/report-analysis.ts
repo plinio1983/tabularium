@@ -19,11 +19,9 @@ export function buildReportAnalysis(report: PeriodAnalysisReport, timeZone: stri
     const category = {categoryId: expense.categoryId, category: expense.category, expenseType: expense.expenseType};
     return report.mode === 'fiscal'
       ? [{...category, amount: expense.amount, receivedDate: billingDate(expense.year, expense.month)}]
-      : expense.payments.map((payment: {amount: unknown; paymentDate: Date}) => ({
-          ...category, amount: payment.amount,
-          // Payment dates are civil dates stored at UTC midnight, not instants.
-          receivedDate: zonedMidnightUtc(new Date(payment.paymentDate).toISOString().slice(0, 10), timeZone),
-        }));
+      : [{...category, amount: expense.amount,
+          receivedDate: zonedMidnightUtc(new Date(expense.receivedDate).toISOString().slice(0, 10), timeZone),
+        }];
   });
   const incomeTrend = aggregateIncomeChannelTrend(incomeRecords, report.year, timeZone);
   const expenseTrend = aggregateExpenseCategoryTrend(expenseRecords, report.year, timeZone);

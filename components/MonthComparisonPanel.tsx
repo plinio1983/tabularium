@@ -83,7 +83,7 @@ export default function MonthComparisonPanel({
       <input type="hidden" name="returnTo" value={returnTo}/>
       <input type="hidden" name="compare" value="custom"/>
       <MonthComparisonPeriodField initialValue={customValue}/>
-      <button className="btn btn-sm btn-primary" type="submit">Confronta</button>
+      <button className="btn btn-md btn-primary" type="submit">Confronta</button>
     </form> : null}
 
     {!comparison.hasMovements ? <div className="month-comparison-empty">

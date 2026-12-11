@@ -181,7 +181,7 @@ function MonthlyTrendCard({
       </table>
     </div>
     <div className="dashboard-statement-actions">
-      <Link className="btn btn-sm btn-ghost" href={monthReportLink(state.year, state.month)}>
+      <Link className="btn btn-md btn-ghost" href={monthReportLink(state.year, state.month)}>
         <span className="btn-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -310,7 +310,7 @@ function FiscalSummaryCard({
       </table>
     </div>
     {reportPeriod ? <div className="dashboard-statement-actions">
-      <Link className="btn btn-sm btn-ghost" href={monthReportLink(reportPeriod.year, reportPeriod.month)}>
+      <Link className="btn btn-md btn-ghost" href={monthReportLink(reportPeriod.year, reportPeriod.month)}>
         <span className="btn-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -397,7 +397,7 @@ function PeriodOverviewCard({
       </section>
     </div>
     <footer className="dashboard-statement-actions dashboard-period-overview-actions">
-      <Link className="btn btn-sm btn-ghost" href={reportHref}>Apri Report {isMonth ? 'mensile' : 'trimestrale'}</Link>
+      <Link className="btn btn-md btn-ghost" href={reportHref}>Apri Report {isMonth ? 'mensile' : 'trimestrale'}</Link>
     </footer>
   </section>;
 }
