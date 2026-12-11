@@ -1062,9 +1062,6 @@ body:has(.admin-login-page) .app-footer {
   .nav-links .nav-link-month {
     display: none;
   }
-  //.nav-links a:last-of-type {
-  //  display: none;
-  //}
 }
 
 .dashboard-grid {
@@ -1507,14 +1504,6 @@ body:has(.admin-login-page) .app-footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     justify-content: stretch;
-  }
-}
-
-@media (max-width: 760px) {
-  .nav-links a {
-    width: 100%;
-    text-align: center;
-    padding: 9px 10px;
   }
 }
 

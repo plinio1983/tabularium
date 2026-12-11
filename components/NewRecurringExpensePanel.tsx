@@ -69,7 +69,7 @@ export default function NewRecurringExpensePanel({categories, banks, paymentMeth
     return <>
         <div className="toolbar-actions record-toolbar-actions">
             <BackTrigger href="/expenses">Lista spese</BackTrigger>
-            <button className="btn btn-md btn-secondary" type="button" data-recurring-expense-new><span
+            <button className="btn btn-lg btn-secondary" type="button" data-recurring-expense-new><span
                 className="btn-icon btn-icon-add">＋</span>Spesa ricorrente
             </button>
         </div>

@@ -34,9 +34,8 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
 
     <span className="w100">Periodo</span>
 
-    <div className="flex-grow">
+    <div className="">
       <div className="trend-selectors-heading">
-        {headingControl ? yearControl : null}
         {headingControl || <select aria-label="Periodo" value={currentQuickValue} onChange={(event) => {
           if (event.currentTarget.value === "custom") {
             onOpenFilters();
@@ -48,7 +47,7 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
           {inactivePeriodLabel && !useFiscalPeriodFilter ? <option value="" disabled>{inactivePeriodLabel}</option> : null}
           {periodOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>}
-        {!headingControl ? yearControl : null}
+        {yearControl}
       </div>
     </div>
     <section className="trend-period-actions">

@@ -1,3 +1,4 @@
+@use '../components/primitives';
 
 .record-list-card > .list-heading {
   position: sticky !important;
@@ -726,8 +727,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px;
-  //padding: 0px 12px 6px 12px;
+  padding: 20px 12px 39px;
 
   @media (max-width: 760px) {
     display: flex;
@@ -2850,11 +2850,6 @@ body.invoice-attachments-modal-open {
     flex-wrap: nowrap;
     gap: 8px;
   }
-  .detail-actions-inline .btn {
-    //padding-left: 10px;
-    //padding-right: 10px;
-    //font-size: 12px;
-  }
   .detail-actions-inline > .detail-action-item:nth-child(n + 2) {
     display: none;
   }
@@ -2900,9 +2895,6 @@ body.invoice-attachments-modal-open {
   body:has(.employee-detail-page) .nav {
     display: none;
   }
-  //body:has(.employee-detail-page) .shell {
-  //  padding-top: 0;
-  //}
 
   .employee-detail-page {
     .record-detail-action-row {
@@ -3524,13 +3516,20 @@ body.invoice-attachments-modal-open {
   }
 }
 
-.detail-actions-mobile-controls { display: none; }
+.detail-actions-mobile-controls {
+  display: none;
+}
 
 @media (max-width: 760px) {
   :is(.supplier-detail-page, .client-detail-page, .employee-detail-page) .record-detail-responsive-actions .detail-actions-bar {
     > .detail-actions-inline,
-    > .detail-actions-controls { display: none; }
-    > .detail-actions-menu { display: block; }
+    > .detail-actions-controls {
+      display: none;
+    }
+
+    > .detail-actions-menu {
+      display: block;
+    }
 
     .detail-actions-mobile-controls {
       display: block;
@@ -3542,7 +3541,113 @@ body.invoice-attachments-modal-open {
       display: grid;
       gap: 4px;
 
-      > .detail-action-item:nth-child(n) { display: block; }
+      > .detail-action-item:nth-child(n) {
+        display: block;
+      }
+    }
+  }
+}
+
+.expense-detail-mobile-primary-actions {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .expense-detail-page .record-detail-responsive-actions .detail-actions-bar {
+    > .detail-actions-inline {
+      display: none;
+    }
+
+    > .detail-actions-menu {
+      display: block;
+    }
+
+    .detail-actions-mobile-primary {
+      display: grid;
+
+      > .detail-action-item:nth-child(n) {
+        display: block;
+      }
+    }
+  }
+
+  .expense-detail-mobile-primary-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 12px 20px;
+    justify-content: center;
+
+    .expense-invoice-quick-action {
+      margin: 0;
+    }
+
+    .expense-detail-payment-label-short {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 500px) {
+  .expense-detail-mobile-primary-actions {
+    .expense-detail-edit-label,
+    .expense-detail-payment-label-full {
+      display: none;
+    }
+
+    &:not(:has(.expense-invoice-quick-action)) .expense-detail-edit-label {
+      display: inline;
+    }
+
+    &:has(.expense-invoice-quick-action) .expense-detail-mobile-edit {
+      @include primitives.circle-button;
+    }
+
+    .expense-detail-payment-label-short {
+      display: inline;
+    }
+  }
+}
+
+.expense-payment-add-mobile {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .expense-detail-page .record-detail-section-heading:has(.expense-payment-add-mobile) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+
+    > div:first-child {
+      display: contents;
+
+      > h2 {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      > p {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        margin: 0;
+      }
+    }
+
+    > .record-detail-section-heading-actions {
+      grid-column: 2;
+      grid-row: 1;
+      justify-content: flex-end;
+    }
+
+    .expense-payment-add-desktop {
+      display: none;
+    }
+
+    .expense-payment-add-mobile {
+      display: inline-flex;
     }
   }
 }

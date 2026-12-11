@@ -103,8 +103,8 @@ export default async function ExpenseDetailPage({params, searchParams}: {
     const conversionUnavailableReason = !hasWorkspaceRole(current.membership.role, workspaceOperationalRoles)
         ? 'Non hai i permessi necessari per convertire questa spesa.'
         : !canConvertExpense(expense)
-                ? 'La conversione non è disponibile per le spese di tipo Saldo IVA.'
-                : null;
+            ? 'La conversione non è disponibile per le spese di tipo Saldo IVA.'
+            : null;
 
     const supplierName = expense.supplier?.businessName ?? expense.merchant;
     const orderedBanks = orderBanks(banks);
@@ -151,7 +151,8 @@ export default async function ExpenseDetailPage({params, searchParams}: {
     };
 
     return <div className="grid record-detail-page expense-detail-page">
-        {query.convert === '1' && !conversionUnavailableReason ? <RecordConversionPage kind="expenses" id={expense.id} returnHref={currentDetailReturnTo}/> : null}
+        {query.convert === '1' && !conversionUnavailableReason ?
+            <RecordConversionPage kind="expenses" id={expense.id} returnHref={currentDetailReturnTo}/> : null}
         <ExpenseDetailEditModalController
             categories={orderedCategories.map(c => ({
                 id: c.id,
@@ -173,7 +174,9 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                 icon: method.icon,
                 kind: method.kind,
                 isFallback: method.isFallback,
-                systemRole: method.systemRole, isExpenseDefault: method.isExpenseDefault, cashRegisterDefaultBankId: method.cashRegisterDefaultBankId
+                systemRole: method.systemRole,
+                isExpenseDefault: method.isExpenseDefault,
+                cashRegisterDefaultBankId: method.cashRegisterDefaultBankId
             }))}
             suppliers={suppliers.map(s => ({
                 id: s.id,
@@ -208,55 +211,103 @@ export default async function ExpenseDetailPage({params, searchParams}: {
 
         <div className="record-detail-shell">
             <RecordDetailDocument className="record-detail-document" actionsInsideOnMobile actions={
-                <div className="record-detail-action-row record-detail-responsive-actions">
-                    <div className="left-side">
-                        <DetailBackButton href={returnTo}/>
-                    </div>
-                    <div className="right-side">
-                        <DetailActionsBar
-                            primary={<>
-                                <button className="btn btn-md btn-option" type="button"
-                                        data-expense-detail-edit-id={expense.id}><span className="btn-icon">✎</span> Modifica
-                                </button>
-                                <button className="btn btn-md btn-option" type="button"
-                                        data-expense-detail-copy-id={expense.id} data-expense-copy-id={expense.id}><span className="btn-icon">⧉</span>
-                                    Copia
-                                </button>
-                                <button className="btn btn-md btn-option detail-action-primary" type="button"
-                                        data-expense-detail-payment-id={expense.id} disabled={residual <= 0}><span className="btn-icon">€</span> Aggiungi
-                                    pagamento
-                                </button>
-                            </>}
-                            secondary={<>
-                                {conversionUnavailableReason ? <div>
-                                        <button className="btn btn-md btn-option" type="button" disabled
-                                                aria-describedby="expense-conversion-unavailable"><span className="btn-icon">⇄</span> Converti tipo
-                                        </button>
-                                    </div> :
-                                    <Link className="btn btn-md btn-option" href={`${currentDetailReturnTo}&convert=1`} scroll={false} aria-haspopup="dialog"><span className="btn-icon">⇄</span>
-                                        Converti tipo</Link>}
-                                {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canMarkExpenseInvoiceEmitted(expense) ?
-                                    <form
-                                        action={'/api/expenses/' + expense.id + '?returnTo=' + encodedCurrentDetailReturnTo}
-                                        method="post">
-                                        <input type="hidden" name="_action" value="invoice_emitted"/>
-                                        <button className="btn btn-md btn-option" type="submit"><span className="btn-icon">✓</span> Fattura emessa
-                                        </button>
-                                    </form> : null}
-                                <button className="btn btn-md btn-option" type="button"
-                                        data-expense-detail-attachments-id={expense.id}><span className="btn-icon">📎</span> Modifica allegati
-                                </button>
-                                <BulkExpenseAttachmentsModal formId="expense-detail-download" recordIds={[expense.id]}
-                                                             disabled={!expense.attachments.length}/>
-                                <DeleteActionButton action={'/api/expenses/' + expense.id}
-                                                    confirmMessage="Confermi la rimozione della spesa? L’operazione non può essere annullata."
-                                                    className="btn btn-md btn-option detail-actions-delete"><span className="btn-icon">🗑</span>
-                                    Elimina</DeleteActionButton>
-                            </>}
-                        />
-                    </div>
-                </div>
-            }>
+                                                                                                <div
+                                                                                                   className="record-detail-action-row record-detail-responsive-actions">
+                                                                                                   <div
+                                                                                                       className="left-side">
+                                                                                                       <DetailBackButton
+                                                                                                           href={returnTo}/>
+                                                                                                   </div>
+                                                                                                   <div
+                                                                                                       className="right-side">
+                                                                                                       <DetailActionsBar
+                                                                                                           primary={<>
+                                                                                                               <button
+                                                                                                                   className="btn btn-md btn-option"
+                                                                                                                   type="button"
+                                                                                                                   data-expense-detail-edit-id={expense.id}>
+                                                                                                                   <span
+                                                                                                                       className="btn-icon">✎</span> Modifica
+                                                                                                               </button>
+                                                                                                               <button
+                                                                                                                   className="btn btn-md btn-option"
+                                                                                                                   type="button"
+                                                                                                                   data-expense-detail-copy-id={expense.id}
+                                                                                                                   data-expense-copy-id={expense.id}>
+                                                                                                                   <span
+                                                                                                                       className="btn-icon">⧉</span>
+                                                                                                                   Copia
+                                                                                                               </button>
+                                                                                                               <button
+                                                                                                                   className="btn btn-md btn-option detail-action-primary"
+                                                                                                                   type="button"
+                                                                                                                   data-expense-detail-payment-id={expense.id}
+                                                                                                                   disabled={residual <= 0}>
+                                                                                                                   <span
+                                                                                                                       className="btn-icon">€</span> Aggiungi
+                                                                                                                   pagamento
+                                                                                                               </button>
+                                                                                                           </>}
+                                                                                                           secondary={<>
+                                                                                                               {conversionUnavailableReason ?
+                                                                                                                   <div>
+                                                                                                                       <button
+                                                                                                                           className="btn btn-md btn-option"
+                                                                                                                           type="button"
+                                                                                                                           disabled
+                                                                                                                           aria-describedby="expense-conversion-unavailable">
+                                                                                                                           <span
+                                                                                                                               className="btn-icon">⇄</span> Converti
+                                                                                                                           tipo
+                                                                                                                       </button>
+                                                                                                                   </div> :
+                                                                                                                   <Link
+                                                                                                                       className="btn btn-md btn-option"
+                                                                                                                       href={`${currentDetailReturnTo}&convert=1`}
+                                                                                                                       scroll={false}
+                                                                                                                       aria-haspopup="dialog"><span
+                                                                                                                       className="btn-icon">⇄</span>
+                                                                                                                       Converti
+                                                                                                                       tipo</Link>}
+                                                                                                               {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canMarkExpenseInvoiceEmitted(expense) ?
+                                                                                                                   <form
+                                                                                                                       action={'/api/expenses/' + expense.id + '?returnTo=' + encodedCurrentDetailReturnTo}
+                                                                                                                       method="post">
+                                                                                                                       <input
+                                                                                                                           type="hidden"
+                                                                                                                           name="_action"
+                                                                                                                           value="invoice_emitted"/>
+                                                                                                                       <button
+                                                                                                                           className="btn btn-md btn-option"
+                                                                                                                           type="submit">
+                                                                                                                           <span
+                                                                                                                               className="btn-icon">✓</span> Fattura
+                                                                                                                           emessa
+                                                                                                                       </button>
+                                                                                                                   </form> : null}
+                                                                                                               <button
+                                                                                                                   className="btn btn-md btn-option"
+                                                                                                                   type="button"
+                                                                                                                   data-expense-detail-attachments-id={expense.id}>
+                                                                                                                   <span
+                                                                                                                       className="btn-icon">📎</span> Modifica
+                                                                                                                   allegati
+                                                                                                               </button>
+                                                                                                               <BulkExpenseAttachmentsModal
+                                                                                                                   formId="expense-detail-download"
+                                                                                                                   recordIds={[expense.id]}
+                                                                                                                   disabled={!expense.attachments.length}/>
+                                                                                                               <DeleteActionButton
+                                                                                                                   action={'/api/expenses/' + expense.id}
+                                                                                                                   confirmMessage="Confermi la rimozione della spesa? L’operazione non può essere annullata."
+                                                                                                                   className="btn btn-md btn-option detail-actions-delete"><span
+                                                                                                                   className="btn-icon">🗑</span>
+                                                                                                                   Elimina</DeleteActionButton>
+                                                                                                           </>}
+                                                                                                       />
+                                                                                                   </div>
+                                                                                               </div>
+                                                                                           }>
                 <section className="record-detail-hero">
                     <div>
                         <div className="record-detail-title-block">
@@ -272,7 +323,8 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                 <span>{expense.category ? categoryLabel(expense.category, expense.category.name) : 'Senza categoria'}</span>
                                 <strong className="text-accent">{isPayroll && expense.employeeId ? <Link
                                     href={`/employees/${expense.employeeId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : expense.supplierId ?
-                                    <Link href={`/suppliers/${expense.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : supplierName}
+                                    <Link
+                                        href={`/suppliers/${expense.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : supplierName}
                                 </strong>
                                 {/*<strong>{fiscalBadge(expense.isDeclared)}</strong>*/}
                             </div>
@@ -297,6 +349,23 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     </aside>
                 </section>
 
+                <div className="expense-detail-mobile-primary-actions" role="group" aria-label="Azioni spesa">
+                    <button className="btn btn-md btn-primary expense-detail-mobile-edit" type="button"
+                            data-expense-detail-edit-id={expense.id} aria-label="Modifica spesa" title="Modifica spesa">
+                        <span className="btn-icon" aria-hidden="true">✎</span><span
+                        className="expense-detail-edit-label">Modifica</span>
+                    </button>
+                    {expense.invoiceStatus !== 'NON_PREVISTA' ? <ExpenseInvoiceEmittedButton
+                        action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}
+                        label="Fattura emessa"
+                        disabled={!hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) || !canMarkExpenseInvoiceEmitted(expense)}/> : null}
+                    <button className="btn btn-md btn-default" type="button"
+                            data-expense-detail-payment-id={expense.id} disabled={residual <= 0}>
+                        <span className="btn-icon" aria-hidden="true">€</span>
+                        <span className="expense-detail-payment-label-full">Aggiungi pagamento</span>
+                        <span className="expense-detail-payment-label-short">Pagamento</span>
+                    </button>
+                </div>
                 <section className="record-detail-status-strip expense-detail-overview">
                     <div>
                         <span>Pagato</span>
@@ -329,10 +398,10 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     {!isNoVatExpense ? <div>
                         <span>Stato fattura</span>
                         <strong>{invoiceStyle.icon} {invoiceStyle.label}</strong>
-                        {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canMarkExpenseInvoiceEmitted(expense)
-                            ? <ExpenseInvoiceEmittedButton
-                                action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}/>
-                            : null}
+                        {/*{hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canMarkExpenseInvoiceEmitted(expense)*/}
+                        {/*    ? <ExpenseInvoiceEmittedButton*/}
+                        {/*        action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}/>*/}
+                        {/*    : null}*/}
                     </div> : null}
                     <div>
                         <span>Periodo contabile</span>
@@ -393,9 +462,13 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                         </div>
                         <div className="record-detail-section-heading-actions">
                             <span className="badge hidden-mobile">{expense.payments.length} record</span>
-                            <button className="btn btn-md btn-primary btn-widr" type="button"
+                            <button className="btn btn-md btn-primary expense-payment-add-desktop" type="button"
                                     data-expense-detail-payment-id={expense.id}>
                                 <span className="btn-icon" aria-hidden="true">€</span> Aggiungi pagamento
+                            </button>
+                            <button className="btn btn-md btn-circle btn-primary expense-payment-add-mobile" type="button"
+                                    data-expense-detail-payment-id={expense.id} aria-label="Aggiungi pagamento" title="Aggiungi pagamento">
+                                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>
                             </button>
                         </div>
                     </div>
@@ -441,7 +514,10 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                 {expense.notes?.trim() ? <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div className="flex-grow">
-                            <div className="info-title-row"><h2>Altre Informazioni</h2><InfoHint compactOnly title="Altre Informazioni">Altri dati della spesa.</InfoHint></div><p className="muted info-hint-desktop-text">Altri dati della spesa.</p>
+                            <div className="info-title-row"><h2>Altre Informazioni</h2><InfoHint compactOnly
+                                                                                                 title="Altre Informazioni">Altri
+                                dati della spesa.</InfoHint></div>
+                            <p className="muted info-hint-desktop-text">Altri dati della spesa.</p>
                         </div>
                     </div>
                     <div className="">

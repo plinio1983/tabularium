@@ -4424,22 +4424,6 @@ html, body {
   font-weight: 700;
 }
 
-.nav-links a.nav-link-active {
-  background: linear-gradient(135deg, #1f3ea8, #3157d5);
-  border-color: #1f3ea8;
-  color: #fff;
-  box-shadow: 0 10px 22px rgba(31, 62, 168, 0.18);
-
-  .nav-link-icon {
-    color: #fff;
-  }
-}
-
-.nav-links a.nav-link-active:hover {
-  color: #fff;
-  transform: translateY(-1px);
-}
-
 .dashboard-header-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

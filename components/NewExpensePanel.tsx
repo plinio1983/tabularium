@@ -132,10 +132,10 @@ export default function NewExpensePanel({
             </div>
             <div className="toolbar-actions record-toolbar-actions">
                 {/*<Link className="btn btn-md btn-default expense-import-btn-large" href="/expenses/import"><span className="btn-icon">⬆</span>Importa Excel</Link>*/}
-                <Link className="btn btn-md btn-secondary" href="/recurring-expenses">
+                <Link className="btn btn-lg btn-secondary" href="/recurring-expenses">
                     <span className="btn-icon">↻</span>Uscite ricorrenti
                 </Link>
-                <button className="btn btn-md btn-primary" type="button" onClick={() => setIsOpen(true)}>
+                <button className="btn btn-lg btn-primary" type="button" onClick={() => setIsOpen(true)}>
                     <span className="btn-icon btn-icon-add">＋</span>
                     <span className="">Spesa</span>
                     {/*<span className="hidden-desktop">Spesa</span>*/}

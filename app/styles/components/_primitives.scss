@@ -240,7 +240,13 @@ button {
   font-size: 12px;
   font-weight: 800;
 }
-
+.btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 850;
+}
 
 .btn-md {
   min-height: 40px;
@@ -264,7 +270,7 @@ button {
   padding: 0;
   flex: 0 0 auto;
 
-  @each $size, $diameter in (xxs: 22px, xs: 28px, md: 40px, lg: 44px) {
+  @each $size, $diameter in (xxs: 22px, xs: 28px, sm: 36px, md: 40px, lg: 44px) {
     &.btn-#{$size} {
       width: $diameter;
       min-width: $diameter;
@@ -437,7 +443,7 @@ button {
   padding-right: 28px;
 }
 
-.btn-md.btn-stretch {
+.btn-sm.btn-stretch {
   padding-left: 20px;
   padding-right: 20px;
 }
