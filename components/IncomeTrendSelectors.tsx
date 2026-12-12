@@ -1,40 +1,35 @@
 "use client";
 
+import {useSearchParams} from 'next/navigation';
+import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import PeriodSelectorBox from '@/components/PeriodSelectorBox';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {civilDateInTimeZone} from '@/lib/company-time';
-import {defaultQuickPeriod} from '@/lib/period-selector';
+import {quickPeriodButtons} from '@/lib/period-selector';
+import {incomePeriodHref, expensePeriodForMode} from '@/lib/expense-period-selector';
 
-type Props = {dateQuick: string; dateYear: string; useFiscalPeriodFilter: boolean};
+type Props = {dateQuick: string; dateYear: string; useFiscalPeriodFilter: boolean; billingPeriodQuick: string; billingPeriodYear: string};
 
 function openFiltersDrawer() {
-  const trigger = document.querySelector<HTMLButtonElement>('[data-period-filter-source="income"]');
-  if (trigger) trigger.click();
+  document.querySelector<HTMLButtonElement>('[data-period-filter-source="income"]')?.click();
 }
 
-function goWithQuick(value: string, year: string, now: Date) {
-  const params = new URLSearchParams(window.location.search);
-  params.delete("page");
-  params.delete("new");
-
-  params.delete("creditDateFrom");
-  params.delete("creditDateTo");
-  params.delete("billingPeriodFrom");
-  params.delete("billingPeriodTo");
-  params.delete("billingPeriodQuick");
-  params.delete("billingPeriodYear");
-  params.delete("billingPeriod");
-  params.set("dateQuick", value || defaultQuickPeriod);
-  params.set("dateYear", year || String(now.getFullYear()));
-  params.set("view", "andamento");
-
-  const query = params.toString();
-  window.location.href = query ? `/incomes?${query}` : "/incomes";
-}
-
-export default function IncomeTrendSelectors({dateQuick, dateYear, useFiscalPeriodFilter}: Props) {
+export default function IncomeTrendSelectors({dateQuick, dateYear, useFiscalPeriodFilter: accounting, billingPeriodQuick, billingPeriodYear}: Props) {
+  const search = useSearchParams().toString();
   const companyNow = civilDateInTimeZone(useCompanyTimeZone());
-  return <PeriodSelectorBox dateQuick={dateQuick} dateYear={dateYear} useFiscalPeriodFilter={useFiscalPeriodFilter}
-    companyNow={companyNow} label="Selettori andamento incassi"
-    onSelect={(value, year) => goWithQuick(value, year, companyNow)} onOpenFilters={openFiltersDrawer}/>;
+  const value = accounting ? (billingPeriodQuick ? expensePeriodForMode(billingPeriodQuick, true) : 'custom') : dateQuick;
+  const year = (accounting ? billingPeriodYear : dateYear) || String(companyNow.getFullYear());
+  const go = (value: string, year: string, mode = accounting) => {
+    window.location.href = incomePeriodHref(window.location.search, value, year, mode);
+  };
+  return <PeriodSelectorBox dateQuick={value} dateYear={year}
+    companyNow={companyNow} label="Periodo incassi"
+    headingControl={<div className="expense-period-mode">
+      <ReportPeriodTypeSwitch value={accounting ? 'accounting' : 'order'} options={[
+        {value: 'order', label: 'Data ordine', href: incomePeriodHref(search, expensePeriodForMode(value, false), year, false)},
+        {value: 'accounting', label: 'Periodo contabile', mobileLabel: 'P. contabile', href: incomePeriodHref(search, expensePeriodForMode(value, true), year, true)},
+      ]}/>
+    </div>}
+    quickButtons={accounting ? ['this_month', 'last_3_months', 'current_quarter', 'previous_quarter', 'year_to_date'] : quickPeriodButtons}
+    onSelect={(value, year) => go(value, year)} onOpenFilters={openFiltersDrawer}/>;
 }

@@ -31,15 +31,18 @@
     height: 18px;
   }
 
-  .dashboard-search-results {
-    top: 100%;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: min(460px, 55dvh);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
+}
+
+.entity-autocomplete-results.dashboard-search-results {
+  position: absolute;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  // Suggestions cover the bottom navigation rather than reserving space for it.
+  z-index: 210;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .dashboard-search-group-label {

@@ -1,6 +1,8 @@
 "use client";
 
 import {useMemo, useState} from 'react';
+import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
+import {expenseChartColors as colors} from '@/lib/expense-chart-colors';
 import Link from 'next/link';
 import {reportChartMonthHref, type ReportChartPeriod} from '@/lib/report-analysis';
 import type {IncomeChannelTrendData} from '@/lib/income-channel-trend';
@@ -8,7 +10,7 @@ import type {IncomeChannelTrendData} from '@/lib/income-channel-trend';
 type View = 'total' | 'categories';
 type Period = 'year' | 'q1' | 'q2' | 'q3' | 'q4';
 
-const colors = ['#dc2626', '#f97316', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#64748b', '#16a34a', '#4f46e5', '#0f766e'];
+
 const money = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
 
 function categoryParams(name: string) {
@@ -29,6 +31,7 @@ export default function ExpenseCategoryTrendChart({data, reportPeriod}: {data: I
   const [view, setView] = useState<View>('categories');
   const [localPeriod, setPeriod] = useState<Period>('year');
   const period: Period = reportPeriod ? (reportPeriod.type === 'year' ? 'year' : `q${reportPeriod.quarter}` as Period) : localPeriod;
+  const scrollRef = useRecentChartScroll(`${data.year}-${period}`);
   const monthlyBuckets = Boolean(reportPeriod) || period === 'year';
   const detailHref = (from: string, to: string, category?: string) => reportPeriod ? reportChartMonthHref(from, reportPeriod) : rangeHref(from, to, category);
   const seriesColors = useMemo(() => new Map(data.channels.map((category, index) => [category.id, colors[index % colors.length]])), [data.channels]);
@@ -65,7 +68,7 @@ export default function ExpenseCategoryTrendChart({data, reportPeriod}: {data: I
       <div><span>Categoria principale</span><strong>{leading ? `${leading.icon ?? '•'} ${leading.name}` : '—'}</strong></div>
       <div><span>{monthlyBuckets ? 'Mese più oneroso' : 'Settimana più onerosa'}</span><strong>{peak && peak.total > 0 ? `${peak.label} · ${money.format(peak.total)}` : '—'}</strong></div>
     </div>
-    <div className="income-channel-trend-scroll">
+    <div ref={scrollRef} className="income-channel-trend-scroll">
       <div className={`income-channel-trend-plot ${monthlyBuckets ? '' : 'is-quarter'} ${reportPeriod?.type === 'quarter' ? 'is-report-quarter' : ''}`} role="img" aria-label={`Andamento spese ${data.year}, ${period === 'year' ? 'anno' : period}`}>
         {buckets.map(bucket => <div className="income-channel-month" key={bucket.from}>
           <strong className="income-channel-month-value">{money.format(bucket.total)}</strong>

@@ -676,6 +676,8 @@ export default async function IncomesPage({searchParams}: {
                 dateQuick={dateQuickSelectorValue}
                 dateYear={dateYearFilter}
                 useFiscalPeriodFilter={useFiscalPeriodFilter}
+                billingPeriodQuick={quickBillingPeriodFilter}
+                billingPeriodYear={inputDefault(filters, 'billingPeriodYear')}
             />
 
             <section className="record-top-summary" aria-labelledby="income-top-summary-title">

@@ -1065,9 +1065,18 @@ body:has(.admin-login-page) .app-footer {
 }
 
 .dashboard-grid {
+  --dashboard-card-gap: 16px;
+
   .dashboard-body-wrapper {
     display: grid;
-    gap: 16px;
+    gap: var(--dashboard-card-gap);
+  }
+
+  .dashboard-overview-charts,
+  .dashboard-period-cards,
+  .dashboard-period-overview-groups,
+  .dashboard-insights-grid {
+    gap: var(--dashboard-card-gap);
   }
 
   &.fixed {

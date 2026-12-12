@@ -365,23 +365,21 @@ export async function getAccountingDashboardReport(
 
 export async function getPeriodReport(periods: Array<{year: number; month: number}>, workspaceId?: number, mode: 'fiscal' | 'overall' = 'fiscal', companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE, emptyPeriod?: {year: number; month: number}) {
   if (!periods.length) return buildPeriodReport([], [], [], mode, timeZone, emptyPeriod);
-  const dateRanges = periods.map(({year, month}) => monthDateRange(year, month));
-  const instantRanges = periods.map(({year, month}) => monthInstantRange(year, month, timeZone));
   const [expenses, incomes] = await Promise.all([
     prisma.expense.findMany({
       where: mode === 'fiscal'
         ? {...periodWhere(periods, workspaceId, companyId), AND: [{OR: [{isDeclared: true}, {affectsFiscalProfit: true}, {expenseType: 'VAT_SETTLEMENT'}]}]}
-        : { ...(workspaceId ? { workspaceId } : {}), ...(companyId ? {companyId} : {}), OR: dateRanges.map(receivedDate => ({receivedDate})) },
+        : periodWhere(periods, workspaceId, companyId),
       include: { category: true, company: true, supplier: true, payments: { include: { bank: true, paymentMethod: true }, orderBy: { id: 'asc' } } },
       orderBy: [{ receivedDate: 'asc' }, { id: 'asc' }]
     }),
     prisma.income.findMany({
       where: mode === 'fiscal'
         ? {...incomePeriodWhere(periods, workspaceId, companyId), isFiscal: true}
-        : { ...(workspaceId ? { workspaceId } : {}), ...(companyId ? {companyId} : {}), credits: {some: {OR: instantRanges.map(creditDate => ({creditDate}))}} },
+        : incomePeriodWhereIncludingUncredited(periods, workspaceId, companyId),
       include: {
         salesChannelRef: true, paymentMethodRef: true, creditBank: true, customer: true,
-        credits: mode === 'fiscal' ? true : {where: {OR: instantRanges.map(creditDate => ({creditDate}))}}
+        credits: true
       }
     })
   ]);
@@ -398,19 +396,9 @@ function periodReportRecords(periods: Array<{year: number; month: number}>, inco
       expenses: expenses.filter(expense => expenseAffectsFiscalAccounting(expense) && matchesBillingPeriod(Number(expense.year), Number(expense.month))),
     };
   }
-  const instantRanges = periods.map(({year, month}) => monthInstantRange(year, month, timeZone));
-  const dateRanges = periods.map(({year, month}) => monthDateRange(year, month));
-  const inRanges = (value: Date | string | null, ranges: Array<{gte: Date; lt: Date}>) => {
-    if (!value) return false;
-    const date = new Date(value);
-    return ranges.some(range => date >= range.gte && date < range.lt);
-  };
   return {
-    incomes: incomes.flatMap(income => {
-      const credits = income.credits.filter((credit: any) => inRanges(credit.creditDate, instantRanges));
-      return credits.length ? [{...income, credits, amount: credits.reduce((sum: number, credit: any) => sum + Number(credit.amount), 0), isCredited: true}] : [];
-    }),
-    expenses: expenses.filter(expense => inRanges(expense.receivedDate, dateRanges)),
+    incomes: incomes.filter(income => periods.some(period => incomeMatchesPeriod(income, period.year, period.month))),
+    expenses: expenses.filter(expense => matchesBillingPeriod(Number(expense.year), Number(expense.month))),
   };
 }
 
@@ -433,13 +421,7 @@ function reportMovements(records: any[], kind: 'income' | 'expense', mode: 'fisc
       fiscal: kind === 'income' ? record.isFiscal : expenseAffectsFiscalProfit(record),
     };
     if (mode === 'fiscal') return [{...common, key: String(record.id), date: new Date(Date.UTC(kind === 'income' ? record.billingYear : record.year, (kind === 'income' ? record.billingMonth : record.month) - 1, 1)), amount: kind === 'income' ? incomeFiscalAmount(record) : Number(record.amount)}];
-    if (kind === 'expense') return [{...common, key: String(record.id), date: new Date(record.receivedDate), amount: Number(record.amount)}];
-    return (kind === 'income' ? record.credits : record.payments).map((movement: any, index: number) => ({
-      ...common,
-      key: `${record.id}-${movement.id ?? index}`,
-      date: new Date(kind === 'income' ? movement.creditDate : movement.paymentDate),
-      amount: Number(movement.amount),
-    }));
+    return [{...common, key: String(record.id), date: new Date(Date.UTC(kind === 'income' ? record.billingYear : record.year, (kind === 'income' ? record.billingMonth : record.month) - 1, 1)), amount: Number(record.amount)}];
   }).sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0) || a.recordId - b.recordId);
 }
 
@@ -448,10 +430,10 @@ export function buildPeriodReport(periods: Array<{year: number; month: number}>,
   if (!firstPeriod) throw new Error('At least one report period is required.');
   const records = periodReportRecords(periods, incomes, expenses, mode, timeZone);
   const options = {timeZone, fiscalReport: mode === 'fiscal', fiscalOnly: mode === 'fiscal'};
-  const summary = summarizeRecords(records.incomes, records.expenses, undefined, options);
+  const summary = summarizeRecords(records.incomes, records.expenses, mode === 'overall' ? periods : undefined, options);
   const monthlyBreakdown = periods.map(period => {
     const monthRecords = periodReportRecords([period], incomes, expenses, mode, timeZone);
-    return {...period, totals: summarizeRecords(monthRecords.incomes, monthRecords.expenses, undefined, options)};
+    return {...period, totals: summarizeRecords(monthRecords.incomes, monthRecords.expenses, mode === 'overall' ? [period] : undefined, options)};
   });
   const costExpenses = mode === 'fiscal' ? records.expenses.filter(expenseAffectsFiscalProfit) : records.expenses;
   return {

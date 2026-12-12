@@ -3,7 +3,8 @@
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
-export default function IncomeChannelFilterModal({channels, selected, onApply, onClose}: {
+export default function IncomeChannelFilterModal({channels, selected, onApply, onClose, kind = 'income'}: {
+  kind?: 'income' | 'expense';
   channels: Array<{id: number; name: string; icon: string | null}>;
   selected: ReadonlySet<number> | null;
   onApply: (ids: Set<number> | null) => void;
@@ -34,10 +35,10 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
       <header className="income-channel-filter-heading">
         <div>
           <span className="income-channel-filter-eyebrow">Filtro grafico</span>
-          <h2 id={titleId}>Canali di vendita</h2>
-          <p>Mostra gli incassi dei canali che ti interessano.</p>
+          <h2 id={titleId}>{kind === 'expense' ? 'Categorie di spesa' : 'Canali di vendita'}</h2>
+          <p>{kind === 'expense' ? 'Mostra le spese delle categorie che ti interessano.' : 'Mostra gli incassi dei canali che ti interessano.'}</p>
         </div>
-        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi filtro canali" onClick={onClose}>×</button>
+        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={kind === 'expense' ? 'Chiudi filtro categorie' : 'Chiudi filtro canali'} onClick={onClose}>×</button>
       </header>
       <div className="income-channel-filter-toolbar">
         <span aria-live="polite"><strong>{selectedCount}</strong> di {channels.length} selezionati</span>
@@ -55,7 +56,7 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
           <span className="income-channel-filter-icon" aria-hidden="true">{channel.icon ?? '•'}</span>
           <span className="income-channel-filter-name">{channel.name}</span>
         </label>)}
-        {!channels.length ? <p className="muted">Nessun canale disponibile.</p> : null}
+        {!channels.length ? <p className="muted">{kind === 'expense' ? 'Nessuna categoria disponibile.' : 'Nessun canale disponibile.'}</p> : null}
       </div>
       <footer className="income-channel-filter-footer">
         <button type="button" className="btn btn-default" onClick={onClose}>Annulla</button>

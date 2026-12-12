@@ -3,6 +3,7 @@
 import InfoHint from '@/components/InfoHint';
 import IncomeChannelFilterModal from '@/components/IncomeChannelFilterModal';
 import {useMemo, useState} from 'react';
+import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 import Link from 'next/link';
 import {reportChartMonthHref, type ReportChartPeriod} from '@/lib/report-analysis';
 import {
@@ -108,6 +109,7 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
   const period: Period = reportPeriod ? (reportPeriod.type === 'year' ? 'year' : `q${reportPeriod.quarter}` as Period) : localPeriod;
   const monthlyBuckets = Boolean(reportPeriod) || period === 'year';
   const detailHref = (from: string, to: string, channel?: string) => reportPeriod ? reportChartMonthHref(from, reportPeriod) : rangeHref(from, to, channel);
+  const scrollRef = useRecentChartScroll(`${data.year}-${period}-${view}`);
   const [selectedBucketIndex, setSelectedBucketIndex] = useState<number | null>(null);
   const [pinnedBucketIndex, setPinnedBucketIndex] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -228,7 +230,7 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
         {comparisonSeries.length ? <ChannelComparisonPlot buckets={buckets} series={comparisonSeries} channelColors={channelColors} mode={comparisonMode}
           selectedIndex={displayedBucketIndex} onHover={hoverBucket} onTogglePin={togglePinnedBucket}/> : <p className="muted income-channel-comparison-empty">Seleziona almeno un canale disponibile nel periodo.</p>}
       </div>
-    </> : <div className={`income-channel-trend-scroll ${loading ? 'is-loading' : ''}`}>
+    </> : <div ref={scrollRef} className={`income-channel-trend-scroll ${loading ? 'is-loading' : ''}`}>
       <div className={`income-channel-trend-plot ${monthlyBuckets ? '' : 'is-quarter'} ${reportPeriod?.type === 'quarter' ? 'is-report-quarter' : ''}`} role="img" aria-label={`Andamento incassi ${data.year}, ${period === 'year' ? 'anno' : period}`}>
         {buckets.map(bucket => <div className="income-channel-month" key={bucket.from}>
           <strong className="income-channel-month-value">{money.format(bucket.total)}</strong>

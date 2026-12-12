@@ -1,7 +1,8 @@
 'use client';
 
-import {useEffect, useId, useRef, useState} from 'react';
+import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import Link from 'next/link';
+import {createPortal} from 'react-dom';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import SearchIcon from '@/components/SearchIcon';
 import type {DashboardSearchGroup, DashboardSearchItem} from '@/lib/dashboard-search';
@@ -24,6 +25,7 @@ export default function DashboardSearch() {
     const [composing, setComposing] = useState(false);
     const container = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
+    const results = useRef<HTMLDivElement>(null);
     const query = value.trim().replace(/\s+/g, ' ').slice(0, 120);
     const groups = response.query === query ? response.groups : [];
     const items = groups.flatMap(group => group.items);
@@ -31,9 +33,45 @@ export default function DashboardSearch() {
     const loading = pending || response.query !== query;
     const href = (item: DashboardSearchItem) => `${item.href}?returnTo=${encodeURIComponent(returnTo)}`;
 
+    useLayoutEffect(() => {
+        if (!visible) return;
+        const viewport = window.visualViewport;
+        const updateHeight = () => {
+            const menu = results.current;
+            const anchor = container.current;
+            if (!menu || !anchor) return;
+            // Use document coordinates: fixed positioning can use a different
+            // containing viewport when the mobile keyboard is open.
+            const bounds = anchor.getBoundingClientRect();
+            const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+            const top = bounds.bottom + 6;
+            Object.assign(menu.style, {
+                top: `${top + window.scrollY}px`, left: `${bounds.left + window.scrollX}px`, width: `${bounds.width}px`,
+                bottom: 'auto', height: 'auto', maxHeight: `${Math.max(0, visibleBottom - top)}px`, boxSizing: 'border-box',
+            });
+        };
+        let frame = 0;
+        const scheduleUpdate = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(updateHeight);
+        };
+        updateHeight();
+        viewport?.addEventListener('resize', scheduleUpdate);
+        viewport?.addEventListener('scroll', scheduleUpdate);
+        window.addEventListener('resize', scheduleUpdate);
+        window.addEventListener('scroll', scheduleUpdate, true);
+        return () => {
+            cancelAnimationFrame(frame);
+            viewport?.removeEventListener('resize', scheduleUpdate);
+            viewport?.removeEventListener('scroll', scheduleUpdate);
+            window.removeEventListener('resize', scheduleUpdate);
+            window.removeEventListener('scroll', scheduleUpdate, true);
+        };
+    }, [visible, loading]);
+
     useEffect(() => {
         const close = (event: MouseEvent) => {
-            if (!container.current?.contains(event.target as Node)) setOpen(false);
+            if (!container.current?.contains(event.target as Node) && !results.current?.contains(event.target as Node)) setOpen(false);
         };
         document.addEventListener('mousedown', close);
         return () => document.removeEventListener('mousedown', close);
@@ -79,16 +117,12 @@ export default function DashboardSearch() {
     }, [id, active, visible]);
 
     return <div className="dashboard-search entity-quick-search" ref={container} onBlur={event => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null) && !results.current?.contains(event.relatedTarget as Node | null)) setOpen(false);
     }}>
-        <label className="app-form-field-label hidden-sm-down" htmlFor={id}>
-            <span className="app-form-field-icon" aria-hidden="true">⌕</span>
-            Cerca nell’app
-        </label>
         <div className="app-autocomplete-control dashboard-search-control">
             <span className="app-autocomplete-search-icon" aria-hidden="true"><SearchIcon/></span>
             <input ref={input} id={id} type="text" enterKeyHint="search" role="combobox" autoComplete="off" maxLength={120}
-                   placeholder="Cerca nell'app"
+                   placeholder="Cerca nell'app" aria-label="Cerca nell’app"
                    value={value} aria-autocomplete="list" aria-expanded={visible}
                    aria-controls={visible ? `${id}-results` : undefined}
                    aria-activedescendant={visible && active >= 0 && items[active] ? `${id}-option-${active}` : undefined}
@@ -126,8 +160,8 @@ export default function DashboardSearch() {
                     input.current?.focus();
                 }}><span className="btn-icon">×</span></button>}
         </div>
-        {visible &&
-            <div className="entity-autocomplete-results dashboard-search-results" id={`${id}-results`} role="listbox"
+        {visible && createPortal(
+            <div ref={results} className="entity-autocomplete-results dashboard-search-results" id={`${id}-results`} role="listbox"
                  aria-label="Risultati ricerca" aria-busy={loading}>
                 {loading ? <div className="entity-autocomplete-empty" role="status">Ricerca in corso…</div> : error ?
                     <div className="entity-autocomplete-empty" role="status">{error}</div> : !items.length ?
@@ -146,7 +180,7 @@ export default function DashboardSearch() {
                                 </Link>;
                             })}
                         </div>)}
-            </div>}
+            </div>, document.body)}
         <span className="sr-only" role="status"
               aria-live="polite">{visible && !loading && !error ? `${items.length} risultati mostrati, massimo 5 per categoria.` : ''}</span>
     </div>;

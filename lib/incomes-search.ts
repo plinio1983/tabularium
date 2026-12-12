@@ -1,3 +1,4 @@
+import {accountingMonthRange} from './period-selector';
 import {incomeFiscalAmount} from './cash-register-lines';
 import type {Prisma} from '@/generated/prisma/client';
 import {calendarDateInput, civilDateInTimeZone, dateInputInTimeZone} from './company-time';
@@ -141,6 +142,8 @@ export function toMonthInputValue(year: number, monthIndexZeroBased: number) {
 }
 
 export function getQuickBillingPeriodRange(value: string, selectedYear: string | undefined, now: Date) {
+    const accountingRange = accountingMonthRange(value === 'last_30_days' ? 'this_month' : value === 'last_90_days' ? 'last_3_months' : value, now);
+    if (accountingRange) return accountingRange;
     const parsedYear = Number(selectedYear);
     const year = Number.isFinite(parsedYear) && parsedYear > 0 ? parsedYear : now.getFullYear();
     const month = now.getMonth();
@@ -237,7 +240,7 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
     const creditDateToDefault = useCreditDateFilter ? (quickDateRange?.to || inputDefault(filters, 'creditDateTo')) : '';
     const quickBillingPeriodFilter = useFiscalPeriodFilter ? (inputDefault(filters, 'billingPeriodQuick') || (
         !inputDefault(filters, 'billingPeriodFrom') && !inputDefault(filters, 'billingPeriodTo') && !inputDefault(filters, 'billingPeriod')
-            ? 'last_90_days'
+            ? 'last_3_months'
             : ''
     )) : '';
     const quickBillingPeriodRange = quickBillingPeriodFilter ? getQuickBillingPeriodRange(quickBillingPeriodFilter, billingPeriodYearFilter, companyNow) : null;

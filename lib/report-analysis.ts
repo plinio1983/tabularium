@@ -1,3 +1,4 @@
+import {incomeFiscalAmount} from './cash-register-lines';
 import type {getPeriodReport} from './reports';
 import {aggregateIncomeChannelTrend} from './income-channel-trend';
 import {aggregateExpenseCategoryTrend} from './expense-category-trend';
@@ -11,17 +12,11 @@ export function buildReportAnalysis(report: PeriodAnalysisReport, timeZone: stri
   const billingDate = (year: number, month: number) => zonedMidnightUtc(`${year}-${String(month).padStart(2, '0')}-01`, timeZone);
   const incomeRecords = report.incomes.flatMap(income => {
     const channel = {salesChannelId: income.salesChannelId, salesChannelRef: income.salesChannelRef};
-    return report.mode === 'fiscal'
-      ? [{...channel, amount: income.amount, creditDate: billingDate(income.billingYear, income.billingMonth)}]
-      : income.credits.map((credit: {amount: unknown; creditDate: Date}) => ({...channel, amount: credit.amount, creditDate: credit.creditDate}));
+    return [{...channel, amount: report.mode === 'fiscal' ? incomeFiscalAmount(income) : income.amount, creditDate: billingDate(income.billingYear, income.billingMonth)}];
   });
   const expenseRecords = report.expenses.flatMap(expense => {
     const category = {categoryId: expense.categoryId, category: expense.category, expenseType: expense.expenseType};
-    return report.mode === 'fiscal'
-      ? [{...category, amount: expense.amount, receivedDate: billingDate(expense.year, expense.month)}]
-      : [{...category, amount: expense.amount,
-          receivedDate: zonedMidnightUtc(new Date(expense.receivedDate).toISOString().slice(0, 10), timeZone),
-        }];
+    return [{...category, amount: expense.amount, receivedDate: billingDate(expense.year, expense.month)}];
   });
   const incomeTrend = aggregateIncomeChannelTrend(incomeRecords, report.year, timeZone);
   const expenseTrend = aggregateExpenseCategoryTrend(expenseRecords, report.year, timeZone);

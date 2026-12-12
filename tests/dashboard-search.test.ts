@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 function load(file: string, mocks: Record<string, unknown>, globals = {}) {
   const exports: any = {};
   const source = ts.transpileModule(readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
-  runInNewContext(source, {exports, require: (id: string) => mocks[id] ?? require(id), URL, console: {error() {}}, ...globals});
+  runInNewContext(source, {exports, require: (id: string) => mocks[id] ?? require(id), URL, process: {env: {NODE_ENV: 'test'}}, console: {error() {}}, ...globals});
   return exports;
 }
 const libraries = {'@/lib/company-time': companyTime, '@/lib/date-format': dateFormat, '@/lib/money': money};
@@ -79,27 +79,42 @@ function nodes(tree: any): any[] {return Array.isArray(tree) ? tree.flatMap(node
 function uiHarness() {
   const state: any[] = [], effects: any[] = [], timers = new Map<number, Function>(), requests: any[] = [], navigations: string[] = [];
   let cursor = 0, effectCursor = 0, timerId = 0;
+  const viewportListeners = new Map<string, Function>();
+  const viewport = {height: 700, offsetTop: 0,
+    addEventListener: (name: string, callback: Function) => viewportListeners.set(name, callback),
+    removeEventListener: (name: string) => viewportListeners.delete(name)};
+  const menu = {style: {height: '', maxHeight: '', boxSizing: '', top: '', bottom: '', left: '', width: ''}};
+  const anchor = {getBoundingClientRect: () => ({bottom: 150, left: 12, width: 360})};
   const Component = load('components/DashboardSearch.tsx', {
     react: {
       useState(initial: any) {const i = cursor++; if (!(i in state)) state[i] = initial; return [state[i], (value: any) => {state[i] = typeof value === 'function' ? value(state[i]) : value;}];},
       useId: () => 'search', useRef: () => ({current: null}),
+      useLayoutEffect(callback: Function, deps: any[]) {
+        const i = effectCursor++, prior = effects[i];
+        if (!prior || deps.some((dep, j) => dep !== prior.deps[j])) {prior?.cleanup?.(); effects[i] = {deps, callback, pending: true};}
+      },
       useEffect(callback: Function, deps: any[]) {
         const i = effectCursor++, prior = effects[i];
         if (!prior || deps.some((dep, j) => dep !== prior.deps[j])) {prior?.cleanup?.(); effects[i] = {deps, callback, pending: true};}
       },
     },
+    'react-dom': {createPortal: (element: any) => element},
     'next/link': {default: 'Link'},
     'next/navigation': {useRouter: () => ({push: (href: string) => navigations.push(href)}), usePathname: () => '/', useSearchParams: () => new URLSearchParams('year=2025')},
     '@/components/SearchIcon': {default: 'SearchIcon'},
   }, {
     AbortController,
-    window: {setTimeout: (fn: Function) => {timers.set(++timerId, fn); return timerId;}, clearTimeout: (id: number) => timers.delete(id)},
-    document: {addEventListener() {}, removeEventListener() {}, getElementById: () => null},
+    requestAnimationFrame: (callback: Function) => {callback(); return 1;}, cancelAnimationFrame() {},
+    window: {visualViewport: viewport, innerHeight: 800, scrollX: 0, scrollY: 0, addEventListener() {}, removeEventListener() {}, setTimeout: (fn: Function) => {timers.set(++timerId, fn); return timerId;}, clearTimeout: (id: number) => timers.delete(id)},
+    document: {body: {}, addEventListener() {}, removeEventListener() {}, getElementById: () => null},
     fetch: (url: string, options: any) => new Promise(resolve => requests.push({url, signal: options.signal, resolve})),
   }).default;
   const render = () => {
     cursor = 0; effectCursor = 0;
     const result = nodes(Component());
+    result.find(node => node.props.className === 'dashboard-search entity-quick-search').props.ref.current = anchor;
+    const resultsNode = result.find(node => node.props.className === 'entity-autocomplete-results dashboard-search-results');
+    if (resultsNode) resultsNode.props.ref.current = menu;
     effects.forEach(effect => {if (effect.pending) {effect.pending = false; effect.cleanup = effect.callback();}});
     return result;
   };
@@ -109,7 +124,7 @@ function uiHarness() {
     requests[index].resolve({ok: true, json: async () => ({groups: [{key: 'expenses', label: 'Spese', items: [{id: 1, title, subtitle: '12 €', href: '/expenses/1'}]}]})});
     await new Promise(resolve => setImmediate(resolve));
   };
-  return {render, type, tick, respond, requests, navigations};
+  return {render, type, tick, respond, requests, navigations, viewport, viewportListeners, menuStyle: menu.style, availableHeight: () => menu.style.maxHeight};
 }
 
 test('autosuggest debounces, cancels superseded requests and ignores out-of-order responses', async () => {
@@ -145,4 +160,23 @@ test('failed searches show an error and clearing removes suggestions without nav
   assert.equal(ui.render().find(node => node.type === 'input').props.value, '');
   assert.equal(ui.render().some(node => node.props.role === 'listbox'), false);
   assert.equal(ui.navigations.length, 0);
+});
+
+
+test('suggestions extend to the visible bottom without reserving navbar space', () => {
+  const ui = uiHarness();
+  ui.type('olio');
+  assert.equal(ui.menuStyle.top, '156px');
+  assert.equal(ui.menuStyle.left, '12px');
+  assert.equal(ui.menuStyle.width, '360px');
+  assert.equal(ui.menuStyle.height, 'auto');
+  assert.equal(ui.menuStyle.maxHeight, '544px');
+  ui.viewport.height = 380;
+  ui.viewportListeners.get('resize')!();
+  assert.equal(ui.menuStyle.maxHeight, '224px');
+  ui.viewport.offsetTop = 40;
+  ui.viewportListeners.get('scroll')!();
+  assert.equal(ui.menuStyle.maxHeight, '264px');
+  ui.type('');
+  assert.equal(ui.viewportListeners.size, 0);
 });

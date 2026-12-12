@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fiscalQuarterMonthsByIndex, getOrderDateMonthSummary, getOrderDatePeriodSummary, getPeriodSummary } from '@/lib/reports';
+import { completedReportPeriods, fiscalQuarterMonthsByIndex, getOrderDateMonthSummary, getOrderDatePeriodSummary, getPeriodSummary } from '@/lib/reports';
 import { getWorkspaceContext } from '@/lib/auth';
 
 export async function GET(request: Request) {
@@ -11,6 +11,15 @@ export async function GET(request: Request) {
 
   if (!Number.isInteger(year)) {
     return NextResponse.json({ error: 'Anno non valido' }, { status: 400 });
+  }
+
+  if (type === 'yearOverview') {
+    const periods = completedReportPeriods(Array.from({length: 12}, (_, index) => ({year, month: index + 1})), new Date(), current.company.timeZone);
+    const [overallTotals, fiscalTotals] = await Promise.all([
+      getOrderDatePeriodSummary(periods, current.workspace.id, current.company.id, current.company.timeZone),
+      getPeriodSummary(periods, {declaredExpensesOnlyForOpenTotals: true, workspaceId: current.workspace.id, companyId: current.company.id, timeZone: current.company.timeZone})
+    ]);
+    return NextResponse.json({periods, overallTotals, fiscalTotals});
   }
 
   if (type === 'monthOverview') {

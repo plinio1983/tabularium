@@ -14,6 +14,7 @@ import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/wor
 import MonthComparisonPanel from '@/components/MonthComparisonPanel';
 import PeriodVatOverview from '@/components/PeriodVatOverview';
 import PeriodReportCharts from '@/components/PeriodReportCharts';
+import MonthlyReportCharts from '@/components/MonthlyReportCharts';
 import MonthlyEconomicTrendChart from '@/components/MonthlyEconomicTrendChart';
 import PeriodMonthlyMarginChart from '@/components/PeriodMonthlyMarginChart';
 import {comparisonPeriod, type MonthComparisonKind} from '@/lib/month-comparison';
@@ -112,19 +113,14 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         billingPeriodFrom: monthValue(reportPeriods[0]),
         billingPeriodTo: monthValue(reportPeriods[reportPeriods.length - 1])
     }).toString() : '';
-    const expenseListQuery = mode === 'overall' && reportPeriods.length
-        ? new URLSearchParams({
-            view: 'andamento',
-            orderDateFrom: `${monthValue(reportPeriods[0])}-01`,
-            orderDateTo: new Date(Date.UTC(reportPeriods[reportPeriods.length - 1].year, reportPeriods[reportPeriods.length - 1].month, 0)).toISOString().slice(0, 10)
-        }).toString() : recordListQuery;
+    const expenseListQuery = recordListQuery;
     const fiscalTotals = report.summary;
     const metrics: Array<{label: string; value: number; className?: string}> = [
         {label: mode === 'overall' ? 'Entrate' : 'Entrate fiscali', value: report.totals.totalRevenue, className: 'is-gross'},
         {label: mode === 'overall' ? 'Uscite' : 'Uscite fiscali', value: report.totals.totalExpenses, className: 'is-fiscal'},
         ...(mode === 'overall' ? [
             {label: 'Margine lordo', value: report.totals.grossProfit, className: 'is-gross'},
-            {label: 'Risultato al netto IVA', value: report.totals.estimatedNetProfit, className: 'is-net'},
+            {label: 'Utile netto', value: report.totals.estimatedNetProfit, className: 'is-net'},
         ] : [
             {label: 'Utile fiscale', value: report.totals.declaredProfit, className: 'is-fiscal'},
             {label: 'Margine lordo', value: report.totals.grossProfit, className: 'is-gross'},
@@ -188,7 +184,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         );
 
     const reportDescription = mode === 'overall'
-                ? 'Accrediti effettivi e spese per data ordine del periodo, anche non saldate, inclusi i movimenti non fiscali. Il risultato al netto IVA rettifica il margine lordo per l’IVA sugli incassi e sulle spese pagate, senza contare due volte i versamenti IVA.'
+                ? 'Incassi e spese del periodo contabile, inclusi gli incassi ancora da accreditare e le spese ancora da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA.'
                 : 'Entrate e uscite fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA; i versamenti IVA sono separati dai costi.';
 
     return <div className="grid month-report-page">
@@ -294,6 +290,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     </div>
                 </article>)}
             </div>
+            <dl className="month-report-summary-grid month-report-outstanding">
+                <div><dt>Ancora da incassare</dt><dd>{euroInt(fiscalTotals.nonAccreditato)}</dd></div>
+                <div><dt>Ancora da saldare</dt><dd>{euroInt(fiscalTotals.nonSaldato)}</dd></div>
+            </dl>
         </section>
 
         {periodType !== 'month' ? <PeriodMonthlyMarginChart data={chartMonths} annual={periodType === 'year'} mode={mode} returnTo={currentReportHref}/> : null}
@@ -363,6 +363,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 <span>Incassi {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
         </nav> : null}
+        {periodType === 'month' ? <MonthlyReportCharts report={report} timeZone={current.company.timeZone} workspaceId={current.workspace.id} companyId={current.company.id}/> : null}
         {periodType !== 'month' && reportPeriods.length > 0 ? <PeriodReportCharts report={report} timeZone={current.company.timeZone}
             period={{type: periodType, quarter, mode, returnTo: currentReportHref}}/> : null}
         {mode === 'fiscal' && periodType !== 'month' && reportPeriods.length > 0 ? <PeriodVatOverview

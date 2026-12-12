@@ -1663,7 +1663,7 @@ export default async function Dashboard({searchParams}: {
             <div className="actions-row"><Link className="btn btn-md btn-default" href={`/months/${annualYear}/1?mode=overall&period=year&returnTo=${encodeURIComponent('/?annualYear=' + annualYear)}`}>Approfondisci nei Report <span className="btn-icon" aria-hidden="true">→</span></Link></div>
 
             <div className="grid grid-2 dashboard-period-cards">
-                <DashboardFiscalAjax
+                <DashboardFiscalAjax key={report.annualYear}
                     annualYear={report.annualYear}
                     monthOptions={monthOptions}
                     quarterOptions={quarterOptions}
