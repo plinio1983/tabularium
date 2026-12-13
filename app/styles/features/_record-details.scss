@@ -222,6 +222,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 @media (max-width: 760px) {
   .bulk-actions-bar :is(.bulk-add-link, .bulk-filter-action),
   .recurring-expense-mobile-page-title > .recurring-expense-title-add,
+  .recurring-income-mobile-page-title > .recurring-income-title-add,
   .floating-bulk-actions-inner :is(.floating-bulk-new, .floating-bulk-filter) {
     box-sizing: border-box;
     display: inline-flex;

@@ -6493,4 +6493,12 @@ html, body {
     margin: 0;
     text-align: left;
   }
+
+  @media(max-width: 576px) {
+    text-align: center;
+
+    dd {
+      text-align: center;
+    }
+  }
 }

@@ -3095,6 +3095,7 @@ body.bulk-attachments-modal-open {
   @media(max-width: 760px) {
     padding: 12px 6px;
     border: 0;
+    min-height: 100vh;
   }
   @media(max-width: 576px) {
     padding: 12px 0;
@@ -3270,7 +3271,8 @@ button.bulk-direct-danger {
 }
 
 @media (max-width: 760px) {
-  .recurring-expenses-card {
+  .recurring-expenses-card,
+  .recurring-expenses-card.record-list-grid {
     padding: 14px 8px;
     border: 0;
     background: transparent;
@@ -3279,16 +3281,19 @@ button.bulk-direct-danger {
   }
 }
 
-.recurring-expense-title-add {
+.recurring-expense-title-add,
+.recurring-income-title-add {
   display: none;
 }
 
 @media (max-width: 760px) {
-  .recurring-expense-mobile-page-title {
+  .recurring-expense-mobile-page-title,
+  .recurring-income-mobile-page-title {
     position: relative;
   }
 
-  .recurring-expense-mobile-page-title > .recurring-expense-title-add {
+  .recurring-expense-mobile-page-title > .recurring-expense-title-add,
+  .recurring-income-mobile-page-title > .recurring-income-title-add {
     position: absolute;
     top: 50%;
     right: 0;
@@ -3299,7 +3304,8 @@ button.bulk-direct-danger {
     padding: 0;
   }
 
-  .recurring-expenses-card .bulk-actions-bar .recurring-expense-bar-add {
+  .recurring-expenses-card .bulk-actions-bar .recurring-expense-bar-add,
+  .recurring-expenses-card .bulk-actions-bar .recurring-income-bar-add {
     display: none;
   }
 }

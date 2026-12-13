@@ -111,7 +111,11 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
         <RecurringIncomeBulkEditModal formId={formId} action={`/api/recurring-incomes/bulk?returnTo=${returnTo}`} channels={channels} methods={methods} banks={banks}/>
         <div className="list-heading recurring-list-heading mobile-page-title recurring-income-mobile-page-title">
             <div><div className="info-title-row"><h2>Entrate ricorrenti</h2><InfoHint compactOnly title="Entrate ricorrenti">Gestisci le regole che generano periodicamente gli incassi.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole che generano periodicamente gli incassi.</p>
-                <p className="muted">Gestisci le regole che generano periodicamente gli incassi.</p></div>
+            </div>
+            <button className="btn btn-md btn-primary recurring-income-title-add" type="button"
+                    data-income-new data-income-new-type="recurring" aria-label="Nuova entrata ricorrente">
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>
+            </button>
         </div>
     <LiveSearch name="search" label="Ricerca incasso ricorrente" placeholder="Cliente o descrizione"/>
     {activeFilters.length ? <div className="recurring-active-filters"><div><span className="recurring-active-filters-title">Filtri attivi</span><div className="recurring-active-filter-tags">{activeFilters.map(filter => <span className="badge" key={filter}>{filter}</span>)}</div></div><Link className="btn btn-md btn-default recurring-active-filters-reset" href="/recurring-incomes"><span className="btn-icon">↺</span> Reset</Link></div> : null}
@@ -137,7 +141,7 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                 </div>
             </div>
             <div className="bulk-inner-container">
-                <button className="bulk-direct-link bulk-add-link btn btn-md btn-primary" type="button" data-bulk-new data-income-new data-income-new-type="recurring" data-floating-label="Incasso ricorrente">
+                <button className="bulk-direct-link bulk-add-link btn btn-md btn-primary recurring-income-bar-add" type="button" data-bulk-new data-income-new data-income-new-type="recurring" data-floating-label="Incasso ricorrente">
                     <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Entrata ricorrente</span>
                 </button>
                 <RecurringIncomeFiltersDrawer filters={filters}/>
