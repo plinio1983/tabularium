@@ -271,6 +271,10 @@ export default function IncomeFiltersDrawer({
         <input type="hidden" name="mobileList" value={listAction ? "1" : inputDefault(filters, "mobileList")}/>
         <input type="hidden" name="customerQuick" value={inputDefault(filters, "customerQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>
+        <FilterField label="Tipo incasso" icon="▤"><select name="incomeType" defaultValue={inputDefault(filters, 'incomeType') === 'receipts' ? 'receipts' : ''}>
+          <option value="">Tutti</option>
+          <option value="receipts">Solo scontrini</option>
+        </select></FilterField>
         <fieldset className="filter-group filter-group-order-date">
           <legend>Data ordine</legend>
           <FilterField label="Selezione rapida data ordine" icon="⌁"><select id="incomeDateQuick" name="dateQuick" defaultValue={quickDateFilter} onChange={handleCreditDateQuickChange}>

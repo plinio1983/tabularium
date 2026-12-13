@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {useEffect, useState, Suspense} from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import MonthlyReportIcon from '@/components/MonthlyReportIcon';
+import CashRegisterIcon from '@/components/CashRegisterIcon';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {lastCompletedMonthInTimeZone} from '@/lib/company-time';
 import {isDocumentNavigationActive} from '@/lib/navigation';
@@ -62,7 +63,7 @@ function MainNavContent() {
       { href: '/expenses', label: 'Spese', shortLabel: 'Spese', icon: '−', match: (pathname: string) => isDocumentNavigationActive(pathname, '/expenses') },
       { href: '/incomes', label: 'Incassi', shortLabel: 'Incassi', icon: '+', match: (pathname: string) => isDocumentNavigationActive(pathname, '/incomes') },
       { href: currentMonthHref, label: 'Report', shortLabel: 'Report', icon: <MonthlyReportIcon/>, match: (currentPathname: string) => currentPathname.startsWith('/months/') },
-      { href: '/incomes/cash-register/receipts', label: 'Scontrini', shortLabel: 'Scontrini', icon: '🧾', match: (pathname: string) => isDocumentNavigationActive(pathname, '/incomes/cash-register/receipts'), isMonthLink: true },
+      { href: '/incomes/cash-register', label: 'Scontrini', shortLabel: 'Scontrini', icon: <CashRegisterIcon/>, match: (pathname: string) => pathname === '/incomes/cash-register' || pathname === '/incomes/cash-register/', isMonthLink: true },
   ];
   const navigationMobileLinks = [
       navigationLinks[0],
@@ -94,6 +95,13 @@ function MainNavContent() {
   }, [pathname, searchParams]);
 
   function navHref(baseHref: string) {
+    if (baseHref === '/incomes/cash-register') {
+      const query = searchParams.toString();
+      const returnTo = pathname.replace(/\/$/, '') === baseHref
+        ? searchParams.get('returnTo') || '/incomes'
+        : `${pathname}${query ? `?${query}` : ''}`;
+      return `${baseHref}?returnTo=${encodeURIComponent(returnTo)}`;
+    }
     if (!persistedFilterKeys[baseHref]) return baseHref;
     if (pathname === baseHref) return baseHref;
     return `${baseHref}${savedFilters[baseHref] ?? ''}`;

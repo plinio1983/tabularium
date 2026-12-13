@@ -212,6 +212,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 ? 'Incassi e spese del periodo contabile, inclusi gli incassi ancora da accreditare e le spese ancora da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA.'
                 : 'Entrate e uscite fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA; i versamenti IVA sono separati dai costi.';
 
+    const receiptChart = <CashRegisterReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'}/>;
     return <div className="grid month-report-page">
         <NewExpensePanel
             categories={orderedCategories.map(category => ({
@@ -388,10 +389,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 <span>Incassi {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
         </nav> : null}
-        <CashRegisterReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'}/>
-        {periodType === 'month' ? <MonthlyReportCharts report={report} timeZone={current.company.timeZone} workspaceId={current.workspace.id} companyId={current.company.id}/> : null}
+        {periodType === 'month' ? <MonthlyReportCharts report={report} timeZone={current.company.timeZone} workspaceId={current.workspace.id} companyId={current.company.id} receiptChart={receiptChart}/> : null}
         {periodType !== 'month' && reportPeriods.length > 0 ? <PeriodReportCharts report={report} timeZone={current.company.timeZone}
-            period={{type: periodType, quarter, mode, returnTo: currentReportHref}}/> : null}
+            period={{type: periodType, quarter, mode, returnTo: currentReportHref}} receiptChart={receiptChart}/> : null}
+        {periodType !== 'month' && reportPeriods.length === 0 ? receiptChart : null}
         {mode === 'fiscal' && periodType !== 'month' && reportPeriods.length > 0 ? <PeriodVatOverview
             months={report.monthlyBreakdown}
             includeCurrentMonth={includeCurrentMonth}

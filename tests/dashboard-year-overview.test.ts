@@ -17,7 +17,7 @@ test('andamento anno: mesi conclusi e stesso ambito aziendale per entrambi i rie
     if (name === '@/lib/auth') return {getWorkspaceContext: async () => ({workspace: {id: 4}, company: {id: 7, timeZone: 'Europe/Rome'}})};
     if (name === '@/lib/reports') return {
       completedReportPeriods: (periods: any[]) => completedReportPeriods(periods, new Date('2026-08-15T12:00:00Z'), 'Europe/Rome'),
-      getOrderDatePeriodSummary: async (...args: any[]) => {calls.push(args); return {incassoTotale: 120};},
+      getDashboardCashPeriodSummary: async (...args: any[]) => {calls.push(args); return {incassoTotale: 120};},
       getPeriodSummary: async (...args: any[]) => {calls.push(args); return {incassoFiscale: 100};},
     };
     throw new Error(name);

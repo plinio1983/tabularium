@@ -194,7 +194,8 @@ test('receipt search export ignores selection, exports beyond the visible limit,
   const empty = await api.GET(new Request('http://localhost/api/exports/receipts?search=Assente&dateYear=2026'), {params: Promise.resolve({entity: 'receipts'})});
   assert.equal(empty.status, 303);
   const url = new URL(empty.headers.get('Location')!);
-  assert.equal(url.pathname, '/incomes/cash-register/receipts');
+  assert.equal(url.pathname, '/incomes');
+  assert.equal(url.searchParams.get('incomeType'), 'receipts');
   assert.equal(url.searchParams.get('search'), 'Assente');
   assert.equal(url.searchParams.get('error'), 'export_empty');
 });
@@ -233,4 +234,16 @@ test('receipt export from incomes preserves income filters and uses the receipt 
   assert.equal(url.searchParams.get('source'), 'incomes');
   assert.equal(url.searchParams.get('amount'), '>20');
   assert.equal(url.searchParams.has('mobileList'), false);
+});
+
+test('income type filter includes only receipts while preserving other search constraints', () => {
+  const all = incomeSearch({dateQuick: 'all'});
+  const only = incomeSearch({dateQuick: 'all', incomeType: 'receipts'});
+  assert.equal(matchesIncomeSearch(income(), all), true);
+  assert.equal(matchesIncomeSearch(income(), only), false);
+  assert.equal(matchesIncomeSearch(income({incomeType: 'RECURRING'}), only), false);
+  assert.equal(matchesIncomeSearch(income({incomeType: 'CASH_REGISTER'}), only), true);
+  assert.equal(matchesIncomeSearch(income({incomeType: 'CASH_REGISTER', isFiscal: false}), only), true);
+  const fiscalOnly = incomeSearch({dateQuick: 'all', incomeType: 'receipts', fiscal: 'yes'});
+  assert.equal(matchesIncomeSearch(income({incomeType: 'CASH_REGISTER', isFiscal: false}), fiscalOnly), false);
 });

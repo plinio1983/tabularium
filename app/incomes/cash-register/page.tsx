@@ -23,7 +23,7 @@ export default async function CashRegisterPage({searchParams}: {
     const params = (await searchParams) ?? {};
     const editId = Number(paramValue(params, 'editId')) || null;
     const copyId = Number(paramValue(params, 'copyId')) || null;
-    const returnTo = pathFromUrl(paramValue(params, 'returnTo'), editId || copyId ? '/incomes/cash-register/receipts' : '/incomes');
+    const returnTo = pathFromUrl(paramValue(params, 'returnTo'), editId || copyId ? '/incomes?incomeType=receipts' : '/incomes');
     const sourceId = editId ?? copyId;
     const [workspace, methods, banks, channels, sourceReceipt, bankRules, categories, defaultCategory] = await Promise.all([
         prisma.workspace.findUnique({
@@ -52,7 +52,7 @@ export default async function CashRegisterPage({searchParams}: {
         prisma.incomeCategory.findMany({where: {workspaceId: current.workspace.id}, orderBy: {id: 'asc'}}),
         resolveDefaultIncomeCategory(current.workspace.id)
     ]);
-    if (sourceId && !sourceReceipt) redirect('/incomes/cash-register/receipts');
+    if (sourceId && !sourceReceipt) redirect('/incomes?incomeType=receipts');
     if (!workspace?.cashRegisterSalesChannelId || !methods.length || !channels.length || !defaultCategory) {
         redirect('/settings/payment-credit?error=cash_register_invalid');
     }

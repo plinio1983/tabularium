@@ -13,12 +13,14 @@ type Props = {
   label: string;
   years?: string[];
   headingControl?: ReactNode;
+  footerControl?: ReactNode;
+  externalDesktopFilter?: boolean;
   quickButtons?: readonly string[];
   onSelect: (value: string, year: string) => void;
   onOpenFilters: () => void;
 };
 
-export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodFilter = false, inactivePeriodLabel, companyNow, label, years: availableYears, headingControl, quickButtons = quickPeriodButtons, onSelect, onOpenFilters}: Props) {
+export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodFilter = false, inactivePeriodLabel, companyNow, label, years: availableYears, headingControl, footerControl, externalDesktopFilter = false, quickButtons = quickPeriodButtons, onSelect, onOpenFilters}: Props) {
   const [pendingQuickButton, setPendingQuickButton] = useState<string | null>(null);
   useEffect(() => setPendingQuickButton(null), [dateQuick, dateYear, inactivePeriodLabel]);
   const filterOnly = useFiscalPeriodFilter && !headingControl;
@@ -30,7 +32,7 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
                 onChange={(event) => onSelect(currentQuickValue, event.currentTarget.value)}>
           {years.map(year => <option key={year} value={year}>{year}</option>)}
         </select>;
-  return <div className="trend-selectors trend-selectors-switch" aria-label={label}>
+  return <div className={`trend-selectors trend-selectors-switch${externalDesktopFilter ? ' trend-selectors-external-filter' : ''}`} aria-label={label}>
 
     <span className="w100">Periodo</span>
 
@@ -77,10 +79,13 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
         </button>;
       })}
     </div>
+      {footerControl ? <div className="trend-period-extra">{footerControl}</div> : null}
+      <div className="trend-period-filter">
       <button className="btn btn-md btn-default app-filter-trigger trend-filter-trigger"
               type="button" onClick={onOpenFilters} aria-label="Filtri">
         <span className="btn-icon"><FilterIcon /></span><span className="app-filter-trigger-text">Filtri</span>
       </button>
+      </div>
     </section>
   </div>;
 }

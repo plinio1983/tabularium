@@ -4,9 +4,9 @@ import MobileIncomesList from '@/components/MobileIncomesList';
 import ResponsiveIncomeList from '@/components/ResponsiveIncomeList';
 import type {IncomeReceiptItem} from '@/components/IncomeReceiptGroup';
 
-export default function IncomeListViews({receipts, ...props}: ComponentProps<typeof IncomesList> & {receipts: IncomeReceiptItem[]}) {
+export default function IncomeListViews({receipts, individualReceipts = false, ...props}: ComponentProps<typeof IncomesList> & {receipts: IncomeReceiptItem[]; individualReceipts?: boolean}) {
   return <ResponsiveIncomeList
     desktop={<IncomesList {...props} receipts={receipts}/>}
-    mobile={<MobileIncomesList {...props} receipts={receipts}/>}
+    mobile={<MobileIncomesList {...props} receipts={receipts} individualReceipts={individualReceipts}/>}
   />;
 }

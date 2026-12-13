@@ -191,6 +191,7 @@ function PeriodOverviewCard({
     <div className="dashboard-period-overview-groups" style={loading ? {visibility: 'hidden'} : undefined}>
       <section className="dashboard-period-overview-group is-overall" aria-label="Andamento complessivo">
         <div className="dashboard-period-overview-group-heading"><span>Movimenti effettivi</span><h3>Andamento complessivo</h3></div>
+        <p className="muted">Entrate sugli accrediti ricevuti e uscite sui pagamenti effettuati nel periodo, inclusi gli importi parziali.</p>
         <table className="dashboard-statement-table"><tbody>
           <StatementMoneyRow label="Entrate totali" value={overall.incassoTotale} href={overallIncomesHref} highlight />
           <StatementMoneyRow label="Uscite totali" value={overall.speseTotali} href={overallExpensesHref} />

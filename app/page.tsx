@@ -8,8 +8,8 @@ import {euro, moneyTone, monthName} from '@/lib/money';
 import {
     fiscalQuarterMonthsByIndex,
     getAccountingDashboardReport,
-    getOrderDateMonthSummary,
-    getOrderDatePeriodSummary
+    getDashboardCashMonthSummary,
+    getDashboardCashPeriodSummary
 } from '@/lib/reports';
 import DashboardFiscalAjax from '@/components/DashboardFiscalAjax';
 import DashboardTasks from '@/components/DashboardTasks';
@@ -1440,8 +1440,8 @@ export default async function Dashboard({searchParams}: {
     const scheduleTo = new Date(Date.UTC(annualYear + 1, 0, 1));
     const [report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses] = await Promise.all([
         getAccountingDashboardReport(reportYear, now, selectedMonth, selectedQuarter, annualYear, current.workspace.id, current.company.id, current.company.timeZone),
-        getOrderDateMonthSummary(selectedTrendMonth.year, selectedTrendMonth.month, current.workspace.id, current.company.id, current.company.timeZone),
-        getOrderDatePeriodSummary(trendQuarterPeriods, current.workspace.id, current.company.id, current.company.timeZone),
+        getDashboardCashMonthSummary(selectedTrendMonth.year, selectedTrendMonth.month, current.workspace.id, current.company.id, current.company.timeZone),
+        getDashboardCashPeriodSummary(trendQuarterPeriods, current.workspace.id, current.company.id, current.company.timeZone),
         prisma.expenseCategory.findMany({where: {workspaceId: current.workspace.id}, orderBy: {id: 'asc'}}),
         prisma.bank.findMany({where: {workspaceId: current.workspace.id}}),
         prisma.paymentMethod.findMany({where: {workspaceId: current.workspace.id}}),

@@ -153,7 +153,7 @@ export async function GET(request: Request, {params}: {params: Promise<{entity: 
     const query = Object.fromEntries([...url.searchParams.keys()].map(key => [key, url.searchParams.getAll(key)]));
     const incomeSearch = url.searchParams.get('source') === 'incomes';
     delete query.source;
-    const returnHref = filteredListHref(incomeSearch ? '/incomes' : '/incomes/cash-register/receipts', query);
+    const returnHref = filteredListHref('/incomes', {...query, incomeType: ['receipts']});
     const errorResponse = (error: string) => NextResponse.redirect(new URL(appendFlash(returnHref, {error}), request.url), 303);
     const {workspace, company} = access.current;
     try {

@@ -3,6 +3,8 @@
 import {useSearchParams} from 'next/navigation';
 import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import PeriodSelectorBox from '@/components/PeriodSelectorBox';
+import IncomeTypeSwitch from '@/components/IncomeTypeSwitch';
+import FilterIcon from '@/components/FilterIcon';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {civilDateInTimeZone} from '@/lib/company-time';
 import {quickPeriodButtons} from '@/lib/period-selector';
@@ -22,8 +24,9 @@ export default function IncomeTrendSelectors({dateQuick, dateYear, useFiscalPeri
   const go = (value: string, year: string, mode = accounting) => {
     window.location.href = incomePeriodHref(window.location.search, value, year, mode);
   };
-  return <PeriodSelectorBox dateQuick={value} dateYear={year}
+  return <><PeriodSelectorBox dateQuick={value} dateYear={year}
     companyNow={companyNow} label="Periodo incassi"
+    externalDesktopFilter
     headingControl={<div className="expense-period-mode">
       <ReportPeriodTypeSwitch value={accounting ? 'accounting' : 'order'} options={[
         {value: 'order', label: 'Data ordine', href: incomePeriodHref(search, expensePeriodForMode(value, false), year, false)},
@@ -31,5 +34,11 @@ export default function IncomeTrendSelectors({dateQuick, dateYear, useFiscalPeri
       ]}/>
     </div>}
     quickButtons={accounting ? ['this_month', 'last_3_months', 'current_quarter', 'previous_quarter', 'year_to_date'] : quickPeriodButtons}
-    onSelect={(value, year) => go(value, year)} onOpenFilters={openFiltersDrawer}/>;
+    onSelect={(value, year) => go(value, year)} onOpenFilters={openFiltersDrawer}/>
+    <div className="income-type-switch-row"><IncomeTypeSwitch filter="fiscal"/><IncomeTypeSwitch/>
+      <button className="btn btn-md btn-default app-filter-trigger income-summary-filter-trigger"
+        type="button" onClick={openFiltersDrawer} aria-label="Filtri">
+        <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>
+      </button>
+    </div></>;
 }

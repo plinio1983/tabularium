@@ -57,15 +57,16 @@ function invoiceAttachments(income: IncomeItem) {
 }
 
 function cashRegisterGroupHref(group: IncomeCashRegisterGroup, mobileList = false) {
-    const month = `${group.billingYear}-${String(group.billingMonth).padStart(2, '0')}`;
     const query = new URLSearchParams({
-        month,
-        paymentMethodId: String(group.paymentMethodId),
-        salesChannelId: String(group.salesChannelId),
-        fiscal: group.mixedFiscal ? 'mixed' : group.isFiscal ? 'yes' : 'no'
+        incomeType: 'receipts',
+        dateQuick: `month_${String(group.billingMonth).padStart(2, '0')}`,
+        dateYear: String(group.billingYear),
+        paymentMethod: group.paymentMethod,
+        salesChannel: group.salesChannel,
+        fiscal: group.mixedFiscal ? '' : group.isFiscal ? 'yes' : 'no'
     });
     if (mobileList) query.set('mobileList', '1');
-    return `/incomes/cash-register/receipts?${query}`;
+    return `/incomes?${query}`;
 }
 
 function aggregateVatLabel(group: IncomeCashRegisterGroup) {

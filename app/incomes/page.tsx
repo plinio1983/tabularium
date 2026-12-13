@@ -1,6 +1,8 @@
 import {incomeFiscalAmount, incomeVatAmount} from '@/lib/cash-register-lines';
 import {resolveIncomeSearch, matchesIncomeSearch, matchesIncomeSearchPeriod, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/incomes-search';
 import InfoHint from '@/components/InfoHint';
+import IncomeTypeSwitch from '@/components/IncomeTypeSwitch';
+import {summarizeIncomeReceipts} from '@/lib/income-receipt-summary';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import {isSingleMonthRange} from '@/lib/list-month-groups';
 import {normalizeDashboardTaskParams, matchesIncomeTask} from '@/lib/dashboard-tasks';
@@ -419,6 +421,7 @@ export default async function IncomesPage({searchParams}: {
 
     const totalsFilterHref = (extraFilters: Record<string, string>) => {
         const query = new URLSearchParams();
+        if (search.receiptsOnly) query.set('incomeType', 'receipts');
         if (useFiscalPeriodFilter) {
             if (billingPeriodFromFilter) query.set('billingPeriodFrom', billingPeriodFromFilter);
             if (billingPeriodToFilter) query.set('billingPeriodTo', billingPeriodToFilter);
@@ -471,6 +474,7 @@ export default async function IncomesPage({searchParams}: {
     }, {total: 0, uncredited: 0, fiscal: 0, nonFiscal: 0, taxable: 0, vatDebt: 0, invoicesNotSent: 0});
 
     const totals = summarizeIncomes(filteredIncomes);
+    const receiptSummary = search.receiptsOnly ? summarizeIncomeReceipts(filteredIncomes, current.company.timeZone) : null;
     const {standardIncomes: standardFilteredIncomes, cashRegisterGroups} = prepareIncomeList(filteredIncomes);
     const totalsPeriodLabel = periodTotalsLabel({
         useFiscalPeriodFilter,
@@ -546,6 +550,7 @@ export default async function IncomesPage({searchParams}: {
         billingPeriodFromFilter && {label: 'Periodo fatt. da', value: billingPeriodFromFilter},
         billingPeriodToFilter && {label: 'Periodo fatt. a', value: billingPeriodToFilter},
         salesChannelFilter && {label: 'Canale vendita', value: salesChannelFilter},
+        search.receiptsOnly && {label: 'Tipo incasso', value: 'Solo scontrini'},
         amountFilterRaw && {label: 'Importo', value: amountFilterRaw},
         paymentMethodFilter && {label: 'Metodo pagamento', value: paymentMethodFilter},
         creditChannelFilter && {label: 'Canale accredito', value: creditChannelFilter},
@@ -647,7 +652,7 @@ export default async function IncomesPage({searchParams}: {
             defaultErrorMessage="Impossibile completare l’operazione."
         />
 
-        <MobileRecordViews kind="income" title="Lista incassi" count={standardFilteredIncomes.length + cashRegisterGroups.length} summary={<>
+        <MobileRecordViews kind="income" title="Lista incassi" count={receiptSummary?.count ?? standardFilteredIncomes.length + cashRegisterGroups.length} summary={<>
 
         <div className="card record-list-card">
             <div className="mobile-page-title income-mobile-page-title">
@@ -697,7 +702,7 @@ export default async function IncomesPage({searchParams}: {
                     {/*    <span>Report mensile</span>*/}
                     {/*</Link> : null}*/}
                 </div>
-                <div className="record-top-summary-grid">
+                <div className={`record-top-summary-grid income-summary-grid${receiptSummary ? ' is-receipts' : ''}`}>
                     <div className="record-top-summary-item is-primary">
                         <span>Entrate totali</span>
                         <strong className={moneyTone(totals.total)}>{euro(totals.total)}</strong>
@@ -714,6 +719,12 @@ export default async function IncomesPage({searchParams}: {
                         <span>Incasso non fiscale</span>
                         <strong className={moneyTone(totals.nonFiscal)}>{euro(totals.nonFiscal)}</strong>
                     </Link>
+                    {receiptSummary ? <>
+                        <div className="record-top-summary-item"><span>Scontrini</span><strong>{receiptSummary.count}</strong></div>
+                        <div className="record-top-summary-item"><span>Ticket medio</span><strong>{euro(receiptSummary.average)}</strong></div>
+                        <div className="record-top-summary-item"><span>Giorno migliore</span><strong>{receiptSummary.bestDay
+                            ? new Date(`${receiptSummary.bestDay}T12:00:00Z`).toLocaleDateString('it-IT', {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'}) : '—'}</strong></div>
+                    </> : <>
                     <div className="record-top-summary-item">
                         <span>Non ancora accreditato</span>
                         <strong className={moneyTone(totals.uncredited)}>{euro(totals.uncredited)}</strong>
@@ -723,6 +734,7 @@ export default async function IncomesPage({searchParams}: {
                         <span>Fatture non inviate</span>
                         <strong>{totals.invoicesNotSent}</strong>
                     </Link>
+                    </>}
                 </div>
             </section>
 
@@ -751,12 +763,14 @@ export default async function IncomesPage({searchParams}: {
                 <div>
                     <h2>Lista incassi</h2>
                     <p className="muted record-list-results-summary">
-                        <span>Risultati mostrati: {standardFilteredIncomes.length + cashRegisterGroups.length}</span>
+                        <span className={receiptSummary ? 'income-list-desktop-count' : undefined}>Risultati mostrati: {standardFilteredIncomes.length + cashRegisterGroups.length}</span>
+                        {receiptSummary && <span className="income-list-mobile-count">Risultati mostrati: {receiptSummary.count}</span>}
                     </p>
                 </div>
                 <MobileRecordCloseButton/>
             </div>
 
+            <div className="income-list-type-switch"><IncomeTypeSwitch filter="fiscal"/><IncomeTypeSwitch/></div>
             <LiveSearch name="customerQuick" label="Ricerca incasso" placeholder="Cliente o descrizione"/>
 
             <script dangerouslySetInnerHTML={{
@@ -840,6 +854,7 @@ export default async function IncomesPage({searchParams}: {
 
             <IncomeListViews
                 searchExport
+                individualReceipts={search.receiptsOnly}
                 mobileSort={mobileSort}
                 monthGrouping={!isSingleMonthRange(
                     useFiscalPeriodFilter ? billingPeriodFromFilter : creditDateFromDefault,

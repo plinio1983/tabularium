@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {useEffect, useState} from 'react';
 import MonthlyReportIcon from '@/components/MonthlyReportIcon';
+import CashRegisterIcon from '@/components/CashRegisterIcon';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {lastCompletedMonthInTimeZone} from '@/lib/company-time';
 
@@ -14,8 +15,7 @@ function currentMonthReportHref(timeZone: string) {
 const mainMenuLinks = [
     {href: (_timeZone: string) => '/', label: 'Home', icon: '⌂'},
     {href: currentMonthReportHref, label: 'Report', icon: <MonthlyReportIcon/>},
-    {href: (_timeZone: string) => '/incomes/cash-register', label: 'Registratore di cassa', icon: '🧮'},
-    {href: (_timeZone: string) => '/incomes/cash-register/receipts', label: 'Andamento scontrini', icon: '🧾'},
+    {href: (_timeZone: string) => '/incomes/cash-register', label: 'Registratore di cassa', icon: <CashRegisterIcon/>},
     // {href: (_timeZone: string) => '/recurring-expenses', label: 'Uscite ricorrenti', icon: '↻'},
     // {href: (_timeZone: string) => '/recurring-incomes', label: 'Entrate ricorrenti', icon: '↻'},
     {href: (_timeZone: string) => '/clients', label: 'Clienti', icon: '♙'},

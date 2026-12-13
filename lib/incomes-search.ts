@@ -262,6 +262,7 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
     const creditChannelFilter = inputDefault(filters, 'creditChannel');
     const customerQuickFilter = normalize(inputDefault(filters, 'customerQuick'));
     const fiscalFilter = inputDefault(filters, 'fiscal');
+    const receiptsOnly = inputDefault(filters, 'incomeType') === 'receipts';
     const invoiceStatusFilter = inputDefault(filters, 'invoiceStatus');
     const invoiceStatusModeFilter = inputDefault(filters, 'invoiceStatusMode');
     const vatRateFilter = inputDefault(filters, 'vatRate');
@@ -278,7 +279,7 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
         creditDateFromFilter, creditDateToFilter, billingPeriodFromFilter, billingPeriodToFilter,
         rawBillingPeriodFromKey, rawBillingPeriodToKey, hasBillingPeriodRange, salesChannelFilter,
         amountFilterRaw, amountFilterValue, paymentMethodFilter, creditChannelFilter,
-        customerQuickFilter, fiscalFilter, invoiceStatusFilter, invoiceStatusModeFilter,
+        customerQuickFilter, fiscalFilter, receiptsOnly, invoiceStatusFilter, invoiceStatusModeFilter,
         vatRateFilter, dueDateFromFilter, dueDateToFilter, orderDateFromFilter,
         orderDateToFilter, creditStatusFilter, billingPeriodFromKey, billingPeriodToKey,
         timeZone, now, incomePaymentMethods, orderedBanks
@@ -301,6 +302,7 @@ export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnTy
         creditStatusFilter, incomePaymentMethods,
         orderedBanks
     } = search;
+    if (search.receiptsOnly && income.incomeType !== 'CASH_REGISTER') return false;
     if (!matchesIncomeSearchPeriod(income, search)) return false;
     if (!matchesIsoDate(income.orderDate, orderDateFromFilter, orderDateToFilter, search.timeZone, true)) return false;
     if (useFiscalPeriodFilter && !income.isFiscal) return false;

@@ -1,5 +1,7 @@
 "use client";
 
+import CashRegisterIcon from '@/components/CashRegisterIcon';
+
 export type IncomeCreationType = "single" | "recurring";
 
 export default function IncomeTypeChoice({selected, onSelect, onSelectCounter, disabled = false, className = ""}: {
@@ -26,7 +28,7 @@ export default function IncomeTypeChoice({selected, onSelect, onSelectCounter, d
                 periodica</small>
             </button>
             <button type="button" disabled={disabled || !onSelectCounter} onClick={onSelectCounter}>
-                <span className="btn-icon" aria-hidden="true">🧮</span><strong>Incasso da banco</strong><small>Inserimento
+                <span className="btn-icon" aria-hidden="true"><CashRegisterIcon/></span><strong>Incasso da banco</strong><small>Inserimento
                 scontrini</small>
             </button>
         </div>

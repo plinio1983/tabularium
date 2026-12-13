@@ -105,29 +105,6 @@ test('desktop: aggiorna i titoli cambiando data/direzione e li rimuove per impor
   assert.deepEqual(labels(), []);
 });
 
-test('scontrini mobile: gruppi condivisi nel fuso della società, senza titoli per un solo mese', () => {
-  const ReceiptList = load('../components/CashRegisterReceiptList.tsx', '', {require: (name: string) => {
-    if (name === '@/components/CompanyTimeZoneProvider') return {useCompanyTimeZone: () => 'Europe/Rome'};
-    if (name === '@/components/MonthGroupedRecords') return {default: MonthGroupedRecords};
-    if (name === './MobileRecordViews') return {MobileRecordCloseButton: () => null};
-    if (name.startsWith('@/components/')) return {default: () => null};
-    return require(name);
-  }}).default;
-  const receipt = (id: number, creditDate: string) => ({id, creditDate, description: `Ricevuta ${id}`, amount: 10, recurringIncomeId: null,
-    isFiscal: true, vatRate: 22, salesChannelId: 1, paymentMethodId: 1, salesChannel: 'Negozio', paymentMethod: 'Contanti'});
-  const rows = [receipt(1, '2026-09-30T22:30:00Z'), receipt(2, '2026-09-01T10:00:00Z'), receipt(3, '2025-09-01T10:00:00Z')];
-  const renderReceipts = (receipts = rows, monthGrouping = true) => renderToStaticMarkup(createElement(ReceiptList, {receipts, monthGrouping, returnTo: '/incomes/cash-register/receipts'}));
-  const html = renderReceipts();
-  assert.match(html, /data-month-grouping="true" data-month-time-zone="Europe\/Rome"/);
-  const headings = Array.from(html.matchAll(/<h2 class="list-month-heading">([^<]+)<\/h2>/g), match => match[1]);
-  assert.deepEqual(headings, ['Ottobre 2026', 'Settembre 2026', 'Settembre 2025']);
-  assert.ok(html.indexOf('Ottobre 2026') < html.indexOf('Settembre 2026'));
-  assert.equal((html.match(/name="ids"/g) ?? []).length, 6);
-  assert.doesNotMatch(renderReceipts([rows[1]]), /list-month-heading/);
-  assert.doesNotMatch(renderReceipts([], true), /list-month-heading/);
-  assert.doesNotMatch(renderReceipts(rows, false), /list-month-heading/);
-});
-
 test('scontrini desktop: raggruppamento nel fuso della società e colonne complete', () => {
   const body = new Element();
   for (const date of ['2026-09-30T22:30:00Z', '2026-09-01T10:00:00Z']) {

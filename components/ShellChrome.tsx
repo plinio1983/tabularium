@@ -46,7 +46,6 @@ function DesktopHeader({
                            compactOnMobile = false,
                            ledgerKind = null,
                            reportPage = false,
-                           receiptListPage = false,
                            employeePage = false,
                            clientPage = false,
                            supplierPage = false,
@@ -64,7 +63,6 @@ function DesktopHeader({
     compactOnMobile?: boolean;
     ledgerKind?: 'credits' | 'payments' | null;
     reportPage?: boolean;
-    receiptListPage?: boolean;
     employeePage?: boolean;
     clientPage?: boolean;
     supplierPage?: boolean;
@@ -79,7 +77,7 @@ function DesktopHeader({
     recurringIncomePage?: boolean;
     userName?: string | null
 }) {
-    const className = `${compactOnMobile ? "nav compact-mobile-header-path fixed" : "nav fixed"}${ledgerKind ? " ledger-page-header" : ""}${reportPage ? " report-page-header" : ""}${receiptListPage ? " receipt-list-page-header" : ""}${employeePage ? " employee-page-header" : ""}${clientPage ? " client-page-header" : ""}${supplierPage ? " supplier-page-header" : ""}${productTrackingPage ? " product-tracking-page-header" : ""}${companyPage ? " company-page-header" : ""}${importPage ? " import-page-header" : ""}${settingsPage ? " settings-page-header" : ""}${dashboardPage ? " dashboard-page-header" : ""}${incomePage ? " income-page-header" : ""}${expensePage ? " expense-page-header" : ""}${recurringExpensePage ? " recurring-expense-page-header" : ""}${recurringIncomePage ? " recurring-income-page-header" : ""}`;
+    const className = `${compactOnMobile ? "nav compact-mobile-header-path fixed" : "nav fixed"}${ledgerKind ? " ledger-page-header" : ""}${reportPage ? " report-page-header" : ""}${employeePage ? " employee-page-header" : ""}${clientPage ? " client-page-header" : ""}${supplierPage ? " supplier-page-header" : ""}${productTrackingPage ? " product-tracking-page-header" : ""}${companyPage ? " company-page-header" : ""}${importPage ? " import-page-header" : ""}${settingsPage ? " settings-page-header" : ""}${dashboardPage ? " dashboard-page-header" : ""}${incomePage ? " income-page-header" : ""}${expensePage ? " expense-page-header" : ""}${recurringExpensePage ? " recurring-expense-page-header" : ""}${recurringIncomePage ? " recurring-income-page-header" : ""}`;
 
     return <div className={className}>
         {/*<div className="site-header-brand compact hidden-md-up">*/}
@@ -98,11 +96,7 @@ function DesktopHeader({
             </div>
         </div> : null}
         {reportPage ? <div className="report-mobile-header-actions" id="report-mobile-year-control"/> : null}
-        {receiptListPage ? <div className="receipt-list-mobile-header-actions" aria-label="Azioni scontrini">
-            <BackTrigger href="/incomes">
-                Incassi
-            </BackTrigger>
-        </div> : null}
+
         {employeePage ? <div className="employee-mobile-header-actions" aria-label="Azioni dipendenti">
             <button className="btn btn-lg btn-primary" type="button" data-employee-new>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo dipendente
@@ -196,7 +190,7 @@ export default function ShellChrome({slot, userName}: Props) {
         return <DesktopHeader
             ledgerKind={pathname === '/incomes/credits' ? 'credits' : pathname === '/expenses/payments' ? 'payments' : null}
             reportPage={/^\/months\/\d+\/\d+$/.test(pathname)}
-            receiptListPage={pathname === '/incomes/cash-register/receipts'} employeePage={pathname === '/employees'}
+            employeePage={pathname === '/employees'}
             clientPage={pathname === '/clients'} supplierPage={pathname === '/suppliers'} productTrackingPage={pathname === '/product-trackings'} companyPage={false}
             importPage={pathname === '/expenses/import'} settingsPage={isSettingsPath(pathname)}
             dashboardPage={pathname === '/'} incomePage={pathname === '/incomes'} expensePage={pathname === '/expenses'}

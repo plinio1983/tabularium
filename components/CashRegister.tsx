@@ -385,7 +385,7 @@ export default function CashRegister({
         <header className="cash-register-header">
             <div>
                 <h1>{mode === 'edit' ? `Modifica scontrino #${initialReceipt?.id}` : mode === 'copy' ? 'Copia scontrino' : 'Registratore di cassa'}</h1>
-                <a className="btn btn-md btn-link" href="/incomes/cash-register/receipts">Report scontrini</a></div>
+                <a className="btn btn-md btn-link" href="/incomes?incomeType=receipts">Report scontrini</a></div>
             <Link data-page-transition="backward" aria-label="Chiudi"
                   className="btn btn-neutral btn-icon-only modal-close-button"
                   href={returnTo}><span className="btn-icon">×</span></Link>

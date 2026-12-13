@@ -1,4 +1,5 @@
 import IncomeReceiptGroup, {type IncomeReceiptItem} from '@/components/IncomeReceiptGroup';
+import {prepareMobileReceiptGroups} from '@/lib/income-list';
 import IncomeReceiptSelectionController from '@/components/IncomeReceiptSelectionController';
 import ReceiptBulkActions from '@/components/ReceiptBulkActions';
 import SearchExportButton from '@/components/SearchExportButton';
@@ -56,15 +57,16 @@ function invoiceAttachments(income: IncomeItem) {
 }
 
 function cashRegisterGroupHref(group: IncomeCashRegisterGroup, mobileList = false) {
-    const month = `${group.billingYear}-${String(group.billingMonth).padStart(2, '0')}`;
     const query = new URLSearchParams({
-        month,
-        paymentMethodId: String(group.paymentMethodId),
-        salesChannelId: String(group.salesChannelId),
-        fiscal: group.mixedFiscal ? 'mixed' : group.isFiscal ? 'yes' : 'no'
+        incomeType: 'receipts',
+        dateQuick: `month_${String(group.billingMonth).padStart(2, '0')}`,
+        dateYear: String(group.billingYear),
+        paymentMethod: group.paymentMethod,
+        salesChannel: group.salesChannel,
+        fiscal: group.mixedFiscal ? '' : group.isFiscal ? 'yes' : 'no'
     });
     if (mobileList) query.set('mobileList', '1');
-    return `/incomes/cash-register/receipts?${query}`;
+    return `/incomes?${query}`;
 }
 
 function aggregateVatLabel(group: IncomeCashRegisterGroup) {
@@ -171,6 +173,7 @@ export default function MobileIncomesList({
                                         mobileSort = '',
                                         cashRegisterGroups = [],
                                         receipts,
+                                        individualReceipts = false,
                                         returnTo,
                                         banks,
                                         paymentMethods,
@@ -190,6 +193,7 @@ export default function MobileIncomesList({
     mobileSort?: string;
     cashRegisterGroups?: IncomeCashRegisterGroup[];
     receipts?: IncomeReceiptItem[];
+    individualReceipts?: boolean;
     returnTo: string;
     banks: SimpleOption[];
     paymentMethods: SimpleOption[];
@@ -213,6 +217,7 @@ export default function MobileIncomesList({
     const mobileIncomes = suppliedMobileIncomes ?? [...incomes].sort((a, b) => (b.creditDate?.getTime() ?? 0) - (a.creditDate?.getTime() ?? 0) || b.id - a.id);
     const formId = 'incomeBulkForm';
     const receiptStorageKey = `income-receipts:${decodeURIComponent(returnTo)}`;
+    const mobileReceiptGroups = prepareMobileReceiptGroups(cashRegisterGroups, receipts, individualReceipts);
 
     const incomeActions = (
         <form id={formId} action={`/api/incomes/bulk?returnTo=${returnTo}`} method="post"
@@ -314,7 +319,7 @@ export default function MobileIncomesList({
         </div> : incomeActions}
 
         <div className="income-mobile-list mobile-record-list" aria-label="Lista incassi mobile">
-            <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...cashRegisterGroups.map(group => {
+            <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...mobileReceiptGroups.map(({group, members}) => {
                 const fiscalStyle = group.isFiscal ? fiscalStyles.yes : fiscalStyles.no;
                 const vatStyle = vatStyles[String(Number(group.vatRates))] ?? vatStyles['0'];
                 return {
@@ -324,7 +329,7 @@ export default function MobileIncomesList({
                         creditDate: group.latestCreditDate,
                         orderDate: group.latestCreditDate
                     }, dateSort),
-                    content: receipts ? <IncomeReceiptGroup mobile group={group} receipts={receipts.filter(item => item.groupKey === group.key)} timeZone={timeZone} storageKey={receiptStorageKey}/> : <div className="income-mobile-item mobile-record-item cash-register-aggregate-mobile-item"
+                    content: members ? <IncomeReceiptGroup mobile group={group} receipts={members} timeZone={timeZone} storageKey={receiptStorageKey}/> : <div className="income-mobile-item mobile-record-item cash-register-aggregate-mobile-item"
                                   key={`mobile-cash-${group.key}`}>
                         <div className="mobile-record-select">
                             <input type="checkbox" disabled

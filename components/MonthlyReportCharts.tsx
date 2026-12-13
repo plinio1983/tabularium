@@ -2,8 +2,9 @@ import {buildReportAnalysis, type PeriodAnalysisReport} from '@/lib/report-analy
 import {getPeriodReport, completedReportPeriods} from '@/lib/reports';
 import {expenseChartColors} from '@/lib/expense-chart-colors';
 import MonthlyReportBars from './MonthlyReportBars';
+import type {ReactNode} from 'react';
 
-export default async function MonthlyReportCharts({report, timeZone, workspaceId, companyId}: {report: PeriodAnalysisReport; timeZone: string; workspaceId: number; companyId: number}) {
+export default async function MonthlyReportCharts({report, timeZone, workspaceId, companyId, receiptChart}: {report: PeriodAnalysisReport; timeZone: string; workspaceId: number; companyId: number; receiptChart?: ReactNode}) {
   const charts = buildReportAnalysis(report, timeZone);
   const annualPeriods = completedReportPeriods(Array.from({length: 12}, (_, index) => ({year: report.year, month: index + 1})), new Date(), timeZone);
   const annualReport = await getPeriodReport(annualPeriods, workspaceId, report.mode, companyId, timeZone, {year: report.year, month: 1});
@@ -15,6 +16,7 @@ export default async function MonthlyReportCharts({report, timeZone, workspaceId
   const categoryLabels = Object.fromEntries(report.expenses.flatMap(expense => expense.categoryId && expense.category?.code ? [[expense.categoryId, expense.category.code]] : []));
   return <div className="grid period-report-analysis" aria-label="Analisi del mese">
     <MonthlyReportBars key={`income-${report.year}-${report.month}-${report.mode}`} kind="income" data={charts.incomeTrend.channels}/>
+    {receiptChart}
     <MonthlyReportBars key={`expense-${report.year}-${report.month}-${report.mode}`} kind="expense" data={charts.expenseTrend.channels} labels={categoryLabels} colorMap={categoryColors}/>
   </div>;
 }

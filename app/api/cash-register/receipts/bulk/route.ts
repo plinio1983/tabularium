@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
     const current = access.current;
     const formData = await request.formData();
-    const returnTo = pathFromUrl(new URL(request.url).searchParams.get('returnTo'), '/incomes/cash-register/receipts');
+    const returnTo = pathFromUrl(new URL(request.url).searchParams.get('returnTo'), '/incomes?incomeType=receipts');
     if (String(formData.get('bulkAction') ?? '') !== 'delete') return redirectToPath(returnTo);
     const ids = selectedIds(formData);
     if (ids.length) {

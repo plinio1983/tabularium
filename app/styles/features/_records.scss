@@ -68,6 +68,10 @@
 
 .trend-selectors .trend-selectors-heading select {
   max-width: 40%;
+
+  @media(max-width: 760px) {
+    max-width: 111px;
+  }
 }
 
 .trend-selectors .trend-selectors-heading select:first-child {
@@ -2647,6 +2651,26 @@ table th, table td {
   display: none;
 }
 
+@media (max-width: 759px) {
+  .trend-period-actions:has(.trend-period-extra) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    row-gap: 16px;
+  }
+
+  .trend-period-extra {
+    margin-top: 0;
+    width: 100%;
+  }
+}
+
+.app-filter-trigger {
+  //color: var(--text);
+  color: var(--muted);
+}
+
 @media (min-width: 760px) {
   .period-filter-drawer-wrapper > .app-filter-trigger {
     display: none;
@@ -3153,6 +3177,54 @@ table th, table td {
   }
 }
 
+.income-summary-grid > .record-top-summary-item {
+  border-right: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+@media (min-width: 901px) {
+  .income-summary-grid > .record-top-summary-item {
+    &:nth-child(-n + 4) {
+      border-bottom: 1px solid var(--line);
+    }
+
+    &:nth-child(3n + 1), &:last-child {
+      border-right: 0;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .income-summary-grid > .record-top-summary-item {
+    border-bottom: 1px solid var(--line);
+
+    &:nth-child(2n + 1), &:last-child {
+      border-right: 0;
+    }
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .income-summary-grid.is-receipts > .record-top-summary-item {
+    &:last-child {
+      grid-column: auto;
+      display: grid;
+      justify-content: normal;
+      align-items: normal;
+    }
+
+    &:nth-last-child(-n + 2) {
+      border-bottom: 0;
+    }
+  }
+}
+
+.income-summary-grid > .record-top-summary-item.is-primary {
+  border-right: 0;
+}
+
 .incomes-list-shared .bulk-actions-bar[hidden] {
   display: none !important;
 }
@@ -3238,6 +3310,10 @@ table th, table td {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 3px;
+
+    &[aria-expanded='true'] {
+      color: inherit;
+    }
   }
 
   .receipt-description-arrow {

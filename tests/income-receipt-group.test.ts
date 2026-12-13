@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
-import {prepareIncomeList, incomeCashRegisterGroupKey} from '../lib/income-list';
+import {prepareIncomeList, incomeCashRegisterGroupKey, prepareMobileReceiptGroups} from '../lib/income-list';
 const require = createRequire(import.meta.url);
 const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : tree?.props ? [tree, ...nodes(tree.props.children)] : [];
 
@@ -169,4 +169,22 @@ test('mobile expansion arrows appear next to the group count and expanded descri
   assert.equal(stopped, true, 'collapsing from a description must not open the receipt detail');
   assert.equal(app.render('arrows', true).find(node => node.props.className?.includes('receipt-group-summary')).props.className.includes('is-expanded'), false);
   assert.equal(app.render('single-arrow', true, 1).some(node => node.props.className === 'receipt-expansion-indicator'), false);
+});
+
+test('receipt-only mobile view produces standalone rows with individual dates and preserves grouped view', () => {
+  const base = {incomeType: 'CASH_REGISTER', billingYear: 2026, billingMonth: 10, paymentMethodId: 1, paymentMethodRef: {name: 'Contanti'}, salesChannelId: 1, salesChannelRef: {name: 'Negozio'}, isFiscal: true, amount: 10, vatRate: 22};
+  const records = [{...base, id: 1, creditDate: new Date('2026-10-14T12:00:00Z')}, {...base, id: 2, amount: 20, creditDate: new Date('2026-10-15T12:00:00Z')}];
+  const groups = prepareIncomeList(records).cashRegisterGroups;
+  const receipts = records.map(record => ({id: record.id, groupKey: incomeCashRegisterGroupKey(record), amount: record.amount, creditDate: record.creditDate.toISOString()}));
+  const rows = prepareMobileReceiptGroups(groups, receipts, true);
+  assert.equal(rows.length, 2);
+  assert.equal(new Set(rows.map(row => row.group.key)).size, 2);
+  rows.forEach((row, index) => {
+    assert.equal(row.members?.length, 1);
+    assert.equal(row.group.count, 1);
+    assert.equal(row.group.amount, receipts[index].amount);
+    assert.equal(row.group.latestCreditDate?.toISOString(), receipts[index].creditDate);
+  });
+  assert.equal(prepareMobileReceiptGroups(groups, receipts, false).length, 1);
+  assert.equal(groups[0].count, 2);
 });

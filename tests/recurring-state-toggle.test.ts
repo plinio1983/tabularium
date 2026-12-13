@@ -63,3 +63,37 @@ for (const kind of ['expense', 'income'] as const) {
     });
   }
 }
+
+for (const kind of ['expense', 'income'] as const) {
+  for (const success of [true, false]) {
+    test(`${kind}: feedback is immediate while saving and ${success ? 'persists on success' : 'rolls back on failure'}`, async () => {
+      const states: any[] = [];
+      let index = 0;
+      let finish!: (response: any) => void;
+      const response = new Promise(resolve => {finish = resolve;});
+      const records: Record<string, {active: boolean; archived: boolean}> = {};
+      const module: any = {};
+      runInNewContext(compiled, {exports: module,
+        FormData: class {constructor(form: object) {return form;}},
+        fetch: () => response,
+        require: (name: string) => name === 'react' ? {useState(initial: unknown) {
+          const slot = index++;
+          if (!(slot in states)) states[slot] = initial;
+          return [states[slot], (value: unknown) => {states[slot] = value;}];
+        }} : name === './RecurringStateProvider' ? {useRecurringStates: () => ({records, update: (kind: string, id: number, state: any) => {records[`${kind}:${id}`] = state;}})} : require(name)
+      });
+      const render = () => {index = 0; return module.default({kind, id: 42, active: false, archived: false, returnTo: '', variant: 'button'});};
+      const pending = render().props.onSubmit({preventDefault() {}, currentTarget: {}});
+      let control = render().props.children.find((child: any) => child?.props?.role === 'switch');
+      assert.equal(control.props['aria-checked'], true);
+      assert.equal(control.props.disabled, true);
+      assert.equal(control.props.children[0], 'ON');
+      finish({ok: success, json: async () => success ? {ok: true, active: true} : {error: 'Salvataggio fallito'}});
+      await pending;
+      control = render().props.children.find((child: any) => child?.props?.role === 'switch');
+      assert.equal(control.props['aria-checked'], success);
+      assert.equal(control.props.disabled, false);
+      if (!success) assert.ok(states.includes('Salvataggio fallito'));
+    });
+  }
+}

@@ -33,6 +33,20 @@ type IncomeListRecord = {
   receiptLines?: Array<{isFiscal: boolean; vatRate: unknown}>;
 };
 
+/** Individual mobile rows retain the existing receipt UI and use each receipt's own date. */
+export function prepareMobileReceiptGroups<T extends {id: number; groupKey: string; amount: number; creditDate: string}>(
+  groups: IncomeCashRegisterGroup[], receipts: T[] | undefined, individual: boolean
+): Array<{group: IncomeCashRegisterGroup; members: T[] | undefined}> {
+  return groups.flatMap(group => {
+    const members = receipts?.filter(receipt => receipt.groupKey === group.key);
+    if (!individual || !members) return [{group, members}];
+    return members.map(receipt => ({
+      group: {...group, key: `${group.key}:receipt-${receipt.id}`, count: 1, amount: receipt.amount, latestCreditDate: new Date(receipt.creditDate)},
+      members: [receipt]
+    }));
+  });
+}
+
 export function incomeCashRegisterGroupKey(income: Pick<IncomeListRecord, 'billingYear' | 'billingMonth' | 'paymentMethodId' | 'salesChannelId' | 'isFiscal' | 'amount' | 'receiptFiscalAmount'>) {
   return [income.billingYear, income.billingMonth, income.paymentMethodId, income.salesChannelId,
     income.isFiscal && incomeFiscalAmount(income) < Number(income.amount) ? 'mixed' : income.isFiscal ? '1' : '0'].join(':');

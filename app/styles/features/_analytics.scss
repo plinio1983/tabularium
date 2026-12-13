@@ -45,7 +45,8 @@
   }
 }
 
-.report-current-month-switch.switch-toggle-field {
+.report-current-month-switch.switch-toggle-field,
+.income-type-switch.switch-toggle-field {
   display: block;
   padding: 0;
   min-width: 0;
@@ -56,7 +57,8 @@
   background: transparent;
   box-shadow: none;
 
-  .report-current-month-label {
+  .report-current-month-label,
+  .income-type-switch-label {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -85,6 +87,84 @@
   .switch input:focus-visible + .slider {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+}
+
+.income-type-switch-row {
+  display: flex;
+  justify-content: flex-start;
+  gap: 48px;
+  padding: 0 12px;
+
+  @media (max-width: 760px) {
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+.income-list-type-switch {
+  display: none;
+
+  @media (max-width: 760px) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.income-summary-filter-trigger {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .trend-selectors-external-filter .trend-period-filter {
+    display: none;
+  }
+
+  .income-type-switch-row {
+    align-items: center;
+  }
+
+  .income-type-switch-row > .income-summary-filter-trigger {
+    display: inline-flex;
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+}
+
+.income-list-mobile-count {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .income-list-desktop-count {
+    display: none;
+  }
+
+  .income-list-mobile-count {
+    display: inline;
+  }
+}
+
+.income-type-switch.switch-toggle-field {
+  width: fit-content;
+
+  @media(max-width: 759px) {
+    justify-self: end;
+  }
+
+  .income-type-switch-label > span:first-child {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .income-type-switch-label {
+    gap: 8px;
   }
 }
 

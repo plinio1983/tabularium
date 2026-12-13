@@ -238,11 +238,11 @@ export async function getPeriodSummary(periods: Array<{ year: number; month: num
   return summarizeRecords(incomes, expenses, periods, options);
 }
 
-export async function getOrderDateMonthSummary(year: number, month: number, workspaceId?: number, companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE) {
-  return getOrderDatePeriodSummary([{ year, month }], workspaceId, companyId, timeZone);
+export async function getDashboardCashMonthSummary(year: number, month: number, workspaceId?: number, companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE) {
+  return getDashboardCashPeriodSummary([{ year, month }], workspaceId, companyId, timeZone);
 }
 
-export async function getOrderDatePeriodSummary(periods: Array<{ year: number; month: number }>, workspaceId?: number, companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE) {
+export async function getDashboardCashPeriodSummary(periods: Array<{ year: number; month: number }>, workspaceId?: number, companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE) {
   const orderedPeriods = [...periods].sort((a, b) => periodKey(a.year, a.month) - periodKey(b.year, b.month));
   const first = orderedPeriods[0];
   const last = orderedPeriods[orderedPeriods.length - 1];
@@ -258,14 +258,34 @@ export async function getOrderDatePeriodSummary(periods: Array<{ year: number; m
       where: { ...(workspaceId ? { workspaceId } : {}), ...(companyId ? {companyId} : {}), credits: {some: {creditDate: {gte: instantFrom, lt: instantTo}}} },
       include: {credits: {where: {creditDate: {gte: instantFrom, lt: instantTo}}}}
     }),
-    prisma.expense.findMany({ where: { ...(workspaceId ? { workspaceId } : {}), ...(companyId ? {companyId} : {}), receivedDate: { gte: from, lt: to } }, include: { payments: { include: { paymentMethod: true }, orderBy: { id: 'asc' } } } })
+    prisma.expense.findMany({
+      where: {
+        ...(workspaceId ? {workspaceId} : {}), ...(companyId ? {companyId} : {}),
+        OR: [{payments: {some: {paymentDate: {gte: from, lt: to}}}}, {receivedDate: {gte: from, lt: to}}]
+      },
+      include: {payments: {include: {paymentMethod: true}, orderBy: {id: 'asc'}}}
+    })
   ]);
 
-  return summarizeRecords(incomes.map(income => ({
-    ...income,
-    amount: income.credits.reduce((sum, credit) => sum + Number(credit.amount), 0),
-    isCredited: true,
-  })), expenses);
+  const cashIncomes = incomes.map(income => {
+    const amount = income.credits.reduce((sum, credit) => sum + Number(credit.amount), 0);
+    const ratio = Number(income.amount) > 0 ? amount / Number(income.amount) : 0;
+    return {...income, amount, isCredited: true,
+      receiptFiscalAmount: incomeFiscalAmount(income) * ratio,
+      receiptVatAmount: incomeVatAmount(income) * ratio};
+  });
+  const cashExpenses = expenses.flatMap(expense => {
+    // Payment dates are civil dates stored at UTC midnight; credits are company-time instants.
+    const payments = expense.payments.filter(payment => payment.paymentDate >= from && payment.paymentDate < to);
+    const amount = payments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+    return amount > 0 ? [{...expense, amount, payments}] : [];
+  });
+  const totals = summarizeRecords(cashIncomes, cashExpenses);
+  // Outstanding indicators remain document balances, separate from the actual cash movements.
+  const orderedExpenses = expenses.filter(expense => expense.receivedDate && expense.receivedDate >= from && expense.receivedDate < to);
+  const outstanding = summarizeRecords([], orderedExpenses, undefined, {timeZone});
+  return {...totals, nonSaldato: outstanding.nonSaldato,
+    fattureScadute: outstanding.fattureScadute, fattureScaduteCount: outstanding.fattureScaduteCount};
 }
 
 export async function getAccountingDashboardReport(

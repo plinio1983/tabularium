@@ -8,9 +8,10 @@ export default function RecurringStateToggle({kind, id, active, archived, return
 }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [optimisticActive, setOptimisticActive] = useState<boolean | null>(null);
   const {records, update} = useRecurringStates();
   const state = records[`${kind}:${id}`] ?? {active, archived};
-  active = state.active;
+  active = optimisticActive ?? state.active;
   archived = state.archived;
   const action = `/api/recurring-${kind === 'expense' ? 'expenses' : 'incomes'}/bulk?returnTo=${returnTo}`;
   return <form className="recurring-state-control" action={action} method="post" data-in-place-submit="true"
@@ -19,6 +20,7 @@ export default function RecurringStateToggle({kind, id, active, archived, return
       event.preventDefault();
       if (saving) return;
       const body = new FormData(event.currentTarget);
+      setOptimisticActive(!active);
       setSaving(true);
       setError('');
       try {
@@ -30,7 +32,7 @@ export default function RecurringStateToggle({kind, id, active, archived, return
         update(kind, id, {active: payload.active, archived: false});
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : 'Salvataggio non riuscito. Riprova.');
-      } finally {setSaving(false);}
+      } finally {setOptimisticActive(null); setSaving(false);}
     }}>
     <input type="hidden" name="ids" value={id}/>
     <input type="hidden" name="bulkAction" value={active ? 'deactivate' : 'activate'}/>
@@ -38,12 +40,12 @@ export default function RecurringStateToggle({kind, id, active, archived, return
       title={archived ? 'Ricorrenza scaduta' : undefined}
       aria-label={saving ? 'Salvataggio in corso' : `${active ? 'Disattiva' : 'Attiva'} ${kind === 'expense' ? 'spesa' : 'entrata'} ricorrente ${id}${archived ? ' (scaduta)' : ''}`}
       className={`btn btn-xs recurring-state-button ${active ? 'btn-primary' : 'btn-default'}`}>
-      {saving ? <span className="recurring-state-loader" aria-hidden="true"/> : active ? 'ON' : 'OFF'}
+      {active ? 'ON' : 'OFF'}{saving && <span className="recurring-state-loader" aria-hidden="true"/>}
     </button> : <div className="trend-mode-toggle recurring-state-switch" role="group" aria-busy={saving}
       aria-label={`Stato ${kind === 'expense' ? 'spesa' : 'entrata'} ricorrente ${id}${archived ? ' (scaduta)' : ''}`}
       title={archived ? 'Ricorrenza scaduta' : undefined}>
-      {saving ? <span className="recurring-state-loader" role="status" aria-label="Salvataggio in corso"/> : [true, false].map(nextActive =>
-        <button key={String(nextActive)} type="submit" aria-pressed={active === nextActive} disabled={active === nextActive}
+      {[true, false].map(nextActive =>
+        <button key={String(nextActive)} type="submit" aria-pressed={active === nextActive} disabled={saving || active === nextActive}
           aria-label={nextActive ? 'Attiva ricorrenza' : 'Disattiva ricorrenza'}
           className={`trend-mode-button${nextActive ? '' : ' is-off'}${active === nextActive ? ' is-active' : ''}`}>
           {nextActive ? 'ON' : 'OFF'}
