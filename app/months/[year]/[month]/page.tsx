@@ -1,3 +1,7 @@
+import CashRegisterReceiptTrendChart from '@/components/CashRegisterReceiptTrendChart';
+import {buildDailyReceiptTrendRange, buildMonthlyReceiptTrend, trimReceiptTrendAfterLastMovement} from '@/lib/cash-register-trend';
+import {incomeFiscalAmount} from '@/lib/cash-register-lines';
+import {dateInputInTimeZone} from '@/lib/company-time';
 import InfoHint from '@/components/InfoHint';
 import ReportCurrentMonthSwitch from '@/components/ReportCurrentMonthSwitch';
 import {selectReportPeriods} from '@/lib/report-period-selection';
@@ -106,6 +110,27 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const orderedBanks = orderBanks(banks);
     const expensePaymentMethods = orderPaymentMethods(paymentMethods, 'EXPENSE');
     const periodQuery = periodType === 'month' ? '' : `&period=${periodType}`;
+    const receiptAggregates = new Map<string, {day: string; count: number; total: number}>();
+    for (const income of report.incomes) {
+        if (income.incomeType !== 'CASH_REGISTER' || !income.creditDate) continue;
+        const creditDay = dateInputInTimeZone(current.company.timeZone, new Date(income.creditDate));
+        // Fiscal reports select the accounting month, which may differ from the credit month.
+        const billingMonth = `${income.billingYear}-${String(income.billingMonth).padStart(2, '0')}`;
+        const day = mode === 'fiscal' && creditDay.slice(0, 7) !== billingMonth ? `${billingMonth}-01` : creditDay;
+        const point = receiptAggregates.get(day) ?? {day, count: 0, total: 0};
+        point.count += 1;
+        point.total += mode === 'fiscal' ? incomeFiscalAmount(income) : Number(income.amount);
+        receiptAggregates.set(day, point);
+    }
+    const firstReceiptPeriod = reportPeriods[0];
+    const receiptTrend = firstReceiptPeriod && lastReportPeriod ? trimReceiptTrendAfterLastMovement(
+        periodType === 'year'
+            ? buildMonthlyReceiptTrend(year, [...receiptAggregates.values()])
+            : buildDailyReceiptTrendRange(
+                `${firstReceiptPeriod.year}-${String(firstReceiptPeriod.month).padStart(2, '0')}-01`,
+                `${lastReportPeriod.year}-${String(lastReportPeriod.month).padStart(2, '0')}-${new Date(Date.UTC(lastReportPeriod.year, lastReportPeriod.month, 0)).getUTCDate()}`,
+                [...receiptAggregates.values()])
+    ) : [];
     const currentReportHref = `/months/${year}/${month}?mode=${mode}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`;
     const periodLabel = periodType === 'month' ? 'mese' : periodType === 'quarter' ? 'trimestre' : 'anno';
     const periodTitle = periodType === 'year' ? 'dell’anno' : `del ${periodLabel}`;
@@ -363,6 +388,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 <span>Incassi {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
         </nav> : null}
+        <CashRegisterReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'}/>
         {periodType === 'month' ? <MonthlyReportCharts report={report} timeZone={current.company.timeZone} workspaceId={current.workspace.id} companyId={current.company.id}/> : null}
         {periodType !== 'month' && reportPeriods.length > 0 ? <PeriodReportCharts report={report} timeZone={current.company.timeZone}
             period={{type: periodType, quarter, mode, returnTo: currentReportHref}}/> : null}

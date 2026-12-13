@@ -23,7 +23,7 @@ export default async function CashRegisterPage({searchParams}: {
     const params = (await searchParams) ?? {};
     const editId = Number(paramValue(params, 'editId')) || null;
     const copyId = Number(paramValue(params, 'copyId')) || null;
-    const returnTo = pathFromUrl(paramValue(params, 'returnTo'), '/incomes/cash-register/receipts');
+    const returnTo = pathFromUrl(paramValue(params, 'returnTo'), editId || copyId ? '/incomes/cash-register/receipts' : '/incomes');
     const sourceId = editId ?? copyId;
     const [workspace, methods, banks, channels, sourceReceipt, bankRules, categories, defaultCategory] = await Promise.all([
         prisma.workspace.findUnique({

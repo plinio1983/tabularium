@@ -2863,7 +2863,8 @@ table th, table td {
 
 // Desktop expense overview on a single surface, without individual metric cards.
 @media (min-width: 761px) {
-  .expense-page-content .expense-overview-card {
+  .expense-page-content .expense-overview-card,
+  .cash-register-receipts-page .receipt-overview-card {
     padding: 28px;
 
     .trend-selectors {
@@ -3003,9 +3004,21 @@ table th, table td {
   }
 }
 
+@media (min-width: 761px) {
+  .cash-register-receipts-page .receipt-overview-card .record-top-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
+
 .expense-period-mode {
   width: 100%;
   min-width: 0;
+
+  @media (max-width: 760px) {
+    width: auto;
+  }
 
   .report-period-type-toggle {
     width: 100%;
@@ -3051,9 +3064,9 @@ table th, table td {
     gap: 8px;
 
     > select {
-      width: 76px;
-      max-width: 76px;
-      flex-basis: 76px;
+      width: 89px;
+      max-width: 89px;
+      flex-basis: 89px;
     }
   }
 }
@@ -3084,10 +3097,56 @@ table th, table td {
 }
 
 @media (max-width: 760px) {
+  .record-top-summary-item.record-top-summary-right {
+    max-width: max-content;
+    justify-self: flex-end;
+  }
   .expense-period-mode .period-switch-label-desktop {
     display: none;
   }
   .expense-period-mode .period-switch-label-mobile {
     display: inline;
+  }
+}
+
+// Keep the receipt fiscal switch aligned with its two equal sliding segments.
+.cash-register-receipts-page .trend-selectors-heading:has(.expense-period-mode) {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) 118px;
+  align-items: stretch;
+
+  > select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .report-sliding-toggle {
+    width: 100%;
+    max-width: none;
+
+    > .trend-mode-button {
+      flex: 1 1 0;
+      width: 0;
+      min-width: 0;
+      max-width: none;
+      padding-inline: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.3;
+    }
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr) 80px;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 760px) {
+  .cash-register-receipts-page .record-top-summary-item:last-child {
+    border-bottom: 0;
   }
 }

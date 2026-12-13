@@ -1,4 +1,4 @@
-import BackTrigger from '@/components/BackTrigger';
+import InfoHint from '@/components/InfoHint';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import {receiptSearchWhere} from '@/lib/receipt-search';
 import {existingReceiptLines, receiptLineSummary} from '@/lib/cash-register-lines';
@@ -10,7 +10,7 @@ import CashRegisterReceiptList from '@/components/CashRegisterReceiptList';
 import {requireWorkspace} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
 import {orderPaymentMethods} from '@/lib/workspace-defaults';
-import CashRegisterReceiptTrendChart from '@/components/CashRegisterReceiptTrendChart';
+import {euro} from '@/lib/money';
 import {
     buildDailyReceiptTrendRange,
     buildMonthlyReceiptTrend,
@@ -90,6 +90,7 @@ export default async function CashRegisterReceiptsPage({searchParams}: {
     const aggregates = dailyAggregates.map(item => ({day: item.day, count: item.count, total: Number(item.total)}));
     const trend = trimReceiptTrendAfterLastMovement(annual ? buildMonthlyReceiptTrend(billingYear, aggregates) : buildDailyReceiptTrendRange(dateFrom, dateTo, aggregates));
     const receiptCount = trend.reduce((sum, point) => sum + point.count, 0);
+    const bestReceiptPeriod = trend.filter(point => point.count > 0).reduce<(typeof trend)[number] | null>((best, point) => !best || point.total > best.total ? point : best, null);
     const selectedMethod = orderedMethods.find(item => item.id === methodId);
     const selectedChannel = channels.find(item => item.id === channelId);
     const activeFilters = [
@@ -130,6 +131,7 @@ export default async function CashRegisterReceiptsPage({searchParams}: {
     if (methodId) returnQuery.set('paymentMethodId', String(methodId));
     if (channelId) returnQuery.set('salesChannelId', String(channelId));
     if (['yes', 'no', 'mixed'].includes(fiscal)) returnQuery.set('fiscal', fiscal);
+    const receiptSummaryReturnTo = `/incomes/cash-register/receipts?${returnQuery}`;
     returnQuery.set('mobileList', '1');
     const receiptListReturnTo = `/incomes/cash-register/receipts${returnQuery.size ? `?${returnQuery}` : ''}`;
 
@@ -148,21 +150,26 @@ export default async function CashRegisterReceiptsPage({searchParams}: {
             export_empty: 'Nessuno scontrino da esportare per la ricerca corrente.',
             export_failed: 'Esportazione scontrini non riuscita. Riprova.'
         }}/>
-        <MobileRecordViews kind="income" title="Andamento scontrini" linkLabel="Visualizza scontrini"
-                           count={receiptCount} summary={<>
-            <CashRegisterReceiptTrendChart key={`${dateFrom}-${dateTo}-${annual}`} points={trend} annual={annual}
-                                           headerActions={<div key="receipt-header-actions" className="toolbar-actions">
-                                               <BackTrigger
-                                                     href="/incomes">Torna a Incassi</BackTrigger>
-                                               <Link className="btn btn-md btn-secondary" href="/incomes/cash-register"><span
-                                                   className="btn-icon">🧮</span> Reg. di cassa</Link>
-                                           </div>}
-                                           activeFilters={activeFiltersBox}
-                                           periodSelector={<CashRegisterReceiptPeriodSelector key="receipt-period"
-                                                                                              dateQuick={period.quick}
-                                                                                              dateYear={String(billingYear)}
-                                                                                              years={years}/>}/>
-        </>}>
+        <MobileRecordViews kind="income" title="Scontrini" linkLabel="Visualizza scontrini"
+                           count={receiptCount} summary={<div className="card record-list-card receipt-overview-card">
+            <div className="mobile-page-title expense-mobile-page-title"><h2>Scontrini</h2><p className="muted">Gestione degli scontrini fiscali e non fiscali.</p></div>
+            <CashRegisterReceiptPeriodSelector dateQuick={period.quick} dateYear={String(billingYear)} years={years}/>
+            <section className="record-top-summary" aria-labelledby="receipt-top-summary-title">
+                <div className="card-heading-row">
+                    <div><div className="info-title-row"><h2 id="receipt-top-summary-title">Riepilogo scontrini</h2><InfoHint compactOnly title="Riepilogo scontrini">Riepilogo degli scontrini compresi nei filtri correnti.</InfoHint></div><p className="muted info-hint-desktop-text">Riepilogo degli scontrini compresi nei filtri correnti.</p></div>
+                </div>
+                <div className="record-top-summary-grid">
+                    <div className="record-top-summary-item is-primary"><span>Incasso</span><strong>{euro(aggregates.reduce((sum, item) => sum + item.total, 0))}</strong></div>
+                    <div className="record-top-summary-item"><span>Scontrini</span><strong>{receiptCount}</strong></div>
+                    <div className="record-top-summary-item record-top-summary-right"><span>Ticket medio</span><strong>{euro(receiptCount ? aggregates.reduce((sum, item) => sum + item.total, 0) / receiptCount : 0)}</strong></div>
+                    <div className="record-top-summary-item"><span>{annual ? 'Mese migliore' : 'Giorno migliore'}</span><strong>{bestReceiptPeriod ? new Date(`${bestReceiptPeriod.day}T12:00:00Z`).toLocaleDateString('it-IT', annual ? {month: 'long', timeZone: 'UTC'} : {day: '2-digit', month: 'short', timeZone: 'UTC'}) : '—'}</strong></div>
+                </div>
+            </section>
+            {activeFiltersBox}
+            <Link className="btn btn-md btn-primary income-mobile-summary-add" href={`/incomes/cash-register?returnTo=${encodeURIComponent(receiptSummaryReturnTo)}`}>
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo scontrino
+            </Link>
+        </div>}>
             <CashRegisterReceiptList
                 monthGrouping={!isSingleMonthRange(dateFrom, dateTo)}
                 headerContent={<>

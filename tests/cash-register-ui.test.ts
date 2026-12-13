@@ -10,7 +10,7 @@ import * as time from '../lib/company-time';
 import {euro} from '../lib/money';
 const require = createRequire(import.meta.url);
 const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : tree?.props ? [tree, ...nodes(tree.props.children)] : [];
-function setup(mode = 'create', initialReceipt: any = null) {
+function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes') {
   const states: any[] = [], refs: any[] = [], posts: any[] = [];
   const listeners = new Map<string, Function>();
   let index = 0, refIndex = 0, fail = false;
@@ -29,7 +29,7 @@ function setup(mode = 'create', initialReceipt: any = null) {
     if (name.endsWith('money')) return {euro};
     return require(name);
   }});
-  const props = {methods: [{id: 1, name: 'Cash', systemRole: 'CASH', icon: '€', defaultBankId: 1, bankRules: []}, {id: 2, name: 'Carta', systemRole: null, icon: '▣', defaultBankId: 2, bankRules: []}], banks: [{id: 1, name: 'Cassa'}], channels: [{id: 1, name: 'Negozio'}], categories: [{id: 1, name: 'Vendite'}], defaultCategoryId: 1, defaultChannelId: 1, primaryMethodId: 2, initialDate: '2026-10-14', mode, initialReceipt, returnTo: '/incomes'};
+  const props = {methods: [{id: 1, name: 'Cash', systemRole: 'CASH', icon: '€', defaultBankId: 1, bankRules: []}, {id: 2, name: 'Carta', systemRole: null, icon: '▣', defaultBankId: 2, bankRules: []}], banks: [{id: 1, name: 'Cassa'}], channels: [{id: 1, name: 'Negozio'}], categories: [{id: 1, name: 'Vendite'}], defaultCategoryId: 1, defaultChannelId: 1, primaryMethodId: 2, initialDate: '2026-10-14', mode, initialReceipt, returnTo};
   const render = () => {index = 0; refIndex = 0; return nodes(exports.default(props));};
   const button = (label: string) => render().find(node => node.type === 'button' && (node.props.children === label || node.props['aria-label'] === label || Array.isArray(node.props.children) && (node.props.children.includes(label) || node.props.children.filter((part: any) => typeof part === 'string' || typeof part === 'number').join('').trim() === label)));
   return {render, button, posts, key(key: string, modifiers: Record<string, boolean> = {}) {const target = {matches: () => false, closest: () => null, focus() {}}; render().find(node => node.props['aria-label'] === 'Importo da aggiungere').props.ref.current = target; listeners.get('keydown')!({key, target, ...modifiers, preventDefault() {}});}, setFail() {fail = true;}, type(value: string) {for (const digit of value) button(digit).props.onClick();}};
@@ -251,4 +251,13 @@ test('editing clears the displayed stored total locally and replaces it only on 
   assert.equal(app.posts[0].lines.length, 1);
   assert.equal(app.posts[0].lines[0].amount, 5);
   assert.equal(app.posts[0].description, 'Vendita originale');
+});
+
+
+test('closing a new receipt returns to the originating receipt view with its filters', () => {
+  for (const returnTo of ['/incomes', '/incomes/cash-register/receipts?fiscal=yes&dateQuick=this_month', '/incomes/cash-register/receipts?mobileList=1']) {
+    const app = setup('create', null, returnTo);
+    const close = app.render().find(node => node.props['aria-label'] === 'Chiudi');
+    assert.equal(close.props.href, returnTo);
+  }
 });

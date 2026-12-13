@@ -6,7 +6,7 @@ import {useRouter} from 'next/navigation';
 
 type Option = {value: string; label: string; mobileLabel?: string; href: string};
 
-export default function ReportPeriodTypeSwitch({value, options}: {value: string; options: Option[]}) {
+export default function ReportPeriodTypeSwitch({value, options, ariaLabel = 'Tipo di periodo'}: {value: string; options: Option[]; ariaLabel?: string}) {
     const router = useRouter();
     const [selected, setSelected] = useState(value);
     const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -15,7 +15,7 @@ export default function ReportPeriodTypeSwitch({value, options}: {value: string;
         if (pending.current) clearTimeout(pending.current);
     }, []);
 
-    return <div className="trend-mode-toggle report-period-type-toggle report-sliding-toggle" role="group" aria-label="Tipo di periodo">
+    return <div className="trend-mode-toggle report-period-type-toggle report-sliding-toggle" role="group" aria-label={ariaLabel}>
         {options.map(option => <Link key={option.value} scroll={false} href={option.href}
             className={`btn-lg trend-mode-button${selected === option.value ? ' is-active' : ''}`}
             aria-current={selected === option.value ? 'page' : undefined}

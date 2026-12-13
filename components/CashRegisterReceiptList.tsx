@@ -158,7 +158,7 @@ export default function CashRegisterReceiptList({receipts, filtersTrigger, heade
             <div className="bulk-inner-container">
                 {/*<Link className="btn btn-md btn-default" href="/expenses/import?type=receipts">Importa CSV</Link>*/}
                 <Link className="bulk-direct-link bulk-add-link btn btn-md btn-primary"
-                      href="/incomes/cash-register"
+                      href={`/incomes/cash-register?returnTo=${encodedReturnTo}`}
                       data-bulk-new
                       data-floating-label="Scontrino"
                       data-floating-icon="+">

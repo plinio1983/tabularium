@@ -102,10 +102,6 @@ function DesktopHeader({
             <BackTrigger href="/incomes">
                 Incassi
             </BackTrigger>
-            <Link className="btn btn-lg btn-secondary" href="/incomes/cash-register"
-                  aria-label="Apri registratore di cassa">
-                <span className="btn-icon" aria-hidden="true">🧮</span>Registratore
-            </Link>
         </div> : null}
         {employeePage ? <div className="employee-mobile-header-actions" aria-label="Azioni dipendenti">
             <button className="btn btn-lg btn-primary" type="button" data-employee-new>

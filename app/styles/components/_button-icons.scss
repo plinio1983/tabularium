@@ -66,3 +66,14 @@ a.btn.back-trigger {
     &:active, &:hover .back-trigger-icon { transform: none; }
   }
 }
+
+@media (max-width: 760px) {
+  .receipt-list-mobile-header-actions a.btn.back-trigger {
+    width: auto;
+    padding-inline: 12px;
+
+    .back-trigger-label {
+      display: inline;
+    }
+  }
+}

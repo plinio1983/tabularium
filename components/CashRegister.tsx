@@ -382,7 +382,7 @@ export default function CashRegister({
                 <a className="btn btn-md btn-link" href="/incomes/cash-register/receipts">Report scontrini</a></div>
             <Link data-page-transition="backward" aria-label="Chiudi"
                   className="btn btn-neutral btn-icon-only modal-close-button"
-                  href={mode === 'edit' ? returnTo : '/incomes'}><span className="btn-icon">×</span></Link>
+                  href={returnTo}><span className="btn-icon">×</span></Link>
         </header>
         <section className="cash-register-controls" aria-label="Impostazioni incasso">
             <div className="cash-register-date-control"><input aria-label="Data incasso" type="date" value={creditDate}
