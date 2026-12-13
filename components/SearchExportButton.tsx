@@ -1,6 +1,6 @@
 /** Exports the current search independently of the list's selected checkboxes. */
 export default function SearchExportButton({entity, returnTo, disabled = false, incomeSearch = false}: {
-  entity: 'expenses' | 'incomes' | 'receipts'; returnTo: string; disabled?: boolean; incomeSearch?: boolean;
+  entity: 'expenses' | 'incomes' | 'receipts' | 'suppliers' | 'clients' | 'employees'; returnTo: string; disabled?: boolean; incomeSearch?: boolean;
 }) {
   const listUrl = new URL(decodeURIComponent(returnTo), 'http://localhost');
   const params = new URLSearchParams(listUrl.search);

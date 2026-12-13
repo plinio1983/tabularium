@@ -10,7 +10,7 @@ const source = ts.transpileModule(readFileSync(new URL('../lib/reports.ts', impo
 }).outputText;
 const date = (value: string) => new Date(value);
 const expense = (change: object = {}) => ({id: 1, amount: 200, year: 2026, month: 9, receivedDate: date('2026-09-10'), dueDate: date('2026-10-01'), isDeclared: false, vatRate: 0, expenseType: 'STANDARD', payments: [], ...change});
-const income = (change: object = {}) => ({id: 1, amount: 100, incomeType: 'STANDARD', billingYear: 2026, billingMonth: 9, isCredited: false, isFiscal: false, vatRate: 0, credits: [], ...change});
+const income = <T extends object>(change: T) => ({id: 1, amount: 100, incomeType: 'STANDARD', billingYear: 2026, billingMonth: 9, isCredited: false, isFiscal: false, vatRate: 0, credits: [], ...change});
 function setup(incomes: any[], expenses: any[]) {
   const queries: any[] = [];
   const exports: any = {};

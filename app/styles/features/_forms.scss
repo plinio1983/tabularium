@@ -1037,6 +1037,11 @@
 
 .trend-mode-toggle.recurring-state-switch,
 .trend-mode-toggle.employee-state-switch {
+  &.report-sliding-toggle {
+    --switch-padding: 2px;
+    --switch-gap: 2px;
+    --switch-radius: 6px;
+  }
   flex: 0 0 86px;
   width: 86px;
   min-width: 125px;
@@ -1066,10 +1071,11 @@
   }
 
   > .trend-mode-button.is-active {
-    box-shadow: 0 2px 5px rgb(29 78 216 / 18%);
+    background: transparent;
+    box-shadow: none;
   }
 
-  > .trend-mode-button.is-off.is-active {
+  &:has(> .trend-mode-button.is-off.is-active)::before {
     background: var(--muted);
     box-shadow: none;
   }

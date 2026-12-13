@@ -1,4 +1,5 @@
 import CashRegisterReceiptTrendChart from '@/components/CashRegisterReceiptTrendChart';
+import {getReportDataYears} from '@/lib/report-data-years';
 import {buildDailyReceiptTrendRange, buildMonthlyReceiptTrend, trimReceiptTrendAfterLastMovement} from '@/lib/cash-register-trend';
 import {incomeFiscalAmount} from '@/lib/cash-register-lines';
 import {dateInputInTimeZone} from '@/lib/company-time';
@@ -78,7 +79,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const lastReportPeriod = reportPeriods.at(-1);
     const currentYear = currentPeriod.year;
     const currentMonth = currentPeriod.month;
-    const [report, comparisonReport, categories, banks, paymentMethods, suppliers, expenseYearBounds, incomeYearBounds, paymentYearBounds, creditYearBounds] = await Promise.all([
+    const [report, comparisonReport, categories, banks, paymentMethods, suppliers, expenseYearBounds, incomeYearBounds, paymentYearBounds, creditYearBounds, dataYears] = await Promise.all([
         getPeriodReport(reportPeriods, current.workspace.id, mode, current.company.id, current.company.timeZone, {year, month}),
         periodType === 'month' ? getMonthlyReport(comparedPeriod.year, comparedPeriod.month, current.workspace.id, mode, current.company.id, current.company.timeZone) : Promise.resolve(null),
         prisma.expenseCategory.findMany({where: {workspaceId: current.workspace.id}, orderBy: {id: 'asc'}}),
@@ -105,6 +106,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             where: {income: {workspaceId: current.workspace.id, companyId: current.company.id}},
             _min: {creditDate: true}
         }),
+        getReportDataYears(current.workspace.id, current.company.id, currentYear, current.company.timeZone),
     ]);
     const orderedCategories = orderExpenseCategories(categories);
     const orderedBanks = orderBanks(banks);
@@ -185,18 +187,19 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         ].filter((value): value is number => Number.isInteger(value))
     );
     const lastAvailableYear = Math.max(year, currentYear);
-    const yearNavOptions = Array.from({length: lastAvailableYear - firstAvailableYear + 1}, (_, index) => lastAvailableYear - index)
-        .map(navYear => {
-            const navMonth = periodType === 'year'
-                ? 1
-                : periodType === 'quarter'
-                    ? Math.min((quarter - 1) * 3 + 1, navYear === currentYear ? (Math.floor((currentMonth - 1) / 3) * 3 + 1) : 10)
-                    : (navYear === currentYear ? Math.min(month, currentMonth) : month);
-            return {
-                year: navYear,
-                href: `/months/${navYear}/${navMonth}?mode=${mode}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`
-            };
-        });
+    const yearOption = (navYear: number) => {
+        const navMonth = periodType === 'year'
+            ? 1
+            : periodType === 'quarter'
+                ? Math.min((quarter - 1) * 3 + 1, navYear === currentYear ? (Math.floor((currentMonth - 1) / 3) * 3 + 1) : 10)
+                : (navYear === currentYear ? Math.min(month, currentMonth) : month);
+        return {
+            year: navYear,
+            href: `/months/${navYear}/${navMonth}?mode=${mode}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`
+        };
+    };
+    const yearNavOptions = Array.from({length: lastAvailableYear - firstAvailableYear + 1}, (_, index) => lastAvailableYear - index).map(yearOption);
+    const mobileYearNavOptions = dataYears.map(yearOption);
     const chartMonths = periodType === 'quarter'
         ? selectedPeriods.map(period => ({
             ...period,
@@ -266,7 +269,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     {value: 'quarter', label: 'Trimestre', href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${mode}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
                     {value: 'year', label: 'Anno', href: `/months/${year}/1?mode=${mode}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
                 ]}/>
-                <ReportYearControls options={yearNavOptions} year={year}/>
+                <ReportYearControls options={yearNavOptions} mobileOptions={mobileYearNavOptions} year={year}/>
                 {periodType !== 'year' ? <div className={periodType === 'quarter' ? 'btn-group month-report-month-nav month-report-quarter-nav' : 'btn-group month-report-month-nav'} aria-label={periodType === 'month' ? 'Seleziona mese' : 'Seleziona trimestre'}>
                     {(periodType === 'month' ? monthNavOptions : quarterNavOptions).map((option) => {
                         const optionValue = 'month' in option ? option.month : option.quarter;
@@ -288,16 +291,11 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                         </div> : null}
                     </div>
                 </div>
-                <div className="trend-mode-toggle month-report-mode-toggle report-sliding-toggle" role="group" aria-label="Tipo andamento mensile">
-                    <Link scroll={false}
-                        className={mode === 'overall' ? 'btn-lg trend-mode-button is-active' : 'btn-lg trend-mode-button'}
-                        href={`/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
-                    >Complessivo</Link>
-                    <Link scroll={false}
-                        className={mode === 'fiscal' ? 'btn-lg trend-mode-button is-active' : 'btn-lg trend-mode-button'}
-                        href={`/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
-                    >Fiscale</Link>
-                </div>
+                <ReportPeriodTypeSwitch value={mode} className="month-report-mode-toggle" ariaLabel="Tipo andamento mensile"
+                    options={[
+                        {value: 'overall', label: 'Complessivo', href: `/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'fiscal', label: 'Fiscale', href: `/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
+                    ]}/>
             </div>
             {periodType !== 'month' ? <div className={`report-period-scope${periodType === 'year' ? ' annual-report-period-scope' : ''}`}>
                 <span className="muted">{lastReportPeriod

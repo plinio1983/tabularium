@@ -138,3 +138,14 @@ test('le azioni nei fragment mantengono ordine e corrispondenza tra barra e menu
   assert.deepEqual(labels(tree.props.children[1].props.children), ['Modifica', 'Copia', 'Aggiungi pagamento']);
   assert.deepEqual(labels(tree.props.children[2].props.children[0].props.children), ['Modifica', 'Copia', 'Aggiungi pagamento']);
 });
+
+test('employee state control stays before the burger and is not duplicated inside the mobile menu', () => {
+  const Bar = load('DetailActionsBar', {'./DetailActionsMenu': {default: 'detail-menu'}});
+  const control = createElement('form', {'data-test-state': true}, 'In corso / Sospeso');
+  const tree = Bar({primary: createElement('button', null, 'Modifica'), controls: control, mobileMenuOnly: true, controlsOutsideMobileMenu: true});
+  assert.match(tree.props.className, /detail-actions-external-controls/);
+  assert.equal(tree.props.children[0].props.className, 'detail-actions-controls');
+  assert.equal(tree.props.children[0].props.children, control);
+  const menu = tree.props.children.find((child: any) => child?.type === 'detail-menu');
+  assert.equal(menu.props.children[0], null);
+});

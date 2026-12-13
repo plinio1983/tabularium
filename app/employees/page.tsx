@@ -1,5 +1,6 @@
 import InfoHint from '@/components/InfoHint';
-import {employeeNameSearch} from '@/lib/live-search';
+import {employeeSearchWhere} from '@/lib/entity-list-search';
+import SearchExportButton from '@/components/SearchExportButton';
 import Link from 'next/link';
 import {prisma} from '@/lib/prisma';
 import {requireWorkspaceRole, workspaceOperationalRoles} from '@/lib/auth';
@@ -22,7 +23,6 @@ const date = (value: Date | null) => value ? new Intl.DateTimeFormat('it-IT', {
     timeZone: 'UTC'
 }).format(value) : '—';
 const filterKeys = ['firstName', 'lastName', 'employeeCode', 'taxCode', 'email', 'phone', 'iban', 'status', 'hiredFrom', 'hiredTo', 'terminatedFrom', 'terminatedTo'] as const;
-const filterDate = (value: string, end = false) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T${end ? '23:59:59.999' : '00:00:00.000'}Z`) : undefined;
 
 export default async function EmployeesPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
@@ -45,20 +45,7 @@ export default async function EmployeesPage({searchParams}: {
     const terminatedTo = text(filters.terminatedTo);
     const sort = text(filters.mobileSort) || 'name_asc';
     const employees = await prisma.employee.findMany({
-        where: {
-            workspaceId: current.workspace.id, companyId: current.company.id,
-            ...(status === 'ACTIVE' || status === 'INACTIVE' ? {status} : {}),
-            ...(firstName ? {firstName: {contains: firstName, mode: 'insensitive'}} : {}),
-            ...(lastName ? {lastName: {contains: lastName, mode: 'insensitive'}} : {}),
-            ...(employeeCode ? {employeeCode: {contains: employeeCode, mode: 'insensitive'}} : {}),
-            ...(taxCode ? {taxCode: {contains: taxCode, mode: 'insensitive'}} : {}),
-            ...(email ? {email: {contains: email, mode: 'insensitive'}} : {}),
-            ...(phone ? {phone: {contains: phone, mode: 'insensitive'}} : {}),
-            ...(iban ? {iban: {contains: iban, mode: 'insensitive'}} : {}),
-            ...(hiredFrom || hiredTo ? {hiredAt: {...filterDate(hiredFrom) && {gte: filterDate(hiredFrom)}, ...filterDate(hiredTo, true) && {lte: filterDate(hiredTo, true)}}} : {}),
-            ...(terminatedFrom || terminatedTo ? {terminatedAt: {...filterDate(terminatedFrom) && {gte: filterDate(terminatedFrom)}, ...filterDate(terminatedTo, true) && {lte: filterDate(terminatedTo, true)}}} : {}),
-            ...(search ? {AND: employeeNameSearch(search)} : {})
-        },
+        where: employeeSearchWhere(filters, current.workspace.id, current.company.id),
         orderBy: [{lastName: 'asc'}, {firstName: 'asc'}]
     });
     employees.sort((a, b) => {
@@ -113,13 +100,14 @@ export default async function EmployeesPage({searchParams}: {
             duplicate_code: 'La matricola è già utilizzata.'
         }} defaultSavedMessage="Operazione completata." defaultErrorMessage="Impossibile completare l’operazione."/>
         <div className="card record-list-card record-list-grid">
-            <div className="list-heading recurring-list-heading">
+            <div className="list-heading recurring-list-heading entity-list-heading">
                 <div>
                     <div className="info-title-row">
                         <h2 className="hidden-sm-up">Dipendenti</h2>
                         <h2 className="hidden-sm-down">Lista dipendenti</h2>
                         <InfoHint compactOnly title="Dipendenti">Anagrafiche dell’azienda {current.company.name}.</InfoHint></div>
                     <p className="muted">Risultati mostrati: {employees.length}</p></div>
+
             </div>
             <LiveSearch name="search" label="Ricerca dipendente"
                         placeholder="Nome, cognome, matricola o codice fiscale"/>
@@ -145,6 +133,10 @@ export default async function EmployeesPage({searchParams}: {
                                                                                                     aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
+                            <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
+                                formAction="/api/exports/employees" formMethod="post" data-confirm-label="Esporta selezionati CSV">
+                                <span className="btn-icon">⇩</span><span>Esporta selezionati CSV</span>
+                            </button>
                             <button className="btn btn-md btn-option danger-menu-item"
                                     type="submit" name="bulkAction" value="delete"><span
                                 className="btn-icon">🗑</span><span className="hidden-sm-down">Rimuovi selezionati</span>
@@ -156,11 +148,12 @@ export default async function EmployeesPage({searchParams}: {
                                                                            className="bulk-direct-link is-disabled"
                                                                            data-bulk-edit aria-disabled="true"><span
                         className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
+                        <SearchExportButton entity="employees" returnTo={encodeURIComponent(returnTo)} disabled={employees.length === 0}/>
 
                     </div>
                 </div>
                 <div className="bulk-inner-container">
-                    <button className="bulk-direct-link btn btn-md bulk-add-link btn-primary" type="button"
+                    <button className="bulk-direct-link btn btn-md bulk-add-link btn-primary entity-bar-add" type="button"
                             data-bulk-new data-employee-new data-floating-label="Dipendente"><span
                         className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Dipendente</span></button>
                     <EmployeeFiltersDrawer filters={filters}/></div>

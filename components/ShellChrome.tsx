@@ -10,6 +10,7 @@ import NotificationBell from '@/components/NotificationBell';
 import UserMenu from '@/components/UserMenu';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
 import InfoHint from '@/components/InfoHint';
+import ProductTrackingHeaderTitle from '@/components/ProductTrackingHeaderTitle';
 import SettingsMobileHeader, {isSettingsPath} from '@/components/SettingsMobileHeader';
 import logoHorizontal from '../public/img/tabularium-logo-horiz.png';
 
@@ -58,6 +59,7 @@ function DesktopHeader({
                            expensePage = false,
                            recurringExpensePage = false,
                            recurringIncomePage = false,
+                           notificationsPage = false,
                            userName
                        }: {
     compactOnMobile?: boolean;
@@ -75,11 +77,12 @@ function DesktopHeader({
     expensePage?: boolean;
     recurringExpensePage?: boolean;
     recurringIncomePage?: boolean;
+    notificationsPage?: boolean;
     userName?: string | null
 }) {
     const className = `${compactOnMobile ? "nav compact-mobile-header-path fixed" : "nav fixed"}${ledgerKind ? " ledger-page-header" : ""}${reportPage ? " report-page-header" : ""}${employeePage ? " employee-page-header" : ""}${clientPage ? " client-page-header" : ""}${supplierPage ? " supplier-page-header" : ""}${productTrackingPage ? " product-tracking-page-header" : ""}${companyPage ? " company-page-header" : ""}${importPage ? " import-page-header" : ""}${settingsPage ? " settings-page-header" : ""}${dashboardPage ? " dashboard-page-header" : ""}${incomePage ? " income-page-header" : ""}${expensePage ? " expense-page-header" : ""}${recurringExpensePage ? " recurring-expense-page-header" : ""}${recurringIncomePage ? " recurring-income-page-header" : ""}`;
 
-    return <div className={className}>
+    return <div className={`${className}${notificationsPage ? ' notifications-page-header' : ''}`}>
         {/*<div className="site-header-brand compact hidden-md-up">*/}
         {/*    <img className="site-header-logo" src={logoIcon.src} alt="Tabularium" width={logoIcon.width} height={logoIcon.height} />*/}
         {/*</div>*/}
@@ -87,6 +90,12 @@ function DesktopHeader({
             <img className="site-header-logo" src={logoHorizontal.src} alt="Tabularium" width={logoHorizontal.width}
                  height={logoHorizontal.height}/>
         </div>
+        {notificationsPage ? <div className="notifications-mobile-header-actions">
+            <BackTrigger href="/">Dashboard</BackTrigger>
+        </div> : null}
+        {productTrackingPage ? <div className="product-tracking-mobile-header-actions">
+            <ProductTrackingHeaderTitle/>
+        </div> : null}
         {ledgerKind ? <div className="ledger-mobile-header-actions">
             <div className="info-title-row">
                 <h2>{ledgerKind === 'payments' ? 'Pagamenti' : 'Accrediti'}</h2>
@@ -97,16 +106,6 @@ function DesktopHeader({
         </div> : null}
         {reportPage ? <div className="report-mobile-header-actions" id="report-mobile-year-control"/> : null}
 
-        {employeePage ? <div className="employee-mobile-header-actions" aria-label="Azioni dipendenti">
-            <button className="btn btn-lg btn-primary" type="button" data-employee-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo dipendente
-            </button>
-        </div> : null}
-        {clientPage ? <div className="client-mobile-header-actions" aria-label="Azioni clienti">
-            <button className="btn btn-lg btn-primary" type="button" data-client-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo cliente
-            </button>
-        </div> : null}
         {settingsPage ? <Suspense fallback={null}><SettingsMobileHeader/></Suspense> : null}
         {importPage ? <div className="import-mobile-header-actions" aria-label="Azioni importazione">
             <BackTrigger href="/"
@@ -122,12 +121,6 @@ function DesktopHeader({
                 className="btn-icon btn-icon-add">＋</span>Nuova società
             </button>
         </div> : null}
-        {supplierPage ? <div className="supplier-mobile-header-actions" aria-label="Azioni fornitori">
-            <button className="btn btn-lg btn-primary" type="button" data-supplier-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuovo Fornitore
-            </button>
-        </div> : null}
-        {productTrackingPage ? <div id="product-tracking-mobile-header-actions" className="product-tracking-mobile-header-actions" aria-label="Azioni tracciamento prodotti"/> : null}
         {dashboardPage ? <div className="dashboard-mobile-header-actions" aria-label="Azioni dashboard">
             <Suspense fallback={null}>
                 <ExpenseNewTriggerButton className="btn btn-lg btn-primary" floatingLabel="Spesa">
@@ -147,6 +140,30 @@ function DesktopHeader({
         {expensePage ? <div className="expense-mobile-header-actions" aria-label="Azioni spese">
             <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-expenses">
                 <span className="btn-icon" aria-hidden="true">↻</span>Uscite ricorrenti</Link>
+        </div> : null}
+        {clientPage ? <div className="client-mobile-header-actions" aria-label="Azioni clienti">
+            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-client-new>
+                <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>
+                </svg></span>Nuovo cliente
+            </button>
+        </div> : null}
+        {employeePage ? <div className="employee-mobile-header-actions" aria-label="Azioni dipendenti">
+            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-employee-new>
+                <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>
+                </svg></span>Nuovo dipendente
+            </button>
+        </div> : null}
+        {supplierPage ? <div className="supplier-mobile-header-actions" aria-label="Azioni fornitori">
+            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-supplier-new>
+                <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 21V5l6-3 6 3v16H3ZM7 7h1m3 0h1M7 11h1m3 0h1M8 21v-5h3M20 6v6M17 9h6"/>
+                </svg></span>Nuovo fornitore
+            </button>
         </div> : null}
         {recurringExpensePage ?
             <div className="recurring-expense-mobile-header-actions" aria-label="Azioni uscite ricorrenti">
@@ -195,6 +212,7 @@ export default function ShellChrome({slot, userName}: Props) {
             importPage={pathname === '/expenses/import'} settingsPage={isSettingsPath(pathname)}
             dashboardPage={pathname === '/'} incomePage={pathname === '/incomes'} expensePage={pathname === '/expenses'}
             recurringExpensePage={pathname === '/recurring-expenses'}
+            notificationsPage={pathname === '/notifications'}
             recurringIncomePage={pathname === '/recurring-incomes'} userName={userName}/>;
     }
 

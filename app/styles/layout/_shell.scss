@@ -348,6 +348,13 @@
     gap: 8px;
   }
 
+  .employee-page-header .site-header-actions,
+  .supplier-page-header .site-header-actions,
+  .client-page-header .site-header-actions,
+  .product-tracking-page-header .site-header-actions {
+    margin-left: auto;
+  }
+
   .expense-mobile-header-actions {
     display: flex;
     align-items: center;
@@ -1310,6 +1317,37 @@ body:has(.admin-login-page) .app-footer {
 
 .notifications-page {
   gap: 16px;
+}
+
+.notifications-mobile-header-actions {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .notifications-page-header {
+    align-items: center;
+    gap: 8px;
+
+    .site-header-brand,
+    .site-header-actions .nav-links {
+      display: none;
+    }
+
+    .notifications-mobile-header-actions {
+      display: flex;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .site-header-actions {
+      margin-left: auto;
+      flex: 0 0 auto;
+    }
+  }
+
+  .notifications-toolbar > .notifications-dashboard-link {
+    display: none;
+  }
 }
 
 .notifications-page-content {

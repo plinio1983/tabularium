@@ -41,7 +41,7 @@ export default function RecurringStateToggle({kind, id, active, archived, return
       aria-label={saving ? 'Salvataggio in corso' : `${active ? 'Disattiva' : 'Attiva'} ${kind === 'expense' ? 'spesa' : 'entrata'} ricorrente ${id}${archived ? ' (scaduta)' : ''}`}
       className={`btn btn-xs recurring-state-button ${active ? 'btn-primary' : 'btn-default'}`}>
       {active ? 'ON' : 'OFF'}{saving && <span className="recurring-state-loader" aria-hidden="true"/>}
-    </button> : <div className="trend-mode-toggle recurring-state-switch" role="group" aria-busy={saving}
+    </button> : <div className="trend-mode-toggle recurring-state-switch report-sliding-toggle" role="group" aria-busy={saving}
       aria-label={`Stato ${kind === 'expense' ? 'spesa' : 'entrata'} ricorrente ${id}${archived ? ' (scaduta)' : ''}`}
       title={archived ? 'Ricorrenza scaduta' : undefined}>
       {[true, false].map(nextActive =>

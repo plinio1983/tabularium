@@ -23,8 +23,8 @@ export type TrackingEditorRecord = {
   attachments: {id: number; kind: 'INVOICE' | 'TRACKING'; originalName: string; invoiceDate: string; documentDate?: string; sizeBytes?: number | null}[];
 };
 
-export default function ProductTrackingEditor({record, returnTo = '/product-trackings', initiallyOpen = false, className, initialMobileStep = 1, openNewInvoice = false, openNewDocument = false, disabled = false, mobileHeaderAction = false, triggerLabel, onClose}: {
-  onClose?: () => void; triggerLabel?: string; record?: TrackingEditorRecord; returnTo?: string; initiallyOpen?: boolean; className?: string; initialMobileStep?: number; openNewInvoice?: boolean; openNewDocument?: boolean; disabled?: boolean; mobileHeaderAction?: boolean;
+export default function ProductTrackingEditor({record, returnTo = '/product-trackings', initiallyOpen = false, className, initialMobileStep = 1, openNewInvoice = false, openNewDocument = false, disabled = false, mobileSummaryAction = false, triggerLabel, onClose}: {
+  onClose?: () => void; triggerLabel?: string; record?: TrackingEditorRecord; returnTo?: string; initiallyOpen?: boolean; className?: string; initialMobileStep?: number; openNewInvoice?: boolean; openNewDocument?: boolean; disabled?: boolean; mobileSummaryAction?: boolean;
 }) {
   const router = useRouter();
   const timeZone = useCompanyTimeZone();
@@ -115,11 +115,11 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
     return () => media.removeEventListener('change', focusStep);
   }, [mobileStep, open, mounted, initialMobileStep]);
   const title = record ? 'Modifica tracciatura' : 'Nuova tracciatura';
-  const mobileHeader = mobileHeaderAction && mounted ? document.getElementById('product-tracking-mobile-header-actions') : null;
+  const mobileSummary = mobileSummaryAction && mounted ? document.getElementById('product-tracking-mobile-summary-actions') : null;
   return <>
-    {mobileHeader && !record && !initiallyOpen && createPortal(<button type="button" className="btn btn-md btn-primary" onClick={startEditing} disabled={disabled || saving}>
+    {mobileSummary && !record && !initiallyOpen && createPortal(<button type="button" className="btn btn-md btn-primary" onClick={startEditing} disabled={disabled || saving}>
       <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuova tracciatura
-    </button>, mobileHeader)}
+    </button>, mobileSummary)}
     {!initiallyOpen && <button type="button" className={className ?? (record ? 'btn btn-md btn-default' : 'btn btn-md btn-primary btn-stretch')} onClick={startEditing} disabled={disabled}>
       <span className={record && !openNewInvoice && !openNewDocument ? 'btn-icon' : 'btn-icon btn-icon-add'} aria-hidden="true">{record && !openNewInvoice && !openNewDocument ? '✎' : '＋'}</span>{triggerLabel ?? (openNewDocument ? 'Aggiungi documento' : openNewInvoice ? 'Aggiungi fattura' : record ? 'Modifica' : 'Nuova tracciatura')}
     </button>}

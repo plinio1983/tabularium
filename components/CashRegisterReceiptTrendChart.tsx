@@ -4,12 +4,14 @@ import InfoHint from '@/components/InfoHint';
 import {useMemo, useState, type ReactNode} from 'react';
 import type {DailyReceiptTrend} from '@/lib/cash-register-trend';
 import {euro} from '@/lib/money';
+import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 
 function dayLabel(value: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat('it-IT', options).format(new Date(`${value}T12:00:00`)).replace('.', '');
 }
 
 export default function CashRegisterReceiptTrendChart({points, annual = false, periodSelector, headerActions, activeFilters}: {points: DailyReceiptTrend[]; annual?: boolean; periodSelector?: ReactNode; headerActions?: ReactNode; activeFilters?: ReactNode}) {
+  const scrollRef = useRecentChartScroll(`${annual}-${points[0]?.day ?? ''}-${points.at(-1)?.day ?? ''}-${points.length}`);
   const lastActiveIndex = points.reduce((last, point, index) => point.count ? index : last, 0);
   const [selectedIndex, setSelectedIndex] = useState(lastActiveIndex);
   const selected = points[selectedIndex] ?? points[0];
@@ -56,7 +58,7 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, p
     </div>
 
     {points.length ? <>
-      <div className="cash-register-trend-chart-scroll">
+      <div ref={scrollRef} className="cash-register-trend-chart-scroll">
         <svg className="cash-register-trend-chart" viewBox={`0 0 ${width} ${height}`} role="img"
              aria-label={`Grafico dell’incasso ${annual ? 'mensile' : 'giornaliero'} degli scontrini`}>
           <polygon className="cash-register-trend-area" points={areaPoints}/>

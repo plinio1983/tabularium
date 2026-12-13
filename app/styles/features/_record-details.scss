@@ -223,6 +223,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   .bulk-actions-bar :is(.bulk-add-link, .bulk-filter-action),
   .recurring-expense-mobile-page-title > .recurring-expense-title-add,
   .recurring-income-mobile-page-title > .recurring-income-title-add,
+  .entity-list-heading > .entity-title-add,
   .floating-bulk-actions-inner :is(.floating-bulk-new, .floating-bulk-filter) {
     box-sizing: border-box;
     display: inline-flex;
@@ -629,6 +630,53 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 .employee-detail-page .record-detail-meta-line > .badge {
   width: fit-content;
   max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  .employees-page > .record-list-card.record-list-grid,
+  .client-page-content > .record-list-card.record-list-grid,
+  .supplier-page-content > .record-list-card.record-list-grid {
+    padding-top: 0;
+  }
+
+  .employees-page .record-list-card > .entity-list-heading,
+  .client-page-content .record-list-card > .entity-list-heading,
+  .supplier-page-content .record-list-card > .entity-list-heading {
+    padding: 10px 12px 12px !important;
+
+    > .entity-title-add {
+      right: 12px;
+    }
+  }
+
+  .employees-page .record-list-card > .app-quick-search-form,
+  .client-page-content .record-list-card > .app-quick-search-form {
+    padding: 0 12px 12px;
+  }
+}
+
+.employee-detail-page .record-detail-meta-line > span.employee-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  text-align: center;
+}
+
+.employee-detail-page .record-detail-amount-panel > .employee-relationship-state {
+  &.is-active {
+    color: #19733b;
+  }
+
+  &.is-suspended {
+    color: #8a5200;
+  }
+}
+
+@media (max-width: 760px) {
+  .employee-detail-page .record-detail-meta-line > span.employee-status-badge {
+    display: none;
+  }
 }
 
 .supplier-detail-page .supplier-default-category-badge {
@@ -3509,6 +3557,10 @@ body.invoice-attachments-modal-open {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: flex-end;
 
+    > div:last-child {
+      justify-self: flex-end;
+    }
+
     strong {
       font-size: 22px !important;
       line-height: 1.35;
@@ -3593,6 +3645,28 @@ body.invoice-attachments-modal-open {
 
 .expense-detail-mobile-primary-actions {
   display: none;
+}
+
+@media (max-width: 760px) {
+  .employee-detail-page .record-detail-responsive-actions .detail-actions-bar.detail-actions-external-controls {
+    flex-wrap: nowrap;
+    gap: 8px;
+
+    > .detail-actions-controls {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+    }
+  }
+
+  .employee-detail-page .trend-mode-toggle.employee-state-switch {
+    width: 160px;
+    min-width: 160px;
+
+    > .trend-mode-button {
+      font-size: 14px;
+    }
+  }
 }
 
 @media (max-width: 760px) {

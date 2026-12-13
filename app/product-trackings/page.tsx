@@ -104,7 +104,7 @@ export default async function Page({searchParams}: {
             <div><h2>Tracciamento prodotti</h2><p className="muted">Prodotti, lotti e documenti
                 dell’azienda {current.company.name}.</p></div>
             <div className="toolbar-actions">{canEdit &&
-                <ProductTrackingEditor returnTo={listHref} mobileHeaderAction/>}</div>
+                <ProductTrackingEditor returnTo={listHref} mobileSummaryAction/>}</div>
         </div>
         <ActionFeedbackBanner searchParams={raw} savedMessages={{
             created: 'Tracciatura creata.',
@@ -129,6 +129,7 @@ export default async function Page({searchParams}: {
                                  href={`/product-trackings?${params}`}><span>{item.label}</span><strong>{count}</strong></Link>;
                 })}</div>
             </section>
+            {canEdit && <div id="product-tracking-mobile-summary-actions" className="product-tracking-mobile-summary-actions"/>}
         </div>
         <div className="card record-list-card record-list-grid">
             <div className="list-heading recurring-list-heading">

@@ -1,3 +1,5 @@
+import {matchesPartySearch} from '@/lib/entity-list-search';
+import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
 import Link from 'next/link';
 import BulkSelectionController from '@/components/BulkSelectionController';
@@ -42,10 +44,6 @@ const supplierMobileSortOptions = [
 function inputDefault(searchParams: Record<string, string | string[] | undefined>, key: string) {
     const value = searchParams[key];
     return Array.isArray(value) ? value[0] ?? '' : value ?? '';
-}
-
-function normalize(value: unknown) {
-    return String(value ?? '').trim().toLowerCase();
 }
 
 function ActiveFilterSummary({items}: { items: Array<{ label: string; value: string }> }) {
@@ -117,24 +115,7 @@ export default async function SuppliersPage({searchParams}: {
         };
     });
 
-    const businessNameFilter = normalize(inputDefault(filters, 'businessName'));
-    const aliasFilter = normalize(inputDefault(filters, 'alias'));
-    const emailFilter = normalize(inputDefault(filters, 'email'));
-    const vatNumberFilter = normalize(inputDefault(filters, 'vatNumber'));
-    const ibanFilter = normalize(inputDefault(filters, 'iban'));
-    const pecFilter = normalize(inputDefault(filters, 'pec'));
-    const taxCodeSdiFilter = normalize(inputDefault(filters, 'taxCodeSdi'));
-
-    const filteredSupplierRows = supplierRows.filter(({supplier}) => {
-        if (businessNameFilter && !normalize(supplier.businessName).includes(businessNameFilter)) return false;
-        if (aliasFilter && !normalize(supplier.alias).includes(aliasFilter)) return false;
-        if (emailFilter && !normalize(supplier.email).includes(emailFilter)) return false;
-        if (vatNumberFilter && !normalize(supplier.vatNumber).includes(vatNumberFilter)) return false;
-        if (ibanFilter && !normalize(supplier.iban).includes(ibanFilter)) return false;
-        if (pecFilter && !normalize(supplier.pec).includes(pecFilter)) return false;
-        if (taxCodeSdiFilter && !normalize(supplier.taxCodeSdi).includes(taxCodeSdiFilter)) return false;
-        return true;
-    });
+    const filteredSupplierRows = supplierRows.filter(({supplier}) => matchesPartySearch(supplier, filters, 'suppliers'));
     const mobileSort = inputDefault(filters, 'mobileSort') || supplierMobileSortOptions[0].value;
     const mobileSortedSupplierRows = [...filteredSupplierRows].sort((a, b) => {
         switch (mobileSort) {
@@ -240,7 +221,7 @@ export default async function SuppliersPage({searchParams}: {
             dangerouslySetInnerHTML={{__html: `document.addEventListener('submit', function(event) { const form = event.target; if (form && form.classList && form.classList.contains('confirm-delete-form')) { const message = form.getAttribute('data-confirm') || 'Confermi la rimozione?'; if (!confirm(message)) event.preventDefault(); } });`}}/>
 
         <div className="card record-list-card record-list-grid fixed">
-            <div className="list-heading recurring-list-heading">
+            <div className="list-heading recurring-list-heading entity-list-heading">
                 <div>
                     <div className="info-title-row">
                         <h2 className="hidden-sm-up">Fornitori</h2>
@@ -248,6 +229,7 @@ export default async function SuppliersPage({searchParams}: {
                         <InfoHint compactOnly title="Lista fornitori">Anagrafica degli esercenti usati nell’inserimento delle spese.</InfoHint></div>
                     <p className="muted">Risultati mostrati: {filteredSupplierRows.length}</p>
                 </div>
+
             </div>
             <LiveSearch name="businessName" label="Ricerca fornitore" placeholder="Nome o ragione sociale"/>
 
@@ -288,8 +270,8 @@ export default async function SuppliersPage({searchParams}: {
                         <div className="bulk-action-menu-panel">
                             <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/suppliers" formMethod="post"
-                                    data-confirm-label="Esporta CSV">
-                                <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
+                                    data-confirm-label="Esporta selezionati CSV">
+                                <span className="btn-icon">⇩</span><span>Esporta selezionati CSV</span>
                             </button>
                             <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
@@ -302,15 +284,12 @@ export default async function SuppliersPage({searchParams}: {
                          data-edit-base="/suppliers/" data-return-to={returnTo}>
                         <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span
                             className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
-                        <button type="submit" className="bulk-direct-link is-disabled hidden-xs-down" name="bulkAction"
-                                value="export_csv" data-bulk-shortcut data-floating-label="Esporta CSV"
-                                data-floating-icon="⇩" data-confirm-label="Esporta CSV"
-                                formAction="/api/exports/suppliers" formMethod="post" disabled><span
-                            className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span></button>
+                        <SearchExportButton entity="suppliers" returnTo={returnTo} disabled={filteredSupplierRows.length === 0}/>
+
                     </div>
                 </div>
                 <div className="bulk-inner-container">
-                    <button className="bulk-direct-link btn btn-md btn-primary bulk-add-link " type="button"
+                    <button className="bulk-direct-link btn btn-md btn-primary bulk-add-link entity-bar-add" type="button"
                             data-bulk-new data-supplier-new data-floating-label="Fornitore">
                         <span className="btn-icon btn-icon-add">＋</span>
                         <span className="hidden-sm-down">Fornitore</span>

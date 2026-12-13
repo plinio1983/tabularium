@@ -1,4 +1,28 @@
 // Shared form, list and detail primitives own the visual styling.
+.product-tracking-header-title {
+  position: relative;
+}
+
+.product-tracking-header-title-measure {
+  position: absolute;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.product-tracking-mobile-summary-actions {
+  display: none;
+
+  @media (max-width: 760px) {
+    display: flex;
+    margin-top: 16px;
+
+    > .btn {
+      width: 100%;
+    }
+  }
+}
+
 @media (max-width: 760px) {
   .product-tracking-detail-page .record-tracking .record-detail-hero .record-detail-title-block .record-detail-title-main {
     flex-direction: column;

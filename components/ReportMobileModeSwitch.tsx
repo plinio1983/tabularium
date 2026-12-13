@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import ReportPeriodTypeSwitch from './ReportPeriodTypeSwitch';
 import {usePathname, useSearchParams} from 'next/navigation';
 
 export default function ReportMobileModeSwitch() {
@@ -14,13 +14,7 @@ export default function ReportMobileModeSwitch() {
         return `${pathname}?${query}`;
     }
 
-    return <div className="trend-mode-toggle report-sliding-toggle" role="group" aria-label="Modalità report">
-        {(['overall', 'fiscal'] as const).map(value => <Link
-            key={value}
-            className={mode === value ? 'btn-lg trend-mode-button is-active' : 'btn-lg trend-mode-button'}
-            href={modeHref(value)}
-            scroll={false}
-            aria-current={mode === value ? 'page' : undefined}
-        >{value === 'overall' ? 'Complessivo' : 'Fiscale'}</Link>)}
-    </div>;
+    return <ReportPeriodTypeSwitch value={mode} className="" ariaLabel="Modalità report"
+        options={[{value: 'overall', label: 'Complessivo', href: modeHref('overall')},
+            {value: 'fiscal', label: 'Fiscale', href: modeHref('fiscal')}]}/>;
 }

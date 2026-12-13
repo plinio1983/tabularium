@@ -1,3 +1,4 @@
+import EmployeeStateSwitch from '@/components/EmployeeStateSwitch';
 import ResponsiveDetailSection from '@/components/ResponsiveDetailSection';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
@@ -26,20 +27,6 @@ const date = (value: Date | null) => value ? new Intl.DateTimeFormat('it-IT', {
 function Field({label, value, copy = true}: { label: string; value: string; copy?: boolean }) {
     return <div className="copyable-detail-field"><span>{label}</span><strong>{value}</strong>{copy ?
         <CopyValueButton value={value === '—' ? '' : value}/> : null}</div>;
-}
-
-function EmployeeStateSwitch({id, active}: { id: number; active: boolean }) {
-    return <form action={`/api/employees/${id}?returnTo=${encodeURIComponent(`/employees/${id}`)}`} method="post">
-        <div className="trend-mode-toggle employee-state-switch" role="group" aria-label="Stato del rapporto">
-            {[true, false].map(inProgress => <button key={String(inProgress)} type="submit" name="_action"
-                                                     value={inProgress ? 'activate' : 'deactivate'}
-                                                     aria-pressed={active === inProgress}
-                                                     disabled={active === inProgress}
-                                                     className={`btn-lg trend-mode-button${inProgress ? '' : ' is-off'}${active === inProgress ? ' is-active' : ''}`}>
-                {inProgress ? 'In corso' : 'Sospeso'}
-            </button>)}
-        </div>
-    </form>;
 }
 
 export default async function EmployeeDetailPage({params, searchParams}: {
@@ -146,7 +133,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                     <div className="left-side"><DetailBackButton href={back}/></div>
                     <div className="right-side">
-                        <DetailActionsBar mobileMenuOnly
+                        <DetailActionsBar mobileMenuOnly controlsOutsideMobileMenu
                             controls={<EmployeeStateSwitch id={employee.id} active={employee.status === 'ACTIVE'}/>}
                             primary={<>
                                 <button className="btn btn-md btn-option" type="button"
@@ -165,7 +152,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                     <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                         <div className="left-side"><DetailBackButton href={back}/></div>
                         <div className="right-side">
-                            <DetailActionsBar mobileMenuOnly
+                            <DetailActionsBar mobileMenuOnly controlsOutsideMobileMenu
                                 controls={<EmployeeStateSwitch id={employee.id} active={employee.status === 'ACTIVE'}/>}
                                 primary={<>
                                     <button className="btn btn-md btn-option" type="button"
@@ -189,13 +176,13 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                                 <h1>{employee.firstName} {employee.lastName}</h1>
                                 <div className="record-detail-meta-line">
                                     <span>{employee.employeeCode ? `Matricola ${employee.employeeCode}` : 'Matricola non inserita'}</span><span
-                                    className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</span>
+                                    className={`badge employee-status-badge ${employee.status === 'ACTIVE' ? 'tone-ok' : 'tone-neutral'}`}>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</span>
                                 </div>
                             </div>
                         </div>
                         <aside className="record-detail-amount-panel">
                             <span
-                                className="record-detail-amount-panel-header">Rapporto</span><strong>{employee.status === 'ACTIVE' ? 'In corso' : 'Sospeso'}</strong>
+                                className="record-detail-amount-panel-header">Rapporto</span><strong className={`employee-relationship-state ${employee.status === 'ACTIVE' ? 'is-active' : 'is-suspended'}`}>{employee.status === 'ACTIVE' ? 'In corso' : 'Sospeso'}</strong>
                             <div className="record-detail-badge-row">
                                 <span className="badge">Dal {date(employee.hiredAt)}</span></div>
                         </aside>

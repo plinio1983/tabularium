@@ -3282,7 +3282,8 @@ button.bulk-direct-danger {
 }
 
 .recurring-expense-title-add,
-.recurring-income-title-add {
+.recurring-income-title-add,
+.entity-title-add {
   display: none;
 }
 
@@ -3293,7 +3294,8 @@ button.bulk-direct-danger {
   }
 
   .recurring-expense-mobile-page-title > .recurring-expense-title-add,
-  .recurring-income-mobile-page-title > .recurring-income-title-add {
+  .recurring-income-mobile-page-title > .recurring-income-title-add,
+  .entity-list-heading > .entity-title-add {
     position: absolute;
     top: 50%;
     right: 0;
@@ -3305,7 +3307,8 @@ button.bulk-direct-danger {
   }
 
   .recurring-expenses-card .bulk-actions-bar .recurring-expense-bar-add,
-  .recurring-expenses-card .bulk-actions-bar .recurring-income-bar-add {
+  .recurring-expenses-card .bulk-actions-bar .recurring-income-bar-add,
+  .record-list-card .bulk-actions-bar .entity-bar-add {
     display: none;
   }
 }

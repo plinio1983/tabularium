@@ -15,7 +15,9 @@ export async function POST(request: Request, {params}: {params: Promise<{id: str
   const formData = await request.formData();
   const raw = Object.fromEntries(formData.entries());
   const employee = await prisma.employee.findFirst({where: {id: employeeId, workspaceId: access.current.workspace.id, companyId: access.current.company.id}, select: {id: true}});
-  if (!employee) return redirectToPath(appendFlash(returnTo, {error: 'not_found'}));
+  if (!employee) return request.headers.get('accept')?.includes('application/json')
+    ? NextResponse.json({error: 'Dipendente non trovato.'}, {status: 404})
+    : redirectToPath(appendFlash(returnTo, {error: 'not_found'}));
   const action = String(raw._action || 'update');
   if (action === 'delete') {
     await prisma.employee.delete({where: {id: employeeId}});
@@ -26,6 +28,7 @@ export async function POST(request: Request, {params}: {params: Promise<{id: str
     const status = action === 'activate' ? 'ACTIVE' : 'INACTIVE';
     await prisma.employee.update({where: {id: employeeId}, data: {status}});
     await writeAuditLog({workspaceId: access.current.workspace.id, userId: access.current.user.id, action: 'UPDATE', entityType: 'Employee', entityId: employeeId, metadata: {status}, request});
+    if (request.headers.get('accept')?.includes('application/json')) return NextResponse.json({ok: true, active: status === 'ACTIVE'});
     return redirectToPath(appendFlash(returnTo, {saved: status === 'ACTIVE' ? 'activated' : 'deactivated'}));
   }
   const parsed = employeeInputSchema.safeParse(raw);

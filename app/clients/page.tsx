@@ -1,3 +1,5 @@
+import {matchesPartySearch} from '@/lib/entity-list-search';
+import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
 import Link from 'next/link';
 import {requireWorkspace} from '@/lib/auth';
@@ -19,7 +21,6 @@ const input = (filters: Record<string, string | string[] | undefined>, key: stri
     const item = filters[key];
     return Array.isArray(item) ? item[0] ?? '' : item ?? '';
 };
-const normalize = (value: unknown) => String(value ?? '').trim().toLocaleLowerCase('it');
 const mobileSortOptions = [
     {value: 'businessName_asc', label: 'Ragione sociale (A-Z)'}, {
         value: 'businessName_desc',
@@ -73,10 +74,7 @@ export default async function ClientsPage({searchParams}: {
             annualCount: annual.length,
             annualAmount: annual.reduce((sum, income) => sum + Number(income.amount), 0)
         };
-    }).filter(({customer}) => {
-        for (const key of ['businessName', 'alias', 'email', 'vatNumber', 'taxCodeSdi', 'pec', 'iban', 'swift'] as const) if (input(filters, key) && !normalize(customer[key]).includes(normalize(input(filters, key)))) return false;
-        return true;
-    });
+    }).filter(({customer}) => matchesPartySearch(customer, filters, 'clients'));
     const mobileSort = input(filters, 'mobileSort') || 'businessName_asc';
     const sortedRows = [...rows].sort((a, b) => {
         if (mobileSort === 'businessName_desc') return b.customer.businessName.localeCompare(a.customer.businessName, 'it');
@@ -114,7 +112,7 @@ export default async function ClientsPage({searchParams}: {
             invalid_sales_channel: 'Il canale di vendita selezionato non è valido.'
         }} defaultSavedMessage="Operazione completata." defaultErrorMessage="Impossibile completare l’operazione."/>
         <div className="card record-list-card record-list-grid">
-            <div className="list-heading recurring-list-heading">
+            <div className="list-heading recurring-list-heading entity-list-heading">
                 <div>
                     <div className="info-title-row">
                         <h2 className="hidden-sm-up">Clienti</h2>
@@ -123,6 +121,7 @@ export default async function ClientsPage({searchParams}: {
                         <InfoHint compactOnly title="Lista clienti">Anagrafica dei clienti usati nell’inserimento degli
                             incassi.</InfoHint></div>
                     <p className="muted">Risultati mostrati: {rows.length}</p></div>
+
             </div>
             <LiveSearch name="businessName" label="Ricerca cliente" placeholder="Nome o ragione sociale"/>
             {active.length ? <div className="recurring-active-filters">
@@ -150,8 +149,8 @@ export default async function ClientsPage({searchParams}: {
                         <div className="bulk-action-menu-panel">
                             <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/clients" formMethod="post"
-                                    data-confirm-label="Esporta CSV">
-                                <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
+                                    data-confirm-label="Esporta selezionati CSV">
+                                <span className="btn-icon">⇩</span><span>Esporta selezionati CSV</span>
                             </button>
                             <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
@@ -164,15 +163,12 @@ export default async function ClientsPage({searchParams}: {
                          data-edit-trigger-attr="data-client-edit-id">
                         <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span
                             className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
-                        <button type="submit" className="bulk-direct-link is-disabled hidden-xs-down" name="bulkAction"
-                                value="export_csv" data-bulk-shortcut data-floating-label="Esporta CSV"
-                                data-floating-icon="⇩" data-confirm-label="Esporta CSV"
-                                formAction="/api/exports/clients" formMethod="post" disabled><span
-                            className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span></button>
+                        <SearchExportButton entity="clients" returnTo={returnTo} disabled={rows.length === 0}/>
+
                     </div>
                 </div>
                 <div className="bulk-inner-container">
-                    <button className="bulk-direct-link btn btn-md bulk-add-link btn-primary" type="button"
+                    <button className="bulk-direct-link btn btn-md bulk-add-link btn-primary entity-bar-add" type="button"
                             data-bulk-new data-client-new data-floating-label="Cliente">
                         <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Cliente</span>
                     </button>

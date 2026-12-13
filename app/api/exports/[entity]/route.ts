@@ -1,5 +1,7 @@
 import {receiptSearchWhere} from '@/lib/receipt-search';
 import {searchExportCsv} from '@/lib/search-export';
+import {entitySearchExportCsv} from '@/lib/entity-search-export';
+import {clientsCsv, employeesCsv, suppliersCsv} from '@/lib/entity-csv-export';
 import {expensesCsv, incomesCsv, expensesCsvInclude, incomesCsvInclude} from '@/lib/record-csv-export';
 import {ledgerFilters, type LedgerParams} from '@/lib/movement-ledger';
 import {loadMovementLedgerExport} from '@/lib/movement-ledger-data';
@@ -14,7 +16,7 @@ import { createCsv, csvDownload } from '@/lib/csv-export';
 import {exportReceiptCsv, parseReceiptCsv, receiptCsvLimit} from '@/lib/receipt-csv';
 import {receiptInclude, receiptToCsvRow} from '@/lib/receipt-import';
 
-const supportedEntities = ['incomes', 'expenses', 'suppliers', 'clients', 'recurring-expenses', 'receipts'] as const;
+const supportedEntities = ['incomes', 'expenses', 'suppliers', 'clients', 'employees', 'recurring-expenses', 'receipts'] as const;
 type ExportEntity = typeof supportedEntities[number];
 
 function selectedIds(formData: FormData) {
@@ -86,14 +88,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ent
       include: { defaultExpenseCategory: true },
       orderBy: { businessName: 'asc' }
     });
-    const csv = createCsv(
-      ['ID', 'Ragione sociale', 'Alias', 'Email', 'P.IVA', 'Codice SDI/Fiscale', 'PEC', 'IBAN', 'Categoria predefinita', 'Aliquota IVA predefinita', 'Note interne'],
-      records.map(record => [
-        record.id, record.businessName, record.alias, record.email, record.vatNumber, record.taxCodeSdi,
-        record.pec, record.iban, record.defaultExpenseCategory?.name,
-        record.defaultVatRate == null ? null : `${record.defaultVatRate.toString()}%`, record.internalNotes
-      ])
-    );
+    const csv = suppliersCsv(records);
     return csvDownload(csv, filename(entity));
   }
 
@@ -103,14 +98,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ ent
       include: {defaultSalesChannel: true},
       orderBy: { businessName: 'asc' }
     });
-    const csv = createCsv(
-      ['ID', 'Ragione sociale', 'Alias', 'Email', 'P.IVA', 'Codice SDI/Fiscale', 'PEC', 'IBAN', 'SWIFT', 'Canale di vendita predefinito', 'Note interne'],
-      records.map(record => [
-        record.id, record.businessName, record.alias, record.email, record.vatNumber, record.taxCodeSdi,
-        record.pec, record.iban, record.swift, record.defaultSalesChannel?.name, record.internalNotes
-      ])
-    );
+    const csv = clientsCsv(records);
     return csvDownload(csv, filename(entity));
+  }
+
+  if (entity === 'employees') {
+    const records = await prisma.employee.findMany({where: {id: {in: ids}, workspaceId, companyId}, orderBy: [{lastName: 'asc'}, {firstName: 'asc'}]});
+    return csvDownload(employeesCsv(records), filename(entity));
   }
 
   const records = await prisma.recurringExpense.findMany({
@@ -134,6 +128,17 @@ export async function GET(request: Request, {params}: {params: Promise<{entity: 
   const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
   const {entity} = await params;
+  if (entity === 'suppliers' || entity === 'clients' || entity === 'employees') {
+    const url = new URL(request.url);
+    const query = Object.fromEntries([...url.searchParams.keys()].map(key => [key, url.searchParams.getAll(key)]));
+    const returnHref = filteredListHref(`/${entity}`, query);
+    const errorResponse = (error: string) => NextResponse.redirect(new URL(appendFlash(returnHref, {error}), request.url), 303);
+    try {
+      const result = await entitySearchExportCsv(entity, access.current.workspace.id, access.current.company.id, url.searchParams);
+      if (!result.count) return errorResponse('export_empty');
+      return csvDownload(result.csv, filename(entity));
+    } catch {return errorResponse('export_failed');}
+  }
   if (entity === 'expenses' || entity === 'incomes') {
     const url = new URL(request.url);
     const query = Object.fromEntries([...url.searchParams.keys()].map(key => [key, url.searchParams.getAll(key)]));

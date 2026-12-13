@@ -18,14 +18,15 @@ function actionItems(node: ReactNode): ReactNode[] {
   );
 }
 
-export default function DetailActionsBar({primary, secondary, controls, mobileMenuOnly = false}: {
+export default function DetailActionsBar({primary, secondary, controls, mobileMenuOnly = false, controlsOutsideMobileMenu = false}: {
   primary: ReactNode;
   secondary?: ReactNode;
   controls?: ReactNode;
   mobileMenuOnly?: boolean;
+  controlsOutsideMobileMenu?: boolean;
 }) {
   const actions = actionItems(primary);
-  return <div className="detail-actions-bar" data-primary-count={actions.length} data-has-secondary={Boolean(secondary)}>
+  return <div className={`detail-actions-bar${controlsOutsideMobileMenu ? ' detail-actions-external-controls' : ''}`} data-primary-count={actions.length} data-has-secondary={Boolean(secondary)}>
     {controls ? <div className="detail-actions-controls">{controls}</div> : null}
     <div className="detail-actions-inline btn-group hidden-sm-down">
       {actions.map((action, index) => inlineActions(action))}
@@ -36,7 +37,7 @@ export default function DetailActionsBar({primary, secondary, controls, mobileMe
       </div>
     )}</div>
     <DetailActionsMenu desktop={Boolean(secondary)}>
-      {mobileMenuOnly && controls ? <div className="detail-actions-mobile-controls">{controls}</div> : null}
+      {mobileMenuOnly && !controlsOutsideMobileMenu && controls ? <div className="detail-actions-mobile-controls">{controls}</div> : null}
       <div className="detail-actions-mobile-primary">{actions.map((action, index) =>
         <div className="detail-action-item" key={index}>{action}</div>
       )}</div>
