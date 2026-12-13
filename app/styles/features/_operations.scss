@@ -2,7 +2,7 @@
   display: grid;
   grid-template-rows: auto auto auto minmax(62px, .65fr) auto minmax(210px, 1.8fr) auto;
   gap: clamp(6px, 1.2vh, 12px);
-  width: min(100%, 900px);
+  width: min(100%, 760px);
   height: calc(100dvh - 105px);
   min-height: 540px;
   margin: 0 auto;
@@ -87,6 +87,7 @@
 .cash-register-edit-confirm {
   display: flex;
   justify-content: flex-end;
+  margin-top: 12px;
 
   .btn {
     flex-grow: 1;
@@ -189,9 +190,12 @@
 .cash-register-description input {
   width: 100%;
   min-width: 0;
+  min-height: 0;
   height: 100%;
   padding: 0;
   border: 0;
+  border-radius: 0;
+  background: transparent;
   outline: 0;
   color: var(--text);
   font-size: 14px;
@@ -1763,7 +1767,7 @@ a.record-top-summary-item.is-invoice-waiting:hover {
 
 @media (max-width: 760px) {
   .bulk-action-trigger .bulk-label {
-    display: inline !important;
+    display: none !important;
   }
 }
 
@@ -1860,18 +1864,6 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     max-width: initial;
     flex-grow: 1;
     padding: 10px 7px;
-  }
-}
-
-@media (max-width: 760px) {
-  .bulk-direct-link .btn-icon,
-  .floating-bulk-actions-inner .btn-icon {
-    font-size: 25px;
-    font-weight: 400;
-
-    &.icon-small {
-      font-size: 22px;
-    }
   }
 }
 
@@ -2088,6 +2080,9 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     flex-grow: 1;
     min-height: 221px;
     grid-template-rows: repeat(4, minmax(50px, 1fr));
+    max-width: 500px;
+    margin: 0 auto;
+    width: 100%;
   }
 
   .cash-register-controls {
@@ -2216,6 +2211,10 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   position: relative;
   overflow: clip;
   min-width: 0;
+}
+
+.cash-register-edit-confirm > .btn {
+  font-size: 15px;
 }
 
 .cash-register-entry-pane, .cash-register-method-pane {
@@ -2426,7 +2425,7 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   padding: 0 6px;
 
   .btn {
-    min-height: 44px;
+    //min-height: 44px;
     font-size: 14px;
     white-space: normal;
   }

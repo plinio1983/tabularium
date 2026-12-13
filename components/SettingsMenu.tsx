@@ -30,12 +30,14 @@ const mainMenuLinks = [
 export default function SettingsMenu() {
     const timeZone = useCompanyTimeZone();
     const [isOpen, setIsOpen] = useState(false);
+    const [returnHref, setReturnHref] = useState('/incomes');
 
     function closeMenu() {
         setIsOpen(false);
     }
 
     function openMenu() {
+        setReturnHref(window.location.pathname + window.location.search);
         setIsOpen(true);
     }
 
@@ -79,7 +81,7 @@ export default function SettingsMenu() {
             </div>
             <nav className="settings-drawer-nav" aria-label="Menu principale laterale">
                 {mainMenuLinks.map(link => link.href
-                    ? <Link key={link.label} href={link.href(timeZone)} onClick={closeMenu}>
+                    ? <Link key={link.label} href={link.href(timeZone) === '/incomes/cash-register' ? `/incomes/cash-register?returnTo=${encodeURIComponent(returnHref)}` : link.href(timeZone)} onClick={closeMenu}>
                         <span className="settings-drawer-item-icon" aria-hidden="true">{link.icon}</span>
                         <span>{link.label}</span>
                     </Link>

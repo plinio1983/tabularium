@@ -96,6 +96,7 @@ export default function CashRegister({
     const [keyboardSheet, setKeyboardSheet] = useState<'vat' | 'payment' | null>(null);
     const [keyboardIndex, setKeyboardIndex] = useState(0);
     const [confirmationAction, setConfirmationAction] = useState<'submit' | 'cancel'>('submit');
+    const [editMethodId, setEditMethodId] = useState<number | null>(initialReceipt?.paymentMethodId ?? null);
     const vatPanel = useRef<HTMLDivElement>(null);
     const methodPanel = useRef<HTMLDivElement>(null);
     const draftDescriptionRef = useRef<string | null>(null);
@@ -166,7 +167,7 @@ export default function CashRegister({
             setKeyboardIndex(Math.max(0, keyboardVatOptions.findIndex(option => option.isFiscal === isFiscal && option.vatRate === vatRate)));
             setKeyboardSheet('vat');
         } else if (summary && keyboardMethods.length) {
-            const preferred = keyboardMethods.findIndex(method => method.id === (mode === 'edit' ? initialReceipt?.paymentMethodId : primaryMethodId));
+            const preferred = keyboardMethods.findIndex(method => method.id === (mode === 'edit' ? editMethodId : primaryMethodId));
             setKeyboardIndex(Math.max(0, preferred));
             setKeyboardSheet('payment');
         }
@@ -262,9 +263,14 @@ export default function CashRegister({
         }
     }
 
-    function chooseMethod(method: Method) {
+    function chooseMethod(method: Method, confirm = false) {
         if (!summary || hasDraft || !available(method) || sendingRef.current) return;
-        if (mode === 'edit' && method.id !== initialReceipt?.paymentMethodId) setBankId(method.bankRules.find(rule => rule.salesChannelId === Number(channelId))?.bankId ?? method.defaultBankId ?? bankId);
+        if (mode === 'edit' && !confirm) {
+            setEditMethodId(method.id);
+            setNotice(null);
+            return;
+        }
+        if (mode === 'edit') setBankId(method.id === initialReceipt?.paymentMethodId ? initialReceipt.bankId : method.bankRules.find(rule => rule.salesChannelId === Number(channelId))?.bankId ?? method.defaultBankId ?? bankId);
         setConfirmationAction('submit');
         setSelectedMethod(method);
         setNotice(null);
@@ -470,10 +476,18 @@ export default function CashRegister({
                 <section className="cash-register-actions cash-register-method-buttons"
                          aria-label="Metodi di incasso">{orderedMethods.map(method => <button type="button"
                                                                                               key={method.id}
+                                                                                              className={mode === 'edit' && editMethodId === method.id ? 'is-selected' : undefined}
+                                                                                              aria-pressed={mode === 'edit' ? editMethodId === method.id : undefined}
                                                                                               disabled={!summary || !available(method)}
                                                                                               onClick={() => chooseMethod(method)}
                                                                                               title={!available(method) ? 'Gli importi non fiscali richiedono contanti' : undefined}>
                     <span className="btn-icon">{method.icon ?? '•'}</span>{method.name}</button>)}</section>
+                {mode === 'edit' && <div className="cash-register-edit-confirm"><button type="button" className="btn btn-lg btn-success"
+                    disabled={!showMethods || !orderedMethods.some(method => method.id === editMethodId && available(method)) || sending}
+                    onClick={() => {
+                        const method = orderedMethods.find(item => item.id === editMethodId);
+                        if (method) chooseMethod(method, true);
+                    }}><span className="btn-icon" aria-hidden="true">✓</span>Conferma modifiche</button></div>}
             </div>
         </div>
         {mounted && notice && !dialogOpen && createPortal(<div className="cash-register-toast-container">

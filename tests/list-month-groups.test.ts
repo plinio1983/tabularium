@@ -149,3 +149,22 @@ test('scontrini desktop: raggruppamento nel fuso della società e colonne comple
   sortTable(table, 'amount', 'desc');
   assert.deepEqual(labels(), []);
 });
+
+
+test('sorting keeps hidden cumulative anchors and expanded members together', () => {
+  const body = new Element();
+  const high = new Element(); high.attrs = {'data-sort-row': '', 'data-sort-amount': '200'}; high.dataset.receiptGroup = 'group-high';
+  const low = new Element(); low.attrs = {'data-sort-row': '', 'data-sort-amount': '100'}; low.dataset.receiptGroup = 'group-low';
+  const highChild = new Element(); highChild.dataset.receiptMember = 'group-high';
+  const lowChild = new Element(); lowChild.dataset.receiptMember = 'group-low';
+  [low, lowChild, high, highChild].forEach(row => body.appendChild(row));
+  const originalQuery = body.querySelectorAll.bind(body);
+  body.querySelectorAll = selector => selector === 'tr[data-receipt-member]' ? body.children.filter(row => row.dataset.receiptMember) : originalQuery(selector);
+  const header = new Element(); header.attrs['data-sort-type'] = 'number';
+  const table = {dataset: {monthGrouping: 'false'}, tBodies: {item: () => body}, querySelector: () => header, querySelectorAll: () => [header]};
+  const {sortTable} = load('../components/SortableTableController.tsx', '\nexports.sortTable = applySort;');
+  sortTable(table, 'amount', 'desc');
+  assert.deepEqual(body.children, [high, highChild, low, lowChild]);
+  sortTable(table, 'amount', 'asc');
+  assert.deepEqual(body.children, [low, lowChild, high, highChild]);
+});

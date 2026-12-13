@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import {useSearchParams} from "next/navigation";
 import {confirmBulkOperation, snapshotBulkSubmission} from './bulk-confirmation-dialog';
 import {eligibleInvoiceSelection} from '@/lib/expense-invoice-action';
@@ -38,7 +38,6 @@ function allInputsForForm(formId: string) {
 }
 
 // Modal menu rows retain their source so resizing can restore overflow actions.
-const modalActionSources = new WeakMap<HTMLButtonElement, HTMLButtonElement>();
 
 function syncActionMenuVisibility(bar: HTMLElement) {
   const direct = bar.querySelector<HTMLElement>("[data-bulk-direct-actions]");
@@ -130,6 +129,23 @@ function syncDirectActionGroup(group: HTMLElement) {
   shortcuts.forEach(button => {
     button.disabled = !anyEnabled;
     button.classList.toggle("is-disabled", !anyEnabled);
+    if (button.dataset.recurringStateAction !== undefined) {
+      const allInactive = anyEnabled && selectedInputs.every(input => {
+        const row = input.closest('.recurring-mobile-item-shell, tr');
+        const toggle = row?.querySelector('[role="switch"][aria-checked]');
+        const card = row?.querySelector('.recurring-mobile-item');
+        return toggle ? toggle.getAttribute('aria-checked') === 'false'
+          : card ? card.classList.contains('recurring-mobile-item-disabled')
+          : input.dataset.recurringActive === 'false';
+      });
+      const label = allInactive ? 'Attiva' : 'Disattiva';
+      button.value = allInactive ? 'activate' : 'deactivate';
+      button.dataset.floatingLabel = label;
+      button.dataset.confirmLabel = label;
+      button.setAttribute('aria-label', label);
+      const text = button.querySelector('[data-recurring-state-label]');
+      if (text) text.textContent = label;
+    }
   });
   bar?.querySelectorAll<HTMLButtonElement>("[data-bulk-action-proxy]").forEach(button => {
     const selector = button.dataset.bulkActionProxy;
@@ -153,6 +169,10 @@ function buildFloatingButton(original: HTMLElement, label: string, icon: string,
   const slabel = document.createElement("span");
   slabel.textContent = label;
   sicon.className = `btn-icon ${iconClassName}`;
+  if (original.dataset.recurringStateAction !== undefined) {
+    button.classList.add('floating-bulk-recurring-state');
+    sicon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.3 5.7a9 9 0 1 0 11.4 0"/></svg>';
+  }
   if (['+', '＋'].includes(sicon.textContent?.trim() ?? '')) {
     sicon.textContent = '＋';
     sicon.classList.add('btn-icon-add');
@@ -220,141 +240,9 @@ function formSubject(form: HTMLFormElement) {
   return "record";
 }
 
-function shouldUseBulkModal() {
-  return window.matchMedia("(max-width: 760px)").matches;
-}
-
-function closeBulkActionModal() {
-  document.querySelectorAll<HTMLElement>(".bulk-action-modal-backdrop").forEach((modal) => modal.remove());
-  document.body.classList.remove("bulk-action-modal-open");
-}
-
-function openBulkActionModal(sourceMenu: HTMLElement) {
-  if (sourceMenu.classList.contains("bulk-action-menu-disabled")) return;
-
-  const sourcePanel = sourceMenu.querySelector<HTMLElement>(".bulk-action-menu-panel");
-  if (!sourcePanel) return;
-
-  const sourceBar = sourceMenu.closest<HTMLElement>(".bulk-actions-bar");
-  if (sourceBar) syncActionMenuVisibility(sourceBar);
-  closeBulkActionModal();
-  sourceMenu.removeAttribute("open");
-
-  const backdrop = document.createElement("div");
-  backdrop.className = "bulk-action-modal-backdrop";
-  backdrop.setAttribute("role", "presentation");
-
-  const modal = document.createElement("div");
-  modal.className = "bulk-action-modal";
-  modal.setAttribute("role", "dialog");
-  modal.setAttribute("aria-modal", "true");
-  modal.setAttribute("aria-label", "Azioni bulk");
-
-  const dragHandle = document.createElement("div");
-  dragHandle.className = "bulk-action-modal-drag-handle";
-  dragHandle.setAttribute("aria-hidden", "true");
-  modal.appendChild(dragHandle);
-
-  const header = document.createElement("div");
-  header.className = "bulk-action-modal-header";
-
-  const title = document.createElement("h3");
-  title.textContent = "Azioni";
-
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "btn btn-neutral btn-icon-only modal-close-button bulk-action-modal-close";
-  close.setAttribute("aria-label", "Chiudi azioni bulk");
-  const closeIcon = document.createElement("span");
-  closeIcon.className = "btn-icon";
-  closeIcon.textContent = "×";
-  close.appendChild(closeIcon);
-  close.addEventListener("click", closeBulkActionModal);
-
-  header.appendChild(title);
-  header.appendChild(close);
-  modal.appendChild(header);
-
-  const actions = document.createElement("div");
-  actions.className = "bulk-action-modal-actions";
-
-  Array.from(sourcePanel.querySelectorAll<HTMLButtonElement>("button")).forEach((sourceButton) => {
-    const cloned = document.createElement("button");
-    cloned.type = "button";
-    cloned.innerHTML = sourceButton.innerHTML;
-    cloned.className = sourceButton.className;
-    cloned.classList.remove("hidden-xs-down", "hidden-sm-down", "hidden-sm-up", "hidden-mobile");
-    cloned.querySelectorAll<HTMLElement>("[class]").forEach((element) => {
-      element.classList.remove("hidden-xs-down", "hidden-sm-down", "hidden-sm-up", "hidden-mobile");
-    });
-    cloned.disabled = sourceButton.disabled;
-    cloned.hidden = sourceButton.hidden;
-    modalActionSources.set(cloned, sourceButton);
-    cloned.addEventListener("click", () => {
-      if (sourceButton.disabled) return;
-      closeBulkActionModal();
-      sourceButton.click();
-    });
-    actions.appendChild(cloned);
-  });
-
-  modal.appendChild(actions);
-  backdrop.appendChild(modal);
-  backdrop.addEventListener("click", (event) => {
-    if (event.target === backdrop) closeBulkActionModal();
-  });
-
-  let dragStartX = 0;
-  let dragStartedAt = 0;
-  let dragOffset = 0;
-  let dragging = false;
-
-  const resetDrag = () => {
-    dragging = false;
-    dragOffset = 0;
-    modal.classList.remove("is-dragging");
-    modal.style.removeProperty("--bulk-drawer-offset");
-  };
-
-  dragHandle.addEventListener("pointerdown", (event) => {
-    dragging = true;
-    dragStartX = event.clientX;
-    dragStartedAt = performance.now();
-    dragOffset = 0;
-    modal.classList.add("has-entered");
-    modal.classList.add("is-dragging");
-    dragHandle.setPointerCapture(event.pointerId);
-  });
-
-  dragHandle.addEventListener("pointermove", (event) => {
-    if (!dragging) return;
-    dragOffset = Math.max(0, dragStartX - event.clientX);
-    modal.style.setProperty("--bulk-drawer-offset", `${dragOffset}px`);
-  });
-
-  const finishDrag = (event: PointerEvent) => {
-    if (!dragging) return;
-    const elapsed = Math.max(1, performance.now() - dragStartedAt);
-    const velocity = dragOffset / elapsed;
-    dragging = false;
-    modal.classList.remove("is-dragging");
-    if (dragOffset >= 90 || (dragOffset >= 42 && velocity >= .45)) {
-      modal.style.setProperty("--bulk-drawer-offset", "100vw");
-      backdrop.classList.add("is-closing");
-      window.setTimeout(closeBulkActionModal, 180);
-    } else {
-      modal.style.removeProperty("--bulk-drawer-offset");
-    }
-    if (dragHandle.hasPointerCapture(event.pointerId)) dragHandle.releasePointerCapture(event.pointerId);
-  };
-
-  dragHandle.addEventListener("pointerup", finishDrag);
-  dragHandle.addEventListener("pointercancel", resetDrag);
-  modal.addEventListener("animationend", () => modal.classList.add("has-entered"), {once: true});
-
-  document.body.appendChild(backdrop);
-  document.body.classList.add("bulk-action-modal-open");
-  close.focus();
+function closeBulkActionMenus() {
+  document.querySelectorAll<HTMLElement>("[data-bulk-menu][open]").forEach(menu => menu.removeAttribute("open"));
+  document.querySelectorAll<HTMLElement>(".floating-bulk-menu-wrap.is-open").forEach(menu => menu.classList.remove("is-open"));
 }
 
 function makeFloatingBar(sourceBar: HTMLElement) {
@@ -421,10 +309,6 @@ function makeFloatingBar(sourceBar: HTMLElement) {
     trigger.addEventListener("click", (event) => {
       event.stopPropagation();
       if (sourceMenu.classList.contains("bulk-action-menu-disabled")) return;
-      if (shouldUseBulkModal()) {
-        openBulkActionModal(sourceMenu);
-        return;
-      }
       menuWrap.classList.toggle("is-open");
     });
 
@@ -491,6 +375,7 @@ function syncFloatingBar(sourceBar: HTMLElement, floating: HTMLElement) {
   if (sourceSelectAll && floatingSelectAll) {
     floatingSelectAll.checked = sourceSelectAll.checked;
     floatingSelectAll.indeterminate = sourceSelectAll.indeterminate;
+    floatingSelectAll.disabled = sourceSelectAll.disabled;
   }
 
   floating
@@ -530,6 +415,12 @@ function syncFloatingBar(sourceBar: HTMLElement, floating: HTMLElement) {
   floating.querySelectorAll<HTMLButtonElement>(".floating-bulk-shortcut").forEach((button, index) => {
     button.disabled = Boolean(shortcuts[index]?.disabled);
     button.classList.toggle("is-disabled", button.disabled);
+    const label = shortcuts[index]?.dataset.floatingLabel;
+    if (label) {
+      button.setAttribute('aria-label', label);
+      const text = button.querySelector('.floating-bulk-label');
+      if (text) text.textContent = label;
+    }
   });
 
 
@@ -537,7 +428,7 @@ function syncFloatingBar(sourceBar: HTMLElement, floating: HTMLElement) {
 
 export default function BulkSelectionController() {
   const query = useSearchParams().toString();
-  useEffect(() => {
+  useLayoutEffect(() => {
     const confirmationAbort = new AbortController();
     let confirmationPending = false;
     async function confirmOperation(action: string, count: number, execute: () => void, excluded = 0) {
@@ -605,7 +496,7 @@ export default function BulkSelectionController() {
         // The list title and close button remain above the floating actions.
         if (header) floating.style.top = `${headerBottom}px`;
         else floating.style.removeProperty("top");
-        const shouldShow = !viewHidden && rect.bottom < headerBottom && hasScrollableArea;
+        const shouldShow = !bar.hidden && !viewHidden && rect.bottom < headerBottom && hasScrollableArea;
 
         floating.classList.toggle("is-visible", shouldShow);
         floating.setAttribute("aria-hidden", shouldShow ? "false" : "true");
@@ -627,7 +518,7 @@ export default function BulkSelectionController() {
         const formId = target.getAttribute("data-bulk-target") ?? "";
         if (formId) {
           allInputsForForm(formId).forEach((input) => {
-            input.checked = target.checked;
+            if (!input.disabled) input.checked = target.checked;
           });
         }
       }
@@ -642,6 +533,11 @@ export default function BulkSelectionController() {
       const target = event.target;
       if (!(target instanceof Element)) return;
 
+      const menuAction = target.closest('.bulk-action-menu-panel button, .bulk-action-menu-panel a');
+      if (menuAction && !menuAction.matches(':disabled, [aria-disabled="true"]')) {
+        window.setTimeout(closeBulkActionMenus, 0);
+      }
+
       const searchExport = target.closest<HTMLAnchorElement>('a[data-bulk-search-export]');
       if (searchExport?.closest('[data-bulk-confirm-modal="true"]')) {
         event.preventDefault();
@@ -652,21 +548,12 @@ export default function BulkSelectionController() {
         return;
       }
 
-      const bulkActionTrigger = target.closest<HTMLElement>(".bulk-action-trigger");
-      const bulkActionMenu = bulkActionTrigger?.closest<HTMLElement>("[data-bulk-menu]");
-      if (bulkActionTrigger && bulkActionMenu && shouldUseBulkModal()) {
-        event.preventDefault();
-        event.stopPropagation();
-        openBulkActionModal(bulkActionMenu);
-        return;
-      }
-
       const conversion = target.closest<HTMLButtonElement>('[data-bulk-convert]');
       if (conversion) {
         event.preventDefault();
         syncConversionAction(conversion);
         if (!conversion.disabled && conversion.dataset.convertId) {
-          closeBulkActionModal();
+          closeBulkActionMenus();
           document.dispatchEvent(new CustomEvent('record-conversion:open', {detail: {kind: conversion.dataset.bulkConvert, id: Number(conversion.dataset.convertId), formId: conversion.dataset.bulkForm}}));
         }
         return;
@@ -782,16 +669,15 @@ export default function BulkSelectionController() {
     const onScrollOrResize = () => {
       syncBulkControls();
       updateFloatingVisibility();
-      document.querySelectorAll<HTMLButtonElement>(".bulk-action-modal-actions > button").forEach(button => {
-        const source = modalActionSources.get(button);
-        if (source) button.hidden = source.hidden;
-      });
+
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeBulkActionModal();
+      if (event.key === "Escape") closeBulkActionMenus();
     };
 
+    const onSelectionChange = () => {syncBulkControls(); updateFloatingVisibility();};
+    document.addEventListener('bulk-selection-change', onSelectionChange);
     document.addEventListener("change", onChange);
     document.addEventListener("click", onClick);
     document.addEventListener("submit", onSubmit, true);
@@ -809,6 +695,7 @@ export default function BulkSelectionController() {
     return () => {
       confirmationAbort.abort();
       window.cancelAnimationFrame(frame);
+      document.removeEventListener('bulk-selection-change', onSelectionChange);
       document.removeEventListener("change", onChange);
       document.removeEventListener("click", onClick);
       document.removeEventListener("submit", onSubmit, true);
@@ -818,7 +705,7 @@ export default function BulkSelectionController() {
       window.removeEventListener("resize", onScrollOrResize);
       window.removeEventListener("record-view-change", onScrollOrResize);
       document.querySelectorAll(".floating-bulk-actions-bar").forEach((bar) => bar.remove());
-      closeBulkActionModal();
+      closeBulkActionMenus();
     };
   }, [query]);
 

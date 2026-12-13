@@ -160,7 +160,7 @@ export default function RecurringIncomeForm({
             className="app-form-wizard-step app-form-wizard-step-1"
             disabled={Boolean(editId)}
             onSelect={type => type === 'single' && onSwitchToSingle?.()}
-            onSelectCounter={() => window.location.assign('/incomes/cash-register')}
+            onSelectCounter={() => window.location.assign(`/incomes/cash-register?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
         />
 
         <details className="form-section full recurring-form-section recurring-document-section recurring-dates-section recurring-income-step-1 app-form-wizard-step app-form-wizard-step-1" open>

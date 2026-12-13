@@ -151,10 +151,17 @@ export async function GET(request: Request, {params}: {params: Promise<{entity: 
   if (entity === 'receipts') {
     const url = new URL(request.url);
     const query = Object.fromEntries([...url.searchParams.keys()].map(key => [key, url.searchParams.getAll(key)]));
-    const returnHref = filteredListHref('/incomes/cash-register/receipts', query);
+    const incomeSearch = url.searchParams.get('source') === 'incomes';
+    delete query.source;
+    const returnHref = filteredListHref(incomeSearch ? '/incomes' : '/incomes/cash-register/receipts', query);
     const errorResponse = (error: string) => NextResponse.redirect(new URL(appendFlash(returnHref, {error}), request.url), 303);
     const {workspace, company} = access.current;
     try {
+      if (incomeSearch) {
+        const result = await searchExportCsv('receipts', workspace.id, company.id, company.timeZone, url.searchParams);
+        if (!result.count) return errorResponse('export_empty');
+        return csvDownload(result.csv, `receipts-${dateInputInTimeZone(company.timeZone)}.csv`);
+      }
       const records = await prisma.income.findMany({
         where: receiptSearchWhere(workspace.id, company.id, company.timeZone, query),
         include: receiptInclude, orderBy: [{creditDate: 'desc'}, {id: 'desc'}],

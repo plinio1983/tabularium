@@ -1,0 +1,149 @@
+// Native hidden states must remain effective despite component display rules.
+[hidden]:not([hidden='until-found']) {
+  display: none !important;
+}
+
+// Keep the table's geometry while its initial order and controls are prepared.
+// Without JavaScript the marker is absent and the server-rendered table is visible.
+html[data-ui-scripted='true'] table[data-sortable-table]:not([data-sort-ready='true']) {
+  visibility: hidden;
+}
+
+html[data-ui-scripted='true'] .table-scroll:has(> table[data-sortable-table]:not([data-sort-ready='true']))::after {
+  content: '';
+  position: absolute;
+  inset: 12px 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, #e8edf3 0 12px, transparent 12px 44px);
+  opacity: .6;
+}
+
+.stable-list-placeholder {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-height: 280px;
+  padding: 18px 0;
+
+  > span[aria-hidden='true'] {
+    height: 54px;
+    border-radius: 10px;
+    background: #e8edf3;
+  }
+}
+
+// The inactive action set intentionally keeps its reserved grid space.
+.incomes-list-shared .income-action-bar-slot > .bulk-actions-bar[hidden] {
+  display: flex !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .income-mobile-list .receipt-primary-text {
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 900;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  // Retain the checkbox and its grid column, hiding only the compact group control.
+  .income-mobile-list .income-receipt-group.is-expanded .receipt-group-summary > .mobile-record-select[hidden] {
+    display: flex !important;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .income-mobile-list .receipt-mobile-collapse-description {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+
+}
+
+@media (max-width: 760px) {
+  .income-mobile-list .receipt-cumulative-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+
+    .receipt-primary-text {
+      flex: 0 1 auto;
+    }
+  }
+}
+
+// One icon size and one label-to-icon gap for every receipt disclosure control.
+.incomes-table .receipt-description-link,
+.income-mobile-list .receipt-group-toggle,
+.income-mobile-list .receipt-mobile-collapse-description,
+.income-mobile-list .receipt-count-with-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.incomes-table .receipt-disclosure-icon,
+.income-mobile-list .receipt-disclosure-icon {
+  display: block;
+  flex: 0 0 10px;
+  width: 10px;
+  height: 10px;
+  margin: 0;
+  color: inherit;
+  fill: currentColor;
+}
+
+.incomes-table .receipt-description-link {
+  min-width: 0;
+  max-width: 100%;
+
+  .receipt-disclosure-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .income-mobile-list .receipt-count-badge {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    min-width: 24px;
+    min-height: 24px;
+    aspect-ratio: 1;
+    padding: 4px;
+    border-radius: 50%;
+    background: #eef2ff;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .income-mobile-list .receipt-group-close-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}

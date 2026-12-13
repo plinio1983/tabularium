@@ -105,7 +105,8 @@ export default async function ClientDetailPage({params, searchParams}: {
                             <p className="record-detail-kicker">Cliente #{customer.id}</p>
                             <h1>{customer.businessName}</h1>
                             <div className="record-detail-meta-line">
-                                {customer.alias?.trim() ? <span className="client-detail-alias">{customer.alias}</span> : null}<span className="badge">{customer.incomes.length} incassi collegati</span>
+                                {customer.alias?.trim() ? <span className="badge color-badge tone-muted">{customer.alias}</span> : null}
+                                <span className="badge color-badge tone-neutral">{customer.incomes.length} incassi collegati</span>
                             </div>
                         </div>
                     </div>
@@ -142,7 +143,7 @@ export default async function ClientDetailPage({params, searchParams}: {
             </article>
         </div>
         </>}>
-        <div className="card record-list-card record-list-grid">
+        <div className="card record-list-card record-list-grid client-linked-incomes">
             <div className="list-heading mobile-record-list-header">
                 <div><h2>Incassi collegati</h2>
                     <p className="muted">Risultati mostrati: {listedIncomes.length + cashRegisterGroups.length}</p>

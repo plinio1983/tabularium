@@ -648,7 +648,8 @@
 .incomes-table {
   font-size: 13px;
 
-  .cell-option {}
+  .cell-option {
+  }
 
   .cell-billing-period {
     width: 8%;
@@ -656,7 +657,7 @@
   }
 
   .cell-order-date {
-    width: 8%;
+    width: 7%;
     text-align: center;
   }
 
@@ -665,12 +666,12 @@
   }
 
   .cell-category {
-    width: 10%;
+    width: 14%;
     text-align: left;
   }
 
   .cell-fiscal {
-    width: 6%;
+    width: 7%;
   }
 
   .cell-amount {
@@ -1025,8 +1026,6 @@
 }
 
 
-
-
 /* v59 - bulk menu, collapsible filters, expense table refinements */
 .filter-collapse {
   border: 1px solid var(--line);
@@ -1148,7 +1147,9 @@
   &:is(:disabled, [aria-disabled="true"], .is-disabled) {
     opacity: 1;
 
-    > * { opacity: .45; }
+    > * {
+      opacity: .45;
+    }
   }
 
   .btn-icon {
@@ -1665,11 +1666,6 @@ body.bulk-attachments-modal-open {
   line-height: 1;
   text-transform: uppercase;
 }
-
-
-
-
-
 
 
 .bulk-edit-fields-modal .modal-toolbar-card h2 {
@@ -2481,7 +2477,10 @@ body.bulk-attachments-modal-open {
   font-size: 18px;
   line-height: 1;
 
-  > .btn-icon { font-size: inherit; line-height: 1; }
+  > .btn-icon {
+    font-size: inherit;
+    line-height: 1;
+  }
 }
 
 
@@ -3137,11 +3136,24 @@ button.bulk-direct-danger {
 }
 
 .bulk-direct-link .btn-icon,
+.floating-bulk-actions-inner .btn-icon {
+
+  @media (max-width: 760px) {
+    font-size: 25px;
+    font-weight: 400;
+
+    &.icon-small {
+      font-size: 22px;
+    }
+  }
+}
+
 .bulk-action-trigger .btn-icon,
 .bulk-action-menu-panel .btn-icon,
 .floating-bulk-menu-panel .btn-icon,
 .bulk-action-modal-actions .btn-icon {
   flex: 0 0 auto !important;
+  font-size: 18px;
 }
 
 .bulk-action-menu-panel {
@@ -3267,6 +3279,31 @@ button.bulk-direct-danger {
   }
 }
 
+.recurring-expense-title-add {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .recurring-expense-mobile-page-title {
+    position: relative;
+  }
+
+  .recurring-expense-mobile-page-title > .recurring-expense-title-add {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    display: inline-flex;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .recurring-expenses-card .bulk-actions-bar .recurring-expense-bar-add {
+    display: none;
+  }
+}
+
 .recurring-expenses-card .compact-recurring-expenses-table .bulk-select-all {
   margin: 4px 0 4px 4px;
 }
@@ -3292,7 +3329,7 @@ button.bulk-direct-danger {
 @media (max-width: 760px) {
   .recurring-expenses-mobile-list {
     display: grid;
-    gap: 10px;
+    gap: 4px;
   }
 }
 
@@ -3541,4 +3578,26 @@ button.bulk-direct-danger {
 .floating-bulk-menu-panel button[hidden],
 .bulk-action-modal-actions button[hidden] {
   display: none !important;
+}
+
+// Shared typography for income tables, including linked income lists.
+@media (min-width: 761px) {
+  .incomes-table {
+    font-size: 12px;
+
+    th {
+      font-size: 12px;
+      line-height: 1.08;
+    }
+
+    td {
+      font-size: 12px;
+      line-height: normal;
+    }
+
+    .badge,
+    .income-badge-compact {
+      font-size: 10.5px;
+    }
+  }
 }

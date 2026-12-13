@@ -2,6 +2,7 @@
 
 import BackTrigger from '@/components/BackTrigger';
 import {useEffect, useState} from 'react';
+import {createPortal} from 'react-dom';
 import RecurringExpenseForm from '@/components/RecurringExpenseForm';
 import {flashParamNames} from '@/lib/flash';
 
@@ -74,7 +75,7 @@ export default function NewRecurringExpensePanel({categories, banks, paymentMeth
             </button>
         </div>
 
-        {isOpen ? <div className="modal-backdrop app-form-modal app-wizard-modal" role="dialog" aria-modal="true"
+        {isOpen ? createPortal(<div className="modal-backdrop app-form-modal app-wizard-modal" role="dialog" aria-modal="true"
                        aria-label="Spesa ricorrente" onMouseDown={() => setIsOpen(false)}>
             <div className="modal-card modal-card-wide app-wizard-modal-card"
                  onMouseDown={(event) => event.stopPropagation()}>
@@ -97,6 +98,6 @@ export default function NewRecurringExpensePanel({categories, banks, paymentMeth
                     onCancel={() => setIsOpen(false)}
                 />
             </div>
-        </div> : null}
+        </div>, document.body) : null}
     </>;
 }

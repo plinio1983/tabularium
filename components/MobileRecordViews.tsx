@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {usePathname, useSearchParams} from 'next/navigation';
 
 /** Two mobile views sharing the existing server-rendered summary and records. */
@@ -20,7 +20,7 @@ export default function MobileRecordViews({summary, children, title, count, kind
   query.set('mobileList', '1');
   const href = `${pathname}?${query}`;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
     const update = () => setMobile(media.matches);
     update();
@@ -28,7 +28,7 @@ export default function MobileRecordViews({summary, children, title, count, kind
     return () => media.removeEventListener('change', update);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (summaryRef.current) summaryRef.current.inert = mobile && open;
     if (listRef.current) listRef.current.inert = mobile && !open;
     if (mobile && previousOpen.current !== open) {

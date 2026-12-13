@@ -213,3 +213,24 @@ test('income quick periods use order date even when the credit date is in the fu
   assert.equal(matchesIncomeSearch(bernardini, manual), false);
   assert.equal(matchesIncomeSearch(income({orderDate: date('2025-01-01'), creditDate: date('2026-11-23')}), manual), true);
 });
+
+test('receipt export from incomes preserves income filters and uses the receipt CSV format', async () => {
+  const {Prisma} = await import('../generated/prisma/client');
+  const amount = new Prisma.Decimal(20);
+  const receipt = income({id: 20, incomeType: 'CASH_REGISTER', amount, vatRate: new Prisma.Decimal(0), isCredited: true,
+    paymentMethodId: 4, creditBankId: 5, salesChannelRef: {code: 'SHOP', name: 'Negozio'}, receiptLines: [],
+    credits: [{amount, creditDate: date('2026-09-16'), bankId: 5, paymentMethodId: 4}],
+  });
+  const app = exportService([], [receipt, income({id: 30}), {...receipt, id: 21, amount: new Prisma.Decimal(10)}, {...receipt, id: 22, companyId: 99}]);
+  const result = await app.service('receipts', 21, 32, 'Europe/Rome', new URLSearchParams({dateQuick: 'all', amount: '>=20', source: 'incomes'}), now);
+  const {exportReceiptCsv} = await import('../lib/receipt-csv');
+  const {receiptToCsvRow} = await import('../lib/receipt-import');
+  assert.equal(result.count, 1);
+  assert.equal(result.csv, exportReceiptCsv([receiptToCsvRow(receipt)]));
+  const SearchExportButton = load('components/SearchExportButton.tsx', {}).default;
+  const button = SearchExportButton({entity: 'receipts', incomeSearch: true, returnTo: '/incomes?amount=%3E20&dateQuick=all&mobileList=1'});
+  const url = new URL(button.props.href, 'http://localhost');
+  assert.equal(url.searchParams.get('source'), 'incomes');
+  assert.equal(url.searchParams.get('amount'), '>20');
+  assert.equal(url.searchParams.has('mobileList'), false);
+});

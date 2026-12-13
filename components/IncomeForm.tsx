@@ -423,7 +423,7 @@ export default function IncomeForm({
                 className={`app-form-wizard-step app-form-wizard-step-1${initialIncome?.id ? " hidden-md-up" : ""}`}
                 disabled={Boolean(initialIncome?.id)}
                 onSelect={type => type === "recurring" && onSwitchToRecurring?.()}
-                onSelectCounter={() => window.location.assign("/incomes/cash-register")}
+                onSelectCounter={() => window.location.assign(`/incomes/cash-register?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
             />
 
             <details className="form-section full income-form-section income-document-section" open>

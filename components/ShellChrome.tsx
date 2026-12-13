@@ -145,21 +145,18 @@ function DesktopHeader({
             </Link>
         </div> : null}
         {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni incassi">
-            <Link className="btn btn-lg btn-secondary" href="/recurring-incomes">
+            <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-incomes">
                 <span className="btn-icon" aria-hidden="true">↻</span>
                 Entrate Ricorrenti
             </Link>
         </div> : null}
         {expensePage ? <div className="expense-mobile-header-actions" aria-label="Azioni spese">
-            <Link className="btn btn-lg btn-secondary" href="/recurring-expenses">
+            <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-expenses">
                 <span className="btn-icon" aria-hidden="true">↻</span>Spese ricorrenti</Link>
         </div> : null}
         {recurringExpensePage ?
             <div className="recurring-expense-mobile-header-actions" aria-label="Azioni uscite ricorrenti">
                 <BackTrigger href="/expenses">Spese</BackTrigger>
-                <button className="btn btn-lg btn-primary" type="button" data-recurring-expense-new>
-                    <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi
-                </button>
             </div> : null}
         {recurringIncomePage ?
             <div className="recurring-income-mobile-header-actions" aria-label="Azioni entrate ricorrenti">

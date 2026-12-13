@@ -11,8 +11,8 @@ import {euro, moneyTone} from '@/lib/money';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import IncomeFiltersDrawer from '@/components/IncomeFiltersDrawer';
 import IncomeTrendSelectors from '@/components/IncomeTrendSelectors';
-import IncomesList from '@/components/IncomesList';
-import {prepareIncomeList} from '@/lib/income-list';
+import IncomeListViews from '@/components/IncomeListViews';
+import {incomeCashRegisterGroupKey, prepareIncomeList} from '@/lib/income-list';
 import {badgeClass, fiscalStyles} from '@/lib/income-ui';
 import {requireWorkspace} from '@/lib/auth';
 import {calendarDateInput, civilDateInTimeZone, dateInputInTimeZone} from '@/lib/company-time';
@@ -838,7 +838,7 @@ export default async function IncomesPage({searchParams}: {
             }}/>
 
 
-            <IncomesList
+            <IncomeListViews
                 searchExport
                 mobileSort={mobileSort}
                 monthGrouping={!isSingleMonthRange(
@@ -848,6 +848,13 @@ export default async function IncomesPage({searchParams}: {
                 timeZone={current.company.timeZone}
                 incomes={standardFilteredIncomes}
                 mobileIncomes={mobileSortedIncomes}
+                receipts={filteredIncomes.filter(income => income.incomeType === 'CASH_REGISTER' && income.creditDate).map(income => ({
+                    id: income.id, groupKey: incomeCashRegisterGroupKey(income), recurringIncomeId: income.recurringIncomeId,
+                    description: income.description, amount: Number(income.amount), creditDate: income.creditDate!.toISOString(),
+                    isFiscal: income.isFiscal, mixed: income.isFiscal && Number(income.receiptFiscalAmount ?? income.amount) < Number(income.amount),
+                    vatLabel: income.receiptLines.filter(line => line.isFiscal).map(line => `${line.vatRate}%`).join(' / ') || `${income.vatRate}%`,
+                    salesChannel: income.salesChannelRef.name, salesChannelIcon: income.salesChannelRef.icon, paymentMethod: income.paymentMethodRef.name, paymentMethodIcon: income.paymentMethodRef.icon,
+                }))}
                 cashRegisterGroups={cashRegisterGroups}
                 returnTo={returnTo}
                 filterAction={<IncomeFiltersDrawer

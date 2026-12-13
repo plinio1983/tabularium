@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {runInNewContext} from 'node:vm';
+import ts from 'typescript';
+import {compile} from 'sass';
+import postcss from 'postcss';
+import {euro} from '../lib/money';
+
+const require = createRequire(import.meta.url);
+const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : tree?.props ? [tree, ...nodes(tree.props.children)] : [];
+function render(receipt: any) {
+  const exports: any = {};
+  let stateIndex = 0;
+  const source = ts.transpileModule(readFileSync(new URL('../components/CashRegisterReceiptDetailModal.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
+  runInNewContext(source, {exports, document: {body: {}}, require: (name: string) => {
+    if (name === 'react') return {useState: (initial: unknown) => [stateIndex++ === 0 ? receipt : initial, () => {}], useId: () => 'receipt-detail', useRef: () => ({current: null}), useEffect() {}};
+    if (name === 'react-dom') return {createPortal: (tree: unknown) => tree};
+    if (name === 'next/link') return {default: 'a'};
+    if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
+    return require(name.startsWith('@/lib/') ? name.replace('@/', '../') : name);
+  }});
+  return nodes(exports.default({receiptId: 42, returnTo: '/incomes?mobileList=1', onClose() {}}));
+}
+const sample = {id: 42, description: 'Vendita al banco', amount: 32.5, creditDate: '2026-12-01T10:30:00Z', isFiscal: true, vatRate: 22, mixed: true,
+  salesChannel: 'Negozio', paymentMethod: 'Contanti', bank: 'Cassa', category: 'Vendite',
+  lines: [{amount: 10, isFiscal: true, vatRate: 22, description: 'Prodotto fiscale'}, {amount: 22.5, isFiscal: false, vatRate: 0}]};
+
+test('receipt detail keeps its hero and presents mixed lines, included VAT and category consistently', () => {
+  const content = render(sample);
+  assert.equal(content.find(node => node.props.className === 'receipt-detail-amount').props.children, euro(32.5));
+  assert.equal(content.find(node => node.props.className === 'receipt-detail-date').props.dateTime, sample.creditDate);
+  const amounts = content.filter(node => node.props.className === 'receipt-detail-line-amount').map(node => node.props.children);
+  assert.deepEqual(amounts, [euro(10), euro(22.5)]);
+  assert.ok(content.some(node => node.props.className === 'receipt-detail-line-label' && node.props.children === 'Prodotto fiscale'));
+  assert.ok(content.some(node => node.props.className === 'receipt-detail-line-label' && node.props.children === 'Importo non fiscale'));
+  const tax = content.find(node => node.props.className === 'receipt-detail-tax-summary');
+  assert.ok(nodes(tax).some(node => node.type === 'dd' && node.props.children === euro(1.8)));
+  assert.equal(content.filter(node => node.props.className?.startsWith('receipt-detail-fact is-')).length, 4);
+  assert.equal(content.find(node => node.type === 'a').props.href, '/incomes/cash-register?editId=42&returnTo=%2Fincomes%3FmobileList%3D1');
+});
+
+test('non-fiscal receipts omit the included VAT summary and empty fields retain readable fallbacks', () => {
+  const content = render({...sample, description: ' ', isFiscal: false, mixed: false, lines: [{amount: 32.5, isFiscal: false, vatRate: 0}]});
+  assert.equal(content.some(node => node.props.className === 'receipt-detail-tax-summary'), false);
+  assert.ok(content.some(node => node.props.children === 'Nessuna descrizione inserita'));
+  const legacy = render({...sample, lines: undefined});
+  assert.ok(legacy.some(node => node.props.className === 'receipt-detail-fact is-category'));
+});
+
+test('the mobile receipt detail fills the viewport while only its body scrolls', () => {
+  const css = postcss.parse(compile(new URL('../app/globals.scss', import.meta.url).pathname).css);
+  const values = (selector: string, mobileOnly = false) => {
+    const result: Record<string, string> = {};
+    css.walkRules(rule => {
+      if (rule.selector !== selector) return;
+      if (mobileOnly && !(rule.parent?.type === 'atrule' && (rule.parent as postcss.AtRule).params === '(max-width: 760px)')) return;
+      rule.walkDecls(declaration => {result[declaration.prop] = declaration.value;});
+    });
+    return result;
+  };
+  const backdrop = values('.cash-register-receipt-detail-modal', true);
+  const card = values('.cash-register-receipt-detail-modal .cash-register-receipt-detail-card', true);
+  const body = values('.receipt-detail-body');
+  assert.equal(backdrop.padding, '0');
+  assert.equal(backdrop['align-items'], 'stretch');
+  assert.equal(card.width, '100%');
+  assert.equal(card.height, '100dvh');
+  assert.equal(card['max-height'], '100dvh');
+  assert.equal(card['border-radius'], '0');
+  assert.equal(card.border, '0');
+  assert.equal(card.margin, '0');
+  assert.equal(body['min-height'], '0');
+  assert.equal(body['overflow-y'], 'auto');
+  assert.equal(body.flex, '1 1 auto');
+});

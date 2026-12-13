@@ -1,3 +1,7 @@
+import DesktopReceiptGroup, {DesktopReceiptDescription} from '@/components/DesktopReceiptGroup';
+import IncomeReceiptSelectionController from '@/components/IncomeReceiptSelectionController';
+import ReceiptBulkActions from '@/components/ReceiptBulkActions';
+import type {IncomeReceiptItem} from '@/components/IncomeReceiptGroup';
 import SearchExportButton from '@/components/SearchExportButton';
 import RecordConversionListController from '@/components/RecordConversionListController';
 import {incomeTypeLabel} from '@/lib/record-type-label';
@@ -167,6 +171,7 @@ export default function IncomesList({
                                         monthGrouping = false,
                                         mobileSort = '',
                                         cashRegisterGroups = [],
+                                        receipts,
                                         returnTo,
                                         banks,
                                         paymentMethods,
@@ -185,6 +190,7 @@ export default function IncomesList({
     monthGrouping?: boolean;
     mobileSort?: string;
     cashRegisterGroups?: IncomeCashRegisterGroup[];
+    receipts?: IncomeReceiptItem[];
     returnTo: string;
     banks: SimpleOption[];
     paymentMethods: SimpleOption[];
@@ -207,25 +213,9 @@ export default function IncomesList({
     const dateSort = listDateSort(mobileSort, timeZone);
     const mobileIncomes = suppliedMobileIncomes ?? [...incomes].sort((a, b) => (b.creditDate?.getTime() ?? 0) - (a.creditDate?.getTime() ?? 0) || b.id - a.id);
     const formId = 'incomeBulkForm';
+    const receiptStorageKey = `income-receipts:${decodeURIComponent(returnTo)}`;
 
-    return <div className="incomes-list-shared">
-        <BulkSelectionController/>
-        <ClickableDesktopRows/>
-        <SortableTableController/>
-        <NewIncomePanel initialOpen={initialOpen} showToolbar={false} banks={banks} paymentMethods={paymentMethods}
-                        salesChannels={salesChannels} customers={customers} initialCustomerId={initialCustomerId}/>
-        <RecordConversionListController kind="incomes" formId={formId} returnHref={decodeURIComponent(returnTo)}/>
-        <IncomeEditModalController returnTo={decodeURIComponent(returnTo)} banks={banks} paymentMethods={paymentMethods}
-                                   salesChannels={salesChannels} customers={customers}/>
-        <BulkCopyIncomesModal formId={formId} action={`/api/incomes/bulk?returnTo=${returnTo}`}/>
-        <BulkEditFieldsModal
-            formId={formId}
-            subject="incassi"
-            action={`/api/incomes/bulk?returnTo=${returnTo}`}
-            customers={customers}
-            salesChannels={salesChannels}
-            editableIds={incomes.map(income => income.id)}
-        />
+    const incomeActions = (
         <form id={formId} action={`/api/incomes/bulk?returnTo=${returnTo}`} method="post"
               className="bulk-actions-bar grouped-bulk-actions-bar income-bulk-actions-bar confirm-bulk-form"
               data-bulk-button-group="true">
@@ -295,6 +285,35 @@ export default function IncomesList({
                 {filterAction}
             </div>
         </form>
+    );
+
+    return <div className="incomes-list-shared">
+        <BulkSelectionController/>
+        {receipts && <>
+            <IncomeReceiptSelectionController returnTo={decodeURIComponent(returnTo)}/>
+            <RecordConversionListController kind="incomes" formId="cashRegisterReceiptBulkForm" returnHref={decodeURIComponent(returnTo)}/>
+        </>}
+        <ClickableDesktopRows/>
+        <SortableTableController/>
+        <NewIncomePanel initialOpen={initialOpen} showToolbar={false} banks={banks} paymentMethods={paymentMethods}
+                        salesChannels={salesChannels} customers={customers} initialCustomerId={initialCustomerId}/>
+        <RecordConversionListController kind="incomes" formId={formId} returnHref={decodeURIComponent(returnTo)}/>
+        <IncomeEditModalController returnTo={decodeURIComponent(returnTo)} banks={banks} paymentMethods={paymentMethods}
+                                   salesChannels={salesChannels} customers={customers}/>
+        <BulkCopyIncomesModal formId={formId} action={`/api/incomes/bulk?returnTo=${returnTo}`}/>
+        <BulkEditFieldsModal
+            formId={formId}
+            subject="incassi"
+            action={`/api/incomes/bulk?returnTo=${returnTo}`}
+            customers={customers}
+            salesChannels={salesChannels}
+            editableIds={incomes.map(income => income.id)}
+        />
+        {receipts ? <div className="income-action-bar-slot">
+            <ReceiptBulkActions receipts={receipts} returnTo={decodeURIComponent(returnTo)} incomeSearch filtersTrigger={filterAction}/>
+            {incomeActions}
+        </div> : incomeActions}
+
         <div className="income-mobile-list mobile-record-list" aria-label="Lista incassi mobile">
             <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...cashRegisterGroups.map(group => {
                 const fiscalStyle = group.isFiscal ? fiscalStyles.yes : fiscalStyles.no;
@@ -333,7 +352,7 @@ export default function IncomesList({
                                 </div>
                                 <div className="mobile-record-title-row">
                                     <div className="left-side flex-grow pl-6">
-                                        <span>{group.salesChannelIcon ?? ''} {group.salesChannel}</span>
+                                        <span className="text-secondary strong mobile-record-category">{group.salesChannelIcon ?? ''} {group.salesChannel}</span>
                                         <div
                                             className="mobile-record-subtitle">{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</div>
                                     </div>
@@ -430,7 +449,7 @@ export default function IncomesList({
                                 </div>
                                 <div className="mobile-record-title-row income-mobile-status-row">
                                     <span
-                                        className="badge">{income.salesChannelRef.icon ?? '•'} {income.salesChannelRef.name}</span>
+                                        className="text-secondary strong mobile-record-category">{income.salesChannelRef.icon ?? '•'} {income.salesChannelRef.name}</span>
                                     <span title={statusLabel}
                                           className={`${badgeClass(status.className)} income-badge-compact`}>{status.icon} {statusLabel}</span>
                                 </div>
@@ -455,7 +474,7 @@ export default function IncomesList({
                     <th data-sort-key="billing-period" data-sort-type="number" className="cell-billing-period">Periodo
                         fatt.
                     </th>
-                    <th data-sort-key="order-date" data-sort-type="date" className="cell-order-date">Data riferimento
+                    <th data-sort-key="order-date" data-sort-type="date" className="cell-order-date">Data ordine
                     </th>
                     <th data-sort-key="sales-channel" className="cell-category">Canale vendita</th>
                     {!hideCustomer ? <th data-sort-key="customer" className="cell-supplier">Cliente</th> : null}
@@ -471,7 +490,8 @@ export default function IncomesList({
                 <tbody>
                 {cashRegisterGroups.map(group => {
                     const credited = incomeCreditStatusStyles.ACCREDITATO;
-                    return <tr className="clickable-desktop-row cash-register-aggregate-table-row"
+                    const groupReceipts = receipts?.filter(receipt => receipt.groupKey === group.key);
+                    const summary = <tr className="clickable-desktop-row cash-register-aggregate-table-row"
                                data-row-href={cashRegisterGroupHref(group)}
                                data-sort-row
                                data-sort-billing-period={String(group.billingYear * 12 + group.billingMonth)}
@@ -488,27 +508,60 @@ export default function IncomesList({
                                tabIndex={0}
                                key={`cash-${group.key}`}>
                         <td className="cell-option">
-                            <input type="checkbox" disabled
-                                   aria-label="I cumulativi degli scontrini non sono selezionabili"/>
+                            <input type="checkbox" disabled={!groupReceipts?.length}
+                                   data-receipt-group-ids={groupReceipts?.map(receipt => receipt.id).join(',')}
+                                   aria-label={groupReceipts?.length ? `Seleziona i ${group.count} scontrini del gruppo` : 'I cumulativi degli scontrini non sono selezionabili'}/>
                         </td>
-                        <td>{formatPeriod(group.billingMonth, group.billingYear)}</td>
-                        <td>{compactDateTableLabel(group.latestCreditDate)}</td>
-                        <td>{group.salesChannelIcon ?? '  •  '} {group.salesChannel}</td>
-                        {!hideCustomer ? <td>🧾 Registratore di cassa</td> : null}
+                        <td className="cell-billing-period">{formatPeriod(group.billingMonth, group.billingYear)}</td>
+                        <td className="cell-order-date">{compactDateTableLabel(group.latestCreditDate)}</td>
+                        <td className="cell-category"><span className="text-secondary strong">{group.salesChannelIcon ?? '  •  '} {group.salesChannel}</span></td>
+                        {!hideCustomer ? <td className="cell-supplier">Registratore di cassa</td> : null}
                         {/*<td>{fiscalBadgeLabel(group)}</td>*/}
-                        <td>{vatBadgeLabel(group)}</td>
-                        <td><strong className={moneyTone(group.amount)}>{euro(group.amount)}</strong>
+                        <td className="cell-fiscal">{vatBadgeLabel(group)}</td>
+                        <td className="cell-amount"><strong className={moneyTone(group.amount)}>{euro(group.amount)}</strong>
                             <span className="income-table-payment-icon" title={group.paymentMethod}
                                   aria-label={`Metodo di pagamento: ${group.paymentMethod}`}>{group.paymentMethodIcon ?? '•'}</span>
                         </td>
-                        <td>{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</td>
+                        <td className="cell-description">{groupReceipts?.length ? <DesktopReceiptDescription>{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</DesktopReceiptDescription> : <>{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</>}</td>
                         {/*<td>{aggregateVatBadge(group)}</td>*/}
                         <td className="cell-credit-state">
                             <span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span>
                         </td>
-                        <td className="text-center"><span className="badge badge-color tone-muted">✕</span></td>
-                        <td className="text-center">{compactDateTableLabel(group.latestCreditDate)}</td>
+                        <td className="cell-invoice-state"><span className="badge badge-color tone-muted">✕</span></td>
+                        <td className="cell-order-date">{compactDateTableLabel(group.latestCreditDate)}</td>
                     </tr>;
+                    if (!groupReceipts?.length) return summary;
+                    const receiptRows = groupReceipts.map(receipt => <tr key={receipt.id} className="clickable-desktop-row"
+                            data-sort-row={groupReceipts.length === 1 ? true : undefined}
+                            data-sort-billing-period={String(group.billingYear * 12 + group.billingMonth)}
+                            data-sort-order-date={dateSortValue(new Date(receipt.creditDate))}
+                            data-sort-credit-date={dateSortValue(new Date(receipt.creditDate))}
+                            data-sort-sales-channel={receipt.salesChannel}
+                            data-sort-customer="Registratore di cassa"
+                            data-sort-fiscal={receipt.isFiscal ? '1' : '0'}
+                            data-sort-description={receipt.description || `Scontrino #${receipt.id}`}
+                            data-sort-amount={String(receipt.amount)}
+                            data-sort-vat={receipt.vatLabel}
+                            data-sort-credit-status={credited.label}
+                            data-sort-invoice-status=""
+                            data-income-receipt-id={receipt.id} tabIndex={0} aria-haspopup="dialog" aria-label={`Apri dettaglio scontrino ${receipt.id}`}>
+                            <td className="cell-option"><input type="checkbox" name="ids" form="cashRegisterReceiptBulkForm" value={receipt.id} aria-label={`Seleziona scontrino ${receipt.id}`}/></td>
+                            <td className="cell-billing-period">{formatPeriod(group.billingMonth, group.billingYear)}</td>
+                            <td className="cell-order-date">{compactDateTableLabel(new Date(receipt.creditDate))}</td>
+                            <td className="cell-category"><span className="text-secondary strong">{receipt.salesChannelIcon ?? '  •  '} {receipt.salesChannel}</span></td>
+                            {!hideCustomer && <td className="cell-supplier">Registratore di cassa</td>}
+                            <td className="cell-fiscal">{vatBadgeLabel({...group, isFiscal: receipt.isFiscal, mixedFiscal: receipt.mixed, vatRates: receipt.vatLabel.split(' / ').map(rate => Number(rate.replace('%', '')))})}</td>
+                            <td className="cell-amount"><strong className={moneyTone(receipt.amount)}>{euro(receipt.amount)}</strong>
+                                <span className="income-table-payment-icon" title={receipt.paymentMethod} aria-label={`Metodo di pagamento: ${receipt.paymentMethod}`}>{receipt.paymentMethodIcon ?? '•'}</span></td>
+                            <td className="cell-description">{groupReceipts.length > 1 ? <DesktopReceiptDescription>{receipt.description?.trim() || `Scontrino #${receipt.id}`}</DesktopReceiptDescription> : receipt.description?.trim() || `Scontrino #${receipt.id}`}</td>
+                            <td className="cell-credit-state"><span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span></td>
+                            <td className="cell-invoice-state"><span className="badge badge-color tone-muted">✕</span></td>
+                            <td className="cell-order-date">{compactDateTableLabel(new Date(receipt.creditDate))}</td>
+                        </tr>);
+                    if (groupReceipts.length === 1) return receiptRows[0];
+                    return <DesktopReceiptGroup key={group.key} groupKey={group.key} storageKey={receiptStorageKey} summary={summary}>
+                        {receiptRows}
+                    </DesktopReceiptGroup>;
                 })}
                 {incomes.map(income => {
                     const status = creditStatus(income, timeZone);
@@ -542,33 +595,33 @@ export default function IncomesList({
                                    data-credit-complete={creditState === 'ACCREDITATO' ? "true" : "false"}
                                    aria-label={`Seleziona incasso ${income.id}`}/>
                         </td>
-                        <td>{formatPeriod(income.billingMonth, income.billingYear)}</td>
-                        <td>{compactDateTableLabel(income.orderDate ?? income.creditDate)}</td>
-                        <td>{income.salesChannelRef.icon ?? '  •  '} {income.salesChannelRef.name}</td>
-                        {!hideCustomer ? <td>{income.customer ?
-                            <Link
+                        <td className="cell-billing-period">{formatPeriod(income.billingMonth, income.billingYear)}</td>
+                        <td className="cell-order-date">{compactDateTableLabel(income.orderDate ?? income.creditDate)}</td>
+                        <td className="cell-category"><span className="text-secondary strong">{income.salesChannelRef.icon ?? '  •  '} {income.salesChannelRef.name}</span></td>
+                        {!hideCustomer ? <td className="cell-supplier">{income.customer ?
+                            <Link className="supplier-table-link"
                                 href={`/clients/${income.customer.id}?returnTo=${returnTo}`}>{income.customer.businessName}</Link> : '-'}</td> : null}
                         {/*<td>{fiscalBadge(income)}</td>*/}
-                        <td>{vatBadge(income.vatRate)}</td>
+                        <td className="cell-fiscal">{vatBadge(income.vatRate)}</td>
                         <td className="cell-amount">
                             <strong className={moneyTone(Number(income.amount))}>{euro(Number(income.amount))}</strong>
                             <span className="income-table-payment-icon" title={income.paymentMethodRef.name}
                                   aria-label={`Metodo di pagamento: ${income.paymentMethodRef.name}`}>{income.paymentMethodRef.icon ?? '•'}</span>
                         </td>
-                        <td>{income.recurringIncomeId ? <span
+                        <td className="cell-description">{income.recurringIncomeId ? <span
                             className="badge color-badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null} {income.description ?? '-'}</td>
                         <td className="cell-credit-state">
                             {/*{ creditState === 'ACCREDITATO' ? <small className="text-ok strong">{status.icon} {statusLabel}</small> : <span className={badgeClass(status.className)}>{status.icon} {statusLabel}</span>}*/}
                             <span className={badgeClass(status.className)}>{status.icon} {statusLabel}</span>
                         </td>
-                        <td className="text-center">{income.isFiscal ?
+                        <td className="cell-invoice-state">{income.isFiscal ?
                             <span className="expense-invoice-indicator"><span
                                 className={badgeClass(invoice.className)}>{invoice.icon} {invoice.label}</span><ExpenseInvoiceAttachmentsLink
                                 attachments={invoiceAttachments(income)}
                                 endpointBase="/api/income-attachments"/></span> :
                             <span className="badge tone-muted">✕</span>}
                         </td>
-                        <td className="text-center">{compactDateTableLabel(income.creditDate)}</td>
+                        <td className="cell-order-date">{compactDateTableLabel(income.creditDate)}</td>
                     </tr>;
                 })}
                 {!incomes.length && !cashRegisterGroups.length ? <tr>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import {useSearchParams} from 'next/navigation';
 import {compareListDates, hasMultipleMonths, listMonthKey, listMonthLabel} from '@/lib/list-month-groups';
 
@@ -45,7 +45,14 @@ function applySort(table: HTMLTableElement, key: string, direction: 'asc' | 'des
     const compared = compareValues(sortValue(a, key), sortValue(b, key), type);
     return direction === 'asc' ? compared : -compared;
   });
-  rows.forEach(row => body.appendChild(row));
+  rows.forEach(row => {
+    body.appendChild(row);
+    if (row.dataset.receiptGroup) {
+      Array.from(body.querySelectorAll<HTMLTableRowElement>('tr[data-receipt-member]'))
+        .filter(member => member.dataset.receiptMember === row.dataset.receiptGroup)
+        .forEach(member => body.appendChild(member));
+    }
+  });
   body.querySelectorAll('[data-month-heading]').forEach(row => row.remove());
   if (temporal && table.dataset.monthGrouping === 'true') {
     const keys = rows.map(row => listMonthKey(dateValue(row), key === 'billing-period' ? 'billing' : 'date', table.dataset.monthTimeZone ?? 'UTC'));
@@ -95,7 +102,7 @@ function isInteractiveTarget(target: EventTarget | null) {
 export default function SortableTableController() {
   const query = useSearchParams().toString();
   const sorts = useRef<Array<{key: string; direction: 'asc' | 'desc'}>>([]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.querySelectorAll<HTMLTableElement>('table[data-sortable-table]').forEach((table, index) => {
       table.querySelectorAll<HTMLElement>('[data-sort-key]').forEach(header => {
         header.classList.add('sortable-th');
@@ -107,6 +114,7 @@ export default function SortableTableController() {
       const defaultSort = sorts.current[index]?.key ?? table.dataset.currentSort ?? table.dataset.defaultSort;
       const defaultDirection = sorts.current[index]?.direction ?? (table.dataset.currentSortDir === 'asc' || (!table.dataset.currentSortDir && table.dataset.defaultSortDir === 'asc') ? 'asc' : 'desc');
       if (defaultSort) applySort(table, defaultSort, defaultDirection);
+      table.dataset.sortReady = 'true';
     });
 
     const onClick = (event: MouseEvent) => {

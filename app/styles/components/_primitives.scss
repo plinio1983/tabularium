@@ -298,6 +298,26 @@ button {
   font-size: 18px;
 }
 
+
+.btn-ghost {
+  background: transparent !important;
+  color: var(--accent);
+  border: 1px solid transparent !important;
+}
+
+.btn-ghost:hover {
+  background: #eef2ff;
+}
+
+.btn-link {
+  //min-height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 850;
+}
+
 .btn-option {
   color: var(--text);
   //border: 1px solid #cbcbcb85;
@@ -412,25 +432,6 @@ button {
     background: #047857;
     border-color: #047857;
   }
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--accent);
-  border: 1px solid transparent;
-}
-
-.btn-ghost:hover {
-  background: #eef2ff;
-}
-
-.btn-link {
-  min-height: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-weight: 850;
 }
 
 .btn-block {

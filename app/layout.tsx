@@ -28,7 +28,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const current = await getCurrentSession();
   let style = current?.user.name ? 'app-content fixed' : 'app-content ' ;
-  return <html lang="it"><body><main className="shell">
+  return <html lang="it" suppressHydrationWarning><head>
+    <script dangerouslySetInnerHTML={{__html: "document.documentElement.dataset.uiScripted = 'true';"}}/>
+  </head><body><main className="shell">
     <CompanyTimeZoneProvider timeZone={current?.company?.timeZone}>
     <Suspense fallback={null}><NavigationProgress /></Suspense>
     <Suspense fallback={null}><MobilePageTransition /></Suspense>

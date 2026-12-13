@@ -13,7 +13,7 @@ function render(query: string, pathname = '/expenses', kind = 'expense') {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
   runInNewContext(source, {exports, URLSearchParams, require: (name: string) => {
-    if (name === 'react') return {useState: () => [true, () => {}], useRef: (value: unknown) => ({current: value}), useEffect() {}};
+    if (name === 'react') return {useState: () => [true, () => {}], useRef: (value: unknown) => ({current: value}), useEffect() {}, useLayoutEffect() {}};
     if (name === 'next/navigation') return {usePathname: () => pathname, useSearchParams: () => new URLSearchParams(query)};
     return require(name);
   }, window: {scrollY: 180, location: {search: query}, history: {

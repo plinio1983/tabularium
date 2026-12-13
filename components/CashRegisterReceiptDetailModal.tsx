@@ -132,13 +132,22 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                             }).format(new Date(receipt.creditDate))}</span>
                         </time>
                     </section>
-                    {receipt.lines?.length ? <section className="receipt-detail-information"><h3>Importi inseriti</h3>
-                        <ul className="cash-register-line-list">{receipt.lines.map((line, index) => <li key={index}>
-                            <span>{line.isFiscal ? `Rep. ${line.vatRate}%` : 'Non fiscale'}{line.description ? ` · ${line.description}` : ''}</span><strong>{euro(line.amount)}</strong>
-                        </li>)}</ul>
-                        <p className="muted">
-                            IVA inclusa {euro(receiptLineSummary(receipt.lines).receiptVatAmount)}</p>{receipt.category &&
-                            <p>Categoria: {receipt.category}</p>}</section> : null}
+                    {receipt.lines?.length ? <section className="receipt-detail-information receipt-detail-line-section" aria-labelledby={`${titleId}-lines`}>
+                        <div className="receipt-detail-section-heading">
+                            <h3 id={`${titleId}-lines`}>Importi inseriti</h3>
+                            <span>{receipt.lines.length} {receipt.lines.length === 1 ? 'importo' : 'importi'}</span>
+                        </div>
+                        <ol className="receipt-detail-lines">{receipt.lines.map((line, index) => <li key={index}>
+                            <div className="receipt-detail-line-text">
+                                <span className="receipt-detail-line-label">{line.description?.trim() || (line.isFiscal ? 'Importo fiscale' : 'Importo non fiscale')}</span>
+                                <span className="receipt-detail-line-tax">{line.isFiscal ? `IVA ${line.vatRate}% inclusa` : 'Non fiscale'}</span>
+                            </div>
+                            <strong className="receipt-detail-line-amount">{euro(line.amount)}</strong>
+                        </li>)}</ol>
+                        {receipt.isFiscal ? <dl className="receipt-detail-tax-summary">
+                            <div><dt>IVA inclusa nel totale</dt><dd>{euro(receiptLineSummary(receipt.lines).receiptVatAmount)}</dd></div>
+                        </dl> : null}
+                    </section> : null}
                     <section className="receipt-detail-information" aria-label="Dati dello scontrino">
                         <div className="receipt-detail-description">
                             <h3>Descrizione</h3>
@@ -148,7 +157,8 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                             {([
                                 ['channel', 'Canale di vendita', receipt.salesChannel],
                                 ['payment', 'Metodo di pagamento', receipt.paymentMethod],
-                                ['bank', 'Conto di accredito', receipt.bank]
+                                ['bank', 'Conto di accredito', receipt.bank],
+                                ...(receipt.category?.trim() ? [['category', 'Categoria', receipt.category] as const] : [])
                             ] as const).map(([kind, label, value]) => <div className={`receipt-detail-fact is-${kind}`}
                                                                            key={kind}>
                                 <dt><span className="receipt-detail-fact-icon" aria-hidden="true"><ReceiptDetailIcon
@@ -173,7 +183,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
     </div>, document.body);
 }
 
-function ReceiptDetailIcon({kind}: { kind: 'receipt' | 'channel' | 'payment' | 'bank' }) {
+function ReceiptDetailIcon({kind}: { kind: 'receipt' | 'channel' | 'payment' | 'bank' | 'category' }) {
     return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"
                 strokeLinejoin="round">
         {kind === 'receipt' ? <>
@@ -187,6 +197,10 @@ function ReceiptDetailIcon({kind}: { kind: 'receipt' | 'channel' | 'payment' | '
         {kind === 'payment' ? <>
             <rect x="3" y="5" width="18" height="14" rx="3"/>
             <path d="M3 10h18M7 15h3"/>
+        </> : null}
+        {kind === 'category' ? <>
+            <path d="M3 4h7l11 11-7 7L3 11V4Z"/>
+            <circle cx="7" cy="8" r="1"/>
         </> : null}
         {kind === 'bank' ? <>
             <path d="m3 8 9-5 9 5H3ZM5 11v6m7-6v6m7-6v6M3 21h18M4 18h16"/>

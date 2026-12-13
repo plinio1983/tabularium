@@ -361,9 +361,11 @@
 }
 
 .btn-sm .btn-icon,
-.btn-md .btn-icon,
-.btn-lg .btn-icon {
+.btn-md .btn-icon {
   font-size: 115%;
+}
+.btn-lg .btn-icon {
+  font-size: 125%;
 }
 
 .icon-action {

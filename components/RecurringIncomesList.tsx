@@ -131,8 +131,8 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                 </details>
                 <div className="bulk-direct-actions" data-bulk-direct-actions data-bulk-form={formId} data-bulk-multi-edit="true" data-bulk-edit-event="true" data-edit-base="/recurring-incomes/" data-edit-suffix="/edit" data-edit-trigger-attr="data-recurring-income-edit-id" data-return-to={returnTo}>
                     <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
-                    <button type="submit" className="bulk-direct-link hidden-xs-down" name="bulkAction" value="deactivate" data-bulk-shortcut data-confirm-label="Disattiva" data-floating-label="Disattiva" data-floating-icon="⏻" disabled>
-                        <span className="btn-icon icon-small">⏻</span><span className="hidden-sm-down">Disattiva</span>
+                    <button type="submit" className="bulk-direct-link" name="bulkAction" value="deactivate" data-bulk-shortcut data-recurring-state-action data-confirm-label="Disattiva" data-floating-label="Disattiva" data-floating-icon="⏻" disabled>
+                        <span className="btn-icon icon-small">⏻</span><span className="bulk-label" data-recurring-state-label>Disattiva</span>
                     </button>
                 </div>
             </div>
@@ -172,7 +172,7 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                         const billing = `${billingLabels[item.billingPeriodMode] ?? item.billingPeriodMode}${item.billingMonth ? ` · ${months[item.billingMonth]}` : ''}`;
                         return <tr key={item.id} className="clickable-desktop-row" data-row-href={`/recurring-incomes/${item.id}?returnTo=${returnTo}`} aria-label={`Apri entrata ricorrente ${item.id}`} tabIndex={0}>
                             <td className="cell-center">
-                                <input form={formId} type="checkbox" name="ids" value={item.id} aria-label={`Seleziona entrata ricorrente ${item.id}`}/>
+                                <input form={formId} type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={`Seleziona entrata ricorrente ${item.id}`}/>
                             </td>
                             <td><RecurringStateToggle variant="button" kind="income" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={returnTo}/></td>
                             <td className="recurring-supplier-cell" title={item.customer?.businessName ?? ''}>
@@ -203,7 +203,7 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                     const credit = item.isAutomaticCredit ? `${item.paymentMethod?.icon ?? '•'} ${item.paymentMethod?.name ?? 'Automatico'}` : 'Manuale';
                     return <div className="recurring-mobile-item-shell" key={item.id}>
                         <div className="recurring-mobile-select">
-                            <input form={formId} type="checkbox" name="ids" value={item.id} aria-label={`Seleziona entrata ricorrente ${item.id}`}/>
+                            <input form={formId} type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={`Seleziona entrata ricorrente ${item.id}`}/>
                         </div>
                         <Link className="recurring-mobile-item-link" href={`/recurring-incomes/${item.id}?returnTo=${returnTo}`}>
                             <RecurringStateCard kind="income" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)}>

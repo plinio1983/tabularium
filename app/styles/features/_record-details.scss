@@ -221,6 +221,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 
 @media (max-width: 760px) {
   .bulk-actions-bar :is(.bulk-add-link, .bulk-filter-action),
+  .recurring-expense-mobile-page-title > .recurring-expense-title-add,
   .floating-bulk-actions-inner :is(.floating-bulk-new, .floating-bulk-filter) {
     box-sizing: border-box;
     display: inline-flex;
@@ -258,6 +259,19 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 .floating-bulk-delete {
   color: #b42318;
   border-color: #fecdd3;
+}
+
+.floating-bulk-recurring-state > .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+
+  > svg {
+    display: block;
+  }
 }
 
 .floating-bulk-button.is-disabled {
@@ -494,6 +508,11 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
     gap: 8px;
   }
 
+  :is(.expense-detail-page, .client-detail-page) .record-detail-hero .record-detail-meta-line {
+    max-width: max-content;
+    justify-self: center;
+  }
+
   :is(.expense-detail-page, .recurring-expense-detail-page, .supplier-detail-page, .employee-detail-page, .client-detail-page, .income-detail-page, .recurring-income-detail-page, .product-tracking-detail-page) .record-detail-hero .record-detail-kicker,
   :is(.expense-detail-page, .recurring-expense-detail-page, .supplier-detail-page, .employee-detail-page, .client-detail-page, .income-detail-page, .recurring-income-detail-page, .product-tracking-detail-page) .record-detail-hero .record-detail-meta-line,
   :is(.expense-detail-page, .recurring-expense-detail-page, .supplier-detail-page, .employee-detail-page, .client-detail-page, .income-detail-page, .recurring-income-detail-page, .product-tracking-detail-page) .record-detail-hero .record-detail-meta-line strong,
@@ -527,7 +546,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   }
 
   .recurring-income-detail-page .record-detail-meta-line .recurring-income-description,
-  .client-detail-page .record-detail-meta-line .client-detail-alias,
+  //.client-detail-page .record-detail-meta-line .client-detail-alias,
   .supplier-detail-page .record-detail-meta-line .supplier-detail-alias,
   .recurring-expense-detail-page .record-detail-meta-line .recurring-detail-description {
     display: block;
@@ -588,6 +607,10 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   font-size: clamp(28px, 4vw, 46px);
   line-height: .98;
   letter-spacing: -.045em;
+}
+
+.record-detail-document .record-detail-meta-line {
+  display: flex;
 }
 
 .record-detail-meta-line {
@@ -696,6 +719,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 
 .record-detail-amount-panel-header-row {
   white-space: nowrap;
+  height: 18px;
 
   > .badge {
     border-width: 1px;
@@ -1789,7 +1813,7 @@ body.invoice-attachments-modal-open {
 
 .mobile-record-item {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-columns: 24px minmax(0, 1fr);
   grid-gap: 4px;
   gap: 4px;
   padding: 20px 12px 20px 6px;
@@ -1832,11 +1856,21 @@ body.invoice-attachments-modal-open {
 }
 
 @media (max-width: 760px) {
-  .mobile-record-item:has(> .mobile-record-select input[name='ids']:checked),
+  .mobile-record-item:not(.income-page-content .mobile-record-item):has(> .mobile-record-select input[name='ids']:checked),
   .recurring-mobile-item-shell:has(> .recurring-mobile-select input[name='ids']:checked),
   .cash-register-receipt-row:has(> .mobile-record-select input[name='ids']:checked) {
     border-color: var(--accent);
     border: 1px solid var(--accent);
+    box-shadow: 0 0 0 2px rgb(38 86 217 / 12%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+}
+
+// Selection must not change row geometry or replace a status border.
+@media (max-width: 760px) {
+  .income-page-content .mobile-record-item:has(> .mobile-record-select :is(input[name='ids']:checked, input[data-receipt-group-ids]:checked, input[data-receipt-group-ids]:indeterminate)) {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
     box-shadow: 0 0 0 2px rgb(38 86 217 / 12%);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent);
   }
@@ -2064,11 +2098,6 @@ body.invoice-attachments-modal-open {
 .income-mobile-item .mobile-record-title-row strong {
   color: #0f766e;
   padding-left: 4px;
-}
-
-.income-mobile-item .mobile-record-title-row .left-side {
-  //display: flex;
-  gap: 4px;
 }
 
 .income-mobile-item .mobile-record-title-row .right-side {
@@ -2938,25 +2967,38 @@ body.invoice-attachments-modal-open {
   }
 }
 
-// These action bars use the mobile layout up to 760px.
+// Mobile action menus use the same burger icon in source and floating bars.
 @media (max-width: 760px) {
   .bulk-action-trigger > .btn-icon,
-  .floating-bulk-menu-trigger > .btn-icon:not(.floating-bulk-caret) {
-    display: none;
-  }
-
+  .floating-bulk-menu-trigger > .btn-icon:not(.floating-bulk-caret),
   .bulk-action-trigger > .bulk-label,
   .floating-bulk-menu-trigger > .floating-bulk-menu-label {
-    display: inline;
+    display: none !important;
   }
 
+  .bulk-action-trigger::after,
   .floating-bulk-menu-trigger > .floating-bulk-caret {
     display: inline-block;
     flex: 0 0 auto;
     width: auto;
-    font-size: 12px;
+    min-width: 0;
+    margin: 0 0 0 2px;
+    font-size: .7rem;
+    font-weight: inherit;
     line-height: 1;
-    color: inherit;
+    opacity: .75;
+  }
+
+  .bulk-action-trigger::before,
+  .floating-bulk-menu-trigger::before {
+    content: '';
+    display: block;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
   }
 }
 
@@ -3649,5 +3691,34 @@ body.invoice-attachments-modal-open {
     .expense-payment-add-mobile {
       display: inline-flex;
     }
+  }
+}
+
+@media (max-width: 760px) {
+  .mobile-record-main .mobile-record-category {
+    color: #6042a8;
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 760px) {
+  .income-mobile-list .receipt-mobile-description-container {
+    min-width: 0;
+    flex: 1 1 0;
+
+    .mobile-record-subtitle {
+      flex-basis: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .income-mobile-list .receipt-mobile-description {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

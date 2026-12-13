@@ -68,7 +68,8 @@ a.btn.back-trigger {
 }
 
 @media (max-width: 760px) {
-  .receipt-list-mobile-header-actions a.btn.back-trigger {
+  .receipt-list-mobile-header-actions a.btn.back-trigger,
+  .recurring-expense-mobile-header-actions a.btn.back-trigger {
     width: auto;
     padding-inline: 12px;
 

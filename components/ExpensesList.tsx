@@ -451,7 +451,7 @@ export default function ExpensesList({
                                 <div className="mobile-record-subtitle-left">
                                     {/*-- Categoria -->*/}
                                     {expense.category ?
-                                        <span title={expense.category.name} className="text-secondary strong">
+                                        <span title={expense.category.name} className="text-secondary strong mobile-record-category">
                                             {categoryLabel(expense.category, expense.category.code)}
                                         </span> : null}
                                     <span>&nbsp;•&nbsp;</span>
@@ -473,7 +473,7 @@ export default function ExpensesList({
                         {/*    <div className="mobile-record-subtitle-left">*/}
                         {/*        /!*-- Categoria -->*!/*/}
                         {/*        {expense.category ?*/}
-                        {/*            <span title={expense.category.name} className="text-secondary strong">*/}
+                        {/*            <span title={expense.category.name} className="text-secondary strong mobile-record-category">*/}
                         {/*                    {categoryLabel(expense.category, expense.category.code)}*/}
                         {/*                </span> : null}*/}
                         {/*        <span>&nbsp;•&nbsp;</span>*/}

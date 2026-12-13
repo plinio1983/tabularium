@@ -99,10 +99,25 @@ test('editing and copying existing receipts load all lines without flattening th
   for (const mode of ['edit', 'copy']) {
     const app = setup(mode, receipt);
     app.button('Cash').props.onClick();
+    if (mode === 'edit') app.button('Conferma modifiche').props.onClick();
     const list = app.render().find(node => node.props['aria-label'] === 'Importi inseriti');
     assert.equal(nodes(list).filter(node => node.type === 'li').length, 2);
     assert.ok(app.render().some(node => node.type === 'strong' && node.props.children === euro(23.2)));
   }
+});
+
+test('editing preselects the saved payment method and opens confirmation only through the confirmation button', () => {
+  const app = setup('edit', {id: 9, amount: 12.2, isFiscal: true, vatRate: 22, incomeCategoryId: 1, salesChannelId: 1, bankId: 1, paymentMethodId: 2});
+  assert.equal(app.button('Carta').props['aria-pressed'], true);
+  assert.equal(app.render().some(node => node.props.role === 'dialog'), false);
+  app.button('Cash').props.onClick();
+  assert.equal(app.button('Cash').props['aria-pressed'], true);
+  assert.equal(app.button('Carta').props['aria-pressed'], false);
+  assert.equal(app.render().some(node => node.props.role === 'dialog'), false);
+  app.button('Conferma modifiche').props.onClick();
+  assert.ok(app.render().some(node => node.props.role === 'dialog'));
+  app.button('Annulla e torna al registratore').props.onClick();
+  assert.equal(app.button('Cash').props['aria-pressed'], true);
 });
 
 
@@ -245,6 +260,7 @@ test('editing clears the displayed stored total locally and replaces it only on 
   app.type('200'); app.button('Azzera importo').props.onClick();
   assert.equal(display(), '5,00');
   app.button('Cash').props.onClick();
+  app.button('Conferma modifiche').props.onClick();
   app.button('SALVA MODIFICHE').props.onClick();
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(app.posts.length, 1);

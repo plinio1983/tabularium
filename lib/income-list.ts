@@ -33,23 +33,22 @@ type IncomeListRecord = {
   receiptLines?: Array<{isFiscal: boolean; vatRate: unknown}>;
 };
 
+export function incomeCashRegisterGroupKey(income: Pick<IncomeListRecord, 'billingYear' | 'billingMonth' | 'paymentMethodId' | 'salesChannelId' | 'isFiscal' | 'amount' | 'receiptFiscalAmount'>) {
+  return [income.billingYear, income.billingMonth, income.paymentMethodId, income.salesChannelId,
+    income.isFiscal && incomeFiscalAmount(income) < Number(income.amount) ? 'mixed' : income.isFiscal ? '1' : '0'].join(':');
+}
+
 /**
  * Produces the canonical rows consumed by IncomesList.
- * Cash-register receipts are always collapsed into the same aggregate rows,
- * independently of the page that hosts the shared list.
+ * Cash-register receipts share stable aggregate keys across list views.
+ * Hosts may also expose the corresponding individual receipts.
  */
 export function prepareIncomeList<T extends IncomeListRecord>(incomes: T[]) {
   const standardIncomes = incomes.filter(income => income.incomeType !== 'CASH_REGISTER');
   const cashRegisterGroups = Array.from(incomes
     .filter(income => income.incomeType === 'CASH_REGISTER')
     .reduce((groups, income) => {
-      const key = [
-        income.billingYear,
-        income.billingMonth,
-        income.paymentMethodId,
-        income.salesChannelId,
-        income.isFiscal && incomeFiscalAmount(income) < Number(income.amount) ? 'mixed' : income.isFiscal ? '1' : '0'
-      ].join(':');
+      const key = incomeCashRegisterGroupKey(income);
       const current = groups.get(key) ?? {
         key,
         billingYear: income.billingYear,

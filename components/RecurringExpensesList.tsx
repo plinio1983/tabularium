@@ -251,6 +251,10 @@ export default function RecurringExpensesList({
             <div>
                 <div className="info-title-row"><h2>Uscite ricorrenti</h2><InfoHint compactOnly title="Uscite ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
             </div>
+            <button className="btn btn-md btn-primary recurring-expense-title-add" type="button"
+                    data-recurring-expense-new aria-label="Nuova spesa ricorrente">
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>
+            </button>
         </div>
         <LiveSearch name="search" label="Ricerca spesa ricorrente" placeholder="Fornitore, esercente, dipendente o descrizione"/>
         {activeFilterItems.length ? <div className="recurring-active-filters">
@@ -318,11 +322,11 @@ export default function RecurringExpensesList({
                 </details>
                 <div className="bulk-direct-actions" data-bulk-direct-actions data-bulk-form="recurringExpenseBulkForm" data-bulk-multi-edit="true" data-bulk-edit-event="true" data-edit-base="/recurring-expenses/" data-edit-suffix="" data-edit-trigger-attr="data-recurring-expense-detail-edit-id" data-return-to={returnTo}>
                     <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
-                    <button type="submit" className="bulk-direct-link is-disabled hidden-sp-down" name="bulkAction" value="deactivate" data-bulk-shortcut data-floating-label="Disattiva" data-floating-icon="⏻" data-confirm-label="Disattiva" disabled><span className="btn-icon">⏻</span><span className="hidden-sm-down">Disattiva</span></button>
+                    <button type="submit" className="bulk-direct-link is-disabled" name="bulkAction" value="deactivate" data-bulk-shortcut data-recurring-state-action data-floating-label="Disattiva" data-floating-icon="⏻" data-confirm-label="Disattiva" disabled><span className="btn-icon">⏻</span><span className="bulk-label" data-recurring-state-label>Disattiva</span></button>
                 </div>
             </div>
             <div className="bulk-inner-container">
-                <button className="bulk-direct-link bulk-add-link btn btn-md btn-primary" type="button" data-bulk-new data-recurring-expense-new data-floating-label="Spesa ricorrente">
+                <button className="bulk-direct-link bulk-add-link btn btn-md btn-primary recurring-expense-bar-add" type="button" data-bulk-new data-recurring-expense-new data-floating-label="Spesa ricorrente">
                     <span className="btn-icon btn-icon-add">＋</span>
                     <span className="hidden-sm-down">Spesa ricorrente</span>
                 </button>
@@ -364,7 +368,7 @@ export default function RecurringExpensesList({
 
                         return <tr className="clickable-desktop-row" data-row-href={`/recurring-expenses/${item.id}?returnTo=${returnTo}`} tabIndex={0} key={item.id}>
                             <td className="cell-center">
-                                <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} aria-label={`Seleziona spesa ricorrente ${item.id}`}/>
+                                <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={`Seleziona spesa ricorrente ${item.id}`}/>
                             </td>
                             <td className="cell-left">
                                 <RecurringStateToggle variant="button" kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={returnTo}/>
@@ -407,7 +411,7 @@ export default function RecurringExpensesList({
                     const payment = paymentChannelName ? `${item.paymentMethod?.icon ?? '  •  '} ${paymentChannelName}` : 'Manuale';
                     return <div className="recurring-mobile-item-shell" key={`mobile-recurring-${item.id}`}>
                         <div className="recurring-mobile-select">
-                            <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} aria-label={`Seleziona spesa ricorrente ${item.id}`}/>
+                            <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={`Seleziona spesa ricorrente ${item.id}`}/>
                         </div>
                         <Link className="recurring-mobile-item-link" href={`/recurring-expenses/${item.id}?returnTo=${returnTo}`}>
                             <RecurringStateCard kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)}>

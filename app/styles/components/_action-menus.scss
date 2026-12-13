@@ -1,5 +1,8 @@
 // Shared visual treatment; each menu retains its positioning and open/close behavior.
-:is(.bulk-action-menu-panel, .floating-bulk-menu-panel, .detail-actions-menu-panel, .recurring-detail-actions-panel) {
+.bulk-action-menu > .bulk-action-menu-panel,
+.floating-bulk-menu-wrap > .floating-bulk-menu-panel,
+.detail-actions-menu > .detail-actions-menu-panel,
+.recurring-detail-actions-menu > .recurring-detail-actions-panel {
   gap: 3px;
   padding: 8px;
   border: 1px solid #e2e7ef;
@@ -7,9 +10,12 @@
   background: var(--card);
   box-shadow: 0 12px 36px rgb(15 23 42 / 12%), 0 2px 6px rgb(15 23 42 / 4%);
   text-align: left;
+  width: max-content;
+  min-width: 230px;
+  max-width: min(320px, calc(100vw - 32px));
 }
 
-:is(.bulk-action-menu-panel, .floating-bulk-menu-panel, .detail-actions-menu-panel, .recurring-detail-actions-panel, .bulk-action-modal-actions) {
+body :is(.bulk-action-menu-panel, .floating-bulk-menu-panel, .detail-actions-menu-panel, .recurring-detail-actions-panel, .bulk-action-modal-actions) {
   :is(button.btn, a.btn, button:not(.btn), .bulk-direct-link) {
     display: flex;
     align-items: center;
@@ -47,7 +53,9 @@
       background: #eef3fb;
       color: var(--accent);
 
-      .btn-icon { color: inherit; }
+      .btn-icon {
+        color: inherit;
+      }
     }
 
     &:focus-visible {
@@ -62,7 +70,9 @@
       cursor: not-allowed;
       opacity: .45;
 
-      > * { opacity: 1; }
+      > * {
+        opacity: 1;
+      }
     }
 
     &:is(.danger-menu-item, .detail-actions-delete, .btn-danger, .bulk-direct-danger) {
@@ -71,7 +81,9 @@
       border-radius: 0 0 10px 10px;
       color: #b42318;
 
-      .btn-icon { color: inherit; }
+      .btn-icon {
+        color: inherit;
+      }
 
       &:not(:disabled, [aria-disabled='true'], .is-disabled):hover {
         background: #fff1f2;
@@ -80,7 +92,14 @@
     }
   }
 
-  [hidden] { display: none; }
+  [hidden] {
+    display: none;
+  }
+
+  // Menu labels remain visible on mobile, including labels cloned into the floating bar.
+  :is(button, a) > :is(.hidden-sm-down, .bulk-label, .floating-bulk-label) {
+    display: inline !important;
+  }
 }
 
 .bulk-action-modal .bulk-action-modal-actions {

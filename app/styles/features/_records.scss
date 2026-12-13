@@ -383,7 +383,7 @@ body.drawer-open {
 
 .recurring-mobile-item {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .recurring-mobile-item-disabled {
@@ -780,7 +780,7 @@ body.drawer-open {
     align-items: flex-end;
     gap: 8px;
     flex: 0 0 auto;
-    padding: 4px;
+    padding: 0 4px 0 6px;
     margin: 0;
   }
 }
@@ -2558,8 +2558,11 @@ table th, table td {
 }
 
 .income-mobile-item .mobile-record-title-row .left-side {
+  gap: 4px;
+
   @media (max-width: 760px) {
     display: flex;
+    flex-direction: column;
     align-items: baseline;
     column-gap: 10px;
     row-gap: 4px;
@@ -3011,7 +3014,6 @@ table th, table td {
 }
 
 
-
 .expense-period-mode {
   width: 100%;
   min-width: 0;
@@ -3148,5 +3150,98 @@ table th, table td {
 @media (max-width: 760px) {
   .cash-register-receipts-page .record-top-summary-item:last-child {
     border-bottom: 0;
+  }
+}
+
+.incomes-list-shared .bulk-actions-bar[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  .incomes-list-shared {
+    .receipt-group-members[hidden] {
+      display: none !important;
+    }
+
+    .receipt-group-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .receipt-group-summary {
+      cursor: pointer;
+    }
+
+    .income-receipt-group.is-expanded .receipt-group-summary .mobile-record-link {
+      text-align: right;
+    }
+
+    .income-receipt-group.is-expanded .receipt-group-summary {
+      border: 0;
+      box-shadow: none;
+      padding: 20px 12px 0 6px;
+    }
+
+    .receipt-member {
+      cursor: pointer;
+      background: transparent;
+    }
+
+    input[type='checkbox']:disabled {
+      cursor: not-allowed;
+      opacity: .4;
+    }
+  }
+}
+
+// Both action sets occupy the same grid cell, reserving their maximum height.
+// Switching selection changes visibility, never the list's vertical position.
+.incomes-list-shared .income-action-bar-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  position: sticky;
+  top: 58px;
+  z-index: 99;
+  margin: 0 0 10px;
+  padding: 8px 0;
+
+  > .bulk-actions-bar {
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+  }
+
+  > .bulk-actions-bar[hidden] {
+    display: flex !important;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.incomes-table {
+  tr[hidden] {
+    display: none !important;
+  }
+
+  .receipt-description-link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .receipt-description-arrow {
+    display: inline-block;
+    text-decoration: none;
   }
 }

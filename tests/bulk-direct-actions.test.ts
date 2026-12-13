@@ -7,6 +7,9 @@ import ts from 'typescript';
 function setup(kind: 'expense' | 'income') {
   class Button {
     disabled = true;
+    value = '';
+    label = {textContent: ''};
+    querySelector() {return this.label;}
     dataset: Record<string, string> = {};
     attributes = new Map<string, string>();
     classes = new Set<string>();
@@ -30,10 +33,27 @@ function setup(kind: 'expense' | 'income') {
     querySelector: (selector: string) => selector === '[data-bulk-copy]' ? copy : null,
     querySelectorAll: () => [shortcut],
   };
-  return {copy, shortcut, menuCopy, sync(ids: string[]) {
-    selected = ids.map(value => ({value, dataset: {}}));
+  return {copy, shortcut, menuCopy, sync(ids: string[], active?: boolean[]) {
+    if (active) shortcut.dataset.recurringStateAction = '';
+    selected = ids.map((value, index) => ({value, dataset: {recurringActive: String(active?.[index] ?? true)}, closest: () => null}));
     exports.syncDirectActionGroup(group);
   }};
+}
+
+for (const kind of ['expense', 'income'] as const) {
+  test(`${kind}: recurring shortcut switches both label and submitted action with selection`, () => {
+    const app = setup(kind);
+    app.sync(['1'], [false]);
+    assert.equal(app.shortcut.value, 'activate');
+    assert.equal(app.shortcut.label.textContent, 'Attiva');
+    assert.equal(app.shortcut.dataset.floatingLabel, 'Attiva');
+    app.sync(['1', '2'], [false, true]);
+    assert.equal(app.shortcut.value, 'deactivate');
+    assert.equal(app.shortcut.label.textContent, 'Disattiva');
+    assert.equal(app.shortcut.dataset.confirmLabel, 'Disattiva');
+    app.sync([], []);
+    assert.equal(app.shortcut.disabled, true);
+  });
 }
 
 for (const kind of ['expense', 'income'] as const) {
