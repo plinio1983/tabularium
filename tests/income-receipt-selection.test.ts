@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 const require = createRequire(import.meta.url);
 
-function setup() {
+function setup(receiptsOnly = false) {
   const incomeForm = {id: 'incomeBulkForm', hidden: false};
   const receiptForm = {id: 'cashRegisterReceiptBulkForm', hidden: true};
   class Input {
@@ -24,6 +24,7 @@ function setup() {
   const selectReceipts = new Input(); selectReceipts.dataset.bulkTarget = receiptForm.id;
   const listeners = new Map<string, Function>();
   const exports: any = {};
+  let view: any = null;
   const source = ts.transpileModule(readFileSync(new URL('../components/IncomeReceiptSelectionController.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
   runInNewContext(source, {exports, HTMLInputElement: Input, Event,
     document: {
@@ -31,10 +32,12 @@ function setup() {
       getElementById: (id: string) => id === incomeForm.id ? incomeForm : receiptForm,
       addEventListener: (name: string, fn: Function) => listeners.set(name, fn), removeEventListener() {}, dispatchEvent() {},
     },
-    require: (name: string) => name === 'react' ? {useLayoutEffect: (fn: Function) => fn(), useState: () => [null, () => {}]} : name.startsWith('@/') ? {} : require(name),
+    require: (name: string) => name === 'react' ? {useLayoutEffect: (fn: Function) => fn(), useState: () => [view, (next: any) => {view = next;}]} : name.startsWith('@/') ? {default: name} : require(name),
   });
-  exports.default({returnTo: '/incomes?mobileList=1'});
+  exports.default({returnTo: '/incomes?mobileList=1', receiptsOnly});
   return {incomes, receipts, group, mirror, incomeForm, receiptForm, selectIncome, selectReceipts,
+    openDetail(id: number) {listeners.get('income-receipts:detail')!({detail: id}); return exports.default({returnTo: '/incomes'});},
+    render() {return exports.default({returnTo: '/incomes'});},
     change(input: Input, checked: boolean) {input.checked = checked; listeners.get('change')!({target: input});}};
 }
 
@@ -109,4 +112,28 @@ test('repeated mobile selection changes keep one active bar and never mix record
     assert.equal(app.receipts[0].checked, app.receipts[2].checked);
     assert.equal(app.receipts[1].checked, app.receipts[3].checked);
   }
+});
+
+
+test('editing replaces receipt detail with one modal and cancel closes it', () => {
+  const app = setup();
+  const detail = app.openDetail(20);
+  assert.equal(detail.type, '@/components/CashRegisterReceiptDetailModal');
+  detail.props.onEdit();
+  const edit = app.render();
+  assert.equal(edit.type, '@/components/CashRegisterReceiptEditModal');
+  assert.equal(edit.props.receiptId, 20);
+  edit.props.onClose();
+  assert.equal(app.render(), null);
+});
+
+
+test('receipt-only view exposes receipt actions before selection and after deselection', () => {
+  const app = setup(true);
+  assert.equal(app.incomeForm.hidden, true);
+  assert.equal(app.receiptForm.hidden, false);
+  app.change(app.receipts[0], true);
+  app.change(app.receipts[0], false);
+  assert.equal(app.incomeForm.hidden, true);
+  assert.equal(app.receiptForm.hidden, false);
 });

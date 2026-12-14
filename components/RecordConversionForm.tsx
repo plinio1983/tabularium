@@ -120,8 +120,8 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
                 {review.warnings?.map(warning => <p key={warning} role="alert" className="text-critical">{warning}</p>)}
                 <dl>{review.changes.map(change => <div key={change.label} className="conversion-change"><dt>{change.label}</dt><dd>{change.before} → <strong>{change.after}</strong></dd></div>)}</dl>
                 <div className={inModal ? 'actions-row full form-actions-row form-sticky-actions' : 'form-actions'}>
-                    <button type="button" className="btn btn-md btn-default" disabled={busy} onClick={() => setReview(null)}><span className="btn-icon">←</span> Torna al form</button>
-                    <button type="submit" className="btn btn-md btn-primary" disabled={busy}><span className="btn-icon">✓</span> {busy ? 'Conversione…' : 'Conferma conversione'}</button>
+                    <button type="button" className="btn btn-lg btn-default" disabled={busy} onClick={() => setReview(null)}><span className="btn-icon">←</span> Torna al form</button>
+                    <button type="submit" className="btn btn-lg btn-primary" disabled={busy}><span className="btn-icon">✓</span> {busy ? 'Conversione…' : 'Conferma conversione'}</button>
                 </div>
                 {inModal ? <MobileFormStickyActions currentStep={2} submitStep={2} onBack={() => {if (!busy) setReview(null);}} onNext={() => undefined} backLabel="Torna al form" submitLabel="Conferma conversione" submittingLabel="Conversione…" isSubmitting={busy}/> : null}
             </form> : null}
@@ -130,7 +130,7 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
     return <div className="modal-page-wrap record-conversion"><div className="modal-card modal-card-wide modal-page-card">
         <div className="toolbar-card modal-toolbar-card">
             <div><h2>Converti incasso #{props.id}</h2><p className="muted">Tipo attuale: {typeLabel(props.sourceType)}</p></div>
-            <Link data-page-transition="backward" className="btn btn-md btn-default" href={props.returnHref}>Annulla</Link>
+            <Link data-page-transition="backward" className="btn btn-lg btn-default" href={props.returnHref}>Annulla</Link>
         </div>
         {content}
     </div></div>;
@@ -151,6 +151,6 @@ function CashConversionForm({formProps, onSubmit}: {formProps: IncomeProps; onSu
         <label>IVA<select name="vatRate" defaultValue={[0,4,10,22].includes(Number(source.vatRate)) ? String(Number(source.vatRate)) : '22'}>{[0,4,10,22].map(rate => <option key={rate} value={rate}>{rate}%</option>)}</select></label>
         <label className="full">Descrizione<input name="description" defaultValue={source.description ?? ''} maxLength={200}/></label>
         <label className="full">Note<textarea name="notes" defaultValue={source.notes ?? ''}/></label>
-        <div className="form-actions full"><button className="btn btn-md btn-primary" type="submit">Verifica conversione</button></div>
+        <div className="form-actions full"><button className="btn btn-lg btn-primary" type="submit">Verifica conversione</button></div>
     </form>;
 }

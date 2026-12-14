@@ -245,12 +245,12 @@ export default function ProductTrackingAttachments({
                            } : null)}/>
             </fieldset>
             <div className="payment-edit-actions">
-                <button type="button" className="btn btn-md btn-default" disabled={locked} onClick={() => {
+                <button type="button" className="btn btn-lg btn-default" disabled={locked} onClick={() => {
                     setDraft(null);
                     setError('');
                 }}><span className="btn-icon">×</span> Annulla
                 </button>
-                <button type="button" className="btn btn-md btn-primary payment-collapse-action" disabled={locked}
+                <button type="button" className="btn btn-lg btn-primary payment-collapse-action" disabled={locked}
                         onClick={confirmDraft}><span className="btn-icon">✓</span> {busy ? 'Salvataggio…' : 'Conferma'}
                 </button>
             </div>

@@ -113,8 +113,8 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
         </label>
 
         <div className="actions-row right-actions">
-          <Link data-page-transition="backward" className="btn btn-md btn-default" href="/"><span className="btn-icon">✕</span> Annulla</Link>
-          <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">⬆</span>Avvia importazione</button>
+          <Link data-page-transition="backward" className="btn btn-lg btn-default" href="/"><span className="btn-icon">✕</span> Annulla</Link>
+          <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">⬆</span>Avvia importazione</button>
         </div>
       </form>
 

@@ -74,8 +74,8 @@ export default async function PasswordSettingsPage({searchParams}: {
       </details>
 
       <div className="actions-row full form-actions-row account-form-actions">
-        <Link data-page-transition="backward" className="btn btn-md btn-default" href="/settings/account"><span className="btn-icon">×</span> Annulla</Link>
-        <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">✓</span> Salva password</button>
+        <Link data-page-transition="backward" className="btn btn-lg btn-default" href="/settings/account"><span className="btn-icon">×</span> Annulla</Link>
+        <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> Salva password</button>
       </div>
     </form>
   </div>;

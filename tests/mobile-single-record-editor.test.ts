@@ -20,6 +20,7 @@ function setup() {
     if (name.endsWith('currency-input')) return currency;
     if (name.endsWith('company-time')) return companyTime;
     if (name.endsWith('FormControls')) return {FormField: 'FormField', DateField: 'DateField', MonthField: 'MonthField', SelectField: 'SelectField'};
+    if (name.endsWith('InvoiceControls')) return {InvoiceStatusButtons: 'InvoiceStatusButtons', InvoiceTypeSwitch: 'InvoiceTypeSwitch'};
     if (name.endsWith('CurrencyInput')) return {CurrencyInput: 'CurrencyInput'};
     if (name === 'react/jsx-runtime') return require(name);
     return {default: name};
@@ -59,7 +60,7 @@ test('dates and invoice values are prefilled; Back returns to the shared choice 
   assert.equal(all.some(node => node.props?.type === 'checkbox'), false);
   assert.equal(all.find(node => node.props?.name === 'dueDate').props.value, '2026-09-20');
   assert.equal(nodes(app.render()).find(node => node.type === 'DateField').props.value, '2026-09-10');
-  all.find(node => node.type === 'button' && node.props.className === 'btn btn-md btn-ghost').props.onClick();
+  all.find(node => node.type === 'button' && node.props.className?.includes('btn-ghost')).props.onClick();
   assert.ok(nodes(app.render()).some(node => node.props?.className === 'bulk-edit-fields-list'));
   nodes(app.render()).find(node => node.props?.role === 'presentation').props.onKeyDown({key: 'Escape', stopPropagation() {}});
   assert.equal(app.closes, 1);
@@ -144,22 +145,22 @@ test('non-fiscal expense locks invoice type and status and submits Non prevista'
   let all = nodes(app.render());
   all.find(node => node.type === 'button' && nodes(node).some(child => child.type === 'strong' && child.props.children === 'Informazioni fiscali e contabili')).props.onClick();
   all = nodes(app.render());
-  assert.equal(all.find(node => node.type === 'SelectField' && node.props.name === 'invoiceStatus').props.value, 'RICEVUTA');
+  assert.equal(all.find(node => node.type === 'InvoiceStatusButtons').props.value, 'RICEVUTA');
   all.find(node => node.type === 'button' && node.props.children === 'Non fiscale').props.onClick();
   all = nodes(app.render());
-  for (const label of ['PDF', 'Elettronica']) {
-    assert.equal(all.find(node => node.type === 'button' && node.props.children === label).props.disabled, true);
-  }
-  const status = all.find(node => node.type === 'SelectField' && node.props.name === 'invoiceStatus');
+  assert.equal(all.find(node => node.type === 'InvoiceTypeSwitch').props.disabled, true);
+  assert.equal(all.find(node => node.type === 'InvoiceTypeSwitch').props.value, 'none');
+  const status = all.find(node => node.type === 'InvoiceStatusButtons');
   assert.equal(status.props.disabled, true);
   assert.equal(status.props.value, 'NON_PREVISTA');
-  assert.equal(status.props.options.find((option: any) => option.value === 'NON_PREVISTA').disabled, false);
+  assert.equal(status.props.includeNotExpected, true);
+  assert.equal(status.props.notExpectedDisabled, false);
   assert.equal(all.find(node => node.type === 'input' && node.props.name === 'invoiceStatus').props.value, 'NON_PREVISTA');
   assert.equal(all.find(node => node.props?.name === 'electronicInvoice').props.value, 'false');
   all.find(node => node.type === 'button' && node.props.children === 'Fiscale').props.onClick();
   all = nodes(app.render());
-  assert.equal(all.find(node => node.type === 'SelectField' && node.props.name === 'invoiceStatus').props.disabled, false);
-  assert.equal(all.find(node => node.type === 'button' && node.props.children === 'Elettronica').props.disabled, false);
-  all.find(node => node.type === 'button' && node.props.children === 'Elettronica').props.onClick();
-  assert.equal(nodes(app.render()).find(node => node.type === 'SelectField' && node.props.name === 'invoiceStatus').props.value, 'IN_ATTESA');
+  assert.equal(all.find(node => node.type === 'InvoiceStatusButtons').props.disabled, false);
+  assert.equal(all.find(node => node.type === 'InvoiceTypeSwitch').props.disabled, false);
+  all.find(node => node.type === 'InvoiceTypeSwitch').props.onChange('electronic');
+  assert.equal(nodes(app.render()).find(node => node.type === 'InvoiceStatusButtons').props.value, 'IN_ATTESA');
 });

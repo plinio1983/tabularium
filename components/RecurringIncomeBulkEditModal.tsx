@@ -84,7 +84,7 @@ export default function RecurringIncomeBulkEditModal({formId, action, channels, 
           <div className="bulk-edit-fields-list">{groups.map(group => <button type="button" className="bulk-edit-field-button" key={group.name} onClick={() => choose(group.name)}>
             <span className="bulk-edit-field-icon btn-icon" aria-hidden="true">{group.icon}</span><span className="bulk-edit-field-copy"><strong>{group.label}</strong><small>{group.hint}</small></span><span className="bulk-edit-field-status btn-icon">›</span>
           </button>)}</div>
-          <div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-default" onClick={close}>Annulla</button></div>
+          <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-default" onClick={close}>Annulla</button></div>
         </div> : <form action={action} method="post" className={`bulk-edit-form ${step === 'salesChannelId' ? 'bulk-edit-category-form' : 'bulk-edit-accounting-form'}`}>
           <input type="hidden" name="bulkAction" value="bulk_edit"/><input type="hidden" name="field" value={step}/>
           {ids.map(id => <input type="hidden" name="ids" value={id} key={id}/>)}
@@ -127,7 +127,7 @@ export default function RecurringIncomeBulkEditModal({formId, action, channels, 
             </> : null}
             {step !== 'salesChannelId' && !enabledFields.some(name => active[name]) ? <p className="muted bulk-edit-dates-hint">Attiva almeno un campo da modificare.</p> : null}
           </div>
-          <div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-ghost" onClick={back}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-md btn-primary" disabled={!!incomplete}><span className="btn-icon">✓</span> Conferma</button></div>
+          <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-ghost" onClick={back}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-lg btn-primary" disabled={!!incomplete}><span className="btn-icon">✓</span> Conferma</button></div>
         </form>}
       </div>
     </div>

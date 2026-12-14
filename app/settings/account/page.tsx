@@ -71,7 +71,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
 
       <div className="actions-row full form-actions-row account-form-actions">
         <AccountCancelButton />
-        <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">✓</span> Salva account</button>
+        <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> Salva account</button>
       </div>
     </form>
     <section className="card account-sessions-card account-password-link-card">

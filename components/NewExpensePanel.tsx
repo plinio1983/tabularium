@@ -41,6 +41,7 @@ type Props = {
     employees?: EmployeeOption[];
     initialExpense?: InitialExpense;
     initialOpen?: boolean;
+    skipTypeStep?: boolean;
     showToolbar?: boolean;
 };
 
@@ -52,6 +53,7 @@ export default function NewExpensePanel({
                                             employees = [],
                                             initialExpense,
                                             initialOpen = false,
+                                            skipTypeStep = false,
                                             showToolbar = true
                                         }: Props) {
     const router = useRouter();
@@ -153,7 +155,7 @@ export default function NewExpensePanel({
                         </div>
                         <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
                     </div>
-                    <ExpenseCreationSwitcher key={creationKey} categories={categories} banks={banks} paymentMethods={paymentMethods}
+                    <ExpenseCreationSwitcher key={creationKey} skipTypeStep={skipTypeStep} categories={categories} banks={banks} paymentMethods={paymentMethods}
                                              suppliers={suppliers} employees={availableEmployees} initialExpense={initialExpense} expenseAction={returnAction}
                                              recurringAction={recurringAction} onTypeChange={setCreationType}
                                              onCancel={() => setIsOpen(false)} onSaved={handleSaved}/>

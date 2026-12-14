@@ -4,7 +4,6 @@ import {type ReceiptLine, receiptLineSummary} from '@/lib/cash-register-lines';
 
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import Link from 'next/link';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {euro} from '@/lib/money';
 
@@ -21,10 +20,11 @@ type ReceiptDetail = {
     category?: string; lines?: ReceiptLine[]; mixed?: boolean;
 };
 
-export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onClose}: {
+export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onClose, onEdit}: {
     receiptId: number;
     returnTo: string;
     onClose: () => void;
+    onEdit?: () => void;
 }) {
     const [receipt, setReceipt] = useState<ReceiptDetail | null>(null);
     const [error, setError] = useState('');
@@ -171,13 +171,15 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
             </div>
             <footer className="receipt-detail-footer">
                 <button className="btn btn-md btn-default" type="button" onClick={onClose}>Chiudi</button>
-                {receipt ? <Link className="btn btn-md btn-primary"
-                                 href={`/incomes/cash-register?editId=${receipt.id}&returnTo=${encodeURIComponent(returnTo)}`}>
+                {receipt ? <button className="btn btn-lg btn-primary" type="button" onClick={() => {
+                    if (onEdit) onEdit();
+                    else {onClose(); document.dispatchEvent(new CustomEvent('cash-register-receipt:edit', {detail: receipt.id}));}
+                }}>
                     <span className="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                     strokeWidth="1.8" aria-hidden="true"><path
                         d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></span>
                     Modifica scontrino
-                </Link> : null}
+                </button> : null}
             </footer>
         </div>
     </div>, document.body);

@@ -252,7 +252,7 @@ export default function MobileIncomesList({
                             <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                         </button>
                         <button className="btn btn-md btn-option" type="submit" name="bulkAction"
-                                value="invoice_emitted">
+                                value="invoice_emitted" data-invoice-eligible-ids={incomes.filter(income => income.isFiscal && (income.incomeType ?? "STANDARD") === "STANDARD").map(income => income.id).join(",")}>
                             <span className="btn-icon">✓</span><span className="hidden-sm-down">Fattura emessa</span>
                         </button>
 
@@ -302,7 +302,7 @@ export default function MobileIncomesList({
         <NewIncomePanel initialOpen={initialOpen} showToolbar={false} banks={banks} paymentMethods={paymentMethods}
                         salesChannels={salesChannels} customers={customers} initialCustomerId={initialCustomerId}/>
         <RecordConversionListController kind="incomes" formId={formId} returnHref={decodeURIComponent(returnTo)}/>
-        <IncomeEditModalController returnTo={decodeURIComponent(returnTo)} banks={banks} paymentMethods={paymentMethods}
+        <IncomeEditModalController formId={formId} returnTo={decodeURIComponent(returnTo)} banks={banks} paymentMethods={paymentMethods}
                                    salesChannels={salesChannels} customers={customers}/>
         <BulkCopyIncomesModal formId={formId} action={`/api/incomes/bulk?returnTo=${returnTo}`}/>
         <BulkEditFieldsModal

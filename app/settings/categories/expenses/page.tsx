@@ -87,7 +87,7 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
         <small className="app-form-field-hint">Verrà applicata automaticamente alle nuove spese di tipo Saldo IVA.</small>
       </div>
       <div className="actions-row vat-settlement-category-actions">
-        <button className="btn btn-md btn-primary" type="submit"><span className="btn-icon">✓</span> Salva configurazione</button>
+        <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva configurazione</button>
       </div>
     </form>
   </div>;

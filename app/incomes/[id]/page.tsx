@@ -196,7 +196,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                             {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && income.isFiscal && income.invoiceStatus !== 'EMESSA' ? <form action={'/api/incomes/bulk?returnTo=' + encodeURIComponent(currentDetailReturnTo)} method="post">
                             <input type="hidden" name="ids" value={income.id}/>
                             <input type="hidden" name="bulkAction" value="invoice_emitted"/>
-                            <button className="btn btn-md btn-option" type="submit"><span className="btn-icon">✓</span> Fattura emessa</button>
+                            <button className="btn btn-md btn-option" type="submit" data-income-accounting-id={income.id}><span className="btn-icon">✓</span> Fattura emessa</button>
                             </form> : null}
                             <button className="btn btn-md btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>
                             <BulkExpenseAttachmentsModal formId="income-detail-download" recordIds={[income.id]} disabled={!income.attachments.length} endpoint="/api/incomes/attachments/archive" subject="incassi"/>

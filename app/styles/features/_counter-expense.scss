@@ -509,7 +509,7 @@
     align-items: stretch;
     width: 100%;
     padding: 0;
-    gap: 14px;
+    gap: 16px 14px;
   }
 
   .counter-expense-form .app-form-wizard-step-1 .app-date-field > .app-form-field-label {
@@ -527,7 +527,7 @@
   .counter-expense-form .form-section-grid > .hidden-md-up:not(.app-form-field) {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px 14px;
     min-width: 0;
   }
 }

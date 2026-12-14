@@ -80,27 +80,27 @@ export default function MobileFormStickyActions({
         {error ? <p className="inline-warning full">{error}</p> : null}
         <div className="app-form-wizard-actions-row mobile-form-sticky-actions-row">
             {showBack ? (
-                <button className="btn btn-md btn-ghost" type="button" onClick={onBack}>
+                <button className="btn btn-lg btn-ghost" type="button" onClick={onBack}>
                     <span className="btn-icon">←</span> {backLabel}
                 </button>
             ) : onCancel ? (
-                <button className="btn btn-md btn-default" type="button" onClick={onCancel}>
+                <button className="btn btn-lg btn-default" type="button" onClick={onCancel}>
                     <span className="btn-icon">×</span> Annulla
                 </button>
             ) : cancelHref ? (
-                <Link data-page-transition="backward" className="btn btn-md btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>
+                <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>
             ) : (
                 <span aria-hidden="true"/>
             )}
 
             {showSubmit ? (
-                <button className="btn btn-md btn-primary" type="button"
+                <button className="btn btn-lg btn-primary" type="button"
                         disabled={isSubmitting || submitDisabled}
                         onClick={() => anchorRef.current?.closest("form")?.requestSubmit()}>
                     <span className="btn-icon">✓</span> {isSubmitting ? submittingLabel : submitLabel}
                 </button>
             ) : (
-                <button className="btn btn-md btn-primary" type="button" disabled={nextDisabled} onClick={event => {
+                <button className="btn btn-lg btn-primary" type="button" disabled={nextDisabled} onClick={event => {
                     event.preventDefault();
                     event.stopPropagation();
                     onNext();

@@ -39,6 +39,7 @@ type IncomeEntityOption = { id: number; code: string; name: string; icon?: strin
 type CustomerOption = { id: number; businessName: string; alias?: string | null; systemRole?: string | null; defaultSalesChannelId?: number | null };
 
 type Props = {
+  formId?: string;
   returnTo: string;
   banks: Option[];
   paymentMethods: PaymentMethodOption[];
@@ -46,13 +47,13 @@ type Props = {
   customers: CustomerOption[];
 };
 
-export default function IncomeEditModalController({ returnTo, banks, paymentMethods, salesChannels, customers }: Props) {
+export default function IncomeEditModalController({ formId, returnTo, banks, paymentMethods, salesChannels, customers }: Props) {
   const [income, setIncome] = useState<EditIncome | null>(null);
-  const [mode, setMode] = useState<"edit" | "copy" | "credit" | "attachments">("edit");
+  const [mode, setMode] = useState<"accounting" | "edit" | "copy" | "credit" | "attachments">("edit");
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
 
-  async function openIncome(id: number, nextMode: "edit" | "copy" | "credit" | "attachments" = "edit") {
+  async function openIncome(id: number, nextMode: "accounting" | "edit" | "copy" | "credit" | "attachments" = "edit") {
     setError("");
     setMode(nextMode);
     setLoadingId(id);
@@ -62,7 +63,12 @@ export default function IncomeEditModalController({ returnTo, banks, paymentMeth
       if (!response.ok) throw new Error("Impossibile caricare l'incasso.");
       const payload = await response.json();
       const loadedIncome = payload.income as EditIncome;
-      if (loadedIncome.incomeType === 'CASH_REGISTER' && (nextMode === 'edit' || nextMode === 'copy')) {
+      if (loadedIncome.incomeType === 'CASH_REGISTER' && nextMode === 'edit') {
+        setIncome(null);
+        document.dispatchEvent(new CustomEvent('cash-register-receipt:edit', {detail: id}));
+        return;
+      }
+      if (loadedIncome.incomeType === 'CASH_REGISTER' && nextMode === 'copy') {
         window.location.assign(`/incomes/cash-register?${nextMode === 'copy' ? 'copyId' : 'editId'}=${id}&returnTo=${encodeURIComponent(returnTo)}`);
         return;
       }
@@ -85,7 +91,7 @@ export default function IncomeEditModalController({ returnTo, banks, paymentMeth
           attachments: [],
         });
       } else {
-        setIncome(loadedIncome);
+        setIncome(nextMode === "accounting" ? {...loadedIncome, invoiceStatus: "EMESSA"} : loadedIncome);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Errore nel caricamento dell'incasso.");
@@ -97,6 +103,16 @@ export default function IncomeEditModalController({ returnTo, banks, paymentMeth
   useEffect(() => {
     const handler = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
+      const accountingTrigger = target?.closest<HTMLElement>('[data-income-accounting-id]');
+      if (accountingTrigger) {
+        const id = Number(accountingTrigger.dataset.incomeAccountingId);
+        if (!Number.isInteger(id) || id <= 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        void openIncome(id, 'accounting');
+        return;
+      }
       const editTrigger = target?.closest<HTMLElement>("[data-income-edit-id]");
       const copyTrigger = target?.closest<HTMLElement>("[data-income-copy-id]");
       const creditTrigger = target?.closest<HTMLElement>("[data-income-credit-id], [data-bulk-add-credit]");
@@ -130,6 +146,18 @@ export default function IncomeEditModalController({ returnTo, banks, paymentMeth
     return () => document.removeEventListener("click", handler, true);
   }, []);
 
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{kind: string; id: number; formId?: string}>).detail;
+      if (!detail) return;
+      if (detail.kind !== "incomes" || detail.formId !== formId) return;
+      if (!Number.isInteger(detail.id) || detail.id <= 0) return;
+      void openIncome(detail.id, "accounting");
+    };
+    document.addEventListener('invoice-accounting-request', handler);
+    return () => document.removeEventListener('invoice-accounting-request', handler);
+  }, [formId]);
+
   return <>
     {loadingId ? <div className="inline-modal-loading">Caricamento incasso #{loadingId}…</div> : null}
     {error ? <div className="inline-modal-error">{error}</div> : null}
@@ -146,15 +174,16 @@ export default function IncomeEditModalController({ returnTo, banks, paymentMeth
         <IncomeForm
           key={`${mode}-${income.id}`}
           initialIncome={income}
-          action={mode === "copy" ? `/api/incomes?returnTo=${encodeURIComponent(returnTo)}` : `/api/incomes/${income.id}?returnTo=${encodeURIComponent(returnTo)}`}
+          action={mode === "accounting" ? `/api/incomes/bulk?returnTo=${encodeURIComponent(returnTo)}` : mode === "copy" ? `/api/incomes?returnTo=${encodeURIComponent(returnTo)}` : `/api/incomes/${income.id}?returnTo=${encodeURIComponent(returnTo)}`}
           title={mode === "copy" ? "Nuovo incasso da copia" : `Modifica incasso #${income.id}`}
-          submitLabel={mode === "copy" ? "Crea incasso copiato" : mode === "credit" ? "Salva accredito" : "Salva modifiche"}
+          submitLabel={mode === "accounting" ? "Salva" : mode === "copy" ? "Crea incasso copiato" : mode === "credit" ? "Salva accredito" : "Salva modifiche"}
           onCancel={() => setIncome(null)}
           banks={banks}
           paymentMethods={paymentMethods}
           salesChannels={salesChannels}
           customers={customers}
-          initialMobileStep={mode === "credit" ? 4 : mode === "attachments" ? 7 : 1}
+          accountingOnly={mode === "accounting"}
+          initialMobileStep={mode === "accounting" ? 5 : mode === "credit" ? 4 : mode === "attachments" ? 7 : 1}
           openNewCredit={mode === "credit"}
           focusAttachments={mode === "attachments"}
         />

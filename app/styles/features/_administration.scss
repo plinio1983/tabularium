@@ -39,6 +39,94 @@ body:has(.detail-page-no-site-header) .shell {
   padding-left: 0;
 }
 
+@media (max-width: 760px) {
+  .employees-page > .record-list-card.record-list-grid {
+    padding-inline: 0;
+  }
+
+  .employees-page .record-list-card > .app-quick-search-form {
+    width: 100%;
+  }
+
+  .employees-page .record-list-card > .bulk-actions-bar {
+    padding-right: 12px !important;
+  }
+
+  .employee-mobile-list {
+    margin-top: 0;
+    gap: 0;
+
+    .mobile-record-item {
+      grid-template-columns: 22px minmax(0, 1fr);
+      gap: 10px;
+      padding: 16px 12px 16px 5px;
+      border: 1px solid transparent;
+      border-bottom-color: var(--line);
+    }
+
+    .mobile-record-main {
+      gap: 8px;
+    }
+
+    .mobile-record-title-row {
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .mobile-record-title-left {
+      flex: 1 1 0;
+      min-width: 0;
+
+      strong {
+        display: block;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.3;
+      }
+    }
+
+    .mobile-record-title-right {
+      flex: 0 0 auto;
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 6px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+    }
+
+    .employee-mobile-identifiers {
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      white-space: normal;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .employee-mobile-field-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .employee-mobile-details {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+      font-weight: 500;
+
+      > span {
+        display: block;
+        line-height: 1.4;
+      }
+    }
+
+  }
+}
+
 .cash-register-receipt-table {
   min-width: 706px;
   max-width: 100%;

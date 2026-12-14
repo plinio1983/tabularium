@@ -49,6 +49,7 @@ export default function ReceiptBulkActions({receipts, returnTo, filtersTrigger, 
                 <div className="bulk-direct-actions"
                      data-bulk-direct-actions
                      data-bulk-form={formId}
+                     data-edit-trigger-attr="data-receipt-edit-id"
                      data-edit-base="/incomes/cash-register?editId="
                      data-edit-suffix=""
                      data-copy-base="/incomes/cash-register?copyId="

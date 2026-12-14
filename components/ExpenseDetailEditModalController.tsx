@@ -78,7 +78,7 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
   const [availableEmployees, setAvailableEmployees] = useState(employees);
   const router = useRouter();
   const [expense, setExpense] = useState<EditExpense | null>(null);
-  const [mode, setMode] = useState<"edit" | "copy" | "payment" | "payment-edit" | "attachments">("edit");
+  const [mode, setMode] = useState<"accounting" | "edit" | "copy" | "payment" | "payment-edit" | "attachments">("edit");
   const [targetPaymentId, setTargetPaymentId] = useState<number | null>(null);
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -90,7 +90,7 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
 
   async function openExpense(
     id: number,
-    nextMode: "edit" | "copy" | "payment" | "payment-edit" | "attachments" = "edit",
+    nextMode: "accounting" | "edit" | "copy" | "payment" | "payment-edit" | "attachments" = "edit",
     paymentId: number | null = null,
   ) {
     setError("");
@@ -111,7 +111,7 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
           payments: [],
         });
       } else {
-        setExpense(loadedExpense);
+        setExpense(nextMode === "accounting" ? {...loadedExpense, invoiceStatus: "RICEVUTA"} : loadedExpense);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Errore nel caricamento della spesa.");
@@ -123,6 +123,16 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
   useEffect(() => {
     const handler = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
+      const accountingTrigger = target?.closest<HTMLElement>('[data-expense-accounting-id]');
+      if (accountingTrigger) {
+        const id = Number(accountingTrigger.dataset.expenseAccountingId);
+        if (!Number.isInteger(id) || id <= 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        void openExpense(id, 'accounting');
+        return;
+      }
       const editTrigger = target?.closest<HTMLElement>("[data-expense-detail-edit-id]");
       const detailCopyTrigger = target?.closest<HTMLElement>("[data-expense-detail-copy-id]");
       const genericCopyTrigger = target?.closest<HTMLElement>("[data-expense-copy-id]");
@@ -167,6 +177,18 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
     return () => document.removeEventListener("click", handler, true);
   }, []);
 
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{kind: string; id: number; formId?: string}>).detail;
+      if (!detail) return;
+      if (detail.kind !== "expenses" || detail.formId) return;
+      if (!Number.isInteger(detail.id) || detail.id <= 0) return;
+      void openExpense(detail.id, "accounting");
+    };
+    document.addEventListener('invoice-accounting-request', handler);
+    return () => document.removeEventListener('invoice-accounting-request', handler);
+  }, []);
+
   return <>
     {loadingId ? <div className="inline-modal-loading">Caricamento spesa #{loadingId}…</div> : null}
     {error ? <div className="inline-modal-error">{error}</div> : null}
@@ -199,15 +221,16 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
             }
             window.location.reload();
           } : undefined}
-          submitLabel={mode === "copy" ? "Crea spesa copiata" : mode === "payment" || mode === "payment-edit" ? "Salva pagamento" : "Salva modifiche"}
-          action={mode === "copy" ? `/api/expenses?returnTo=${encodeURIComponent(returnTo)}` : `/api/expenses/${expense.id}?returnTo=${encodeURIComponent(returnTo)}`}
+          submitLabel={mode === "accounting" ? "Salva" : mode === "copy" ? "Crea spesa copiata" : mode === "payment" || mode === "payment-edit" ? "Salva pagamento" : "Salva modifiche"}
+          action={mode === "accounting" ? `/api/expenses/bulk?returnTo=${encodeURIComponent(returnTo)}` : mode === "copy" ? `/api/expenses?returnTo=${encodeURIComponent(returnTo)}` : `/api/expenses/${expense.id}?returnTo=${encodeURIComponent(returnTo)}`}
           categories={categories}
           banks={banks}
           paymentMethods={paymentMethods}
           suppliers={suppliers}
           employees={availableEmployees}
           initialExpense={mode === "copy" ? {...expense, attachments: []} : expense}
-          initialMobileStep={mode === "payment" || mode === "payment-edit" ? 4 : mode === "attachments" ? 7 : 1}
+          accountingOnly={mode === "accounting"}
+          initialMobileStep={mode === "accounting" ? 5 : mode === "payment" || mode === "payment-edit" ? 4 : mode === "attachments" ? 7 : 1}
           mobileStepOffset={mode === "copy" ? 0 : 1}
           openNewPayment={mode === "payment"}
           initialOpenPaymentId={mode === "payment-edit" ? targetPaymentId ?? undefined : undefined}

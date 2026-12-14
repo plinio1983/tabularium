@@ -68,8 +68,8 @@ export default function PaymentCreditCreatePanel({ action, type, iconOptions }: 
         </label>
       </div>}
       <div className="actions-row category-create-actions">
-        <button type="button" className="btn btn-md btn-default" onClick={() => setIsOpen(false)}>Annulla</button>
-        <button type="submit" className="btn btn-md btn-primary">{isBank ? 'Aggiungi' : 'Aggiungi metodo'}</button>
+        <button type="button" className="btn btn-lg btn-default" onClick={() => setIsOpen(false)}>Annulla</button>
+        <button type="submit" className="btn btn-lg btn-primary">{isBank ? 'Aggiungi' : 'Aggiungi metodo'}</button>
       </div>
     </form> : null}
   </section>;

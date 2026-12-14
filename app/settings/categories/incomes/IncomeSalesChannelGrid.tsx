@@ -96,8 +96,8 @@ export default function IncomeSalesChannelGrid({channels, iconOptions, updateAct
             <span>Preseleziona questo canale nei nuovi incassi</span>
           </label> : <p className="muted span-2">Questo è il canale tecnico di fallback e viene usato solo quando non sono disponibili canali ordinari.</p>}
           <div className="actions-row span-2 sales-channel-edit-actions">
-            <button className="btn btn-md btn-default" type="button" onClick={() => setEditing(null)}>Annulla</button>
-            <button className="btn btn-md btn-primary" type="submit"><span className="btn-icon">✓</span> Salva modifiche</button>
+            <button className="btn btn-lg btn-default" type="button" onClick={() => setEditing(null)}>Annulla</button>
+            <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva modifiche</button>
           </div>
         </form>
       </section>

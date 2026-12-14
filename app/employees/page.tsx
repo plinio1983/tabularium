@@ -193,7 +193,7 @@ export default async function EmployeesPage({searchParams}: {
                     </tr>)}</tbody>
                 </table>
             </div>
-            <div className="party-mobile-list mobile-record-list">{employees.map(employee => <article
+            <div className="party-mobile-list mobile-record-list employee-mobile-list" aria-label="Lista dipendenti mobile">{employees.map(employee => <article
                 className="party-mobile-item mobile-record-item" key={employee.id}>
                 <div className="mobile-record-select"><input form="employeeBulkForm" type="checkbox" name="ids"
                                                              value={employee.id}
@@ -209,12 +209,12 @@ export default async function EmployeesPage({searchParams}: {
                                 className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</span>
                             </div>
                         </div>
-                        <div className="mobile-record-subtitle">
-                            <span>{employee.employeeCode || 'Nessuna matricola'}</span><span>{employee.taxCode || 'C.F. non inserito'}</span>
+                        <div className="mobile-record-subtitle employee-mobile-identifiers">
+                            <span><span className="employee-mobile-field-label">Matricola:</span> {employee.employeeCode || '—'}</span>
+                            <span><span className="employee-mobile-field-label">C.F.:</span> {employee.taxCode || '—'}</span>
                         </div>
-                        <div className="mobile-record-meta">
-                            <span>Assunto: {date(employee.hiredAt)}</span>{employee.email ?
-                            <span>{employee.email}</span> : null}</div>
+                        <div className="mobile-record-meta employee-mobile-details">
+                            <span><span className="employee-mobile-field-label">Assunzione:</span> {date(employee.hiredAt)}</span></div>
                     </div>
                 </Link></article>)}</div>
             {!employees.length ? <p className="muted empty-state">Nessun dipendente trovato.</p> : null}

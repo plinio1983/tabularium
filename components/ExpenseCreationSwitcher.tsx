@@ -131,15 +131,15 @@ export default function ExpenseCreationSwitcher(props: Props) {
     };
     const form = type === "counter"
         ? <CounterExpenseForm categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods}
-            initialExpense={props.initialExpense ? {...props.initialExpense, amount: props.initialExpense.amount?.toString(), vatRate: props.initialExpense.vatRate?.toString()} : undefined} mobileStepOffset={1} hideMobileActions={!typeConfirmed}
+            initialExpense={props.initialExpense ? {...props.initialExpense, amount: props.initialExpense.amount?.toString(), vatRate: props.initialExpense.vatRate?.toString()} : undefined} mobileStepOffset={props.skipTypeStep ? 0 : 1} hideMobileActions={!typeConfirmed}
             onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)}
             typeChoice={<ExpenseTypeChoice selected="counter" onSelect={changeType} onSelectCounter={() => changeType("counter")}/>}
             onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref}/>
         : isRecurringDefinition && recurringEligible
         ?
-        <RecurringExpenseForm key={`recurring-${type}`} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.recurringAction} initialExpense={recurringInitialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} mobileStepOffset={1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} recurrenceControl={recurrenceControl("internal")}/>
+        <RecurringExpenseForm key={`recurring-${type}`} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.recurringAction} initialExpense={recurringInitialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} mobileStepOffset={props.skipTypeStep ? 0 : 1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} recurrenceControl={recurrenceControl("internal")}/>
         :
-        <ExpenseForm key={type} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.expenseAction} title={props.title} submitLabel={props.submitLabel} initialExpense={initialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} onSwitchToRecurring={() => changeType("recurring")} onExpenseTypeChange={changeType} mobileStepOffset={1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} recurrenceControl={recurrenceControl("internal")}/>;
+        <ExpenseForm key={type} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.expenseAction} title={props.title} submitLabel={props.submitLabel} initialExpense={initialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} onSwitchToRecurring={() => changeType("recurring")} onExpenseTypeChange={changeType} mobileStepOffset={props.skipTypeStep ? 0 : 1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} recurrenceControl={recurrenceControl("internal")}/>;
 
     return <>
         <div className={typeConfirmed ? "expense-creation-stage is-confirmed" : "expense-creation-stage"}>{typeStep}

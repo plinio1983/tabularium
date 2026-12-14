@@ -1,5 +1,7 @@
 "use client";
 
+import AmountFiscalOptions from '@/components/AmountFiscalOptions';
+import {InvoiceStatusButtons} from '@/components/InvoiceControls';
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
 import LinkedRecordFields from '@/components/LinkedRecordFields';
@@ -8,7 +10,7 @@ import {type FormEvent, useCallback, useEffect, useMemo, useRef, useState} from 
 import CustomerAutocomplete from '@/components/CustomerAutocomplete';
 import {CurrencyInput} from "@/components/CurrencyInput";
 import {applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput} from "@/lib/currency-input";
-import {DateField, MonthField, SelectField} from "@/components/FormControls";
+import {DateField, FormField, MonthField, SelectField} from "@/components/FormControls";
 import DescriptionAutocomplete from "@/components/DescriptionAutocomplete";
 import MobileFormStickyActions from "@/components/MobileFormStickyActions";
 import IncomeTypeChoice from "@/components/IncomeTypeChoice";
@@ -85,6 +87,7 @@ type Props = {
     salesChannels: IncomeEntityOption[];
     customers: CustomerOption[];
     onSwitchToRecurring?: () => void;
+    accountingOnly?: boolean;
     initialMobileStep?: number;
     openNewCredit?: boolean;
     focusAttachments?: boolean;
@@ -171,7 +174,8 @@ export default function IncomeForm({
                                        salesChannels,
                                        customers,
                                        onSwitchToRecurring,
-                                       initialMobileStep = 1,
+                                       accountingOnly = false,
+                                        initialMobileStep = 1,
                                        openNewCredit = false,
                                        focusAttachments = false,
                                    }: Props) {
@@ -331,15 +335,6 @@ export default function IncomeForm({
         } else if (vatRate === "0") setVatRate("22");
     }
 
-    function toggleInvoiceIssued(nextValue: boolean) {
-        if (nextValue) {
-            toggleFiscal(true);
-            setInvoiceStatus("EMESSA");
-        } else {
-            setInvoiceStatus("NON_INVIATA");
-        }
-    }
-
     function handleAmountChange(value: string) {
         amountRef.current?.setCustomValidity("");
         setAmount(formatCurrencyInput(value));
@@ -393,6 +388,11 @@ export default function IncomeForm({
         if (window.matchMedia("(max-width: 900px)").matches) {
             if (isCreditOnlyMode) {
                 if (!credits.every(isCreditComplete)) event.preventDefault();
+            } else if (accountingOnly) {
+                if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(billingPeriod)) {
+                    event.preventDefault();
+                    event.currentTarget.querySelector<HTMLInputElement>('input[name="billingPeriod"]')?.reportValidity();
+                }
             } else if (mobileStep < 6) {
                 event.preventDefault();
                 nextMobileStep();
@@ -405,11 +405,17 @@ export default function IncomeForm({
     }
 
     return (
-        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`card form income-form app-record-form app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}`} action={action} method="post" encType="multipart/form-data" onSubmit={handleSubmit}>
+        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`card form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
+            {accountingOnly && <>
+                <input type="hidden" name="bulkAction" value="change_accounting"/>
+                <input type="hidden" name="ids" value={initialIncome?.id ?? ""}/>
+                <input type="hidden" name="updateInvoiceStatus" value="true"/>
+                <input type="hidden" name="updateBillingPeriod" value="true"/>
+            </>}
             <div className="app-form-wizard-header full">
                 <div className="app-form-wizard-heading">
                     <span>Passaggio {mobileStep} di 7</span>
-                    <strong>{["Vendita", "Importo", "Cliente", "Accredito", "Fattura", "Riepilogo", "Allegati"][mobileStep - 1]}</strong>
+                    <strong>{["Vendita", "Importo", "Cliente", "Accredito", "Contabilità", "Riepilogo", "Allegati"][mobileStep - 1]}</strong>
                 </div>
                 <InfoHint compactOnly title="Informazioni sul passaggio">{["Dati principali della vendita e date dell’incasso.", "Importo, fiscalità e aliquota IVA.", "Cliente, canale di vendita e descrizione.", "Importi, date, metodi e conti di destinazione degli accrediti.", "Stato fattura e periodo contabile.", "Controlla i dati prima di salvare.", "Allega fatture, documenti e ricevute."][mobileStep - 1]}</InfoHint>
                 <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep} di 7`}>
@@ -471,32 +477,11 @@ export default function IncomeForm({
                     <span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly title="Importo e IVA">Fiscalità, importo e aliquota IVA</InfoHint></span><small className="info-hint-desktop-text">Fiscalità, importo e aliquota IVA</small>
                 </summary>
                 <div className="form-section-grid income-form-section-grid">
-                    <div className="amount-vat-row full income-amount-vat-row app-form-wizard-step app-form-wizard-step-2 income-wizard-amount w100">
-                        <div className="income-wizard-amount-entry">
-                            <div className="app-form-field-label income-switch-control income-fiscal-switch switch-toggle-field ">
-                                <div className="switch-toggle-field-label gap-4">
-                                    <span className="app-form-field-icon">⇆</span>
-                                    <span className="app-form-label">Fiscale</span>
-                                </div>
-                                <input type="hidden" name="isFiscal" value={isFiscal ? "true" : "false"}/>
-                                <label className="switch">
-                                    <input
-                                        type="checkbox"
-                                        checked={isFiscal}
-                                        onChange={(event) => {
-                                            toggleFiscal(event.currentTarget.checked);
-                                            focusAmount();
-                                        }}
-                                    />
-                                    <span className="slider"/>
-                                    {/*<span className="text-muted">{isFiscal ? "Fiscale" : "Non fiscale"}</span>*/}
-                                </label>
-                            </div>
-                            <div className="income-amount-control">
-                                <div className="income-amount-vat-excluded" aria-live="polite">
-                                    {/*<small className="text-muted">I.E.</small>*/}
-                                    <strong>{formatEuro(netAmount)}</strong>
-                                </div>
+                    <div className="amount-vat-row full income-amount-vat-row app-form-wizard-step app-form-wizard-step-2 income-wizard-amount w100 amount-fiscal-layout">
+                        <div className="income-wizard-amount-entry amount-fiscal-entry">
+                            <input type="hidden" name="isFiscal" value={String(isFiscal)}/>
+                            <div className="income-amount-control amount-fiscal-control">
+
                                 <label className="income-amount-field">
                                     <div className="app-form-field-label">
                                         <span className="app-form-field-icon">€</span>
@@ -506,31 +491,18 @@ export default function IncomeForm({
                                         </span>
                                     </div>
                                     {/*<div>Importo <span className="hidden-xs-down">IVA inclusa</span></div>*/}
-                                    <div className="income-amount-row">
+                                    <div className="income-amount-row amount-input-row">
                                         <MoneyInput inputRef={amountRef} required value={amount} onValueChange={handleAmountChange}
                                                     onClear={() => resetCurrencyInput(amountKeyStateRef.current)} suppressSoftKeyboard/>
+                                        <div className="income-amount-vat-excluded amount-input-net" aria-live="polite">
+                                            <div className="text-muted net-label hidden-sm-down">Netto:</div>
+                                            <strong>{formatEuro(netAmount)}</strong>
+                                </div>
                                         <input type="hidden" name="amount" value={normalizedAmount}/>
                                     </div>
                                 </label>
-                                <div className="app-vat-rate-buttons income-vat-buttons vat-buttons-desktop" aria-label="Aliquota IVA">
-                                    {vatRates.map(value =>
-                                        <button type="button" key={value} className={vatRate === value ? "is-selected" : ""} disabled={!isFiscal} onMouseDown={event => event.preventDefault()} onClick={() => {
-                                            setVatRate(value);
-                                            focusAmount();
-                                        }}>{value}%</button>)}
-                                </div>
+                                <AmountFiscalOptions fiscal={isFiscal} vatRate={vatRate} onFiscalChange={value => {toggleFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                             </div>
-                        </div>
-
-                        <div className="app-vat-rate-buttons income-vat-buttons vat-buttons-mobile align-center" aria-label="Aliquota IVA">
-                            <div className="hidden-xs-down">
-                                <label className="ml-12">IVA</label>
-                            </div>
-                            {vatRates.map(value =>
-                                <button type="button" key={value} className={vatRate === value ? "is-selected" : ""} disabled={!isFiscal} onMouseDown={event => event.preventDefault()} onClick={() => {
-                                    setVatRate(value);
-                                    focusAmount();
-                                }}>{value}%</button>)}
                         </div>
 
                         <input type="hidden" name="vatRate" value={isFiscal ? vatRate : "0"}/>
@@ -539,6 +511,7 @@ export default function IncomeForm({
                             {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"].map(key =>
                                 <button type="button" key={key} aria-label={key === "backspace" ? "Cancella ultima cifra" : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
                         </div>
+                        <AmountFiscalOptions mobile fiscal={isFiscal} vatRate={vatRate} onFiscalChange={value => {toggleFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                     </div>
                 </div>
             </details>
@@ -650,50 +623,15 @@ export default function IncomeForm({
 
             <details className="form-section full income-form-section income-fiscal-section app-form-wizard-step app-form-wizard-step-5" open>
                 <summary>
-                    <span className="info-label-row"><span>Fattura</span><InfoHint compactOnly title="Fattura">Stato fattura e periodo contabile</InfoHint></span><small className="info-hint-desktop-text">Stato fattura e periodo contabile</small>
+                    <span className="info-label-row"><span>Contabilità</span><InfoHint compactOnly title="Contabilità">Stato fattura e periodo contabile</InfoHint></span><small className="info-hint-desktop-text">Stato fattura e periodo contabile</small>
                 </summary>
-                <div className="form-section-grid income-form-section-grid income-form-section-fiscal">
-                    <MonthField label="Periodo contabile" name="billingPeriod" value={billingPeriod} onChange={setBillingPeriod} required/>
-                    <div className="app-form-field-label switch-toggle-field income-invoice-issued-desktop">
-                        <div className="switch-toggle-field-label app-form-field-label">
-                            <span className="app-form-field-icon">⇆</span>
-                            <span className="app-form-label">Fattura emessa</span>
-                        </div>
-                        <label className="switch">
-                            <input
-                                type="checkbox"
-                                checked={isFiscal && invoiceStatus === "EMESSA"}
-                                onChange={(event) => toggleInvoiceIssued(event.currentTarget.checked)}
-                            />
-                            <span className="slider"/>
-                            <small className="text-muted">{isFiscal && invoiceStatus === "EMESSA" ? "Emessa" : invoiceStatus === "PARZIALE" ? "Parziale" : "Non inviata"}</small>
-                        </label>
-                    </div>
-                    <div className="app-form-field-label switch-toggle-field switch-inline wide income-invoice-issued-mobile">
-                        <div className="switch-toggle-field-label app-form-field-label">
-                            <span className="app-form-field-icon">⇆</span>
-                            <span className="app-form-label">Fattura emessa</span>
-                        </div>
-                        <label className="switch">
-                            <small className="text-muted">{isFiscal && invoiceStatus === "EMESSA" ? "Emessa" : invoiceStatus === "PARZIALE" ? "Parziale" : "Non inviata"}</small>
-                            <input
-                                type="checkbox"
-                                checked={isFiscal && invoiceStatus === "EMESSA"}
-                                onChange={(event) => toggleInvoiceIssued(event.currentTarget.checked)}
-                            />
-                            <span className="slider"/>
-                        </label>
-                    </div>
-                    {/*<div className="toggle-field-wrap">*/}
-                    <div className="flex-grow">
-                        <SelectField label="Stato fattura" icon="▤" name="invoiceStatus" value={invoiceStatus} disabled={!isFiscal} onChange={setInvoiceStatus} options={[
-                            {value: "NON_INVIATA", label: "Non inviata"},
-                            {value: "PARZIALE", label: "Fatturato parzialmente"},
-                            {value: "EMESSA", label: "Emessa"},
-                        ]}/>
-                        {!isFiscal && <input type="hidden" name="invoiceStatus" value=""/>}
-                    </div>
-
+                <div className="form-section-grid accounting-fields-grid">
+                    <MonthField className="full" label="Periodo contabile" name="billingPeriod" value={billingPeriod} onChange={setBillingPeriod} required/>
+                    <FormField className="full" label="Stato fattura" icon="▤">
+                        <InvoiceStatusButtons kind="income" value={isFiscal ? invoiceStatus : ""} disabled={!isFiscal}
+                            onChange={setInvoiceStatus}/>
+                        <input type="hidden" name="invoiceStatus" value={isFiscal ? invoiceStatus : ""}/>
+                    </FormField>
                 </div>
             </details>
 
@@ -747,8 +685,8 @@ export default function IncomeForm({
             <AttachmentFormSection initialAttachments={initialIncome?.attachments} onStateChange={updateAttachmentState} focusOnMount={focusAttachments} readOnly={preserveLinkedRecords}/>
 
             {!hideMobileActions ? <MobileFormStickyActions
-                currentStep={isCreditOnlyMode ? 1 : mobileStep}
-                submitStep={isCreditOnlyMode ? 1 : 6}
+                currentStep={accountingOnly || isCreditOnlyMode ? 1 : mobileStep}
+                submitStep={accountingOnly || isCreditOnlyMode ? 1 : 6}
                 onBack={() => goToMobileStep(mobileStep - 1)}
                 onNext={nextMobileStep}
                 onCancel={onCancel}
@@ -760,13 +698,13 @@ export default function IncomeForm({
             /> : null}
 
             <div className="actions-row full form-actions-row form-sticky-actions">
-                <button className="btn btn-md btn-primary" type="submit">
+                <button className="btn btn-lg btn-primary" type="submit">
                     <span className="btn-icon">✓</span> {submitLabel}</button>
                 {onCancel ? (
-                    <button className="btn btn-md btn-default" type="button" onClick={onCancel}>
+                    <button className="btn btn-lg btn-default" type="button" onClick={onCancel}>
                         <span className="btn-icon">×</span> Annulla</button>
                 ) : (
-                    <Link data-page-transition="backward" className="btn btn-md btn-default" href={cancelHref ?? "/incomes"}><span className="btn-icon">×</span> Annulla</Link>
+                    <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref ?? "/incomes"}><span className="btn-icon">×</span> Annulla</Link>
                 )}
             </div>
         </form>

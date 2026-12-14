@@ -82,8 +82,8 @@ export default function BulkCopyExpensesModal({formId, action}: {formId: string;
                     </fieldset>
 
                     <div className="actions-row form-actions-row">
-                        <button type="button" className="btn btn-md btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button>
-                        <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">⧉</span> Copia spese</button>
+                        <button type="button" className="btn btn-lg btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button>
+                        <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">⧉</span> Copia spese</button>
                     </div>
                 </form>
             </div>

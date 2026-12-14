@@ -193,8 +193,8 @@ export default function CustomerAutocomplete({ customers, salesChannels = [], in
           </div>
           {createError ? <p className="form-error" role="alert">{createError}</p> : null}
           <div className="modal-actions">
-            <button className="btn btn-md btn-default" type="button" onClick={() => setShowCreate(false)}>Annulla</button>
-            <button className="btn btn-md btn-primary" type="button" disabled={isSaving || !createData.businessName.trim()} onClick={createCustomer}>
+            <button className="btn btn-lg btn-default" type="button" onClick={() => setShowCreate(false)}>Annulla</button>
+            <button className="btn btn-lg btn-primary" type="button" disabled={isSaving || !createData.businessName.trim()} onClick={createCustomer}>
               {isSaving ? 'Salvataggio…' : 'Salva cliente'}
             </button>
           </div>

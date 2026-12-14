@@ -1,5 +1,6 @@
 'use client';
 
+import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
 import {weekdayOptions, weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
@@ -103,6 +104,10 @@ export default function RecurringIncomeForm({
     function appendAmountKey(key: string) {
         amountRef.current?.setCustomValidity('');
         setAmount(current => applyCurrencyInputKeyWithState(current, key, amountKeyStateRef.current));
+        focusAmount();
+    }
+
+    function focusAmount() {
         requestAnimationFrame(() => amountRef.current?.focus({preventScroll: true}));
     }
 
@@ -220,35 +225,34 @@ export default function RecurringIncomeForm({
         <details className="form-section full recurring-form-section income-form-section recurring-document-section income-amount-section recurring-income-step-3 app-form-wizard-step app-form-wizard-step-3" open>
             <summary><span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly title="Importo e IVA">Fiscalità, importo e aliquota IVA</InfoHint></span><small className="info-hint-desktop-text">Fiscalità, importo e aliquota IVA</small></summary>
             <div className="form-section-grid recurring-form-section-grid">
-                <div className="amount-vat-row full recurring-wizard-amount">
-                    <div className="recurring-wizard-amount-entry full">
-                        <div className="switch-toggle-field recurring-switch-control recurring-fiscal-switch">
-                            <div className="switch-toggle-field-label app-form-field-label">
-                                <span className="app-form-field-icon">⇆</span><span className="app-form-label">Fiscale</span>
-                            </div>
-                            <input type="hidden" name="isFiscal" value="false"/><label className="switch"><input type="checkbox" name="isFiscal" value="true" checked={fiscal} onChange={event => setFiscal(event.currentTarget.checked)}/><span className="slider"/></label>
-                        </div>
-                        <div className="recurring-amount-control flex-grow">
+                <div className="amount-vat-row full recurring-wizard-amount amount-fiscal-layout">
+                    <div className="recurring-wizard-amount-entry full amount-fiscal-entry">
+                        <input type="hidden" name="isFiscal" value={String(fiscal)}/>
+                        <div className="recurring-amount-control flex-grow amount-fiscal-control">
                             <label className="recurring-wizard-amount-field"><span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">€</span><span>Importo IVA inclusa</span></span>
                                 <div>
+                                    <div className="amount-input-row">
                                     <div className="money-input">
                                         <span>€</span><CurrencyInput ref={amountRef} value={amount} suppressSoftKeyboard clearable
                                                                     onClear={() => resetCurrencyInput(amountKeyStateRef.current)} onValueChange={value => {
                                         amountRef.current?.setCustomValidity('');
                                         setAmount(value);
                                     }} required aria-label="Importo entrata ricorrente"/></div>
+                                        <div className="amount-input-net amount-net-mobile-only" aria-live="polite">
+                                            <div className="text-muted net-label hidden-sm-down">Netto:</div>
+                                            <strong>{formatEuro(fiscal ? amountValue / (1 + Number(vatRate || 0) / 100) : amountValue)}</strong>
+                                        </div>
+                                    </div>
                                     <input type="hidden" name="amount" value={amount.replace(/\./g, '').replace(',', '.')}/>
                                 </div>
                             </label>
-                            <div className="app-vat-rate-buttons recurring-vat-buttons-desktop vat-buttons-desktop" aria-label="Aliquota IVA">{['0', '4', '10', '22'].map(value =>
-                                <button type="button" key={value} className={vatRate === value ? 'is-selected' : ''} disabled={!fiscal} onClick={() => setVatRate(value)}>{value}%</button>)}</div>
+                            <AmountFiscalOptions disabled={submitting} fiscal={fiscal} vatRate={vatRate} onFiscalChange={value => {setFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                         </div>
                     </div>
-                    <div className="app-vat-rate-buttons recurring-vat-buttons-mobile vat-buttons-mobile" aria-label="Aliquota IVA">{['0', '4', '10', '22'].map(value =>
-                        <button type="button" key={value} className={vatRate === value ? 'is-selected' : ''} disabled={!fiscal} onMouseDown={event => event.preventDefault()} onClick={() => setVatRate(value)}>{value}%</button>)}</div>
                     <input type="hidden" name="vatRate" value={fiscal ? vatRate : '0'}/>
                     <div className="app-amount-keypad full" aria-label="Tastiera numerica">{['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'backspace'].map(key =>
                         <button type="button" key={key} aria-label={key === 'backspace' ? 'Cancella ultima cifra' : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === 'backspace' ? <span className="btn-icon">⌫</span> : key}</button>)}</div>
+                    <AmountFiscalOptions mobile disabled={submitting} fiscal={fiscal} vatRate={vatRate} onFiscalChange={value => {setFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                 </div>
             </div>
         </details>
@@ -333,8 +337,8 @@ export default function RecurringIncomeForm({
         <MobileFormStickyActions currentStep={step} submitStep={5} onBack={() => setStep(value => Math.max(1, value - 1))} onNext={goNext} onCancel={onCancel} cancelHref={cancelHref} submitLabel="Salva entrata" isSubmitting={submitting} error={error}/>
         <div className="actions-row full form-actions-row form-sticky-actions">{error ?
             <p className="inline-warning full">{error}</p> : null}
-            <button className="btn btn-md btn-primary" type="submit" disabled={submitting}><span className="btn-icon">✓</span> {submitting ? 'Salvataggio...' : 'Salva entrata'}</button>
-            {onCancel ? <button className="btn btn-md btn-default" type="button" onClick={onCancel}><span className="btn-icon">×</span> Annulla</button> :
-                <Link data-page-transition="backward" className="btn btn-md btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>}</div>
+            <button className="btn btn-lg btn-primary" type="submit" disabled={submitting}><span className="btn-icon">✓</span> {submitting ? 'Salvataggio...' : 'Salva entrata'}</button>
+            {onCancel ? <button className="btn btn-lg btn-default" type="button" onClick={onCancel}><span className="btn-icon">×</span> Annulla</button> :
+                <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>}</div>
     </form>;
 }

@@ -295,13 +295,13 @@ export default function IncomeFiltersDrawer({
           <FilterField label="Periodo fatturazione a" icon="◷"><input id="incomeBillingPeriodTo" name="billingPeriodTo" type="month" defaultValue={billingPeriodToFilter} onChange={handleBillingPeriodInputChange} /></FilterField>
         </fieldset>
 
-        <fieldset className="filter-group filter-group-order-date">
+        <fieldset className="filter-group filter-group-order-date filter-group-date-range">
           <legend>Scadenza</legend>
           <FilterField label="Data scadenza da" icon="◷"><input name="dueDateFrom" type="date" defaultValue={inputDefault(filters, "dueDateFrom")} /></FilterField>
           <FilterField label="Data scadenza a" icon="◷"><input name="dueDateTo" type="date" defaultValue={inputDefault(filters, "dueDateTo")} /></FilterField>
         </fieldset>
 
-        <fieldset className="filter-group filter-group-order-date">
+        <fieldset className="filter-group filter-group-order-date filter-group-date-range">
           <legend>Date accredito</legend>
 
           <FilterField label="Data accredito da" icon="◷"><input id="creditDateFrom" name="creditDateFrom" type="date" defaultValue={quickDateFilter ? "" : creditDateFromDefault} onChange={handleCreditDateInputChange} /></FilterField>

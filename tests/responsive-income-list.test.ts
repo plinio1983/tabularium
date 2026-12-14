@@ -54,9 +54,10 @@ test('both viewport lists receive receipts while only one list mounts', () => {
     '@/components/ResponsiveIncomeList': {default: 'responsive'},
   });
   const receipts = [{id: 42}], incomes = [{id: 12}];
-  const views = List({receipts, incomes, returnTo: '/incomes'});
+  const views = List({receipts, incomes, individualReceipts: true, returnTo: '/incomes'});
   assert.equal(views.props.desktop.type, 'original-desktop');
   assert.equal(views.props.desktop.props.receipts, receipts);
+  assert.equal(views.props.desktop.props.individualReceipts, true);
   assert.equal(views.props.desktop.props.incomes, incomes);
   assert.equal(views.props.mobile.type, 'new-mobile');
   assert.equal(views.props.mobile.props.receipts, receipts);

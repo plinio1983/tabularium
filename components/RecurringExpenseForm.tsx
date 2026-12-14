@@ -1,5 +1,7 @@
 "use client";
 
+import AmountFiscalOptions from '@/components/AmountFiscalOptions';
+import {InvoiceTypeSwitch} from '@/components/InvoiceControls';
 import EmployeeAutocomplete from "@/components/EmployeeAutocomplete";
 
 import Link from 'next/link';
@@ -639,7 +641,7 @@ export default function RecurringExpenseForm({
                 <div className="app-form-wizard-heading">
                     <span>Passaggio {mobileStep + mobileStepOffset} di {6 + mobileStepOffset}</span>
                     <strong>
-                        <span>{["Ricorrenza", "Importo", "Dettagli", "Fatturazione", "Pagamento", "Note"][mobileStep - 1]}</span>
+                        <span>{["Ricorrenza", "Importo", "Dettagli", "Contabilità", "Pagamento", "Note"][mobileStep - 1]}</span>
                     </strong>
                 </div>
                 <InfoHint compactOnly title="Informazioni sul passaggio">{["Data iniziale, cadenza e giorno previsto. La cadenza settimanale genera un’occorrenza ogni sette giorni a partire dal giorno scelto.", "Importo, fiscalità e aliquota IVA.", "Dati specifici, categoria e descrizione della spesa.", "Fatturazione e periodo contabile.", "Automazione, metodo di pagamento e banca.", "Note interne e controllo dei dati."][mobileStep - 1]}</InfoHint>
@@ -650,6 +652,8 @@ export default function RecurringExpenseForm({
 
             <input type="hidden" name="expenseType" value={expenseType}/>
             <ExpenseTypeChoice
+                availableTypes={isExistingExpense ? undefined : ["single", "tax", "payroll"]}
+                showCounter={isExistingExpense}
                 selected={isTaxContribution ? "tax" : isPayroll ? "payroll" : "single"}
                 className="app-form-wizard-step app-form-wizard-step-1"
                 disabled={isExistingExpense}
@@ -798,57 +802,33 @@ export default function RecurringExpenseForm({
                     <small>{isPayroll ? "Netto, compensi e costo aziendale" : "Fiscalità e importo della spesa"}</small>
                 </summary>
                 <div className="form-section-grid recurring-form-section-grid">
-                    <div className="amount-vat-row app-form-wizard-step app-form-wizard-step-2 recurring-wizard-amount">
-                        <div className="recurring-wizard-amount-entry full">
-                            {!isTaxContribution && !isPayroll ? <div className="switch-toggle-field recurring-switch-control recurring-fiscal-switch">
-                                <div className="app-form-field-label switch-toggle-field-label">
-                                    <span className="app-form-field-icon">⇆</span>
-                                    <span>Fiscale</span>
-                                </div>
-                                <label className="switch">
-                                    <input type="checkbox" name="isDeclared" value="true" checked={isDeclared} onChange={event => {
-                                        updateDeclared(event.currentTarget.checked);
-                                        focusAmount();
-                                    }}/>
-                                    <span className="slider"/>
-                                    <small className="text-muted hidden-md-down">{isDeclared ? "Fiscale" : "Non Fiscale"}</small>
-                                </label>
-                            </div> : null}
-                            <div className="recurring-amount-control flex-grow">
+                    <div className={`amount-vat-row app-form-wizard-step app-form-wizard-step-2 recurring-wizard-amount${!isTaxContribution && !isPayroll ? " amount-fiscal-layout" : ""}`}>
+                        <div className={`recurring-wizard-amount-entry full${!isTaxContribution && !isPayroll ? " amount-fiscal-entry" : ""}`}>
+                            {!isTaxContribution && !isPayroll && <input type="hidden" name="isDeclared" value={String(isDeclared)}/>}
+                            <div className={`recurring-amount-control flex-grow${!isTaxContribution && !isPayroll ? " amount-fiscal-control" : ""}`}>
                                 <label className="recurring-wizard-amount-field">
                                     <div className="app-form-field-label switch-toggle-field-label">
                                         <span className="app-form-field-icon">€</span>
                                         <span>{isPayroll ? "Netto da pagare" : "Costo IVA inclusa"}</span>
-                                        {!isPayroll && !isTaxContribution ? <span className="recurring-expense-amount-vat-excluded" aria-live="polite">
+
+                                    </div>
+                                    <div className="amount-input-row">
+                                    <MoneyInput inputRef={amountRef} value={isPayroll ? payrollNetAmount : amount} onValueChange={isPayroll ? value => setPayrollNetAmount(formatCurrencyInput(value)) : handleAmountChange}
+                                                onClear={() => resetCurrencyInput(amountKeyStateRef.current)} required suppressSoftKeyboard/>
+                                        {!isPayroll && !isTaxContribution ? <div className="recurring-expense-amount-vat-excluded amount-input-net" aria-live="polite">
+                                            <div className="text-muted net-label hidden-sm-down">Netto:</div>
                                             <strong>€ {netAmount.toLocaleString("it-IT", {
                                                 minimumFractionDigits: 2,
                                                 maximumFractionDigits: 2,
                                             })}</strong>
-                                        </span> : null}
+                                        </div> : null}
                                     </div>
-                                    <MoneyInput inputRef={amountRef} value={isPayroll ? payrollNetAmount : amount} onValueChange={isPayroll ? value => setPayrollNetAmount(formatCurrencyInput(value)) : handleAmountChange}
-                                                onClear={() => resetCurrencyInput(amountKeyStateRef.current)} required suppressSoftKeyboard/>
                                     <input type="hidden" name="amount" value={normalizedAmount}/>
                                     {isPayroll ? <input type="hidden" name="payrollNetAmount" value={normalizedPayrollNet}/> : null}
                                 </label>
-                                {!isTaxContribution && !isPayroll ? <div className="app-vat-rate-buttons recurring-vat-buttons-desktop vat-buttons-desktop" aria-label="Selezione rapida IVA">
-                                    {["0", "4", "10", "22"].map(rate =>
-                                        <button type="button" key={rate} className={vatRate === rate ? "is-selected" : ""} disabled={!isDeclared} onMouseDown={event => event.preventDefault()} onClick={() => {
-                                            vatRateTouchedRef.current = true;
-                                            setVatRate(rate);
-                                            focusAmount();
-                                        }}>{rate}%</button>)}
-                                </div> : null}
+                                {!isTaxContribution && !isPayroll && <AmountFiscalOptions disabled={isSubmitting} fiscal={isDeclared} vatRate={vatRate} onFiscalChange={value => {updateDeclared(value); focusAmount();}} onVatChange={value => {vatRateTouchedRef.current = true; setVatRate(value); focusAmount();}}/>}
                             </div>
                         </div>
-                        {!isTaxContribution && !isPayroll ? <div className="app-vat-rate-buttons recurring-vat-buttons-mobile vat-buttons-mobile" aria-label="Selezione rapida IVA">
-                            {["0", "4", "10", "22"].map(rate =>
-                                <button type="button" key={rate} className={vatRate === rate ? "is-selected" : ""} disabled={!isDeclared} onMouseDown={event => event.preventDefault()} onClick={() => {
-                                    vatRateTouchedRef.current = true;
-                                    setVatRate(rate);
-                                    focusAmount();
-                                }}>{rate}%</button>)}
-                        </div> : null}\
                         <input type="hidden" name="vatRate" value={isDeclared ? vatRate : "0"}/>
                         {isTaxContribution || isPayroll ? <input type="hidden" name="isDeclared" value="false"/> : null}
                         {isTaxContribution || isPayroll ? <div className="form-fiscal-control-wrap">
@@ -874,55 +854,24 @@ export default function RecurringExpenseForm({
                             {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"].map(key =>
                                 <button type="button" key={key} aria-label={key === "backspace" ? "Cancella ultima cifra" : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
                         </div>
+                        {!isTaxContribution && !isPayroll && <AmountFiscalOptions mobile disabled={isSubmitting} fiscal={isDeclared} vatRate={vatRate} onFiscalChange={value => {updateDeclared(value); focusAmount();}} onVatChange={value => {vatRateTouchedRef.current = true; setVatRate(value); focusAmount();}}/>}
                     </div>
                 </div>
             </details>
 
             {!isTaxContribution && !isPayroll ? <details className="form-section full recurring-form-section recurring-fiscal-section app-form-wizard-step app-form-wizard-step-4" open>
                 <summary>
-                    <span className="info-label-row"><span>Fatturazione</span><InfoHint compactOnly title="Fatturazione">Fattura elettronica e periodo fatturazione</InfoHint></span><small className="info-hint-desktop-text">Fattura elettronica e periodo fatturazione</small>
+                    <span className="info-label-row"><span>Contabilità</span><InfoHint compactOnly title="Contabilità">Fattura e periodo contabile</InfoHint></span><small className="info-hint-desktop-text">Fattura e periodo contabile</small>
                 </summary>
 
-                <div className="form-section-grid recurring-form-section-grid">
-                    <div className="switch-toggle-field recurring-switch-control recurring-invoice-switch hidden-md-down">
-                        <div className="app-form-field-label switch-toggle-field-label">
-                            <span className="app-form-field-icon">⇆</span>
-                            <span>Fattura elettronica</span>
-                        </div>
-                        <label className="switch">
-                            <input
-                                type="checkbox"
-                                name="hasElectronicInvoice"
-                                value="true"
-                                checked={hasElectronicInvoice}
-                                disabled={!isDeclared}
-                                onChange={(e) => setHasElectronicInvoice(e.currentTarget.checked)}
-                            />
-                            <span className="slider"/>
-                            <small className="text-muted">{hasElectronicInvoice ? "Elettronica" : "PDF"}</small>
-                        </label>
-                    </div>
-
-                    <div className="switch-toggle-field switch-inline wide push-down recurring-switch-control recurring-invoice-switch hidden-md-up">
-                        <div className="app-form-field-label switch-toggle-field-label">
-                            <span className="app-form-field-icon">⇆</span>
-                            <span>Fatt. elettronica</span>
-                        </div>
-                        <label className="switch">
-                            <input
-                                type="checkbox"
-                                name="hasElectronicInvoice"
-                                value="true"
-                                checked={hasElectronicInvoice}
-                                disabled={!isDeclared}
-                                onChange={(e) => setHasElectronicInvoice(e.currentTarget.checked)}
-                            />
-                            <span className="slider"/>
-                            {/*<small className="text-muted ml-12">{hasElectronicInvoice ? "Elettronica" : "PDF"}</small>*/}
-                        </label>
-                    </div>
-
-                    <SelectField label="Periodo fatturazione" className="recurring-billing-period-field" icon="▦" name="billingPeriodMode" value={billingPeriodMode} disabled={!isDeclared} onChange={setBillingPeriodMode} options={[
+                <div className="form-section-grid accounting-fields-grid">
+                    <FormField label="Fattura" icon="▤">
+                        <InvoiceTypeSwitch value={!isDeclared ? 'none' : hasElectronicInvoice ? 'electronic' : 'pdf'}
+                            allowNone={false} disabled={!isDeclared || isSubmitting}
+                            onChange={value => setHasElectronicInvoice(value === 'electronic')}/>
+                        <input type="hidden" name="hasElectronicInvoice" value={String(isDeclared && hasElectronicInvoice)}/>
+                    </FormField>
+                    <SelectField label="Periodo contabile" className="recurring-billing-period-field" icon="▦" name="billingPeriodMode" value={billingPeriodMode} disabled={!isDeclared} onChange={setBillingPeriodMode} options={[
                         {value: "SAME_MONTH", label: "Stesso mese"},
                         {value: "NEXT_MONTH", label: "Mese successivo"},
                         {value: "CUSTOM_MONTH", label: "Imposta mese"},
@@ -1049,7 +998,7 @@ export default function RecurringExpenseForm({
                                 <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">▤</i><span>Fatturazione<strong>{hasElectronicInvoice ? "Fattura elettronica" : "Senza fattura elettronica"}</strong></span>
+                                <i aria-hidden="true">▤</i><span>Fattura<strong>{!isDeclared ? "Non prevista" : hasElectronicInvoice ? "Elettronica" : "PDF"}</strong></span>
                             </div>
                             <div className="record-review-item wide">
                                 <i aria-hidden="true">€</i><span>Pagamento<strong>{isAutomaticAccrual ? `${selectedPaymentMethodName || "Canale non indicato"} · ${banks.find(bank => String(bank.id) === bankId)?.name ?? "Banca non indicata"}` : "Manuale"}</strong></span>
@@ -1075,13 +1024,13 @@ export default function RecurringExpenseForm({
 
             <div className="actions-row full form-actions-row form-sticky-actions">
                 {submitError ? <p className="inline-warning full">{submitError}</p> : null}
-                <button className="btn btn-md btn-primary" type="submit" disabled={isSubmitting}>
+                <button className="btn btn-lg btn-primary" type="submit" disabled={isSubmitting}>
                     <span className="btn-icon">✓</span> {isSubmitting ? "Salvataggio..." : "Salva spesa"}</button>
                 {onCancel ? (
-                    <button type="button" className="btn btn-md btn-default" onClick={onCancel}>
+                    <button type="button" className="btn btn-lg btn-default" onClick={onCancel}>
                         <span className="btn-icon">×</span> Annulla</button>
                 ) : cancelHref ? (
-                    <Link data-page-transition="backward" className="btn btn-md btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>
+                    <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>
                 ) : null}
             </div>
         </form>

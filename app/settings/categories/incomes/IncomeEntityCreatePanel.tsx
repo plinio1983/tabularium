@@ -67,8 +67,8 @@ export default function IncomeEntityCreatePanel({
             </select>
           </div>
           <div className="actions-row span-2 sales-channel-edit-actions">
-            <button type="button" className="btn btn-md btn-default" onClick={() => setOpen(false)}><span className="btn-icon">×</span> Annulla</button>
-            <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon btn-icon-add">＋</span> Aggiungi canale</button>
+            <button type="button" className="btn btn-lg btn-default" onClick={() => setOpen(false)}><span className="btn-icon">×</span> Annulla</button>
+            <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon btn-icon-add">＋</span> Aggiungi canale</button>
           </div>
         </form>
       </section>

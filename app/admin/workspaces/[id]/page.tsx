@@ -80,7 +80,7 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
             </form>
           </td>
           <td className="actions-row">
-            <button form={`system-member-${member.id}`} className="btn btn-md btn-default" name="action" value="assign" type="submit">Salva</button>
+            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="assign" type="submit">Salva</button>
             <button form={`system-member-${member.id}`} className="btn btn-md btn-default" name="action" value="remove" type="submit">Rimuovi</button>
           </td>
         </tr>)}

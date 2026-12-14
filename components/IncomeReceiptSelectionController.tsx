@@ -2,9 +2,10 @@
 
 import {useLayoutEffect, useState} from 'react';
 import CashRegisterReceiptDetailModal from '@/components/CashRegisterReceiptDetailModal';
+import CashRegisterReceiptEditModal from '@/components/CashRegisterReceiptEditModal';
 
-export default function IncomeReceiptSelectionController({returnTo}: {returnTo: string}) {
-  const [detailId, setDetailId] = useState<number | null>(null);
+export default function IncomeReceiptSelectionController({returnTo, receiptsOnly = false}: {returnTo: string; receiptsOnly?: boolean}) {
+  const [view, setView] = useState<{id: number; mode: 'detail' | 'edit'} | null>(null);
   useLayoutEffect(() => {
     const inputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ids"][form="incomeBulkForm"], input[name="ids"][form="cashRegisterReceiptBulkForm"]'));
     function sync() {
@@ -22,8 +23,8 @@ export default function IncomeReceiptSelectionController({returnTo}: {returnTo: 
       });
       const incomeBar = document.getElementById('incomeBulkForm');
       const receiptBar = document.getElementById('cashRegisterReceiptBulkForm');
-      if (incomeBar) {incomeBar.hidden = receiptSelected; incomeBar.inert = receiptSelected;}
-      if (receiptBar) {receiptBar.hidden = !receiptSelected; receiptBar.inert = !receiptSelected;}
+      if (incomeBar) {incomeBar.hidden = receiptsOnly || receiptSelected; incomeBar.inert = receiptsOnly || receiptSelected;}
+      if (receiptBar) {receiptBar.hidden = !receiptsOnly && !receiptSelected; receiptBar.inert = !receiptsOnly && !receiptSelected;}
       document.querySelectorAll<HTMLInputElement>('.bulk-select-all[data-bulk-target="incomeBulkForm"], .bulk-select-all[data-bulk-target="cashRegisterReceiptBulkForm"]').forEach(input => {
         input.disabled = input.dataset.bulkTarget === 'incomeBulkForm' ? receiptSelected : incomeSelected;
       });
@@ -44,25 +45,40 @@ export default function IncomeReceiptSelectionController({returnTo}: {returnTo: 
       // Notify the existing bulk controller also when the source is a group checkbox.
       document.dispatchEvent(new Event('bulk-selection-change'));
     }
-    const detail = (event: Event) => setDetailId((event as CustomEvent<number>).detail);
+    const detail = (event: Event) => {const id = Number((event as CustomEvent<number>).detail); if (Number.isInteger(id) && id > 0) setView({id, mode: 'detail'});};
+    const edit = (event: Event) => {const id = Number((event as CustomEvent<number>).detail); if (Number.isInteger(id) && id > 0) setView({id, mode: 'edit'});};
+    const clickEdit = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      const trigger = target?.closest<HTMLElement>('[data-receipt-edit-id]');
+      if (!trigger || trigger.getAttribute('aria-disabled') === 'true') return;
+      const id = Number(trigger.dataset.receiptEditId);
+      if (!Number.isInteger(id) || id <= 0) return;
+      event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+      setView({id, mode: 'edit'});
+    };
     const clickReceipt = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element) || target.closest('a, button, input, label, select, textarea')) return;
       const row = target.closest<HTMLElement>('[data-income-receipt-id]');
-      if (row) setDetailId(Number(row.dataset.incomeReceiptId));
+      if (row) setView({id: Number(row.dataset.incomeReceiptId), mode: 'detail'});
     };
     const keyReceipt = (event: KeyboardEvent) => {
       const target = event.target;
       if (!(target instanceof HTMLElement) || !target.matches('[data-income-receipt-id]') || !['Enter', ' '].includes(event.key)) return;
       event.preventDefault();
-      setDetailId(Number(target.dataset.incomeReceiptId));
+      setView({id: Number(target.dataset.incomeReceiptId), mode: 'detail'});
     };
     document.addEventListener('change', change, true);
     document.addEventListener('income-receipts:detail', detail);
+    document.addEventListener('cash-register-receipt:edit', edit);
+    document.addEventListener('click', clickEdit, true);
     document.addEventListener('click', clickReceipt);
     document.addEventListener('keydown', keyReceipt);
     sync();
-    return () => {document.removeEventListener('change', change, true); document.removeEventListener('income-receipts:detail', detail); document.removeEventListener('click', clickReceipt); document.removeEventListener('keydown', keyReceipt);};
-  }, [returnTo]);
-  return detailId === null ? null : <CashRegisterReceiptDetailModal receiptId={detailId} returnTo={returnTo} onClose={() => setDetailId(null)}/>;
+    return () => {document.removeEventListener('change', change, true); document.removeEventListener('income-receipts:detail', detail); document.removeEventListener('cash-register-receipt:edit', edit); document.removeEventListener('click', clickEdit, true); document.removeEventListener('click', clickReceipt); document.removeEventListener('keydown', keyReceipt);};
+  }, [returnTo, receiptsOnly]);
+  if (!view) return null;
+  return view.mode === 'edit'
+    ? <CashRegisterReceiptEditModal receiptId={view.id} onClose={() => setView(null)}/>
+    : <CashRegisterReceiptDetailModal receiptId={view.id} returnTo={returnTo} onClose={() => setView(null)} onEdit={() => setView({id: view.id, mode: 'edit'})}/>;
 }

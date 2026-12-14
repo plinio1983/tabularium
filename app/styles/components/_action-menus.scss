@@ -1,4 +1,13 @@
 // Shared visual treatment; each menu retains its positioning and open/close behavior.
+@media (hover: hover) {
+  :is(.bulk-actions-bar, .floating-bulk-actions-bar)
+  :is(.btn, .bulk-direct-link, .bulk-action-trigger, .floating-bulk-menu-trigger):not(:disabled, [aria-disabled='true'], .is-disabled, .btn-primary, .btn-main, .btn-success, .btn-danger, .bulk-direct-danger) {
+    &:hover {
+      background: #eef3fb;
+    }
+  }
+}
+
 .bulk-action-menu > .bulk-action-menu-panel,
 .floating-bulk-menu-wrap > .floating-bulk-menu-panel,
 .detail-actions-menu > .detail-actions-menu-panel,

@@ -16,6 +16,7 @@ import DashboardTasks from '@/components/DashboardTasks';
 import {requireWorkspace} from '@/lib/auth';
 import {calendarDayNumber, yearMonthInTimeZone} from '@/lib/company-time';
 import NewExpensePanel from '@/components/NewExpensePanel';
+import NewIncomePanel from '@/components/NewIncomePanel';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
 import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/workspace-defaults';
 import {groupedChartData} from '@/components/ReportAnalysisCharts';
@@ -1438,7 +1439,7 @@ export default async function Dashboard({searchParams}: {
     const trendQuarterPeriods = fiscalQuarterMonthsByIndex(selectedTrendQuarter.year, selectedTrendQuarter.quarterIndex);
     const scheduleFrom = new Date(Date.UTC(annualYear, 0, 1));
     const scheduleTo = new Date(Date.UTC(annualYear + 1, 0, 1));
-    const [report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses] = await Promise.all([
+    const [report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses, salesChannels, customers] = await Promise.all([
         getAccountingDashboardReport(reportYear, now, selectedMonth, selectedQuarter, annualYear, current.workspace.id, current.company.id, current.company.timeZone),
         getDashboardCashMonthSummary(selectedTrendMonth.year, selectedTrendMonth.month, current.workspace.id, current.company.id, current.company.timeZone),
         getDashboardCashPeriodSummary(trendQuarterPeriods, current.workspace.id, current.company.id, current.company.timeZone),
@@ -1471,7 +1472,9 @@ export default async function Dashboard({searchParams}: {
                 dueDate: true,
                 payments: {select: {amount: true}}
             }
-        })
+        }),
+        prisma.incomeSalesChannel.findMany({where: {workspaceId: current.workspace.id}, orderBy: [{sortOrder: 'asc'}, {name: 'asc'}]}),
+        prisma.customer.findMany({where: {workspaceId: current.workspace.id}, orderBy: {businessName: 'asc'}})
     ]);
     const orderedExpenseCategories = orderExpenseCategories(expenseCategories);
     const orderedBanks = orderBanks(banks);
@@ -1561,6 +1564,13 @@ export default async function Dashboard({searchParams}: {
 
     return <div className="grid dashboard-grid">
 
+        <NewIncomePanel
+            showToolbar={false}
+            banks={orderedBanks.map(bank => ({id: bank.id, name: bank.name, icon: bank.icon, isFallback: bank.isFallback, isPrimary: bank.id === current.company.primaryBankId}))}
+            paymentMethods={orderPaymentMethods(paymentMethods, 'INCOME').map(method => ({id: method.id, name: method.name, icon: method.icon, kind: method.kind, isFallback: method.isFallback, isIncomeDefault: method.isIncomeDefault}))}
+            salesChannels={salesChannels}
+            customers={customers}
+        />
         <NewExpensePanel
             categories={orderedExpenseCategories.map(c => ({
                 id: c.id,
@@ -1610,9 +1620,9 @@ export default async function Dashboard({searchParams}: {
                 <ExpenseNewTriggerButton className="btn btn-md btn-primary">
                     <span className="btn-icon btn-icon-add">＋</span> Spesa
                 </ExpenseNewTriggerButton>
-                <Link className="btn btn-md btn-primary" href="/incomes?new=1">
+                <button className="btn btn-md btn-primary" type="button" data-income-new>
                     <span className="btn-icon btn-icon-add">＋</span> Incasso
-                </Link>
+                </button>
                 {/*<Link className="btn btn-lg btn-primary" href="/suppliers?new=1"><span className="btn-icon btn-icon-add">＋</span> Fornitore</Link>*/}
             </div>
             {/*<div className="flex align-center justify-end dashboard-link-selector h100">*/}

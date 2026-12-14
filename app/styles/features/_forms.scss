@@ -86,7 +86,7 @@
   display: grid;
   grid-template-columns: minmax(156px, .42fr) minmax(260px, 1fr);
   align-items: stretch;
-  gap: 14px;
+  gap: 16px 14px;
   min-width: 0;
 }
 
@@ -210,7 +210,7 @@
   border: 0;
   box-shadow: none;
   background: transparent;
-  gap: 14px;
+  gap: 16px 14px;
 }
 
 .entity-styled-form.card {
@@ -371,12 +371,12 @@
 }
 
 .record-styled-drawer-filters {
-  gap: 14px;
+  gap: 16px 14px;
   background: #f8fafc;
 }
 
 .record-styled-drawer-filters .filter-group {
-  gap: 14px;
+  gap: 16px 14px;
   padding: 15px;
   border-color: #dfe5f2;
   background: linear-gradient(135deg, rgba(245, 247, 255, .98), #fff);
@@ -533,7 +533,7 @@
   display: flex;
   //grid-template-columns: minmax(156px, .42fr) minmax(260px, 1fr);
   align-items: stretch;
-  gap: 14px;
+  gap: 16px 14px;
   min-width: 0;
 }
 
@@ -1038,7 +1038,7 @@
 .trend-mode-toggle.recurring-state-switch,
 .trend-mode-toggle.employee-state-switch {
   &.report-sliding-toggle {
-    --switch-padding: 2px;
+    --switch-padding: 4px;
     --switch-gap: 2px;
     --switch-radius: 6px;
   }
@@ -1047,7 +1047,7 @@
   min-width: 125px;
   height: 40px;
   box-sizing: border-box;
-  padding: 2px;
+  padding: 4px;
   gap: 2px;
   border-radius: 9px;
 

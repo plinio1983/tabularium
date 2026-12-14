@@ -643,21 +643,34 @@ export default function BulkSelectionController() {
       }
 
       const label = submitterLabel(submitter);
+      if (action === 'invoice_emitted') {
+        event.preventDefault();
+        const selectedIds = selectedInputsForForm(form.id).map(input => input.value);
+        const eligible = submitter?.getAttribute('data-invoice-eligible-ids');
+        const ids = eligible === null || eligible === undefined
+          ? selectedIds
+          : eligibleInvoiceSelection(selectedIds, eligible.split(',')).ids;
+        if (!ids.length) {
+          void confirmOperation('invalid_invoice', selectedIds.length, () => {});
+          return;
+        }
+        closeBulkActionMenus();
+        if (selected > 1) {
+          document.dispatchEvent(new CustomEvent('bulk-edit-request', {
+            detail: {formId: form.id, ids, initialStep: 'accounting', invoiceEmitted: true},
+          }));
+        } else {
+          document.dispatchEvent(new CustomEvent('invoice-accounting-request', {
+            detail: {formId: form.id, id: Number(ids[0]), kind: formSubject(form) === 'incassi' ? 'incomes' : 'expenses'},
+          }));
+        }
+        return;
+      }
       if (form.dataset.bulkConfirmModal === 'true') {
         event.preventDefault();
-        let ids = selectedInputsForForm(form.id).map(input => input.value);
-        let excluded = 0;
-        if (action === 'invoice_emitted') {
-          const selection = eligibleInvoiceSelection(ids, (submitter?.dataset.invoiceEligibleIds ?? '').split(','));
-          if (!selection.ids.length) {
-            void confirmOperation('invalid_invoice', ids.length, () => {});
-            return;
-          }
-          ids = selection.ids;
-          excluded = selection.excluded;
-        }
+        const ids = selectedInputsForForm(form.id).map(input => input.value);
         const execute = snapshotBulkSubmission(form, submitter, ids, action);
-        void confirmOperation(action, ids.length, execute, excluded);
+        void confirmOperation(action, ids.length, execute);
         return;
       }
       if (action === "export_csv") return;

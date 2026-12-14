@@ -279,6 +279,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                            value="invoice_emitted"/>
                                                                                                                        <button
                                                                                                                            className="btn btn-md btn-option"
+                                                                                                                           data-expense-accounting-id={expense.id}
                                                                                                                            type="submit">
                                                                                                                            <span
                                                                                                                                className="btn-icon">✓</span> Fattura
@@ -355,7 +356,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                         <span className="btn-icon" aria-hidden="true">✎</span><span
                         className="expense-detail-edit-label">Modifica</span>
                     </button>
-                    {expense.invoiceStatus !== 'NON_PREVISTA' ? <ExpenseInvoiceEmittedButton
+                    {expense.invoiceStatus !== 'NON_PREVISTA' ? <ExpenseInvoiceEmittedButton expenseId={expense.id}
                         action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}
                         label="Fattura emessa"
                         disabled={!hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) || !canMarkExpenseInvoiceEmitted(expense)}/> : null}

@@ -80,7 +80,7 @@ export default function BulkExpensePaymentModal({ids, banks, methods, onClose, o
         <button type="button" className="btn btn-neutral btn-icon-only modal-close-button bulk-edit-close-button" disabled={saving} onClick={onClose} aria-label="Chiudi"><span className="btn-icon" aria-hidden="true">×</span></button>
       </div>
       <div className="bulk-edit-step bulk-edit-step-forward">
-      {!rows && <div className="bulk-edit-form"><div className="bulk-edit-accounting-content">{error ? <p className="inline-warning" role="alert">{error}</p> : <p className="muted" role="status">Caricamento spese…</p>}</div><div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-default" onClick={onClose}>Annulla</button></div></div>}
+      {!rows && <div className="bulk-edit-form"><div className="bulk-edit-accounting-content">{error ? <p className="inline-warning" role="alert">{error}</p> : <p className="muted" role="status">Caricamento spese…</p>}</div><div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-default" onClick={onClose}>Annulla</button></div></div>}
       {rows && <form className="bulk-edit-form" onSubmit={async e => {
         e.preventDefault(); if (lock.current || validation || !paymentDate || !methodId) return;
         if (mobile && step === 1) {setStep(2); return;}
@@ -150,8 +150,8 @@ export default function BulkExpensePaymentModal({ids, banks, methods, onClose, o
         </section>}
         </div>
         <div className="bulk-edit-actions">
-          {mobile && step === 2 ? <button type="button" className="btn btn-md btn-ghost" disabled={saving} onClick={() => setStep(1)}><span className="btn-icon" aria-hidden="true">‹</span> Indietro</button> : <button type="button" className="btn btn-md btn-default" disabled={saving} onClick={onClose}>Annulla</button>}
-          <button key={mobile && step === 1 ? 'next' : 'save'} className="btn btn-md btn-primary" type="submit" disabled={saving || !!validation || !paymentDate || !methodId}><span className="btn-icon" aria-hidden="true">{mobile && step === 1 ? '›' : '✓'}</span> {saving ? 'Salvataggio…' : mobile && step === 1 ? 'Avanti' : 'Salva pagamento'}</button>
+          {mobile && step === 2 ? <button type="button" className="btn btn-lg btn-ghost" disabled={saving} onClick={() => setStep(1)}><span className="btn-icon" aria-hidden="true">‹</span> Indietro</button> : <button type="button" className="btn btn-lg btn-default" disabled={saving} onClick={onClose}>Annulla</button>}
+          <button key={mobile && step === 1 ? 'next' : 'save'} className="btn btn-lg btn-primary" type="submit" disabled={saving || !!validation || !paymentDate || !methodId}><span className="btn-icon" aria-hidden="true">{mobile && step === 1 ? '›' : '✓'}</span> {saving ? 'Salvataggio…' : mobile && step === 1 ? 'Avanti' : 'Salva pagamento'}</button>
         </div>
       </form>}
       </div>

@@ -10,7 +10,7 @@ import {euro} from '../lib/money';
 
 const require = createRequire(import.meta.url);
 const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : tree?.props ? [tree, ...nodes(tree.props.children)] : [];
-function render(receipt: any) {
+function render(receipt: any, onEdit = () => {}) {
   const exports: any = {};
   let stateIndex = 0;
   const source = ts.transpileModule(readFileSync(new URL('../components/CashRegisterReceiptDetailModal.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
@@ -21,7 +21,7 @@ function render(receipt: any) {
     if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
     return require(name.startsWith('@/lib/') ? name.replace('@/', '../') : name);
   }});
-  return nodes(exports.default({receiptId: 42, returnTo: '/incomes?mobileList=1', onClose() {}}));
+  return nodes(exports.default({receiptId: 42, returnTo: '/incomes?mobileList=1', onClose() {}, onEdit}));
 }
 const sample = {id: 42, description: 'Vendita al banco', amount: 32.5, creditDate: '2026-12-01T10:30:00Z', isFiscal: true, vatRate: 22, mixed: true,
   salesChannel: 'Negozio', paymentMethod: 'Contanti', bank: 'Cassa', category: 'Vendite',
@@ -38,7 +38,7 @@ test('receipt detail keeps its hero and presents mixed lines, included VAT and c
   const tax = content.find(node => node.props.className === 'receipt-detail-tax-summary');
   assert.ok(nodes(tax).some(node => node.type === 'dd' && node.props.children === euro(1.8)));
   assert.equal(content.filter(node => node.props.className?.startsWith('receipt-detail-fact is-')).length, 4);
-  assert.equal(content.find(node => node.type === 'a').props.href, '/incomes/cash-register?editId=42&returnTo=%2Fincomes%3FmobileList%3D1');
+  assert.ok(content.some(node => node.type === 'button' && node.props.className === 'btn btn-lg btn-primary'));
 });
 
 test('non-fiscal receipts omit the included VAT summary and empty fields retain readable fallbacks', () => {
@@ -74,4 +74,13 @@ test('the mobile receipt detail fills the viewport while only its body scrolls',
   assert.equal(body['min-height'], '0');
   assert.equal(body['overflow-y'], 'auto');
   assert.equal(body.flex, '1 1 auto');
+});
+
+
+test('receipt detail delegates editing without navigating or stacking another form', () => {
+  let edits = 0;
+  const content = render(sample, () => {edits++;});
+  content.find(node => node.type === 'button' && node.props.className === 'btn btn-lg btn-primary').props.onClick();
+  assert.equal(edits, 1);
+  assert.equal(content.some(node => node.type === 'a'), false);
 });

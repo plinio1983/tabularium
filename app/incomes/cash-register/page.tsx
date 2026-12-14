@@ -2,6 +2,7 @@ import {resolveDefaultIncomeCategory} from '@/lib/income-category';
 import {existingReceiptLines} from '@/lib/cash-register-lines';
 import {redirect} from 'next/navigation';
 import CashRegister from '@/components/CashRegister';
+import CashRegisterReceiptEditEntry from '@/components/CashRegisterReceiptEditEntry';
 import {requireWorkspace} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
 import {ensureWorkspaceDefaults, orderBanks, orderPaymentMethods} from '@/lib/workspace-defaults';
@@ -24,6 +25,7 @@ export default async function CashRegisterPage({searchParams}: {
     const editId = Number(paramValue(params, 'editId')) || null;
     const copyId = Number(paramValue(params, 'copyId')) || null;
     const returnTo = pathFromUrl(paramValue(params, 'returnTo'), editId || copyId ? '/incomes?incomeType=receipts' : '/incomes');
+    if (editId) return <CashRegisterReceiptEditEntry receiptId={editId} returnTo={returnTo}/>;
     const sourceId = editId ?? copyId;
     const [workspace, methods, banks, channels, sourceReceipt, bankRules, categories, defaultCategory] = await Promise.all([
         prisma.workspace.findUnique({

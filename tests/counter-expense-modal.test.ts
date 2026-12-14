@@ -174,9 +174,11 @@ test('counter form reuses clearable currency input, mobile keypad and VAT button
   assert.equal(amount.props.readOnly, undefined);
   assert.equal(amount.props.suppressSoftKeyboard, true);
   assert.equal(all.find(node => node.props?.['aria-label'] === 'Tastiera numerica').props.className, 'app-amount-keypad full');
-  const vat = all.find(node => node.props?.['aria-label'] === 'Aliquota IVA');
-  assert.equal(nodes(vat).filter(node => node.type === 'select').length, 0);
-  assert.equal(nodes(vat).filter(node => node.type === 'button').length, 4);
+  const vat = all.find(node => node.type === '@/components/AmountFiscalOptions' && node.props.mobile);
+  assert.ok(vat);
+  assert.equal(typeof vat.props.onVatChange, 'function');
+  vat.props.onVatChange('10');
+  assert.equal(nodes(app.render()).find(node => node.type === '@/components/AmountFiscalOptions').props.vatRate, 10);
   assert.equal(all.some(node => node.type === 'input' && node.props.placeholder === 'Spesa da banco'), true);
 });
 

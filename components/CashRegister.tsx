@@ -607,12 +607,12 @@ export default function CashRegister({
                         {/*<div><dt>Non fiscale</dt><dd>{euro(Math.round((summary.amount - summary.receiptFiscalAmount) * 100) / 100)}</dd></div>*/}
                     </dl>
                     {notice?.tone === 'error' && <p className="form-error" role="alert">{notice.text}</p>}
-                    <button ref={cancelRef} className="btn btn-md btn-link text-critical" type="button"
+                    <button ref={cancelRef} className="btn btn-lg btn-link text-critical" type="button"
                             disabled={sending}
                             onFocus={() => setConfirmationAction('cancel')}
                             onClick={closeConfirmation}>Annulla e torna al registratore
                     </button>
-                    <button ref={submitRef} className="btn btn-md btn-success cash-register-confirm-submit"
+                    <button ref={submitRef} className="btn btn-lg btn-success cash-register-confirm-submit"
                             type="button" onFocus={() => setConfirmationAction('submit')}
                             disabled={sending || !creditDate || !categoryId || !channelId || mode === 'edit' && !bankId}
                             onClick={() => void submitReceipt()}><span className="btn-icon"

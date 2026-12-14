@@ -1900,7 +1900,7 @@ body.bulk-attachments-modal-open {
 
 .bulk-edit-date-card {
   display: grid;
-  gap: 14px;
+  gap: 16px 14px;
   padding: 14px;
   border: 1px solid #dbe3ee;
   border-radius: 16px;
@@ -2159,7 +2159,7 @@ body.bulk-attachments-modal-open {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 16px 14px;
   padding: 16px;
   border-bottom: 1px solid #dbe3ee;
   background: linear-gradient(180deg, #fff, #f8fafc);
@@ -2427,13 +2427,23 @@ body.bulk-attachments-modal-open {
   line-height: 1.35;
 }
 
-.modal-card-wide,
-.modal-card.modal-card-wide {
+@mixin record-modal-width {
   width: min(1180px, calc(100vw - 36px));
   max-width: calc(100vw - 36px);
+}
+
+.modal-card-wide,
+.modal-card.modal-card-wide {
+  @include record-modal-width;
   max-height: calc(100dvh - 36px);
   overflow: auto;
   margin: 0 auto;
+}
+
+@media (min-width: 901px) {
+  .bulk-edit-fields-modal {
+    @include record-modal-width;
+  }
 }
 
 @media (max-width: 900px) {
@@ -2490,6 +2500,13 @@ body.bulk-attachments-modal-open {
   display: flex;
   border-radius: 12px;
   border: 1px solid #cacaca;
+}
+
+@media (min-width: 761px) {
+  .income-drawer-filters .filter-group-date-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* recurring detail: mobile cards clickable + detail page */
@@ -2597,9 +2614,13 @@ body.bulk-attachments-modal-open {
   justify-content: center;
   gap: 6px;
   border-radius: 12px;
-  font-size: 13px;
   line-height: 1;
   white-space: nowrap;
+
+  &:not(.btn-lg),
+  &:is(.filter-actions button, .filter-actions a, .section-title button) {
+    font-size: 13px;
+  }
 
   &:not(.btn) {
     min-height: 40px;

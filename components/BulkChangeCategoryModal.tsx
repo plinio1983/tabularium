@@ -78,8 +78,8 @@ export default function BulkChangeCategoryModal({
           </option>)}
         </select></label>
         <div className="actions-row form-actions-row">
-          <button type="button" className="btn btn-md btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button>
-          <button type="submit" className="btn btn-md btn-primary">Salva</button>
+          <button type="button" className="btn btn-lg btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button>
+          <button type="submit" className="btn btn-lg btn-primary">Salva</button>
         </div>
       </form>
     </div>

@@ -231,8 +231,8 @@ export default function PaymentCreditEditRow({
                     : null}
             </fieldset> : null}
             <div className="payment-credit-expanded-actions">
-                <button type="button" className="btn btn-md btn-default" onClick={() => setEditing(false)}>Annulla</button>
-                <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">✓</span> Salva modifiche</button>
+                <button type="button" className="btn btn-lg btn-default" onClick={() => setEditing(false)}>Annulla</button>
+                <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> Salva modifiche</button>
             </div>
           </form>
         </EditSurface> : null}

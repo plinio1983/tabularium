@@ -40,7 +40,7 @@ export default async function SystemUsersPage() {
         </span>
       </label>
       <div className="actions-row right-actions full">
-        <button type="submit" className="btn btn-md btn-primary">Crea utente</button>
+        <button type="submit" className="btn btn-lg btn-primary">Crea utente</button>
       </div>
     </form>
 

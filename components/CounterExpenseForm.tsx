@@ -1,5 +1,6 @@
 "use client";
 
+import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import BackTrigger from '@/components/BackTrigger';
 import {Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
@@ -125,14 +126,11 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
   function amountControl() {
     return <label className="expense-wizard-amount-field">
       <div className="app-form-field-label switch-toggle-field-label"><span className="app-form-field-icon">€</span><span>Costo IVA inclusa</span></div>
+      <div className="amount-input-row">
       <div className="money-input"><span>€</span><CurrencyInput aria-label="Importo spesa" disabled={busy} value={amount} onValueChange={setAmount} clearable suppressSoftKeyboard onClear={() => {keyState.current.separatorDigits = null;}}/></div>
+        <div className="expense-amount-vat-excluded amount-input-net" aria-live="polite"><div className="text-muted net-label hidden-sm-down">Netto:</div><strong>{new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(fiscal ? numericAmount / (1 + vat / 100) : numericAmount)}</strong></div>
+      </div>
     </label>;
-  }
-  function vatButtons(className: string) {
-    return <div className={`app-vat-rate-buttons ${className}`} role="group" aria-label="Aliquota IVA">
-      {className === 'vat-buttons-mobile' ? <label>Aliquota IVA</label> : null}
-      {[0,4,10,22].map(rate => <button type="button" key={rate} disabled={busy || !fiscal} aria-pressed={(fiscal ? vat : 0) === rate} className={(fiscal ? vat : 0) === rate ? 'is-selected' : ''} onMouseDown={event => event.preventDefault()} onClick={() => setVat(rate)}>{rate}%</button>)}
-    </div>;
   }
   return <form ref={formRef} className={`form app-record-form single-expense-form counter-expense-form app-form-wizard app-form-wizard-current-${step}`} onSubmit={save} noValidate>
     <div className="app-form-wizard-header full">
@@ -145,37 +143,27 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
       <div className="form-section-grid">
         <fieldset disabled={lockPayment} style={{border: 0, padding: 0, margin: 0}}><DateField label="Data" name="counterDate" value={date} onChange={value => {setDate(value); if (payments.length === 1) updatePayment(0, {date: value});}} required/></fieldset>
         <SelectField label="Categoria" icon="▦" name="counterCategory" className="hidden-md-down" value={category} onChange={setCategory} disabled={busy} options={categories.map(item => ({value: item.id, label: `${item.icon ?? ''} ${item.name}`}))}/>
-        <div className="full hidden-md-up">
-          <div className="expense-wizard-amount-entry">
-          <label className="app-form-wizard-mobile-switch switch-toggle-field expense-fiscal-mobile-control">
-            <div className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">⇆</span><span>Fiscale</span></div>
-            <span className="switch"><input type="checkbox" aria-label="Spesa fiscale" disabled={busy} checked={fiscal} onChange={event => setFiscal(event.target.checked)}/><span className="slider"/></span>
-          </label>
-            <div className="expense-amount-control">
-              <div className="expense-amount-vat-excluded" aria-live="polite"><strong>{new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(fiscal ? numericAmount / (1 + vat / 100) : numericAmount)}</strong></div>
+        <div className="full hidden-md-up amount-fiscal-layout">
+          <div className="expense-wizard-amount-entry amount-fiscal-entry">
+            <div className="expense-amount-control amount-fiscal-control">
               {amountControl()}
             </div>
           </div>
-          {vatButtons('vat-buttons-mobile')}
           <div className="app-amount-keypad full" aria-label="Tastiera numerica">
             {['1','2','3','4','5','6','7','8','9',',','0','backspace'].map(value => <button type="button" key={value} disabled={busy} onMouseDown={event => event.preventDefault()} onClick={() => key(value)} aria-label={value === 'backspace' ? 'Cancella ultima cifra' : value}>{value === 'backspace' ? <span className="btn-icon">⌫</span> : value}</button>)}
           </div>
+          <AmountFiscalOptions mobile fiscal={fiscal} vatRate={fiscal ? vat : 0} disabled={busy} onFiscalChange={setFiscal} onVatChange={value => setVat(Number(value))}/>
         </div>
       </div>
     </details>
     <details className="form-section full hidden-md-down" open>
       <summary><span>Importo e IVA</span></summary>
       <div className="form-section-grid">
-        <div className="amount-vat-row full">
-          <div className="expense-wizard-amount-entry">
-            <div className="switch-toggle-field expense-fiscal-desktop-control">
-              <div className="switch-toggle-field-label app-form-field-label"><span className="app-form-field-icon">⇆</span><span>Fiscale</span></div>
-              <label className="switch"><input type="checkbox" aria-label="Spesa fiscale" disabled={busy} checked={fiscal} onChange={event => setFiscal(event.target.checked)}/><span className="slider"/><span className="text-muted">{fiscal ? 'Fiscale' : 'Non fiscale'}</span></label>
-            </div>
-            <div className="expense-amount-control">
-              <div className="expense-amount-vat-excluded" aria-live="polite"><strong>{new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(fiscal ? numericAmount / (1 + vat / 100) : numericAmount)}</strong></div>
+        <div className="amount-vat-row full amount-fiscal-layout">
+          <div className="expense-wizard-amount-entry amount-fiscal-entry">
+            <div className="expense-amount-control amount-fiscal-control">
               {amountControl()}
-              {vatButtons('vat-buttons-desktop')}
+              <AmountFiscalOptions fiscal={fiscal} vatRate={fiscal ? vat : 0} disabled={busy} onFiscalChange={setFiscal} onVatChange={value => setVat(Number(value))}/>
             </div>
           </div>
         </div>
@@ -195,8 +183,8 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
     </details>
     {error ? <p className="text-critical full" role="alert">{error}</p> : null}
     <div className="actions-row full form-actions-row form-sticky-actions hidden-md-down">
-      {onCancel ? <button className="btn btn-md btn-default" type="button" disabled={busy} onClick={onCancel}><span className="btn-icon">×</span>Annulla</button> : <BackTrigger href={cancelHref}>Indietro</BackTrigger>}
-      <button className="btn btn-md btn-primary" disabled={busy} type="submit"><span className="btn-icon">✓</span>{busy ? 'Salvataggio…' : submitLabel ?? (initialExpense?.id ? 'Salva modifiche' : 'Paga')}</button>
+      {onCancel ? <button className="btn btn-lg btn-default" type="button" disabled={busy} onClick={onCancel}><span className="btn-icon">×</span>Annulla</button> : <BackTrigger size="lg" href={cancelHref}>Indietro</BackTrigger>}
+      <button className="btn btn-lg btn-primary" disabled={busy} type="submit"><span className="btn-icon">✓</span>{busy ? 'Salvataggio…' : submitLabel ?? (initialExpense?.id ? 'Salva modifiche' : 'Paga')}</button>
     </div>
     {!hideMobileActions ? <MobileFormStickyActions currentStep={displayedStep} submitStep={totalSteps} onBack={back} onNext={next} onCancel={onCancel} cancelHref={cancelHref} isSubmitting={busy} submitLabel={submitLabel ?? (initialExpense?.id ? 'Salva modifiche' : 'Paga')}/> : null}
   </form>;

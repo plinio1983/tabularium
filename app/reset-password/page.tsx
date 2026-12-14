@@ -20,8 +20,8 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         <label>Nuova password<input name="password" type="password" autoComplete="new-password" minLength={10} required /></label>
         <label>Conferma password<input name="passwordConfirmation" type="password" autoComplete="new-password" minLength={10} required /></label>
         <div className="actions-row right-actions login-actions">
-          <Link data-page-transition="backward" className="btn btn-md btn-default" href="/login">Annulla</Link>
-          <button type="submit" className="btn btn-md btn-primary" disabled={!token}>Salva password</button>
+          <Link data-page-transition="backward" className="btn btn-lg btn-default" href="/login">Annulla</Link>
+          <button type="submit" className="btn btn-lg btn-primary" disabled={!token}>Salva password</button>
         </div>
       </form>
     </section>

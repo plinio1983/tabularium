@@ -122,7 +122,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
     return <div className="grid record-detail-page party-detail-page employee-detail-page">
         <EmployeeEditModalController/><NewExpensePanel categories={categoryOptions} banks={bankOptions}
                                                        paymentMethods={paymentMethodOptions} suppliers={supplierOptions}
-                                                       employees={employeeOptions} initialExpense={{
+                                                       employees={employeeOptions} skipTypeStep initialExpense={{
         expenseType: 'PAYROLL',
         employeeId: employee.id
     }} initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'} showToolbar={false}/>

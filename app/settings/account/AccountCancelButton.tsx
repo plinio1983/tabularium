@@ -6,7 +6,7 @@ export default function AccountCancelButton() {
   const router = useRouter();
   return <button
     type="button"
-    className="btn btn-md btn-default"
+    className="btn btn-lg btn-default"
     onClick={() => {
       if (window.history.length > 1) {
         window.history.back();

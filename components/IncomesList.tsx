@@ -18,7 +18,7 @@ import BulkEditFieldsModal from '@/components/BulkEditFieldsModal';
 import {euro, moneyTone} from '@/lib/money';
 import {formatMonthPeriod, formatPeriod, invoiceStatusStyles, vatStyles, yesNoStyles} from '@/lib/expense-ui';
 import {badgeClass, fiscalStyles, incomeCreditStatusStyles, incomeInvoiceStatusStyles} from '@/lib/income-ui';
-import type {IncomeCashRegisterGroup} from '@/lib/income-list';
+import {prepareReceiptGroups, type IncomeCashRegisterGroup} from '@/lib/income-list';
 import {incomeCreditedAmount, incomeCreditState} from '@/lib/income-status';
 import {dueStatusLabel} from '@/lib/due-status-label';
 import {DEFAULT_COMPANY_TIME_ZONE} from '@/lib/company-time';
@@ -173,6 +173,7 @@ export default function IncomesList({
                                         mobileSort = '',
                                         cashRegisterGroups = [],
                                         receipts,
+                                        individualReceipts = false,
                                         returnTo,
                                         banks,
                                         paymentMethods,
@@ -192,6 +193,7 @@ export default function IncomesList({
     mobileSort?: string;
     cashRegisterGroups?: IncomeCashRegisterGroup[];
     receipts?: IncomeReceiptItem[];
+    individualReceipts?: boolean;
     returnTo: string;
     banks: SimpleOption[];
     paymentMethods: SimpleOption[];
@@ -214,6 +216,8 @@ export default function IncomesList({
     const dateSort = listDateSort(mobileSort, timeZone);
     const mobileIncomes = suppliedMobileIncomes ?? [...incomes].sort((a, b) => (b.creditDate?.getTime() ?? 0) - (a.creditDate?.getTime() ?? 0) || b.id - a.id);
     const formId = 'incomeBulkForm';
+    const desktopReceiptGroups = prepareReceiptGroups(cashRegisterGroups, receipts, individualReceipts);
+    const selectionFormId = individualReceipts && receipts ? 'cashRegisterReceiptBulkForm' : formId;
     const receiptStorageKey = `income-receipts:${decodeURIComponent(returnTo)}`;
 
     const incomeActions = (
@@ -249,7 +253,7 @@ export default function IncomesList({
                             <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                         </button>
                         <button className="btn btn-md btn-option" type="submit" name="bulkAction"
-                                value="invoice_emitted">
+                                value="invoice_emitted" data-invoice-eligible-ids={incomes.filter(income => income.isFiscal && (income.incomeType ?? "STANDARD") === "STANDARD").map(income => income.id).join(",")}>
                             <span className="btn-icon">✓</span><span className="hidden-sm-down">Fattura emessa</span>
                         </button>
 
@@ -291,7 +295,7 @@ export default function IncomesList({
     return <div className="incomes-list-shared">
         <BulkSelectionController/>
         {receipts && <>
-            <IncomeReceiptSelectionController returnTo={decodeURIComponent(returnTo)}/>
+            <IncomeReceiptSelectionController returnTo={decodeURIComponent(returnTo)} receiptsOnly={individualReceipts}/>
             <RecordConversionListController kind="incomes" formId="cashRegisterReceiptBulkForm" returnHref={decodeURIComponent(returnTo)}/>
         </>}
         <ClickableDesktopRows/>
@@ -299,7 +303,7 @@ export default function IncomesList({
         <NewIncomePanel initialOpen={initialOpen} showToolbar={false} banks={banks} paymentMethods={paymentMethods}
                         salesChannels={salesChannels} customers={customers} initialCustomerId={initialCustomerId}/>
         <RecordConversionListController kind="incomes" formId={formId} returnHref={decodeURIComponent(returnTo)}/>
-        <IncomeEditModalController returnTo={decodeURIComponent(returnTo)} banks={banks} paymentMethods={paymentMethods}
+        <IncomeEditModalController formId={formId} returnTo={decodeURIComponent(returnTo)} banks={banks} paymentMethods={paymentMethods}
                                    salesChannels={salesChannels} customers={customers}/>
         <BulkCopyIncomesModal formId={formId} action={`/api/incomes/bulk?returnTo=${returnTo}`}/>
         <BulkEditFieldsModal
@@ -469,8 +473,8 @@ export default function IncomesList({
                 <thead>
                 <tr>
                     <th className="cell-option">
-                        <input type="checkbox" className="bulk-select-all" data-bulk-target={formId}
-                               aria-label="Seleziona tutti gli incassi"/>
+                        <input type="checkbox" className="bulk-select-all" data-bulk-target={selectionFormId}
+                               aria-label={individualReceipts ? "Seleziona tutti gli scontrini" : "Seleziona tutti gli incassi"}/>
                     </th>
                     <th data-sort-key="billing-period" data-sort-type="number" className="cell-billing-period">Periodo
                         fatt.
@@ -489,9 +493,8 @@ export default function IncomesList({
                 </tr>
                 </thead>
                 <tbody>
-                {cashRegisterGroups.map(group => {
+                {desktopReceiptGroups.map(({group, members: groupReceipts}) => {
                     const credited = incomeCreditStatusStyles.ACCREDITATO;
-                    const groupReceipts = receipts?.filter(receipt => receipt.groupKey === group.key);
                     const summary = <tr className="clickable-desktop-row cash-register-aggregate-table-row"
                                data-row-href={cashRegisterGroupHref(group)}
                                data-sort-row
@@ -523,7 +526,7 @@ export default function IncomesList({
                             <span className="income-table-payment-icon" title={group.paymentMethod}
                                   aria-label={`Metodo di pagamento: ${group.paymentMethod}`}>{group.paymentMethodIcon ?? '•'}</span>
                         </td>
-                        <td className="cell-description">{groupReceipts?.length ? <DesktopReceiptDescription>{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</DesktopReceiptDescription> : <>{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</>}</td>
+                        <td className="cell-description">{groupReceipts?.length ? <DesktopReceiptDescription><span className="receipt-count-badge">{group.count}</span> <span className="receipt-disclosure-text">{group.count === 1 ? 'scontrino' : 'scontrini'}</span></DesktopReceiptDescription> : <><span className="receipt-count-badge">{group.count}</span> {group.count === 1 ? 'scontrino' : 'scontrini'}</>}</td>
                         {/*<td>{aggregateVatBadge(group)}</td>*/}
                         <td className="cell-credit-state">
                             <span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span>

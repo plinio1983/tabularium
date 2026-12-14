@@ -7,8 +7,8 @@ export default function EntityFormActions({onCancel, submitLabel, mobileSubmitLa
   layout?: 'form' | 'drawer'; formId?: string; onReset?: () => void;
 }) {
   const buttons = <>
-    {layout !== 'drawer' ? <button className="btn btn-md btn-default" type="button" onClick={onCancel} disabled={submitting}><span className="btn-icon">✕</span> Annulla</button> : null}
-    <button className="btn btn-md btn-primary" type="submit" form={formId} disabled={submitting || submitDisabled}><span className="btn-icon">✓</span> {submitting ? submittingLabel : submitLabel}</button>
+    {layout !== 'drawer' ? <button className="btn btn-lg btn-default" type="button" onClick={onCancel} disabled={submitting}><span className="btn-icon">✕</span> Annulla</button> : null}
+    <button className="btn btn-lg btn-primary" type="submit" form={formId} disabled={submitting || submitDisabled}><span className="btn-icon">✓</span> {submitting ? submittingLabel : submitLabel}</button>
   </>;
   // Drawer actions stay inside the dialog's focus scope, outside its scrolling form.
   if (layout === 'drawer') return <div className="filter-drawer-actions entity-form-actions">

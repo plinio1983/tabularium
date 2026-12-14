@@ -85,7 +85,7 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
   const [availableEmployees, setAvailableEmployees] = useState(employees);
   const router = useRouter();
   const [expense, setExpense] = useState<EditExpense | null>(null);
-  const [mode, setMode] = useState<"edit" | "copy" | "payment">("edit");
+  const [mode, setMode] = useState<"accounting" | "edit" | "copy" | "payment">("edit");
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [bulkPaymentIds, setBulkPaymentIds] = useState<number[] | null>(null);
@@ -95,7 +95,7 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
     fetch('/api/employees', {cache: 'no-store'}).then(response => response.ok ? response.json() : []).then(setAvailableEmployees).catch(() => undefined);
   }, [availableEmployees.length]);
 
-  async function openExpense(id: number, nextMode: "edit" | "copy" | "payment" = "edit") {
+  async function openExpense(id: number, nextMode: "accounting" | "edit" | "copy" | "payment" = "edit") {
     setError("");
     setMode(nextMode);
     setLoadingId(id);
@@ -113,7 +113,7 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
           payments: [],
         });
       } else {
-        setExpense(loadedExpense);
+        setExpense(nextMode === "accounting" ? {...loadedExpense, invoiceStatus: "RICEVUTA"} : loadedExpense);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Errore nel caricamento della spesa.");
@@ -158,6 +158,18 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
     return () => document.removeEventListener("click", handler, true);
   }, [formId]);
 
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{kind: string; id: number; formId?: string}>).detail;
+      if (!detail) return;
+      if (detail.kind !== "expenses" || detail.formId !== formId) return;
+      if (!Number.isInteger(detail.id) || detail.id <= 0) return;
+      void openExpense(detail.id, "accounting");
+    };
+    document.addEventListener('invoice-accounting-request', handler);
+    return () => document.removeEventListener('invoice-accounting-request', handler);
+  }, [formId]);
+
   return <>
     {bulkPaymentIds && <BulkExpensePaymentModal ids={bulkPaymentIds} banks={banks} methods={paymentMethods} onClose={() => setBulkPaymentIds(null)} onSaved={() => {setBulkPaymentIds(null); router.refresh();}}/>}
     {loadingId ? <div className="inline-modal-loading">Caricamento spesa #{loadingId}…</div> : null}
@@ -181,15 +193,16 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
           title={mode === "copy" ? "Nuova spesa da copia" : "Modifica spesa"}
           cancelHref={listHref}
           onCancel={() => setExpense(null)}
-          submitLabel={mode === "copy" ? "Crea spesa copiata" : mode === "payment" ? "Salva pagamento" : "Salva modifiche"}
-          action={mode === "copy" ? `/api/expenses?returnTo=${encodeURIComponent(listHref)}` : `/api/expenses/${expense.id}?returnTo=${encodeURIComponent(listHref)}`}
+          submitLabel={mode === "accounting" ? "Salva" : mode === "copy" ? "Crea spesa copiata" : mode === "payment" ? "Salva pagamento" : "Salva modifiche"}
+          action={mode === "accounting" ? `/api/expenses/bulk?returnTo=${encodeURIComponent(listHref)}` : mode === "copy" ? `/api/expenses?returnTo=${encodeURIComponent(listHref)}` : `/api/expenses/${expense.id}?returnTo=${encodeURIComponent(listHref)}`}
           categories={categories}
           banks={banks}
           paymentMethods={paymentMethods}
           suppliers={suppliers}
           employees={availableEmployees}
           initialExpense={expense}
-          initialMobileStep={mode === "payment" ? 4 : 1}
+          accountingOnly={mode === "accounting"}
+          initialMobileStep={mode === "accounting" ? 5 : mode === "payment" ? 4 : 1}
           mobileStepOffset={1}
           openNewPayment={mode === "payment"}
         />}

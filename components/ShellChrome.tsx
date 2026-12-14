@@ -127,9 +127,9 @@ function DesktopHeader({
                     <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Spesa
                 </ExpenseNewTriggerButton>
             </Suspense>
-            <Link className="btn btn-lg btn-primary" href="/incomes?new=1">
+            <button className="btn btn-lg btn-primary" type="button" data-income-new>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Incasso
-            </Link>
+            </button>
         </div> : null}
         {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni incassi">
             <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-incomes">

@@ -193,8 +193,8 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
           {overLimit && <p role="alert" className="full form-error">Massimo 5 documenti per categoria. Rimuovi i documenti in eccesso.</p>}
           {error && <p role="alert" className="full form-error">{error}</p>}
           <div className="full actions-row form-actions-row form-sticky-actions entity-form-actions product-tracking-desktop-actions">
-            <button className="btn btn-md btn-default" type="button" onClick={close} disabled={saving}><span className="btn-icon">✕</span> Annulla</button>
-            <button className="btn btn-md btn-primary" type="submit" disabled={saving || overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft}><span className="btn-icon">✓</span> {saving ? 'Salvataggio…' : 'Salva tracciatura'}</button>
+            <button className="btn btn-lg btn-default" type="button" onClick={close} disabled={saving}><span className="btn-icon">✕</span> Annulla</button>
+            <button className="btn btn-lg btn-primary" type="submit" disabled={saving || overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft}><span className="btn-icon">✓</span> {saving ? 'Salvataggio…' : 'Salva tracciatura'}</button>
           </div>
           <MobileFormStickyActions currentStep={mobileStep} submitStep={3} onBack={() => goToMobileStep(mobileStep - 1)} onNext={nextMobileStep} onCancel={close} submitLabel="Salva tracciatura" isSubmitting={saving} nextDisabled={saving || mobileStep === 2 && (!!trackingError || documentState.hasDraft)} submitDisabled={overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft} error={error}/>
         </form>

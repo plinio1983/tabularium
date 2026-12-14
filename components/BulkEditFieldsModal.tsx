@@ -8,6 +8,7 @@ import {DateField, MonthField, SelectField, FormField} from "@/components/FormCo
 import {CurrencyInput} from '@/components/CurrencyInput';
 import {applyCurrencyInputKeyWithState, resetCurrencyInput, currencyInputToNumber} from '@/lib/currency-input';
 import SupplierAutocomplete, {type SupplierAutocompleteOption} from "@/components/SupplierAutocomplete";
+import {InvoiceTypeSwitch, InvoiceStatusButtons} from '@/components/InvoiceControls';
 import CustomerAutocomplete from "@/components/CustomerAutocomplete";
 
 export type SingleEditRecord = {
@@ -125,12 +126,12 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
   useEffect(() => {
     if (singleRecord) return;
     const onRequest = (event: Event) => {
-      const detail = (event as CustomEvent<{formId?: string; selectedCount?: number}>).detail;
+      const detail = (event as CustomEvent<{formId?: string; selectedCount?: number; ids?: string[]; initialStep?: Step; invoiceEmitted?: boolean}>).detail;
       if (detail?.formId !== formId) return;
-      const ids = selectedIdsForForm(formId);
+      const ids = detail?.ids ?? selectedIdsForForm(formId);
       if (!ids.length) return;
       setSelectedIds(ids);
-      setStep("choice");
+      setStep(detail?.initialStep ?? "choice");
       setDirection("forward");
       setUpdateOrderDate(false);
       setUpdateDueDate(false);
@@ -147,13 +148,13 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
       setBillingPeriod("");
       setUpdateElectronicInvoice(false);
       setElectronicInvoice(true);
-      setUpdateInvoiceStatus(false);
-      setInvoiceStatus("IN_ATTESA");
+      setUpdateInvoiceStatus(Boolean(detail?.invoiceEmitted));
+      setInvoiceStatus(detail?.invoiceEmitted ? (subject === "incassi" ? "EMESSA" : "RICEVUTA") : subject === "incassi" ? "NON_INVIATA" : "IN_ATTESA");
       setIsOpen(true);
     };
     document.addEventListener("bulk-edit-request", onRequest);
     return () => document.removeEventListener("bulk-edit-request", onRequest);
-  }, [formId]);
+  }, [formId, subject]);
 
   function closeModal() {
     setIsOpen(false);
@@ -213,7 +214,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
       if (event.shiftKey && document.activeElement === first) {event.preventDefault(); last?.focus();}
       else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first?.focus();}
     }}>
-      <div ref={dialogRef} className="bulk-category-modal bulk-edit-fields-modal" role="dialog" aria-modal="true" aria-labelledby={`${formId}-bulk-edit-title`}>
+      <div ref={dialogRef} className="bulk-category-modal bulk-edit-fields-modal" data-subject={subject} role="dialog" aria-modal="true" aria-labelledby={`${formId}-bulk-edit-title`}>
         <div className="modal-toolbar-card toolbar-card">
           <div className="bulk-edit-toolbar-copy">
             <span className="bulk-edit-toolbar-kicker">{singleRecord ? "Modifica singola" : "Modifica multipla"}</span>
@@ -242,7 +243,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
               </button>)}
             </div>
             <div className="bulk-edit-actions">
-              <button type="button" className="btn btn-md btn-default" onClick={closeModal}><span className="btn-icon">✕</span> Annulla</button>
+              <button type="button" className="btn btn-lg btn-default" onClick={closeModal}><span className="btn-icon">✕</span> Annulla</button>
             </div>
           </div> : singleRecord && (step === "details" || step === "notes" || step === "identity") ? <form action={action} method="post" className={`bulk-edit-form${step === "details" ? " bulk-edit-amount-form" : ""}`}>
             <input type="hidden" name="bulkAction" value={step === "identity" ? "change_identity" : step === "details" ? "change_amount" : "change_notes"}/>
@@ -263,7 +264,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
                 <FormField label="Descrizione" icon="✎"><textarea name="description" defaultValue={singleRecord.description ?? ''} required={subject === 'spese'}/></FormField>
               </> : <FormField label="Note" icon="≡"><textarea name="notes" defaultValue={singleRecord.notes ?? ''}/></FormField>}
             </div>
-            <div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button className="btn btn-md btn-primary" type="submit"><span className="btn-icon">✓</span> Salva</button></div>
+            <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva</button></div>
           </form> : step === "category" ? <form action={action} method="post" className="bulk-edit-form bulk-edit-category-form">
             <input type="hidden" name="bulkAction" value="change_category" />
             {selectedIds.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
@@ -278,8 +279,8 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
               </label>
             </div>
             <div className="bulk-edit-actions">
-              <button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button>
-              <button type="submit" className="btn btn-md btn-primary"><span className="btn-icon">✓</span> Conferma</button>
+              <button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button>
+              <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> Conferma</button>
             </div>
           </form> : step === "dates" ? <form action={action} method="post" className="bulk-edit-form bulk-edit-dates-form">
             <input type="hidden" name="bulkAction" value="change_dates" />
@@ -309,8 +310,8 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
               {selectedDatesInvalid ? <p className="inline-form-error bulk-edit-dates-hint">La scadenza non può precedere la data ordine.</p> : null}
             </div>
             <div className="bulk-edit-actions">
-              <button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button>
-              <button type="submit" className="btn btn-md btn-primary" disabled={(!updateOrderDate && !updateDueDate) || (updateOrderDate && !orderDate) || (updateDueDate && !dueDate) || selectedDatesInvalid}><span className="btn-icon">✓</span> Conferma</button>
+              <button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button>
+              <button type="submit" className="btn btn-lg btn-primary" disabled={(!updateOrderDate && !updateDueDate) || (updateOrderDate && !orderDate) || (updateDueDate && !dueDate) || selectedDatesInvalid}><span className="btn-icon">✓</span> Conferma</button>
             </div>
           </form> : step === "supplier" ? <form action={action} method="post" className="bulk-edit-form bulk-edit-supplier-form">
             <input type="hidden" name="bulkAction" value="change_supplier" />
@@ -326,8 +327,8 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
               <p className="muted">La categoria delle spese rimarrà invariata.</p>
             </div>
             <div className="bulk-edit-actions">
-              <button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button>
-              <button type="submit" className="btn btn-md btn-primary" disabled={!selectedSupplierId}><span className="btn-icon">✓</span> Conferma</button>
+              <button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button>
+              <button type="submit" className="btn btn-lg btn-primary" disabled={!selectedSupplierId}><span className="btn-icon">✓</span> Conferma</button>
             </div>
           </form> : step === "customer" ? <form action={action} method="post" className="bulk-edit-form bulk-edit-supplier-form">
             <input type="hidden" name="bulkAction" value="change_customer" />
@@ -335,12 +336,12 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
             <div className="bulk-edit-supplier-content app-form-wizard">
               <CustomerAutocomplete initialCustomerId={singleRecord?.customerId} customers={customers.filter(customer => !customer.systemRole)} wizardStepClass="" allowCreate={false} onCustomerSelected={customer => setSelectedCustomerId(customer?.id ?? null)}/>
             </div>
-            <div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-md btn-primary" disabled={!selectedCustomerId}><span className="btn-icon">✓</span> Conferma</button></div>
+            <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-lg btn-primary" disabled={!selectedCustomerId}><span className="btn-icon">✓</span> Conferma</button></div>
           </form> : step === "salesChannel" ? <form action={action} method="post" className="bulk-edit-form bulk-edit-category-form">
             <input type="hidden" name="bulkAction" value="change_sales_channel" />
             {selectedIds.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
             <div className="bulk-edit-category-content"><label><span><span className="app-form-label-icon" aria-hidden="true">▣</span> Canale di vendita</span><select name="salesChannelId" required value={selectedSalesChannelId} onChange={event => setSelectedSalesChannelId(event.currentTarget.value)}><option value="" disabled>Seleziona canale</option>{salesChannels.map(channel => <option key={channel.id} value={channel.id}>{channel.icon ? `${channel.icon} ${channel.name}` : channel.name}</option>)}</select></label></div>
-            <div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-md btn-primary" disabled={!selectedSalesChannelId}><span className="btn-icon">✓</span> Conferma</button></div>
+            <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-lg btn-primary" disabled={!selectedSalesChannelId}><span className="btn-icon">✓</span> Conferma</button></div>
           </form> : <form action={action} method="post" className="bulk-edit-form bulk-edit-accounting-form">
             <input type="hidden" name="bulkAction" value="change_accounting" />
             {selectedIds.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
@@ -355,15 +356,41 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
               <AccountingField single={Boolean(singleRecord)} title="Periodo contabile" hint="Mese utilizzato nei report" active={updateBillingPeriod} name="updateBillingPeriod" onActiveChange={setUpdateBillingPeriod}>
                 <div className="app-form-wizard bulk-edit-date-control-scope"><MonthField label="Nuovo periodo contabile" name="billingPeriod" value={billingPeriod} onChange={setBillingPeriod} required/></div>
               </AccountingField>
-              {subject === "spese" ? <AccountingField single={Boolean(singleRecord)} title="Tipo di fattura" hint="Documento PDF o fattura elettronica" active={updateElectronicInvoice} name="updateElectronicInvoice" onActiveChange={setUpdateElectronicInvoice}>
-                <input type="hidden" name="electronicInvoice" value={!nonFiscalExpense && electronicInvoice ? "true" : "false"}/><div className="btn-group bulk-edit-segmented-control"><button type="button" className={`btn btn-md ${nonFiscalExpense || !electronicInvoice ? "btn-primary" : "btn-default"}`} disabled={nonFiscalExpense} onClick={() => setElectronicInvoice(false)}>PDF</button><button type="button" className={`btn btn-md ${!nonFiscalExpense && electronicInvoice ? "btn-primary" : "btn-default"}`} disabled={nonFiscalExpense} onClick={() => {setElectronicInvoice(true); if (invoiceStatus === "NON_PREVISTA") setInvoiceStatus("IN_ATTESA");}}>Elettronica</button></div>
+              {subject === "spese" ? <AccountingField single={Boolean(singleRecord)} title="Tipo di fattura" hint="Elettronica, PDF o non prevista" active={updateElectronicInvoice} name="updateElectronicInvoice" onActiveChange={active => {
+                setUpdateElectronicInvoice(active);
+                if (!active && updateInvoiceStatus && invoiceStatus === "NON_PREVISTA") setUpdateInvoiceStatus(false);
+              }}>
+                <input type="hidden" name="electronicInvoice" value={!nonFiscalExpense && electronicInvoice ? "true" : "false"}/>
+                <InvoiceTypeSwitch value={nonFiscalExpense || (updateInvoiceStatus && invoiceStatus === "NON_PREVISTA") ? 'none' : electronicInvoice ? 'electronic' : 'pdf'}
+                  disabled={nonFiscalExpense}
+                  onChange={value => {
+                    setElectronicInvoice(value === 'electronic');
+                    if (value === 'none') {
+                      setInvoiceStatus("NON_PREVISTA");
+                      setUpdateInvoiceStatus(true);
+                    } else if (invoiceStatus === "NON_PREVISTA") {
+                      setInvoiceStatus("IN_ATTESA");
+                    }
+                  }}/>
               </AccountingField> : null}
               <AccountingField single={Boolean(singleRecord)} title="Stato fattura" hint="Stato del documento fiscale" active={updateInvoiceStatus} name="updateInvoiceStatus" onActiveChange={setUpdateInvoiceStatus}>
-                <SelectField label="Nuovo stato fattura" name="invoiceStatus" value={nonFiscalExpense ? "NON_PREVISTA" : invoiceStatus} disabled={nonFiscalExpense} onChange={setInvoiceStatus} options={subject === "spese" ? [{value: "NON_PREVISTA", label: "Non prevista", disabled: !nonFiscalExpense && updateElectronicInvoice && electronicInvoice}, {value: "IN_ATTESA", label: "⏳ In attesa"}, {value: "PARZIALE", label: "◐ Fatturato parzialmente"}, {value: "RICEVUTA", label: "✅ Emessa"}, {value: "CONTESTAZIONE", label: "⚠️ Contestazione"}] : [{value: "NON_INVIATA", label: "Non inviata"}, {value: "PARZIALE", label: "◐ Fatturato parzialmente"}, {value: "EMESSA", label: "✅ Emessa"}]}/>
-                {nonFiscalExpense && <input type="hidden" name="invoiceStatus" value="NON_PREVISTA"/>}
+                <FormField label="Nuovo stato fattura" icon="▤">
+                  <InvoiceStatusButtons kind={subject === "incassi" ? "income" : "expense"}
+                    includeNotExpected={subject === "spese"}
+                    notExpectedDisabled={!nonFiscalExpense && updateElectronicInvoice && electronicInvoice}
+                    value={nonFiscalExpense ? "NON_PREVISTA" : invoiceStatus} disabled={nonFiscalExpense}
+                    onChange={value => {
+                      setInvoiceStatus(value);
+                      if (subject === "spese" && value === "NON_PREVISTA") {
+                        setElectronicInvoice(false);
+                        setUpdateElectronicInvoice(true);
+                      }
+                    }}/>
+                  <input type="hidden" name="invoiceStatus" value={nonFiscalExpense ? "NON_PREVISTA" : invoiceStatus}/>
+                </FormField>
               </AccountingField>
             </div>
-            <div className="bulk-edit-actions"><button type="button" className="btn btn-md btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-md btn-primary" disabled={!(updateFiscal || updateVatRate || updateBillingPeriod || (subject === "spese" && updateElectronicInvoice) || updateInvoiceStatus) || (updateBillingPeriod && !billingPeriod)}><span className="btn-icon">✓</span> Conferma</button></div>
+            <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-lg btn-primary" disabled={!(updateFiscal || updateVatRate || updateBillingPeriod || (subject === "spese" && updateElectronicInvoice) || updateInvoiceStatus) || (updateBillingPeriod && !billingPeriod)}><span className="btn-icon">✓</span> Conferma</button></div>
           </form>}
           </div>
       </div>
