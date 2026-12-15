@@ -480,9 +480,8 @@ export default function BulkSelectionController() {
         if (!floating) {
           floating = makeFloatingBar(bar);
           floatingBySource.set(bar, floating);
+          syncFloatingBar(bar, floating);
         }
-
-        syncFloatingBar(bar, floating);
 
         const rect = bar.getBoundingClientRect();
         const listCard = bar.closest<HTMLElement>(".record-list-card");
@@ -679,10 +678,17 @@ export default function BulkSelectionController() {
       if (!window.confirm(message)) event.preventDefault();
     };
 
+    let scrollFrame: number | null = null;
+    const onScroll = () => {
+      if (scrollFrame !== null) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = null;
+        updateFloatingVisibility();
+      });
+    };
     const onScrollOrResize = () => {
       syncBulkControls();
       updateFloatingVisibility();
-
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -696,7 +702,7 @@ export default function BulkSelectionController() {
     document.addEventListener("submit", onSubmit, true);
     document.addEventListener("toggle", onToggle, true);
     document.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScrollOrResize);
     window.addEventListener("record-view-change", onScrollOrResize);
 
@@ -708,13 +714,14 @@ export default function BulkSelectionController() {
     return () => {
       confirmationAbort.abort();
       window.cancelAnimationFrame(frame);
+      if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
       document.removeEventListener('bulk-selection-change', onSelectionChange);
       document.removeEventListener("change", onChange);
       document.removeEventListener("click", onClick);
       document.removeEventListener("submit", onSubmit, true);
       document.removeEventListener("toggle", onToggle, true);
       document.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScrollOrResize);
       window.removeEventListener("record-view-change", onScrollOrResize);
       document.querySelectorAll(".floating-bulk-actions-bar").forEach((bar) => bar.remove());
