@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
-function render(query: string, pathname = '/expenses', kind = 'expense') {
+function render(query: string, pathname = '/expenses', kind = 'expense', linkedListHref?: string) {
   const history: Array<{method: string; href: string}> = [];
   const exports: any = {};
   const source = ts.transpileModule(readFileSync(new URL('../components/MobileRecordViews.tsx', import.meta.url), 'utf8'), {
@@ -14,13 +14,15 @@ function render(query: string, pathname = '/expenses', kind = 'expense') {
   }).outputText;
   runInNewContext(source, {exports, URLSearchParams, require: (name: string) => {
     if (name === 'react') return {useState: () => [true, () => {}], useRef: (value: unknown) => ({current: value}), useEffect() {}, useLayoutEffect() {}};
-    if (name === 'next/navigation') return {usePathname: () => pathname, useSearchParams: () => new URLSearchParams(query)};
+    if (name === 'next/navigation') return {usePathname: () => pathname, useSearchParams: () => new URLSearchParams(query), useRouter: () => ({replace: (href: string) => history.push({method: 'router-replace', href})})};
+    if (name === 'next/link') return {default: 'a'};
+    if (name.startsWith('@/lib/')) return require(name.replace('@/', '../'));
     return require(name);
   }, window: {scrollY: 180, location: {search: query}, history: {
     pushState: (_: unknown, __: string, href: string) => history.push({method: 'push', href}),
     replaceState: (_: unknown, __: string, href: string) => history.push({method: 'replace', href})
   }}});
-  const tree = exports.default({summary: 'Riepilogo', children: 'Lista', title: kind === 'income' ? 'Lista incassi' : 'Lista spese', count: 12, kind});
+  const tree = exports.default({summary: 'Riepilogo', children: 'Lista', title: kind === 'income' ? 'Lista incassi' : 'Lista spese', count: 12, kind, linkedListHref});
   return {tree, history, closeButton: exports.MobileRecordCloseButton()};
 }
 
@@ -78,5 +80,28 @@ for (const [pathname, kind] of [['/suppliers/7', 'expense'], ['/employees/8', 'e
       assert.equal(opened.searchParams.get(key), params.get(key));
       assert.equal(closed.searchParams.get(key), params.get(key));
     }
+  });
+}
+
+
+test('linked details navigate to the main list instead of revealing their embedded mobile list', () => {
+  const href = '/expenses?mobileList=1&supplierId=7&dateQuick=all&listReturnTo=%2Fsuppliers%2F7';
+  const {tree, history} = render('mobileList=1', '/suppliers/7', 'expense', href);
+  assert.equal(tree.props['data-list-open'], false);
+  assert.equal(tree.props['data-external-list'], true);
+  const link = tree.props.children[0].props.children[1];
+  assert.equal(link.props.href, href);
+  link.props.onClick({preventDefault() {assert.fail('Next Link must handle the navigation');}});
+  assert.equal(history.length, 0);
+  assert.equal(tree.props.children[1].props.children, 'Lista', 'desktop embedded content is preserved');
+});
+
+for (const [pathname, detail] of [['/expenses', '/suppliers/7?returnTo=%2Fsuppliers%3Fq%3DTest'], ['/expenses', '/employees/8'], ['/incomes', '/clients/9']]) {
+  test(`closing ${pathname} returns to ${detail} rather than the list summary`, () => {
+    const {closeButton, history} = render(new URLSearchParams({mobileList: '1', listReturnTo: detail}).toString(), pathname);
+    assert.equal(closeButton.props['aria-label'], 'Chiudi lista e torna al dettaglio');
+    assert.equal(closeButton.props['data-page-transition-back'], detail);
+    closeButton.props.onClick();
+    assert.deepEqual(history, [{method: 'router-replace', href: detail}]);
   });
 }

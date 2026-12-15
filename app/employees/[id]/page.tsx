@@ -1,3 +1,4 @@
+import {linkedRecordListHref} from '@/lib/linked-record-list';
 import EmployeeStateSwitch from '@/components/EmployeeStateSwitch';
 import ResponsiveDetailSection from '@/components/ResponsiveDetailSection';
 import InfoHint from '@/components/InfoHint';
@@ -126,7 +127,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         expenseType: 'PAYROLL',
         employeeId: employee.id
     }} initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'} showToolbar={false}/>
-        <MobileRecordViews kind="expense" title="Spese collegate" linkLabel="Visualizza spese collegate"
+        <MobileRecordViews linkedListHref={linkedRecordListHref('employee', employee.id, `/employees/${employee.id}?${new URLSearchParams({returnTo: back})}`)} kind="expense" title="Spese collegate" linkLabel="Visualizza spese"
                            count={employee.expenses.length} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">

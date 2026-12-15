@@ -54,6 +54,9 @@ export default function LiveSearch({name, label, placeholder}: Props) {
 
   useEffect(() => {
     if (!storagePaths.has(pathname)) return;
+    // Entity-linked navigation must not overwrite or restore global saved filters.
+    const context = new URLSearchParams(query);
+    if (['supplierId', 'employeeId', 'customerId', 'listReturnTo'].some(key => context.has(key))) return;
     const storageKey = `dmsAccounting.${pathname.slice(1)}.filters`;
     const params = liveSearchParams(query, name, new URLSearchParams(query).get(name) ?? '');
     params.delete('mobileList');

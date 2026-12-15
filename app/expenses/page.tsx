@@ -1,3 +1,4 @@
+import {linkedListContextEntries, resetRecordListHref} from '@/lib/linked-record-list';
 import {resolveExpenseSearch, matchesExpenseSearch, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/expenses-search';
 import InfoHint from '@/components/InfoHint';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
@@ -429,7 +430,8 @@ export default async function ExpensesPage({searchParams}: {
     const orderedCategories = orderExpenseCategories(categories);
 
     const totalsFilterHref = (extraFilters: Record<string, string>) => {
-        const query = new URLSearchParams();
+        const query = new URLSearchParams(linkedListContextEntries(filters));
+        if (quickDateFilter === 'all') query.set('dateQuick', 'all');
         if (useFiscalPeriodFilter) {
             if (billingPeriodFromFilter) query.set('billingPeriodFrom', billingPeriodFromFilter);
             if (billingPeriodToFilter) query.set('billingPeriodTo', billingPeriodToFilter);
@@ -635,6 +637,8 @@ export default async function ExpensesPage({searchParams}: {
     }, new Map<string, ExpenseCategoryDatum>()).values()).sort((a, b) => b.total - a.total);
 
     const activeFilterItems = [
+        search.supplierIdFilter !== null && {label: 'Fornitore', value: suppliers.find(item => item.id === search.supplierIdFilter)?.businessName ?? `#${search.supplierIdFilter}`},
+        search.employeeIdFilter !== null && {label: 'Dipendente', value: (() => {const employee = employees.find(item => item.id === search.employeeIdFilter); return employee ? `${employee.firstName} ${employee.lastName}` : `#${search.employeeIdFilter}`;})()},
         orderDateFromDefault && {label: 'Data ordine da', value: formatDateInputLabel(orderDateFromDefault)},
         orderDateToDefault && {label: 'Data ordine a', value: formatDateInputLabel(orderDateToDefault)},
         billingPeriodFromFilter && {label: 'Periodo fatt. da', value: billingPeriodFromFilter},
@@ -796,7 +800,7 @@ export default async function ExpensesPage({searchParams}: {
             {activeFilterItems.length ? <div className="recurring-active-filters">
                 <div>
                     <div className="flex justify-start align-start">
-                        <span className="flex-grow recurring-active-filters-title">Filtri attivi</span><Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href="/expenses"><span className="btn-icon">×</span> Reset</Link>
+                        <span className="flex-grow recurring-active-filters-title">Filtri attivi</span><Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/expenses', filters, inputDefault(filters, 'mobileList') === '1')}><span className="btn-icon">×</span> Reset</Link>
                     </div>
                     <div className="flex justify-end align-start">
                         <div className="recurring-active-filter-tags">{activeFilterItems.map(item =>

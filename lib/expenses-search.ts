@@ -1,3 +1,4 @@
+import {entityFilterId} from './linked-record-list';
 import {accountingMonthRange} from './period-selector';
 import type {Prisma} from '@/generated/prisma/client';
 import {calendarDateInput, civilDateInTimeZone, dateInputInTimeZone} from './company-time';
@@ -281,6 +282,8 @@ export function resolveExpenseSearch(filters: SearchParams, timeZone: string, no
     } = normalizePeriodRange(rawBillingPeriodFromKey, rawBillingPeriodToKey);
     const orderDateFromFilter = useOrderDateFilter ? orderDateFromDefault : '';
     const orderDateToFilter = useOrderDateFilter ? orderDateToDefault : '';
+    const supplierIdFilter = entityFilterId(filters.supplierId);
+    const employeeIdFilter = entityFilterId(filters.employeeId);
     const categoryFilter = inputDefault(filters, 'category');
     const expenseTypeFilter = inputDefault(filters, 'expenseType');
     const merchantFilter = normalize(inputDefault(filters, 'merchant'));
@@ -302,7 +305,7 @@ export function resolveExpenseSearch(filters: SearchParams, timeZone: string, no
         orderDateFromDefault, orderDateToDefault, quickBillingPeriodFilter, quickBillingPeriodRange,
         billingPeriodFromFilter, billingPeriodToFilter, rawBillingPeriodFromKey, rawBillingPeriodToKey,
         orderDateFromFilter, orderDateToFilter, categoryFilter, expenseTypeFilter,
-        merchantFilter, supplierQuickFilter, productFilter, amountFilterRaw,
+        supplierIdFilter, employeeIdFilter, merchantFilter, supplierQuickFilter, productFilter, amountFilterRaw,
         amountFilterValue, paymentStatusFilter, residualFilter, electronicInvoiceFilter,
         invoiceStatusFilter, invoiceStatusModeFilter, declaredFilter, attachmentsFilter,
         billingPeriodFromKey, billingPeriodToKey, timeZone, now
@@ -317,6 +320,8 @@ export function matchesExpenseSearch(expense: ExpenseSearchRecord, search: Retur
         invoiceStatusFilter, invoiceStatusModeFilter, declaredFilter, attachmentsFilter,
         billingPeriodFromKey, billingPeriodToKey
     } = search;
+    if (search.supplierIdFilter !== null && expense.supplierId !== search.supplierIdFilter) return false;
+    if (search.employeeIdFilter !== null && expense.employeeId !== search.employeeIdFilter) return false;
     const amount = Number(expense.amount.toString());
     const paid = expense.payments.reduce((sum, payment) => sum + Number(payment.amount.toString()), 0);
     const residual = Math.max(0, amount - paid);

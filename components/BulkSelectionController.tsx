@@ -347,8 +347,9 @@ function makeFloatingBar(sourceBar: HTMLElement) {
   const closeList = sourceBar.closest<HTMLElement>(".mobile-record-list-pane")
     ?.querySelector<HTMLButtonElement>(".mobile-record-close");
   if (closeList) {
-    const closeButton = buildFloatingButton(closeList, "Chiudi lista e torna al riepilogo", "×", "floating-bulk-close btn btn-neutral btn-icon-only modal-close-button");
-    closeButton.title = "Torna al riepilogo";
+    const closeLabel = closeList.getAttribute("aria-label") ?? "Chiudi lista e torna al riepilogo";
+    const closeButton = buildFloatingButton(closeList, closeLabel, "×", "floating-bulk-close btn btn-neutral btn-icon-only modal-close-button");
+    closeButton.title = closeLabel;
     inner.appendChild(closeButton);
   }
 

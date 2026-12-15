@@ -1,15 +1,17 @@
 'use client';
 
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
-import {usePathname, useSearchParams} from 'next/navigation';
+import Link from 'next/link';
+import {linkedListReturnHref} from '@/lib/linked-record-list';
+import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 
 /** Two mobile views sharing the existing server-rendered summary and records. */
-export default function MobileRecordViews({summary, children, title, count, kind = 'expense', linkLabel}: {
-  summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income'; linkLabel?: string;
+export default function MobileRecordViews({summary, children, title, count, kind = 'expense', linkLabel, linkedListHref}: {
+  summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income'; linkLabel?: string; linkedListHref?: string;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const open = params.get('mobileList') === '1';
+  const open = !linkedListHref && params.get('mobileList') === '1';
   const [mobile, setMobile] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -45,16 +47,17 @@ export default function MobileRecordViews({summary, children, title, count, kind
     window.history.pushState(null, '', href);
   }
 
-  return <div className="mobile-record-views" data-list-open={open}>
+  return <div className="mobile-record-views" data-list-open={open} data-external-list={Boolean(linkedListHref)}>
     <div className="mobile-record-summary" ref={summaryRef}>
       {summary}
-      <a ref={triggerRef} className={`card month-report-record-link is-${kind} mobile-record-open`} href={href}
+      <Link ref={triggerRef} className={`card month-report-record-link is-${kind} mobile-record-open`} href={linkedListHref ?? href}
         onClick={event => {
+          if (linkedListHref) return;
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); showList();
         }}>
         <span>{linkLabel ?? `Visualizza ${kind === 'income' ? 'incassi' : 'spese'}`} · {count}</span><strong aria-hidden="true">→</strong>
-      </a>
+      </Link>
     </div>
     <div className="mobile-record-list-pane" aria-label={title} ref={listRef} onTransitionEnd={event => {
       if (event.target === event.currentTarget && event.propertyName === 'transform') window.dispatchEvent(new Event('record-view-change'));
@@ -65,14 +68,18 @@ export default function MobileRecordViews({summary, children, title, count, kind
 }
 
 export function MobileRecordCloseButton() {
+  const router = useRouter();
+  const params = useSearchParams();
   const pathname = usePathname();
+  const origin = linkedListReturnHref(params.get('listReturnTo'), pathname);
   function closeList() {
+    if (origin) {router.replace(origin); return;}
     const next = new URLSearchParams(window.location.search);
     next.delete('mobileList');
     window.history.replaceState(null, '', `${pathname}${next.size ? `?${next}` : ''}`);
   }
   return <button type="button" className="btn btn-neutral btn-icon-only modal-close-button mobile-record-close"
-    aria-label="Chiudi lista e torna al riepilogo" onClick={closeList}>
+    aria-label={origin ? "Chiudi lista e torna al dettaglio" : "Chiudi lista e torna al riepilogo"} data-page-transition-back={origin || undefined} onClick={closeList}>
     <span className="btn-icon">×</span>
   </button>;
 }

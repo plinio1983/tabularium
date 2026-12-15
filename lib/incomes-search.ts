@@ -1,3 +1,4 @@
+import {entityFilterId} from './linked-record-list';
 import {accountingMonthRange} from './period-selector';
 import {incomeFiscalAmount} from './cash-register-lines';
 import type {Prisma} from '@/generated/prisma/client';
@@ -260,6 +261,7 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
     const amountFilterValue = parseAmountFilter(amountFilterRaw);
     const paymentMethodFilter = inputDefault(filters, 'paymentMethod');
     const creditChannelFilter = inputDefault(filters, 'creditChannel');
+    const customerIdFilter = entityFilterId(filters.customerId);
     const customerQuickFilter = normalize(inputDefault(filters, 'customerQuick'));
     const fiscalFilter = inputDefault(filters, 'fiscal');
     const receiptsOnly = inputDefault(filters, 'incomeType') === 'receipts';
@@ -279,7 +281,7 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
         creditDateFromFilter, creditDateToFilter, billingPeriodFromFilter, billingPeriodToFilter,
         rawBillingPeriodFromKey, rawBillingPeriodToKey, hasBillingPeriodRange, salesChannelFilter,
         amountFilterRaw, amountFilterValue, paymentMethodFilter, creditChannelFilter,
-        customerQuickFilter, fiscalFilter, receiptsOnly, invoiceStatusFilter, invoiceStatusModeFilter,
+        customerIdFilter, customerQuickFilter, fiscalFilter, receiptsOnly, invoiceStatusFilter, invoiceStatusModeFilter,
         vatRateFilter, dueDateFromFilter, dueDateToFilter, orderDateFromFilter,
         orderDateToFilter, creditStatusFilter, billingPeriodFromKey, billingPeriodToKey,
         timeZone, now, incomePaymentMethods, orderedBanks
@@ -302,6 +304,7 @@ export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnTy
         creditStatusFilter, incomePaymentMethods,
         orderedBanks
     } = search;
+    if (search.customerIdFilter !== null && income.customerId !== search.customerIdFilter) return false;
     if (search.receiptsOnly && income.incomeType !== 'CASH_REGISTER') return false;
     if (!matchesIncomeSearchPeriod(income, search)) return false;
     if (!matchesIsoDate(income.orderDate, orderDateFromFilter, orderDateToFilter, search.timeZone, true)) return false;

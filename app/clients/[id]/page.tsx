@@ -1,3 +1,4 @@
+import {linkedRecordListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import DetailActionsBar from '@/components/DetailActionsBar';
@@ -72,7 +73,7 @@ export default async function ClientDetailPage({params, searchParams}: {
 
     return <div className="grid record-detail-page party-detail-page client-detail-page">
         <ClientEditModalController salesChannels={salesChannels}/>
-        <MobileRecordViews kind="income" title="Incassi collegati" linkLabel="Visualizza incassi collegati" count={listedIncomes.length + cashRegisterGroups.length} summary={<>
+        <MobileRecordViews linkedListHref={linkedRecordListHref('customer', customer.id, `/clients/${customer.id}?${new URLSearchParams({returnTo: backHref})}`)} kind="income" title="Incassi collegati" linkLabel="Visualizza incassi" count={listedIncomes.length + cashRegisterGroups.length} summary={<>
         <div className="record-detail-shell">
             <article className="record-detail-document party-detail-document">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">

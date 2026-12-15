@@ -1,3 +1,4 @@
+import {linkedRecordListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
@@ -155,7 +156,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
             initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'}
             showToolbar={false}
         />
-        <MobileRecordViews kind="expense" title="Spese collegate" linkLabel="Visualizza spese collegate"
+        <MobileRecordViews linkedListHref={linkedRecordListHref('supplier', supplier.id, `/suppliers/${supplier.id}?${new URLSearchParams({returnTo: returnTo})}`)} kind="expense" title="Spese collegate" linkLabel="Visualizza spese"
                            count={supplier.expenses.length} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">

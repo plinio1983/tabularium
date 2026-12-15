@@ -2804,6 +2804,10 @@ table th, table td {
     }
   }
 
+  .mobile-record-views[data-external-list="true"] > .mobile-record-list-pane {
+    display: none;
+  }
+
   .mobile-record-views .mobile-record-open {
     display: flex;
   }

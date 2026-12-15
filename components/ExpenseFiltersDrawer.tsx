@@ -1,4 +1,7 @@
-"use client";
+'use client';
+
+import LinkedListContextFields from '@/components/LinkedListContextFields';
+import {resetRecordListHref} from '@/lib/linked-record-list';
 
 import {accountingMonthRange} from '@/lib/period-selector';
 
@@ -258,8 +261,9 @@ export default function ExpenseFiltersDrawer({
   }
 
   const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri spese"
-    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(listAction ? '/expenses?mobileList=1' : '/expenses');}}/>}>
+    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(resetRecordListHref('/expenses', filters, listAction || inputDefault(filters, 'mobileList') === '1'));}}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters expense-drawer-filters" action="/expenses" method="get" onSubmit={handleFiltersSubmit} onChange={handleFiltersChange}>
+        <LinkedListContextFields filters={filters}/>
         <input type="hidden" name="mobileList" value={listAction ? "1" : inputDefault(filters, "mobileList")}/>
         <input type="hidden" name="supplierQuick" value={inputDefault(filters, "supplierQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>

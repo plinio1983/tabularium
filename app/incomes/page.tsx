@@ -1,3 +1,4 @@
+import {linkedListContextEntries, resetRecordListHref} from '@/lib/linked-record-list';
 import {incomeFiscalAmount, incomeVatAmount} from '@/lib/cash-register-lines';
 import {resolveIncomeSearch, matchesIncomeSearch, matchesIncomeSearchPeriod, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/incomes-search';
 import InfoHint from '@/components/InfoHint';
@@ -420,7 +421,8 @@ export default async function IncomesPage({searchParams}: {
     } = search;
 
     const totalsFilterHref = (extraFilters: Record<string, string>) => {
-        const query = new URLSearchParams();
+        const query = new URLSearchParams(linkedListContextEntries(filters));
+        if (quickDateFilter === 'all') query.set('dateQuick', 'all');
         if (search.receiptsOnly) query.set('incomeType', 'receipts');
         if (useFiscalPeriodFilter) {
             if (billingPeriodFromFilter) query.set('billingPeriodFrom', billingPeriodFromFilter);
@@ -543,6 +545,7 @@ export default async function IncomesPage({searchParams}: {
     const residualVatDebt = recoverableExpenseVat === null ? null : totals.vatDebt - recoverableExpenseVat;
 
     const activeFilterItems = [
+        search.customerIdFilter !== null && {label: 'Cliente', value: customers.find(item => item.id === search.customerIdFilter)?.businessName ?? `#${search.customerIdFilter}`},
         orderDateFromFilter && {label: 'Data ordine da', value: formatDateInputLabel(orderDateFromFilter)},
         orderDateToFilter && {label: 'Data ordine a', value: formatDateInputLabel(orderDateToFilter)},
         creditDateFromDefault && {label: quickDateFilter ? 'Data ordine da' : 'Data accredito da', value: formatDateInputLabel(creditDateFromDefault)},
@@ -746,7 +749,7 @@ export default async function IncomesPage({searchParams}: {
                             <span className="badge" key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>)}
                     </div>
                 </div>
-                <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href="/incomes"><span className="btn-icon">×</span> Reset</Link>
+                <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/incomes', filters, inputDefault(filters, 'mobileList') === '1')}><span className="btn-icon">×</span> Reset</Link>
             </div> : null}
 
             <button type="button" className="btn btn-md btn-primary income-mobile-summary-add" data-income-new>
