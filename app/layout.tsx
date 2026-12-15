@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import ShellChrome from '@/components/ShellChrome';
 import ClickableDesktopRows from '@/components/ClickableDesktopRows';
+import MenuDismissController from '@/components/MenuDismissController';
 import NavigationProgress from '@/components/NavigationProgress';
 import MobilePageTransition from '@/components/MobilePageTransition';
 import {CompanyTimeZoneProvider} from '@/components/CompanyTimeZoneProvider';
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <script dangerouslySetInnerHTML={{__html: "document.documentElement.dataset.uiScripted = 'true';"}}/>
   </head><body><main className="shell">
     <CompanyTimeZoneProvider timeZone={current?.company?.timeZone}>
+    <MenuDismissController/>
     <Suspense fallback={null}><NavigationProgress /></Suspense>
     <Suspense fallback={null}><MobilePageTransition /></Suspense>
     <ShellChrome slot="header" userName={current?.user.name} />

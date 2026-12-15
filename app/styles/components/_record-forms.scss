@@ -24,16 +24,18 @@
   display: none;
 }
 
+.expense-recurring-definition-toggle.switch-toggle-field.switch-inline {
+  @media(min-width: 761px) {
+    width: 50%;
+    min-width: 50%;
+    max-width: 50%;
+  }
+}
+
 .expense-recurring-definition-toggle {
   .expense-recurring-definition-copy {
     flex: 1;
     min-width: 0;
-  }
-
-  .expense-recurring-definition-copy p {
-    margin: 6px 0 0;
-    font-size: 12px;
-    line-height: 1.5;
   }
 
   > .switch {
@@ -2038,18 +2040,20 @@
   //margin: 0;
 }
 
-@media (min-width: 901px) {
-  .single-expense-form .entity-autocomplete-heading {
-    position: relative;
-    padding-right: 124px;
-  }
+.single-expense-form .entity-autocomplete-heading {
+  position: relative;
+  padding-right: 124px;
+}
 
-  .single-expense-form .entity-autocomplete-heading > .entity-autocomplete-create {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    transform: translateY(-50%);
-  }
+.single-expense-form .entity-autocomplete-heading > .entity-autocomplete-create .btn-icon-add {
+  font-size: 17px;
+}
+
+.single-expense-form .entity-autocomplete-heading > .entity-autocomplete-create {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
 }
 
 .single-expense-form .payroll-money-fields .money-input > input {
@@ -2262,7 +2266,7 @@
   white-space: nowrap;
 
   strong {
-    font-size: 15px;
+    font-size: 17px;
   }
 }
 

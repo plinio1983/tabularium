@@ -405,7 +405,7 @@ export default function IncomeForm({
     }
 
     return (
-        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`card form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
+        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
             {accountingOnly && <>
                 <input type="hidden" name="bulkAction" value="change_accounting"/>
                 <input type="hidden" name="ids" value={initialIncome?.id ?? ""}/>
@@ -460,7 +460,7 @@ export default function IncomeForm({
 
                     <SelectField className="app-form-wizard-step app-form-wizard-step-3" label="Canale di vendita" icon="▣" name="salesChannelId" value={salesChannelId} onChange={setSalesChannelId} required options={salesChannels.map(option => ({
                         value: option.id,
-                        label: `${option.icon ?? "•"} ${option.name}`
+                        label: option.name
                     }))}/>
 
                     <DescriptionAutocomplete endpoint="/api/income-descriptions" label="Descrizione"
@@ -472,12 +472,12 @@ export default function IncomeForm({
                 </div>
             </details>
 
-            <details className="form-section full income-form-section income-amount-section" open>
+            <details className="form-section full income-form-section income-amount-section app-form-wizard-step app-form-wizard-step-2" open>
                 <summary>
                     <span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly title="Importo e IVA">Fiscalità, importo e aliquota IVA</InfoHint></span><small className="info-hint-desktop-text">Fiscalità, importo e aliquota IVA</small>
                 </summary>
                 <div className="form-section-grid income-form-section-grid">
-                    <div className="amount-vat-row full income-amount-vat-row app-form-wizard-step app-form-wizard-step-2 income-wizard-amount w100 amount-fiscal-layout">
+                    <div className="amount-vat-row full income-amount-vat-row income-wizard-amount w100 amount-fiscal-layout">
                         <div className="income-wizard-amount-entry amount-fiscal-entry">
                             <input type="hidden" name="isFiscal" value={String(isFiscal)}/>
                             <div className="income-amount-control amount-fiscal-control">
@@ -486,8 +486,7 @@ export default function IncomeForm({
                                     <div className="app-form-field-label">
                                         <span className="app-form-field-icon">€</span>
                                         <span className="app-form-label">
-                                            <span className="hidden-sm-down">Importo IVA inclusa</span>
-                                            <span className="hidden-sm-up">Importo</span>
+                                            Importo IVA inclusa
                                         </span>
                                     </div>
                                     {/*<div>Importo <span className="hidden-xs-down">IVA inclusa</span></div>*/}

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {useMenuDismiss} from '@/components/useMenuDismiss';
 import {useEffect, useId, useRef, useState} from 'react';
 import {usePathname} from 'next/navigation';
 
@@ -40,23 +41,7 @@ export default function UserMenu({userName}: {userName?: string | null}) {
         return () => controller.abort();
     }, [open, retry]);
 
-    useEffect(() => {
-        if (!open) return;
-        const outside = (event: MouseEvent) => {
-            if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-        };
-        const escape = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape') return;
-            setOpen(false);
-            triggerRef.current?.focus();
-        };
-        document.addEventListener('mousedown', outside);
-        document.addEventListener('keydown', escape);
-        return () => {
-            document.removeEventListener('mousedown', outside);
-            document.removeEventListener('keydown', escape);
-        };
-    }, [open]);
+    useMenuDismiss(rootRef, () => setOpen(false));
 
     async function switchCompany(company: Company) {
         if (!company.isActive || company.id === data?.activeCompanyId || switchingRef.current) return;
@@ -82,10 +67,10 @@ export default function UserMenu({userName}: {userName?: string | null}) {
         }
     }
 
-    return <div className="user-menu" ref={rootRef} onBlur={event => {
+    return <div className="user-menu" ref={rootRef} data-dismiss-menu-open={open} onBlur={event => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}>
-        <button ref={triggerRef} className="user-menu-trigger" type="button" aria-label="Menu utente"
+        <button data-menu-trigger ref={triggerRef} className="user-menu-trigger" type="button" aria-label="Menu utente"
                 aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>
             {/* <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>

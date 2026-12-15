@@ -53,7 +53,7 @@ test('new invoice requires one document and a date, confirmation creates a summa
   const ui = harness(); ui.button('Aggiungi fattura').props.onClick();
   assert.equal(ui.button('Aggiungi fattura').props.disabled, true);
   await ui.button('Conferma').props.onClick(); assert.ok(ui.render().some(node => node.props.role === 'alert'));
-  ui.setDocument(); await ui.button('Conferma').props.onClick();
+  ui.setDocument(); ui.setDate(''); await ui.button('Conferma').props.onClick();
   assert.ok(ui.render().some(node => node.type === 'DateField'));
   ui.setDate('2026-01-02'); await ui.button('Conferma').props.onClick();
   assert.equal(ui.render().filter(node => node.type === 'DateField').length, 0);
@@ -129,7 +129,7 @@ test('tracking documents use the same confirmation flow with a required document
   assert.equal(ui.render().find(node => node.type === 'DateField').props.label, 'Data documento *');
   await ui.button('Conferma').props.onClick();
   assert.ok(ui.render().some(node => node.props.role === 'alert'));
-  ui.setDocument(); await ui.button('Conferma').props.onClick();
+  ui.setDocument(); ui.setDate(''); await ui.button('Conferma').props.onClick();
   assert.ok(ui.render().some(node => node.props.role === 'alert'));
   ui.setDate('2026-01-02'); await ui.button('Conferma').props.onClick();
   assert.ok(ui.button('Modifica')); assert.ok(ui.button('Elimina'));
@@ -199,3 +199,15 @@ test('each saved detail attachment downloads, with a separate archive per docume
     assert.equal(harness([], true, false, {kind}).render().some(node => node.type === 'a' && node.props.href?.includes('/archive')), false);
   }
 });
+
+for (const kind of ['INVOICE', 'TRACKING']) {
+  test(`new ${kind} uses today's date for both automatic and manual entry`, () => {
+    const automatic = harness([], false, false, {kind, initiallyAddAttachment: true});
+    assert.equal(automatic.render().find(node => node.type === 'DateField').props.value, '2026-10-20');
+    const manual = harness([], false, false, {kind});
+    manual.button(kind === 'INVOICE' ? 'Aggiungi fattura' : 'Aggiungi documento').props.onClick();
+    assert.equal(manual.render().find(node => node.type === 'DateField').props.value, '2026-10-20');
+    manual.setDate('2026-10-14');
+    assert.equal(manual.render().find(node => node.type === 'DateField').props.value, '2026-10-14');
+  });
+}

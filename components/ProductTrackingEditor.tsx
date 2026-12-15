@@ -23,12 +23,14 @@ export type TrackingEditorRecord = {
   attachments: {id: number; kind: 'INVOICE' | 'TRACKING'; originalName: string; invoiceDate: string; documentDate?: string; sizeBytes?: number | null}[];
 };
 
-export default function ProductTrackingEditor({record, returnTo = '/product-trackings', initiallyOpen = false, className, initialMobileStep = 1, openNewInvoice = false, openNewDocument = false, disabled = false, mobileSummaryAction = false, triggerLabel, onClose}: {
-  onClose?: () => void; triggerLabel?: string; record?: TrackingEditorRecord; returnTo?: string; initiallyOpen?: boolean; className?: string; initialMobileStep?: number; openNewInvoice?: boolean; openNewDocument?: boolean; disabled?: boolean; mobileSummaryAction?: boolean;
+export default function ProductTrackingEditor({record, returnTo = '/product-trackings', initiallyOpen = false, className, initialMobileStep = 1, openNewInvoice = false, openNewDocument = false, disabled = false, mobileSummaryAction = false, triggerLabel, managementStep, onClose}: {
+  managementStep?: 2 | 3; onClose?: () => void; triggerLabel?: string; record?: TrackingEditorRecord; returnTo?: string; initiallyOpen?: boolean; className?: string; initialMobileStep?: number; openNewInvoice?: boolean; openNewDocument?: boolean; disabled?: boolean; mobileSummaryAction?: boolean;
 }) {
   const router = useRouter();
   const timeZone = useCompanyTimeZone();
   const [mounted, setMounted] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const isolatedStep = isMobile ? managementStep : undefined;
   const [open, setOpen] = useState(initiallyOpen);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +42,8 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
   const [documentState, setDocumentState] = useState<TrackingDocumentFormState>(() => ({rows: initialDocuments.map(invoiceRow), removedIds: [], hasDraft: openNewDocument && initialDocuments.length < 5}));
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const [mobileStep, setMobileStep] = useState(() => normalizeTrackingStep(initialMobileStep));
+  const [wizardStep, setMobileStep] = useState(() => normalizeTrackingStep(initialMobileStep));
+  const mobileStep = isolatedStep ?? wizardStep;
   const trackingError = trackingDocumentError(0, documentState.rows.flatMap(row => row.file ? [row.file] : []));
   const overLimit = documentState.rows.length > 5 || invoiceState.rows.length > 5;
   const close = useCallback(() => {
@@ -52,7 +55,13 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
 
   const closeRef = useRef(close);
   closeRef.current = close;
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 900px)');
+    const update = () => setIsMobile(media.matches);
+    update(); setMounted(true);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   useEffect(() => {
     if (!open || !mounted) return;
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -70,7 +79,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
     setEntryDate(record?.entryDate ?? ''); setError(''); setOpen(true);
   }
   function goToMobileStep(step: number) {
-    if (saving) return;
+    if (saving || isolatedStep) return;
     setMobileStep(normalizeTrackingStep(step));
   }
   function revealInvalid(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) {
@@ -92,7 +101,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
     return true;
   }
   function nextMobileStep() {
-    if (saving) return;
+    if (saving || isolatedStep) return;
     if (mobileStep === 2 && documentState.hasDraft) {setError('Conferma o annulla il documento aperto prima di proseguire.'); return;}
     if (mobileStep === 2 && trackingError) {setError(trackingError); return;}
     if (!validateFields(formRef.current?.querySelector<HTMLElement>(`[data-tracking-step="${mobileStep}"]`) ?? null)) return;
@@ -114,7 +123,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
     focusStep(); media.addEventListener('change', focusStep);
     return () => media.removeEventListener('change', focusStep);
   }, [mobileStep, open, mounted, initialMobileStep]);
-  const title = record ? 'Modifica tracciatura' : 'Nuova tracciatura';
+  const title = isolatedStep ? isolatedStep === 2 ? 'Gestisci documenti' : 'Gestisci fatture' : record ? 'Modifica tracciatura' : 'Nuova tracciatura';
   const mobileSummary = mobileSummaryAction && mounted ? document.getElementById('product-tracking-mobile-summary-actions') : null;
   return <>
     {mobileSummary && !record && !initiallyOpen && createPortal(<button type="button" className="btn btn-md btn-primary" onClick={startEditing} disabled={disabled || saving}>
@@ -139,7 +148,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
         }} onSubmit={async event => {
           event.preventDefault();
           if (saving) return;
-          if (window.matchMedia('(max-width: 900px)').matches && mobileStep < 3) {nextMobileStep(); return;}
+          if (!isolatedStep && window.matchMedia('(max-width: 900px)').matches && mobileStep < 3) {nextMobileStep(); return;}
           if (documentState.hasDraft) {setMobileStep(2); setError('Conferma o annulla il documento di tracciamento aperto prima di salvare.'); return;}
           if (invoiceState.hasDraft) {setMobileStep(3); setError('Conferma o annulla la fattura aperta prima di salvare.'); return;}
           if (trackingError) {setMobileStep(2); setError(trackingError); return;}
@@ -156,11 +165,11 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
           } catch (err) {setError(err instanceof Error ? err.message : 'Impossibile salvare la tracciatura.');}
           finally {setSaving(false);}
         }}>
-          <div className="app-form-wizard-header full">
+          {!isolatedStep && <div className="app-form-wizard-header full">
             <div className="app-form-wizard-heading"><span>Passaggio {mobileStep} di 3</span><strong>{trackingWizardSteps[mobileStep - 1].title}</strong></div>
             <InfoHint compactOnly title="Informazioni sul passaggio">{trackingWizardSteps[mobileStep - 1].description}</InfoHint>
             <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep} di 3`}><span style={{width: `${mobileStep / 3 * 100}%`}}/></div>
-          </div>
+          </div>}
           <fieldset disabled={saving} className="full product-tracking-fields">
             <details className="form-section full entity-form-section app-form-wizard-step app-form-wizard-step-1" data-tracking-step="1" open>
               <summary><span className="info-label-row"><span><span className="entity-form-section-icon" aria-hidden="true">▤</span>Merce</span><InfoHint compactOnly title="Merce">Riferimento, lotto e anno obbligatori; nome e data ingresso facoltativi.</InfoHint></span><small className="info-hint-desktop-text">Riferimento, lotto e anno obbligatori</small></summary>
@@ -196,7 +205,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
             <button className="btn btn-lg btn-default" type="button" onClick={close} disabled={saving}><span className="btn-icon">✕</span> Annulla</button>
             <button className="btn btn-lg btn-primary" type="submit" disabled={saving || overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft}><span className="btn-icon">✓</span> {saving ? 'Salvataggio…' : 'Salva tracciatura'}</button>
           </div>
-          <MobileFormStickyActions currentStep={mobileStep} submitStep={3} onBack={() => goToMobileStep(mobileStep - 1)} onNext={nextMobileStep} onCancel={close} submitLabel="Salva tracciatura" isSubmitting={saving} nextDisabled={saving || mobileStep === 2 && (!!trackingError || documentState.hasDraft)} submitDisabled={overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft} error={error}/>
+          <MobileFormStickyActions currentStep={isolatedStep ? 1 : mobileStep} submitStep={isolatedStep ? 1 : 3} onBack={() => goToMobileStep(mobileStep - 1)} onNext={nextMobileStep} onCancel={close} submitLabel={isolatedStep ? "Salva" : "Salva tracciatura"} isSubmitting={saving} nextDisabled={saving || mobileStep === 2 && (!!trackingError || documentState.hasDraft)} submitDisabled={overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft} error={error}/>
         </form>
       </div>
     </div>, document.body)}

@@ -89,7 +89,7 @@ export default function DashboardSectionNav() {
       <nav className="dashboard-section-nav dashboard-section-nav-desktop" aria-label="Sezioni della dashboard">
         <span>Vai a</span>{renderLinks()}
       </nav>
-      <details className="dashboard-section-nav dashboard-section-nav-mobile" open={mobileOpen}
+      <details data-dismiss-menu className="dashboard-section-nav dashboard-section-nav-mobile" open={mobileOpen}
                onToggle={event => setMobileOpen(event.currentTarget.open)}>
         <summary><span>Vai a</span><strong><span className="dashboard-section-nav-icon" aria-hidden="true">{sections.find(section => section.id === activeId)?.icon}</span>{sections.find(section => section.id === activeId)?.label}</strong></summary>
         <nav aria-label="Sezioni della dashboard mobile">{renderLinks()}</nav>

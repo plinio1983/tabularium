@@ -54,6 +54,12 @@
   }
 }
 
+
+.income-form .amount-fiscal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Responsive rules migrated from the former viewport-specific stylesheets. */
 .recurring-wizard-amount-field .money-input > input,
 .expense-wizard-amount-field .money-input > input,
@@ -88,7 +94,8 @@
 }
 
 @media (max-width: 900px) {
-  .app-wizard-modal-card > .recurring-form-wizard {
+  .app-wizard-modal-card > .recurring-form-wizard,
+  .app-wizard-modal-card > .income-mobile-wizard {
       flex: 1 1 auto;
       min-height: 0;
       max-height: 100%;
@@ -227,5 +234,39 @@
 @media (max-width: 576px) {
   .recurring-form-wizard .recurring-form-section > .recurring-form-section-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Expense form sections share one mobile rhythm; field label gaps stay unchanged.
+@media (max-width: 900px) {
+  :is(.single-expense-form, .recurring-expense-form).app-form-wizard {
+    &,
+    & :is(.form-section-grid, .form-section-stack, .amount-vat-row, .expense-wizard-amount-entry, .recurring-wizard-amount-entry, .amount-fiscal-options-mobile) {
+      row-gap: 16px;
+    }
+
+    .form-section + .form-section {
+      margin-top: 0;
+    }
+
+    .amount-fiscal-options-mobile {
+      margin-top: 0;
+    }
+  }
+}
+
+.recurring-cadence-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.recurring-weekday-choices.btn-group {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+
+  > button {
+    min-width: 0;
+    padding-inline: 0;
   }
 }

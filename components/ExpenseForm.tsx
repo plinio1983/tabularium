@@ -150,6 +150,7 @@ type Props = {
     initialOpenPaymentId?: number;
     focusAttachments?: boolean;
     hideMobileActions?: boolean;
+    hideTypeChoice?: boolean;
     recurrenceControl?: ReactNode;
 };
 
@@ -492,6 +493,7 @@ export default function ExpenseForm({
                                         initialOpenPaymentId,
                                         focusAttachments = false,
                                         hideMobileActions = false,
+                                        hideTypeChoice = false,
                                         recurrenceControl,
                                     }: Props) {
     const timeZone = useCompanyTimeZone();
@@ -1074,15 +1076,15 @@ export default function ExpenseForm({
                 <input type="hidden" name="isRecurring" value={isRecurring ? "true" : "false"}/>
                 <input type="hidden" name="expenseType"
                        value={isVatSettlement ? "VAT_SETTLEMENT" : isTaxContribution ? "TAX_CONTRIBUTION" : isPayroll ? "PAYROLL" : "STANDARD"}/>
-                <ExpenseTypeChoice
+                {!hideTypeChoice && <ExpenseTypeChoice
                     className={`app-form-wizard-step app-form-wizard-step-1${isExistingExpense ? " hidden-md-up" : ""}`}
                     selected={isRecurring ? "recurring" : isVatSettlement ? "vat" : isTaxContribution ? "tax" : isPayroll ? "payroll" : "single"}
                     onSelect={selectExpenseType}
                     onSelectCounter={() => onExpenseTypeChange ? onExpenseTypeChange("counter") : window.location.assign("/expenses/counter")}
                     disabled={!canEditExpenseType}
                     disabledTypes={!onSwitchToRecurring ? ["recurring"] : []}
-                />
-                {recurrenceControl}
+                />}
+                {recurrenceControl ? <div className="full hidden-md-down">{recurrenceControl}</div> : null}
             </>
 
             <details
@@ -1118,7 +1120,9 @@ export default function ExpenseForm({
                         required
                         hint={isVatSettlement ? "Determina il periodo nel quale la spesa viene conteggiata nell’Andamento complessivo." : undefined}
                     /> : null}
+                    {!isPayroll && !isVatSettlement && recurrenceControl ? <div className="full hidden-md-up app-form-wizard-step app-form-wizard-step-1">{recurrenceControl}</div> : null}
                     {isPayroll ? <>
+                        {recurrenceControl ? <div className="full hidden-md-up app-form-wizard-step app-form-wizard-step-1">{recurrenceControl}</div> : null}
                         <DateField
                             className="app-form-wizard-step app-form-wizard-step-1"
                             label="Periodo lavorato dal"

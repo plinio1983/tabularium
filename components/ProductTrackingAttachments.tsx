@@ -52,7 +52,8 @@ export default function ProductTrackingAttachments({
     const [draft, setDraft] = useState<TrackingInvoiceRow | null>(() => initiallyAddAttachment && !readOnly && initialAttachments.length < 5 ? {
         key: 'new-0',
         originalName: '',
-        invoiceDate: ''
+        invoiceDate: isInvoice ? today : '',
+        documentDate: isInvoice ? undefined : today
     } : null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -171,7 +172,7 @@ export default function ProductTrackingAttachments({
                 onClick={() => {
                     setError('');
                     setFeedback('');
-                    setDraft({key: `new-${nextKey.current++}`, originalName: '', invoiceDate: ''});
+                    setDraft({key: `new-${nextKey.current++}`, originalName: '', invoiceDate: isInvoice ? today : '', documentDate: isInvoice ? undefined : today});
                 }}><span className="btn-icon btn-icon-add" aria-hidden="true">＋</span> {addLabel}</button>);
 
     const rowDate = (row: TrackingInvoiceRow) => isInvoice ? row.invoiceDate : row.documentDate;

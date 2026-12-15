@@ -43,12 +43,8 @@ test('empty histories render nothing and up to two years do not show overflow', 
   assert.equal(app.render([2026, 2023]).some(node => node.type === 'details'), false);
 });
 
-test('year dropdown closes outside and with Escape, returning focus to its trigger', () => {
-  const app = setup(); app.render([2026, 2025, 2024, 2023]);
-  app.listeners.get('pointerdown')!({target: new app.Node()});
-  assert.equal(app.menu.open, false);
-  app.menu.open = true;
-  app.listeners.get('keydown')!({key: 'Escape'});
-  assert.equal(app.menu.open, false);
-  assert.equal(app.focused(), true);
+test('year dropdown uses the shared outside-click guard', () => {
+  const app = setup();
+  const tree = app.render([2026, 2025, 2024, 2023]);
+  assert.equal(tree.find(node => node.type === 'details').props['data-dismiss-menu'], true);
 });

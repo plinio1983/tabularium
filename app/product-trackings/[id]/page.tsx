@@ -114,6 +114,7 @@ export default async function Page({params, searchParams}: {
                                           addDocumentTrigger={<ProductTrackingEditor record={editor}
                                                                                      returnTo={detailHref}
                                                                                      initialMobileStep={2}
+                                                                                     managementStep={2}
                                                                                      triggerLabel="Gestisci documenti"
                                                                                      className="btn btn-md btn-default"/>}
                                           initialDocuments={record.attachments.filter(a => a.kind === 'TRACKING').map(a => ({
@@ -125,6 +126,7 @@ export default async function Page({params, searchParams}: {
                 <ProductTrackingInvoices trackingId={id}
                                          addInvoiceTrigger={<ProductTrackingEditor record={editor} returnTo={detailHref}
                                                                                    initialMobileStep={3}
+                                                                                   managementStep={3}
                                                                                    triggerLabel="Gestisci fatture"
                                                                                    className="btn btn-md btn-default"/>}
                                          readOnly={!canEdit}

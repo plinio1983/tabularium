@@ -1,6 +1,6 @@
 "use client";
 
-import {useId, useState} from "react";
+import {useState} from "react";
 import CounterExpenseForm from "./CounterExpenseForm";
 import ExpenseTypeStep from "./ExpenseTypeStep";
 import ExpenseForm from "@/components/ExpenseForm";
@@ -64,10 +64,12 @@ type Props = {
 export default function ExpenseCreationSwitcher(props: Props) {
     const inferredType: CreationType = props.initialType
         ?? (props.initialExpense?.expenseType === "COUNTER" ? "counter" : props.initialExpense?.expenseType === "VAT_SETTLEMENT" ? "vat" : props.initialExpense?.expenseType === "TAX_CONTRIBUTION" ? "tax" : props.initialExpense?.expenseType === "PAYROLL" ? "payroll" : "single");
-    const recurrenceDescriptionId = useId();
     const [type, setType] = useState<CreationType>(inferredType);
     const [isRecurringDefinition, setIsRecurringDefinition] = useState(props.initialType === "recurring");
     const [typeConfirmed, setTypeConfirmed] = useState(Boolean(props.skipTypeStep || props.initialExpense?.id));
+    const [dateDraft, setDateDraft] = useState<Partial<Pick<NonNullable<InitialExpense>, 'receivedDate' | 'dueDate' | 'payrollPeriodStart' | 'payrollPeriodEnd'>>>({});
+    const [recurringStartDate, setRecurringStartDate] = useState<string>();
+    const sourceExpense = Object.keys(dateDraft).length ? {...props.initialExpense, ...dateDraft} : props.initialExpense;
     const recurringEligible = type === "single" || type === "tax" || type === "payroll";
     const totalSteps = type === "counter" ? 3 : isRecurringDefinition && recurringEligible ? 7 : type === "single" ? 7 : 6;
 
@@ -77,35 +79,47 @@ export default function ExpenseCreationSwitcher(props: Props) {
         props.onTypeChange?.(nextType);
     }
 
-    function recurrenceControl(location: "external" | "internal") {
-        const descriptionId = `${recurrenceDescriptionId}-${location}`;
-        return <div className={`app-form-field full app-form-wizard-step app-form-wizard-step-1 switch-toggle-field switch-inline wide expense-recurring-definition-toggle expense-recurring-definition-toggle-${location}`}>
+    function recurrenceControl() {
+        return <div className="app-form-field full app-form-wizard-step app-form-wizard-step-1 switch-toggle-field switch-inline wide expense-recurring-definition-toggle expense-recurring-definition-toggle-internal">
             <div className="expense-recurring-definition-copy">
                 <div className="switch-toggle-field-label app-form-field-label">
                     <span className="app-form-field-icon" aria-hidden="true">↻</span>
-                    <span className="app-form-label">Definizione ricorrente</span>
+                    <span className="app-form-label">Ripeti</span>
                 </div>
-                <p id={descriptionId} className="muted">Una spesa che si ripete nel tempo, come un affitto o un abbonamento. Imposta la cadenza per generare automaticamente le spese alle scadenze previste.</p>
             </div>
-            <label className="switch"><input type="checkbox" aria-describedby={descriptionId} checked={isRecurringDefinition && recurringEligible} disabled={!recurringEligible} aria-label={recurringEligible ? "Definizione ricorrente" : "Definizione ricorrente non disponibile per questo tipo di spesa"} onChange={event => setIsRecurringDefinition(event.currentTarget.checked)}/>
-                <span className="slider"/>
-            </label>
+            <label className="switch"><input type="checkbox" checked={isRecurringDefinition && recurringEligible} disabled={!recurringEligible} aria-label={recurringEligible ? "Ripeti" : "Ripetizione non disponibile per questo tipo di spesa"} onChange={event => {
+                const form = event.currentTarget.form;
+                const value = (name: string) => (form?.elements.namedItem(name) as HTMLInputElement | null)?.value;
+                if (isRecurringDefinition) {
+                    const startDate = value('startDate');
+                    if (startDate) setRecurringStartDate(startDate);
+                } else {
+                    const next: typeof dateDraft = {};
+                    for (const name of ['receivedDate', 'dueDate', 'payrollPeriodStart', 'payrollPeriodEnd'] as const) {
+                        const field = value(name);
+                        if (field !== undefined) next[name] = field;
+                    }
+                    setDateDraft(previous => ({...previous, ...next}));
+                    const startDate = value('receivedDate') || value('dueDate') || value('payrollPeriodEnd');
+                    if (startDate) setRecurringStartDate(startDate);
+                }
+                setIsRecurringDefinition(event.currentTarget.checked);
+            }}/><span className="slider"/></label>
         </div>;
     }
 
     const typeStep =
         <ExpenseTypeStep totalSteps={totalSteps} confirmed={typeConfirmed}>
             <ExpenseTypeChoice selected={type} onSelect={changeType} onSelectCounter={() => changeType("counter")} title="Seleziona il tipo di spesa"/>
-            {type !== "counter" ? recurrenceControl("external") : null}
             {!typeConfirmed ?
                 <MobileFormStickyActions currentStep={1} submitStep={2} onBack={() => undefined} onNext={() => setTypeConfirmed(true)} onCancel={props.onCancel} cancelHref={props.cancelHref ?? "/expenses"} submitLabel="Avanti"/> : null}
         </ExpenseTypeStep>;
 
     const initialExpense = type === "vat"
-        ? {...props.initialExpense, expenseType: "VAT_SETTLEMENT" as const}
+        ? {...sourceExpense, expenseType: "VAT_SETTLEMENT" as const}
         : type === "tax"
             ? {
-                ...props.initialExpense,
+                ...sourceExpense,
                 expenseType: "TAX_CONTRIBUTION" as const,
                 isDeclared: false,
                 affectsFiscalProfit: props.initialExpense?.affectsFiscalProfit ?? true,
@@ -115,7 +129,7 @@ export default function ExpenseCreationSwitcher(props: Props) {
             }
             : type === "payroll"
                 ? {
-                    ...props.initialExpense,
+                    ...sourceExpense,
                     expenseType: "PAYROLL" as const,
                     isDeclared: false,
                     affectsFiscalProfit: props.initialExpense?.affectsFiscalProfit ?? true,
@@ -123,10 +137,11 @@ export default function ExpenseCreationSwitcher(props: Props) {
                     hasElectronicInvoice: false,
                     invoiceStatus: "NON_PREVISTA"
                 }
-                : props.initialExpense;
+                : sourceExpense;
 
     const recurringInitialExpense = {
-        ...props.initialExpense,
+        ...sourceExpense,
+        ...(recurringStartDate ? {startDate: recurringStartDate} : {}),
         expenseType: type === "tax" ? "TAX_CONTRIBUTION" as const : type === "payroll" ? "PAYROLL" as const : "STANDARD" as const,
     };
     const form = type === "counter"
@@ -137,12 +152,12 @@ export default function ExpenseCreationSwitcher(props: Props) {
             onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref}/>
         : isRecurringDefinition && recurringEligible
         ?
-        <RecurringExpenseForm key={`recurring-${type}`} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.recurringAction} initialExpense={recurringInitialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} mobileStepOffset={props.skipTypeStep ? 0 : 1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} recurrenceControl={recurrenceControl("internal")}/>
+        <RecurringExpenseForm key={`recurring-${type}`} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.recurringAction} initialExpense={recurringInitialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} mobileStepOffset={props.skipTypeStep ? 0 : 1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} hideTypeChoice={props.skipTypeStep} recurrenceControl={recurrenceControl()}/>
         :
-        <ExpenseForm key={type} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.expenseAction} title={props.title} submitLabel={props.submitLabel} initialExpense={initialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} onSwitchToRecurring={() => changeType("recurring")} onExpenseTypeChange={changeType} mobileStepOffset={props.skipTypeStep ? 0 : 1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} recurrenceControl={recurrenceControl("internal")}/>;
+        <ExpenseForm key={type} categories={props.categories} banks={props.banks} paymentMethods={props.paymentMethods} suppliers={props.suppliers} employees={props.employees} action={props.expenseAction} title={props.title} submitLabel={props.submitLabel} initialExpense={initialExpense} onCancel={props.onCancel} onSaved={props.onSaved} cancelHref={props.cancelHref} onSwitchToRecurring={() => changeType("recurring")} onExpenseTypeChange={changeType} mobileStepOffset={props.skipTypeStep ? 0 : 1} onBackToType={props.skipTypeStep ? undefined : () => setTypeConfirmed(false)} hideMobileActions={!typeConfirmed} hideTypeChoice={props.skipTypeStep} recurrenceControl={recurrenceControl()}/>;
 
     return <>
-        <div className={typeConfirmed ? "expense-creation-stage is-confirmed" : "expense-creation-stage"}>{typeStep}
+        <div className={typeConfirmed ? "expense-creation-stage is-confirmed" : "expense-creation-stage"}>{!props.skipTypeStep && typeStep}
             <div className="expense-creation-form-stage">{form}</div>
         </div>
     </>;

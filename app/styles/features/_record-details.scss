@@ -785,6 +785,10 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   letter-spacing: -.04em;
 }
 
+.supplier-detail-page .record-detail-amount-panel > strong.text-warning {
+  color: #a15c00;
+}
+
 .record-detail-badge-row {
   display: flex;
   flex-wrap: wrap;
@@ -1694,7 +1698,8 @@ body.invoice-attachments-modal-open {
 }
 
 
-.recurring-record-form {
+.recurring-record-form,
+.income-form {
   display: flex;
   flex-direction: column;
 }

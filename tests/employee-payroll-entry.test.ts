@@ -38,6 +38,8 @@ test('employee payroll creation bypasses type choice and starts its form at step
   assert.equal(form.props.hideMobileActions, false);
   assert.equal(form.props.mobileStepOffset, 0);
   assert.equal(form.props.onBackToType, undefined);
+  assert.equal(form.props.hideTypeChoice, true);
+  assert.equal(nodes(tree).some(node => node.type === './ExpenseTypeStep'), false);
 });
 
 test('normal expense creation retains its type choice and original step numbering', () => {
@@ -46,4 +48,17 @@ test('normal expense creation retains its type choice and original step numberin
   assert.equal(form.props.hideMobileActions, true);
   assert.equal(form.props.mobileStepOffset, 1);
   assert.equal(typeof form.props.onBackToType, 'function');
+});
+
+
+test('supplier creation starts with a single expense and prefilled supplier without type choice', () => {
+  const panel = render('NewExpensePanel', {...options, initialOpen: true, showToolbar: false, skipTypeStep: true, initialExpense: {expenseType: 'STANDARD', supplierId: 12, merchant: 'Fornitore Alfa'}});
+  const switcher = nodes(panel).find(node => node.type === '@/components/ExpenseCreationSwitcher');
+  const tree = render('ExpenseCreationSwitcher', switcher.props);
+  const form = nodes(tree).find(node => node.type === '@/components/ExpenseForm');
+  assert.equal(form.props.initialExpense.expenseType, 'STANDARD');
+  assert.equal(form.props.initialExpense.supplierId, 12);
+  assert.equal(form.props.mobileStepOffset, 0);
+  assert.equal(form.props.hideTypeChoice, true);
+  assert.ok(form.props.recurrenceControl);
 });

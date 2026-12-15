@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {useMenuDismiss} from '@/components/useMenuDismiss';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 export type NotificationItem = {
@@ -47,11 +48,7 @@ export default function NotificationBell() {
     return () => {window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisibility);};
   }, [load]);
 
-  useEffect(() => {
-    const close = (event: MouseEvent) => {if (!rootRef.current?.contains(event.target as Node)) setOpen(false);};
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
+  useMenuDismiss(rootRef, () => setOpen(false));
 
   async function markRead(id: string) {
     setData(current => ({
@@ -66,8 +63,8 @@ export default function NotificationBell() {
     await fetch('/api/notifications/read-all', {method: 'POST'}).catch(() => null);
   }
 
-  return <div className="notification-bell" ref={rootRef}>
-    <button className="notification-bell-trigger" type="button" aria-label={`Notifiche${data.unreadCount ? `: ${data.unreadCount} non lette` : ''}`} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+  return <div className="notification-bell" ref={rootRef} data-dismiss-menu-open={open}>
+    <button data-menu-trigger className="notification-bell-trigger" type="button" aria-label={`Notifiche${data.unreadCount ? `: ${data.unreadCount} non lette` : ''}`} aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <span className="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>
       {data.unreadCount ? <strong>{data.unreadCount > 99 ? '99+' : data.unreadCount}</strong> : null}
     </button>

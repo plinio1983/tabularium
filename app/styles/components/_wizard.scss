@@ -2103,10 +2103,10 @@
 }
 
 @media (max-width: 900px) {
-  .income-mobile-wizard .income-form-section > .income-form-section-grid,
+  .income-mobile-wizard .income-form-section > :is(.income-form-section-grid, .recurring-form-section-grid),
   .income-mobile-wizard .income-form-section > .income-form-section-stack {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     margin: 0;
     padding: 0;

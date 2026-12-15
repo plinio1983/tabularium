@@ -152,7 +152,8 @@ export default async function SupplierDetailPage({params, searchParams}: {
                 defaultVatRate: s.defaultVatRate?.toString() ?? null,
                 systemRole: s.systemRole
             }))}
-            initialExpense={{supplierId: supplier.id, merchant: supplier.businessName}}
+            skipTypeStep
+            initialExpense={{expenseType: 'STANDARD', supplierId: supplier.id, merchant: supplier.businessName}}
             initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'}
             showToolbar={false}
         />

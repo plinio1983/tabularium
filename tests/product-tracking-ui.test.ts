@@ -36,7 +36,7 @@ class TestInput {
   focus() {this.focused = true;}
   closest(selector: string) {return selector === 'details' ? {open: false, parentElement: null} : {dataset: {trackingStep: this.step}};}
 }
-function editorHarness(record?: any, initialMobileStep = 1, openNewInvoice = false, initiallyOpen = true, openNewDocument = false, onClose?: () => void) {
+function editorHarness(record?: any, initialMobileStep = 1, openNewInvoice = false, initiallyOpen = true, openNewDocument = false, onClose?: () => void, managementStep?: 2 | 3, mobile = true) {
   const state: any[] = [];
   const refs: any[] = [];
   const destinations: string[] = [];
@@ -45,7 +45,7 @@ function editorHarness(record?: any, initialMobileStep = 1, openNewInvoice = fal
     react: {
       useState(initial: any) {
         const index = cursor++;
-        if (!(index in state)) state[index] = index === 0 ? true : typeof initial === 'function' ? initial() : initial;
+        if (!(index in state)) state[index] = index === 0 ? true : index === 1 ? mobile : typeof initial === 'function' ? initial() : initial;
         return [state[index], (next: any) => {state[index] = typeof next === 'function' ? next(state[index]) : next;}];
       },
       useRef(initial: any) {const index = refCursor++; return refs[index] ?? (refs[index] = {current: initial});},
@@ -66,8 +66,8 @@ function editorHarness(record?: any, initialMobileStep = 1, openNewInvoice = fal
     '@/lib/company-time': {...companyTime, dateInputInTimeZone: (timeZone: string) => {assert.equal(timeZone, 'Europe/Rome'); return '2026-10-13';}},
     '@/lib/flash': flash,
     '@/lib/page-transition': {preparePageReturn() {}},
-  }, {document: {body: {}}, HTMLInputElement: TestInput, window: {matchMedia: () => ({matches: true}), requestAnimationFrame: (callback: Function) => callback()}});
-  const render = () => {cursor = 0; refCursor = 0; return nodes(Editor({initiallyOpen, record, initialMobileStep, openNewInvoice, openNewDocument, onClose}));};
+  }, {FormData, document: {body: {}}, HTMLInputElement: TestInput, window: {matchMedia: () => ({matches: mobile}), requestAnimationFrame: (callback: Function) => callback()}});
+  const render = () => {cursor = 0; refCursor = 0; return nodes(Editor({initiallyOpen, record, initialMobileStep, openNewInvoice, openNewDocument, onClose, managementStep}));};
   return Object.assign(render, {destinations, setFields(fields: TestInput[]) {
     render();
     const section = {querySelectorAll: () => fields};
@@ -275,3 +275,28 @@ test('shared supplier autocomplete remains required by default and permits an em
   render().find(node => node.props['aria-label'] === 'Cancella fornitore').props.onClick();
   assert.equal(render().find(node => node.props.role === 'combobox').props.value, '');
 });
+
+for (const step of [2, 3] as const) {
+  test(`mobile management ${step} only offers Save/Cancel and saves without advancing`, async () => {
+    const record = {id: 9, name: 'Olio', batch: '001', batchYear: 2026, entryDate: '', attachments: []};
+    const render = editorHarness(record, step, false, true, false, undefined, step);
+    const actions = render().find(node => node.type === 'Actions');
+    assert.equal(actions.props.currentStep, 1);
+    assert.equal(actions.props.submitStep, 1);
+    assert.equal(actions.props.submitLabel, 'Salva');
+    assert.equal(typeof actions.props.onCancel, 'function');
+    actions.props.onBack(); actions.props.onNext();
+    assert.ok(render().find(node => node.type === 'form').props.className.includes(`app-form-wizard-current-${step}`));
+    assert.equal(render().some(node => node.props.className === 'app-form-wizard-header full'), false);
+    render.setFields([]);
+    // Reaching FormData proves submission does not take the wizard's next-step branch.
+    let formDataReached = false;
+    await assert.rejects(async () => render().find(node => node.type === 'form').props.onSubmit({preventDefault() {}, get currentTarget() {formDataReached = true; throw new Error('form-data');}}), /form-data/);
+    assert.equal(formDataReached, true);
+
+    const desktop = editorHarness(record, step, false, true, false, undefined, step, false);
+    assert.equal(desktop().find(node => node.type === 'Actions').props.submitStep, 3);
+    assert.equal(desktop().find(node => node.type === 'Actions').props.currentStep, step);
+    assert.ok(desktop().some(node => node.props.className === 'app-form-wizard-header full'));
+  });
+}

@@ -16,29 +16,9 @@ function load(file: string, mocks: Record<string, unknown>, globals = {}) {
   return exports.default;
 }
 
-test('il menu si chiude all’esterno e con Escape restituendo il focus al burger', () => {
-  const listeners = new Map<string, Function>();
-  let cleanup: Function | undefined, focused = false;
-  class Node {}
-  const inside = new Node();
-  const menu = {open: true, contains: (node: unknown) => node === inside, querySelector: () => ({focus() {focused = true;}})};
-  const Menu = load('DetailActionsMenu', {
-    react: {useRef: () => ({current: menu}), useEffect: (effect: Function) => {cleanup = effect();}}
-  }, {Node, document: {
-    addEventListener: (name: string, handler: Function) => listeners.set(name, handler),
-    removeEventListener: (name: string) => listeners.delete(name)
-  }});
-  Menu({children: null});
-  listeners.get('pointerdown')!({target: inside});
-  assert.equal(menu.open, true);
-  listeners.get('pointerdown')!({target: new Node()});
-  assert.equal(menu.open, false);
-  menu.open = true;
-  listeners.get('keydown')!({key: 'Escape'});
-  assert.equal(menu.open, false);
-  assert.equal(focused, true);
-  cleanup!();
-  assert.equal(listeners.size, 0);
+test('il menu aderisce alla gestione condivisa del click esterno', () => {
+  const Menu = load('DetailActionsMenu', {react: {useRef: () => ({current: null})}});
+  assert.equal(Menu({children: null}).props['data-dismiss-menu'], true);
 });
 
 test('la scelta chiude il menu dopo gli handler, una voce disabilitata lo lascia aperto', () => {

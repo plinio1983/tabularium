@@ -6,7 +6,8 @@ import EmployeeAutocomplete from "@/components/EmployeeAutocomplete";
 
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
-import {weekdayOptions, weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
+import {CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
+import {weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
 import {type FormEvent, type ReactNode, useEffect, useId, useRef, useState} from "react";
 import {categoryIcon} from "@/lib/expense-ui";
 import {DateField, FormField, SelectField} from "@/components/FormControls";
@@ -100,6 +101,7 @@ type Props = {
     mobileStepOffset?: number;
     onBackToType?: () => void;
     hideMobileActions?: boolean;
+    hideTypeChoice?: boolean;
     recurrenceControl?: ReactNode;
 };
 
@@ -428,6 +430,7 @@ export default function RecurringExpenseForm({
                                                  mobileStepOffset = 0,
                                                  onBackToType,
                                                  hideMobileActions = false,
+                                                 hideTypeChoice = false,
                                                  employees = [],
                                                  recurrenceControl,
                                              }: Props) {
@@ -553,7 +556,9 @@ export default function RecurringExpenseForm({
     }
 
     function appendAmountKey(key: string) {
-        setAmount(current => applyCurrencyInputKeyWithState(current, key, amountKeyStateRef.current));
+        const update = (current: string) => applyCurrencyInputKeyWithState(current, key, amountKeyStateRef.current);
+        if (isPayroll) setPayrollNetAmount(update);
+        else setAmount(update);
         amountRef.current?.setCustomValidity("");
         focusAmount();
     }
@@ -651,7 +656,7 @@ export default function RecurringExpenseForm({
             </div>
 
             <input type="hidden" name="expenseType" value={expenseType}/>
-            <ExpenseTypeChoice
+            {!hideTypeChoice && <ExpenseTypeChoice
                 availableTypes={isExistingExpense ? undefined : ["single", "tax", "payroll"]}
                 showCounter={isExistingExpense}
                 selected={isTaxContribution ? "tax" : isPayroll ? "payroll" : "single"}
@@ -668,8 +673,8 @@ export default function RecurringExpenseForm({
                     "recurring",
                 ]}
                 onSelectCounter={undefined}
-            />
-            {recurrenceControl}
+            />}
+            {recurrenceControl ? <div className="full hidden-md-down">{recurrenceControl}</div> : null}
 
             <details className="form-section full recurring-form-section recurring-document-section recurring-dates-section" open>
                 <summary>
@@ -677,34 +682,22 @@ export default function RecurringExpenseForm({
                 </summary>
                 <div className="form-section-grid recurring-form-section-grid">
                     <DateField className="app-form-wizard-step app-form-wizard-step-1" label="Data inizio" name="startDate" value={startDate} onChange={setStartDate} required/>
+                    {recurrenceControl ? <div className="full hidden-md-up app-form-wizard-step app-form-wizard-step-1">{recurrenceControl}</div> : null}
 
-                    <SelectField
+                    <CadenceChoices
                         className="app-form-wizard-step app-form-wizard-step-1"
                         label="Cadenza" hint={cadence === 'WEEKLY' ? 'La prima occorrenza cade nel giorno scelto a partire dalla data iniziale, poi ogni 7 giorni.' : undefined}
-                        icon="↻"
-                        name="cadence"
                         value={cadence}
                         onChange={next => {
                             if ((next === 'WEEKLY') !== (cadence === 'WEEKLY')) setDueDay(String(next === 'WEEKLY' ? weekdayFromDate(startDate || today) : 1));
                             if (next === 'WEEKLY' && cadence !== 'WEEKLY') setGenerationTiming('ON_DUE_DATE');
                             setCadence(next);
                         }}
-                        required
-                        options={[
-                            {value: "WEEKLY", label: "Settimanale"},
-                            {value: "MONTHLY", label: "Ogni mese"},
-                            {value: "EVERY_2_MONTHS", label: "Ogni 2 mesi"},
-                            {value: "EVERY_3_MONTHS", label: "Ogni 3 mesi"},
-                            {value: "EVERY_6_MONTHS", label: "Ogni 6 mesi"},
-                            {value: "YEARLY", label: "Annuale"},
-                            {value: "EVERY_2_YEARS", label: "Ogni 2 anni"},
-                        ]}
                     />
 
 
-                    {initialExpense ? <p className="muted full app-form-wizard-step app-form-wizard-step-1">Per passare da o a settimanale, o cambiarne il giorno, imposta la data iniziale da oggi in avanti. Le occorrenze già generate restano invariate.</p> : null}
-                    {cadence === 'WEEKLY' ? <SelectField className="app-form-wizard-step app-form-wizard-step-1"
-                        label="Giorno della settimana" icon="№" name="dueDay" value={dueDay} onChange={setDueDay} required options={weekdayOptions}/> : isYearly ? (
+                    {cadence === 'WEEKLY' ? <WeekdayChoices className="app-form-wizard-step app-form-wizard-step-1"
+                        name="dueDay" value={dueDay} onChange={setDueDay}/> : isYearly ? (
                         <>
                             <SelectField className="app-form-wizard-step app-form-wizard-step-1" label="Giorno scadenza" icon="№" name="dueDay" value={dueDay} onChange={setDueDay} required options={Array.from({length: 30}, (_, index) => ({
                                 value: index + 1,
@@ -829,6 +822,10 @@ export default function RecurringExpenseForm({
                                 {!isTaxContribution && !isPayroll && <AmountFiscalOptions disabled={isSubmitting} fiscal={isDeclared} vatRate={vatRate} onFiscalChange={value => {updateDeclared(value); focusAmount();}} onVatChange={value => {vatRateTouchedRef.current = true; setVatRate(value); focusAmount();}}/>}
                             </div>
                         </div>
+                        <div className="app-amount-keypad full" aria-label="Tastiera numerica">
+                            {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"].map(key =>
+                                <button type="button" key={key} aria-label={key === "backspace" ? "Cancella ultima cifra" : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
+                        </div>
                         <input type="hidden" name="vatRate" value={isDeclared ? vatRate : "0"}/>
                         {isTaxContribution || isPayroll ? <input type="hidden" name="isDeclared" value="false"/> : null}
                         {isTaxContribution || isPayroll ? <div className="form-fiscal-control-wrap">
@@ -839,9 +836,9 @@ export default function RecurringExpenseForm({
                                 </div>
                                 <input type="hidden" name="affectsFiscalProfit" value="false"/>
                                 <label className="switch">
+                                    {/*<small className="text-muted">{affectsFiscalProfit ? "Inclusa" : "Esclusa"}</small>*/}
                                     <input type="checkbox" name="affectsFiscalProfit" value="true" aria-label="Incide sull’utile fiscale" checked={affectsFiscalProfit} onChange={event => setAffectsFiscalProfit(event.currentTarget.checked)}/>
                                     <span className="slider"/>
-                                    <small className="text-muted">{affectsFiscalProfit ? "Inclusa" : "Esclusa"}</small>
                                 </label>
                             </div>
                         </div> : null}
@@ -850,10 +847,6 @@ export default function RecurringExpenseForm({
                             <FormField label="Lordo cedolino" icon="€"><MoneyInput name="payrollGrossAmount" value={payrollGrossAmount} onValueChange={setPayrollGrossAmount}/></FormField>
                             <FormField label="Costo complessivo aziendale" icon="€"><MoneyInput name="payrollEmployerCost" value={payrollEmployerCost} onValueChange={setPayrollEmployerCost}/></FormField>
                         </div> : null}
-                        <div className="app-amount-keypad full" aria-label="Tastiera numerica">
-                            {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"].map(key =>
-                                <button type="button" key={key} aria-label={key === "backspace" ? "Cancella ultima cifra" : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
-                        </div>
                         {!isTaxContribution && !isPayroll && <AmountFiscalOptions mobile disabled={isSubmitting} fiscal={isDeclared} vatRate={vatRate} onFiscalChange={value => {updateDeclared(value); focusAmount();}} onVatChange={value => {vatRateTouchedRef.current = true; setVatRate(value); focusAmount();}}/>}
                     </div>
                 </div>

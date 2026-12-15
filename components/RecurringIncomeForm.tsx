@@ -3,7 +3,8 @@
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
-import {weekdayOptions, weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
+import {CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
+import {weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
 import {FormEvent, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 import MobileFormStickyActions from '@/components/MobileFormStickyActions';
@@ -175,20 +176,12 @@ export default function RecurringIncomeForm({
 
                 {initial ? <p className="muted full">Per passare da o a settimanale, o cambiarne il giorno, imposta la data iniziale da oggi in avanti. Le occorrenze già generate restano invariate.</p> : null}
                 <DateField label="Data iniziale" name="startDate" value={startDate} onChange={setStartDate} required/>
-                <SelectField label="Frequenza" hint={cadence === 'WEEKLY' ? 'La prima occorrenza cade nel giorno scelto a partire dalla data iniziale, poi ogni 7 giorni.' : undefined} icon="↻" name="cadence" value={cadence} onChange={next => {
+                <CadenceChoices label="Frequenza" hint={cadence === 'WEEKLY' ? 'La prima occorrenza cade nel giorno scelto a partire dalla data iniziale, poi ogni 7 giorni.' : undefined} value={cadence} onChange={next => {
                     if ((next === 'WEEKLY') !== (cadence === 'WEEKLY')) setCreditDay(String(next === 'WEEKLY' ? weekdayFromDate(startDate || today) : 1));
                     setCadence(next);
-                }} required options={[{value: 'WEEKLY', label: 'Settimanale'}, {
-                    value: 'MONTHLY',
-                    label: 'Ogni mese'
-                }, {value: 'EVERY_2_MONTHS', label: 'Ogni 2 mesi'}, {
-                    value: 'EVERY_3_MONTHS',
-                    label: 'Ogni 3 mesi'
-                }, {value: 'EVERY_6_MONTHS', label: 'Ogni 6 mesi'}, {
-                    value: 'YEARLY',
-                    label: 'Annuale'
-                }, {value: 'EVERY_2_YEARS', label: 'Ogni 2 anni'}]}/>
-                <SelectField label={cadence === "WEEKLY" ? "Giorno della settimana" : "Giorno accredito"} icon="№" name="creditDay" value={creditDay} onChange={setCreditDay} required options={cadence === "WEEKLY" ? weekdayOptions : dayOptions}/>
+                }}/>
+                {cadence === 'WEEKLY' ? <WeekdayChoices name="creditDay" value={creditDay} onChange={setCreditDay}/> :
+                    <SelectField label="Giorno accredito" icon="№" name="creditDay" value={creditDay} onChange={setCreditDay} required options={dayOptions}/>}
                 {['YEARLY', 'EVERY_2_YEARS'].includes(cadence) ?
                     <SelectField label="Mese accredito" icon="▦" name="creditMonth" value={creditMonth} onChange={setCreditMonth} required options={monthOptions.map((label, index) => ({
                         value: index + 1,
