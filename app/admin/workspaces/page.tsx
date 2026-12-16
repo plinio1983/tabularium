@@ -35,7 +35,7 @@ export default async function SystemWorkspacesPage() {
           <td>{workspace.name}</td>
           <td>{workspace.owner.email}</td>
           <td>{workspace.members.length}</td>
-          <td><Link className="btn btn-md btn-default" href={`/admin/workspaces/${workspace.id}`}>Gestisci</Link></td>
+          <td><Link className="btn btn-lg btn-default" href={`/admin/workspaces/${workspace.id}`}>Gestisci</Link></td>
         </tr>)}
       </tbody></table></div>
     </div>

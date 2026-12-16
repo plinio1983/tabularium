@@ -530,7 +530,7 @@ export default function IncomeForm({
                             <div>
                                 <span className="muted">Stato</span><strong className={isCredited ? "text-ok" : creditState === 'PARZIALE' ? "text-warning" : "text-critical"}>{creditStatusLabel}</strong>
                             </div>
-                            <button type="button" className="btn btn-md btn-default" disabled={!canAddCredit}
+                            <button type="button" className="btn btn-lg btn-default" disabled={!canAddCredit}
                                     onClick={addCredit}>
                                 <span className="btn-icon" aria-hidden="true">€</span> Aggiungi accredito
                             </button>
@@ -560,8 +560,8 @@ export default function IncomeForm({
                                     </div>
                                 </div>
                                 <div className="payment-row-actions">
-                                    <button type="button" className="btn btn-md btn-default" onClick={() => setOpenCreditKey(credit.key)}><span className="btn-icon">✎</span> Modifica</button>
-                                    <button type="button" className="btn btn-md btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Elimina</button>
+                                    <button type="button" className="btn btn-lg btn-default" onClick={() => setOpenCreditKey(credit.key)}><span className="btn-icon">✎</span> Modifica</button>
+                                    <button type="button" className="btn btn-lg btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Elimina</button>
                                 </div>
                             </div>;
 
@@ -604,8 +604,8 @@ export default function IncomeForm({
                                     </div>
                                 </div>
                                 <div className="payment-edit-actions">
-                                    <button type="button" className="btn btn-md btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Rimuovi</button>
-                                    <button type="button" className="btn btn-md btn-primary payment-collapse-action" disabled={!isCreditComplete({
+                                    <button type="button" className="btn btn-lg btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Rimuovi</button>
+                                    <button type="button" className="btn btn-lg btn-primary payment-collapse-action" disabled={!isCreditComplete({
                                         ...credit,
                                         bankId
                                     })} onClick={() => setOpenCreditKey(null)}>&nbsp;&nbsp;<span className="btn-icon">✓</span> Ok&nbsp;&nbsp;
@@ -672,7 +672,7 @@ export default function IncomeForm({
                                 <i aria-hidden="true">=</i><span>Residuo<strong className={creditResidual > 0 ? "text-critical" : "text-ok"}>{formatEuro(creditResidual)}</strong></span>
                             </div>
                 </div>
-                <button className="btn btn-md btn-default expense-review-attachments-button" type="button" onClick={() => goToMobileStep(7)}>
+                <button className="btn btn-lg btn-default expense-review-attachments-button" type="button" onClick={() => goToMobileStep(7)}>
                     <span className="btn-icon btn-icon-add">＋</span><span><strong>Allegati</strong><small>{attachmentCount ? `${attachmentCount} allegati selezionati` : "Aggiungi allegati opzionali"}</small></span><span className="btn-icon" aria-hidden="true">→</span>
                 </button>
                 <label className="card full expense-review-notes expense-review-notes-mobile">

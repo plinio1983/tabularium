@@ -58,7 +58,7 @@ export default function CompanyCreatePanel({action, company}: Props) {
 
   return <>
     <div className="company-modal-trigger">
-      <button ref={triggerRef} type="button" className={`btn btn-md ${company ? 'btn-default' : 'btn-primary'}`} aria-haspopup="dialog" onClick={openModal}>
+      <button ref={triggerRef} type="button" className={`btn btn-lg ${company ? 'btn-default' : 'btn-primary'}`} aria-haspopup="dialog" onClick={openModal}>
         <span className={`btn-icon${company ? '' : ' btn-icon-add'}`} aria-hidden="true">{company ? '✎' : '＋'}</span> {company ? 'Modifica' : 'Nuova società'}
       </button>
     </div>

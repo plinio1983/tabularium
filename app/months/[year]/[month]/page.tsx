@@ -259,7 +259,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         <section className="month-report-header">
             <div className="month-report-navigation">
                 {/*<span>*/}
-                {/*    <Link className="btn btn-md btn-default" href={backHref}>*/}
+                {/*    <Link className="btn btn-lg btn-default" href={backHref}>*/}
                 {/*        <span className="btn-icon">↩</span><span className="hidden-mobile"> Indietro</span>*/}
                 {/*    </Link>*/}
                 {/*</span>*/}

@@ -14,6 +14,7 @@ import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import DeleteActionButton from '@/components/DeleteActionButton';
 import ExpensesList from '@/components/ExpensesList';
 import {euro} from '@/lib/money';
+import {payrollDetailName} from '@/lib/employees';
 import {requireWorkspace} from '@/lib/auth';
 import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/workspace-defaults';
 import {stripFlashParams} from '@/lib/flash';
@@ -129,7 +130,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
     const categoryClassName = categoryTone(item.category);
     const vatStyle = vatStyles[vatKey(item.vatRate)] ?? vatStyles['22'];
     const generatedTotal = item.generatedExpenses.reduce((sum, expense) => sum + Number(expense.amount.toString()), 0);
-    const merchant = item.supplier?.businessName || item.merchant;
+    const merchant = payrollDetailName(item, employees) || item.supplier?.businessName || item.merchant;
     const expenseTypeLabel = expenseTypeLabels[item.expenseType] ?? 'Singola';
     const orderedCategories = orderExpenseCategories(categories);
     const orderedBanks = orderBanks(banks);
@@ -212,28 +213,28 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                 <div className="right-side">
                     <RecurringStateToggle kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={encodedCurrentDetailReturnTo}/>
                     <RecurringDetailActionsMenu>
-                        <summary className="btn btn-md btn-default btn-ghost" aria-label="Azioni spesa ricorrente" title="Azioni spesa ricorrente">
+                        <summary className="btn btn-lg btn-default btn-ghost" aria-label="Azioni spesa ricorrente" title="Azioni spesa ricorrente">
                             <span className="btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
                         </summary>
                         <div className="recurring-detail-actions-panel">
-                            <button className="btn btn-md btn-option" type="button" data-recurring-expense-detail-edit-id={item.id}>
+                            <button className="btn btn-lg btn-option" type="button" data-recurring-expense-detail-edit-id={item.id}>
                                 <span className="btn-icon">✎</span> Modifica
                             </button>
                             <DeleteActionButton
                                 action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
                                 confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
-                                className="btn btn-md btn-danger"><span className="btn-icon">🗑</span> Elimina
+                                className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina
                             </DeleteActionButton>
                         </div>
                     </RecurringDetailActionsMenu>
                     <div className="recurring-detail-actions-inline">
-                            <button className="btn btn-md btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}>
+                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}>
                                 <span className="btn-icon">✎</span> Modifica
                             </button>
                             <DeleteActionButton
                                 action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
                                 confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
-                                className="btn btn-md btn-danger"><span className="btn-icon">🗑</span> Elimina
+                                className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina
                             </DeleteActionButton>
                         </div>
                 </div>
@@ -247,26 +248,26 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                     <div className="right-side">
                     <RecurringStateToggle kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={encodedCurrentDetailReturnTo}/>
                         <RecurringDetailActionsMenu>
-                        <summary className="btn btn-md btn-default btn-ghost" aria-label="Azioni spesa ricorrente" title="Azioni spesa ricorrente">
+                        <summary className="btn btn-lg btn-default btn-ghost" aria-label="Azioni spesa ricorrente" title="Azioni spesa ricorrente">
                             <span className="btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
                         </summary>
                         <div className="recurring-detail-actions-panel">
-                            <button className="btn btn-md btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> Modifica</button>
                         <DeleteActionButton
                             action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
                             confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
-                            className="btn btn-md btn-danger"
+                            className="btn btn-lg btn-danger"
                         >
                             <span className="btn-icon">🗑</span> Elimina
                         </DeleteActionButton>
                         </div>
                     </RecurringDetailActionsMenu>
                     <div className="recurring-detail-actions-inline">
-                            <button className="btn btn-md btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> Modifica</button>
                         <DeleteActionButton
                             action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
                             confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
-                            className="btn btn-md btn-danger"
+                            className="btn btn-lg btn-danger"
                         >
                             <span className="btn-icon">🗑</span> Elimina
                         </DeleteActionButton>

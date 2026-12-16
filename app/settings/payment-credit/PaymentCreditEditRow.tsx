@@ -135,9 +135,9 @@ export default function PaymentCreditEditRow({
                     ? null
                     : <form action={deleteAction}>
                         <input type="hidden" name="id" value={id}/>
-                        <button type="submit" className="btn btn-md btn-danger">Rimuovi</button>
+                        <button type="submit" className="btn btn-lg btn-danger">Rimuovi</button>
                     </form>}
-                <button type="button" className="btn btn-md btn-primary" aria-expanded={editing} onClick={() => setEditing(value => !value)}>
+                <button type="button" className="btn btn-lg btn-primary" aria-expanded={editing} onClick={() => setEditing(value => !value)}>
                     <span className="btn-icon">✎</span> {editing ? 'Chiudi' : 'Modifica'}
                 </button>
             </div>

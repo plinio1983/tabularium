@@ -81,9 +81,9 @@ export default async function ClientDetailPage({params, searchParams}: {
                 {!customer.systemRole ? <div className="right-side">
                     <DetailActionsBar mobileMenuOnly
                         primary={<>
-                            <button className="btn btn-md btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                            <button className="btn btn-md btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
-                            <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-md btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                            <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
+                            <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                         </>}
                     />
                 </div> : <span className="badge">Cliente di sistema</span>}
@@ -93,9 +93,9 @@ export default async function ClientDetailPage({params, searchParams}: {
                     {!customer.systemRole ? <div className="right-side">
                         <DetailActionsBar mobileMenuOnly
                             primary={<>
-                                <button className="btn btn-md btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                                <button className="btn btn-md btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
-                                <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-md btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
+                                <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
+                                <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                             </>}
                         />
                     </div> : <span className="badge">Cliente di sistema</span>}
@@ -129,7 +129,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                     <div><span>Incassati {currentYear}</span><strong>{euro(annualTotal)}</strong></div>
                 </section>
                 <div className="client-detail-mobile-add-order">
-                    <button className="btn btn-md btn-primary" type="button" data-income-new>
+                    <button className="btn btn-lg btn-primary" type="button" data-income-new>
                         <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi ordine
                     </button>
                 </div>

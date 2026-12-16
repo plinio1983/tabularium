@@ -74,7 +74,7 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
           <span className="badge">Completata</span>
           <h3>Importazione completata</h3>
         </div>
-        <Link className="btn btn-md btn-primary" href={entity.listHref}><span className="btn-icon">↗</span>Vai a {entity.plural.toLocaleLowerCase('it-IT')}</Link>
+        <Link className="btn btn-lg btn-primary" href={entity.listHref}><span className="btn-icon">↗</span>Vai a {entity.plural.toLocaleLowerCase('it-IT')}</Link>
       </div>
       <div className="import-result-grid">
         <div><span>{entity.plural} creati</span><strong>{imported}</strong></div>

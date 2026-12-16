@@ -52,7 +52,7 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
         {roles.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
       </select></label>
       <div className="actions-row right-actions full">
-        <button className="btn btn-md btn-primary" name="action" value="assign" type="submit">Assegna</button>
+        <button className="btn btn-lg btn-primary" name="action" value="assign" type="submit">Assegna</button>
       </div>
     </form>
 
@@ -81,7 +81,7 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
           </td>
           <td className="actions-row">
             <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="assign" type="submit">Salva</button>
-            <button form={`system-member-${member.id}`} className="btn btn-md btn-default" name="action" value="remove" type="submit">Rimuovi</button>
+            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="remove" type="submit">Rimuovi</button>
           </td>
         </tr>)}
       </tbody></table></div>

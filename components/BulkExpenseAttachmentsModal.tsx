@@ -202,16 +202,16 @@ export default function BulkExpenseAttachmentsModal({
                         selezionato.</p> : null}
 
                 <div className="actions-row form-actions-row bulk-attachments-actions">
-                    <button className="btn btn-md btn-default btn-cancel" type="button" disabled={Boolean(busy)}
+                    <button className="btn btn-lg btn-default btn-cancel" type="button" disabled={Boolean(busy)}
                             onClick={() => setOpen(false)}><span className="btn-icon">×</span> Annulla
                     </button>
-                    <button className="btn btn-md btn-default" type="button" disabled={!available || !email.trim()}
+                    <button className="btn btn-lg btn-default" type="button" disabled={!available || !email.trim()}
                             onClick={sendEmail}><span
                         className="btn-icon">✉</span>{busy === 'EMAIL' ? 'Invio…' : 'Invia mail'}</button>
-                    <button className="btn btn-md btn-default" type="button" disabled={!available}
+                    <button className="btn btn-lg btn-default" type="button" disabled={!available}
                             onClick={() => archive('SHARE')}><span
                         className="btn-icon">↗</span>{busy === 'SHARE' ? 'Preparazione…' : 'Condividi'}</button>
-                    <button className="btn btn-md btn-primary" type="button" disabled={!available}
+                    <button className="btn btn-lg btn-primary" type="button" disabled={!available}
                             onClick={() => archive('DOWNLOAD')}><span
                         className="btn-icon">⇩</span>{busy === 'DOWNLOAD' ? 'Preparazione…' : 'Scarica'}</button>
                 </div>
@@ -220,7 +220,7 @@ export default function BulkExpenseAttachmentsModal({
     ) : null;
 
     return <>
-        <button className="btn btn-md btn-option" type="button" onClick={showModal} disabled={disabled} data-bulk-download-attachments>
+        <button className="btn btn-lg btn-option" type="button" onClick={showModal} disabled={disabled} data-bulk-download-attachments>
             <span className="btn-icon">📎</span><span className={recordIds ? undefined : "hidden-sm-down"}>Scarica allegati</span>
         </button>
         {modal}

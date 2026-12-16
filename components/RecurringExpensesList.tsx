@@ -251,7 +251,7 @@ export default function RecurringExpensesList({
             <div>
                 <div className="info-title-row"><h2>Uscite ricorrenti</h2><InfoHint compactOnly title="Uscite ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
             </div>
-            <button className="btn btn-md btn-primary recurring-expense-title-add" type="button"
+            <button className="btn btn-lg btn-primary recurring-expense-title-add" type="button"
                     data-recurring-expense-new aria-label="Nuova spesa ricorrente">
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>
             </button>
@@ -264,7 +264,7 @@ export default function RecurringExpensesList({
                     {activeFilterItems.map(item => <span className="badge" key={item}>{item}</span>)}
                 </div>
             </div>
-            <Link className="btn btn-md btn-default recurring-active-filters-reset" href="/recurring-expenses"><span className="btn-icon">↺</span> Reset</Link>
+            <Link className="btn btn-lg btn-default recurring-active-filters-reset" href="/recurring-expenses"><span className="btn-icon">↺</span> Reset</Link>
         </div> : null}
 
         <BulkSelectionController/>
@@ -301,10 +301,10 @@ export default function RecurringExpensesList({
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction" value="delete" data-confirm-label="Elimina"><span className="btn-icon">🗑</span><span>Elimina selezionati</span></button>
-                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
-                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
-                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
+                        <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction" value="delete" data-confirm-label="Elimina"><span className="btn-icon">🗑</span><span>Elimina selezionati</span></button>
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                 formAction="/api/exports/recurring-expenses" formMethod="post" data-confirm-label="Esporta CSV">
                             <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
                         </button>
@@ -326,7 +326,7 @@ export default function RecurringExpensesList({
                 </div>
             </div>
             <div className="bulk-inner-container">
-                <button className="bulk-direct-link bulk-add-link btn btn-md btn-primary recurring-expense-bar-add" type="button" data-bulk-new data-recurring-expense-new data-floating-label="Spesa ricorrente">
+                <button className="bulk-direct-link bulk-add-link btn btn-lg btn-primary recurring-expense-bar-add" type="button" data-bulk-new data-recurring-expense-new data-floating-label="Spesa ricorrente">
                     <span className="btn-icon btn-icon-add">＋</span>
                     <span className="hidden-sm-down">Spesa ricorrente</span>
                 </button>

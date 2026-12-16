@@ -38,6 +38,27 @@ export function employeeDisplayName(employee: {firstName: string; lastName: stri
   return `${employee.lastName} ${employee.firstName}`.trim();
 }
 
+type EmployeeName = {firstName: string; lastName: string};
+
+export function payrollDetailName(expense: {
+  expenseType: string;
+  employee: EmployeeName | null;
+  category: {code: string} | null;
+  description: string | null;
+  merchant: string;
+  supplier: {businessName: string} | null;
+}, employees: EmployeeName[]) {
+  let employee = expense.employee;
+  // Legacy salaries used the employee's first name as the supplier name.
+  if (!employee && expense.expenseType === 'STANDARD' && expense.category?.code === 'DIP'
+      && expense.description?.trim().toLowerCase() === 'stipendio') {
+    const name = (expense.supplier?.businessName || expense.merchant).trim().toLowerCase();
+    const matches = employees.filter(person => person.firstName.trim().toLowerCase() === name);
+    if (matches.length === 1) employee = matches[0];
+  }
+  return employee ? `${employee.firstName} ${employee.lastName}`.trim() : null;
+}
+
 export function employeeCompensationTotals(expenses: Array<{
   amount: number | string | {toString(): string};
   payments: Array<{amount: number | string | {toString(): string}}>;

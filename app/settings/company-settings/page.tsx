@@ -72,11 +72,11 @@ export default async function CompanyConfigurationPage({searchParams}: {searchPa
           <CompanyCreatePanel action={saveCompanyAction} company={{id: company.id, name: company.name, code: company.code, legalName: company.legalName, vatNumber: company.vatNumber, taxCode: company.taxCode, pec: company.pec, sdiCode: company.sdiCode, address: company.address, timeZone: company.timeZone}}/>
           <form action={toggleCompanyAction}>
             <input type="hidden" name="id" value={company.id}/>
-            <button className="btn btn-md btn-default" type="submit" disabled={company.isActive && activeCount <= 1}><span className="btn-icon">{company.isActive ? '○' : '●'}</span> {company.isActive ? 'Disabilita' : 'Abilita'}</button>
+            <button className="btn btn-lg btn-default" type="submit" disabled={company.isActive && activeCount <= 1}><span className="btn-icon">{company.isActive ? '○' : '●'}</span> {company.isActive ? 'Disabilita' : 'Abilita'}</button>
           </form>
           {!company.isDefault && company.isActive ? <form action={setDefaultCompanyAction}>
             <input type="hidden" name="id" value={company.id}/>
-            <button className="btn btn-md btn-default" type="submit"><span className="btn-icon">☆</span> Imposta predefinita</button>
+            <button className="btn btn-lg btn-default" type="submit"><span className="btn-icon">☆</span> Imposta predefinita</button>
           </form> : null}
         </div>
         <CompanyDeleteForm id={company.id} name={company.name} action={deleteCompanyAction}

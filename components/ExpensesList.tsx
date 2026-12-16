@@ -15,6 +15,7 @@ import ExpenseInvoiceAttachmentsLink from '@/components/ExpenseInvoiceAttachment
 import BulkExpenseAttachmentsModal from '@/components/BulkExpenseAttachmentsModal';
 import SortableTableController from '@/components/SortableTableController';
 import {euro, moneyTone} from '@/lib/money';
+import MobileRecordAmount from './MobileRecordAmount';
 import {dueStatusLabel} from '@/lib/due-status-label';
 import {DEFAULT_COMPANY_TIME_ZONE} from '@/lib/company-time';
 import {
@@ -282,20 +283,20 @@ export default function ExpensesList({
                             <span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                        <button type="button" className="btn btn-md btn-option" data-bulk-convert="expenses" data-bulk-form={formId}
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-convert="expenses" data-bulk-form={formId}
                             data-convert-eligible-ids={expenses.filter(item => canConvertExpense({expenseType: item.expenseType ?? 'STANDARD', isRecurring: item.isRecurring, recurringExpenseId: item.recurringExpenseId ?? null})).map(item => item.id).join(',')}
                             data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
                             <span className="btn-icon">⇄</span><span>Converti tipo</span>
                         </button>
-                        <button type="button" className="btn btn-md btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
-                        <button type="button" className="btn btn-md btn-option" data-bulk-action-proxy="[data-bulk-add-payment]" disabled><span className="btn-icon">€</span><span>Inserisci pagamento</span></button>
-                            <button className="btn btn-md btn-option" type="submit" name="bulkAction"
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-add-payment]" disabled><span className="btn-icon">€</span><span>Inserisci pagamento</span></button>
+                            <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                     value="export_csv"
                                     formAction="/api/exports/expenses" formMethod="post"
                                     data-confirm-label="Esporta selezionati">
                                 <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                             </button>
-                            <button className="btn btn-md btn-option" type="submit" name="bulkAction"
+                            <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                     value="invoice_emitted"
                                     data-invoice-eligible-ids={expenses.filter(canMarkExpenseInvoiceReceived).map(expense => expense.id).join(',')}>
                                 <span className="btn-icon">✓</span><span
@@ -303,7 +304,7 @@ export default function ExpensesList({
                             </button>
 
                             <BulkExpenseAttachmentsModal formId={formId}/>
-                            <button className="btn btn-md btn-option danger-menu-item"
+                            <button className="btn btn-lg btn-option danger-menu-item"
                                     type="submit"
                                     name="bulkAction" value="delete" data-confirm-label="Rimuovi selezionati">
                                 <span className="btn-icon">🗑</span><span
@@ -330,7 +331,7 @@ export default function ExpensesList({
                     </div>
                 </div>
                 <div className="bulk-inner-container">
-                    <ExpenseNewTriggerButton className="bulk-direct-link bulk-add-link btn btn-md btn-primary"
+                    <ExpenseNewTriggerButton className="bulk-direct-link bulk-add-link btn btn-lg btn-primary"
                                              floatingLabel="Spesa">
                         <span className="btn-icon btn-icon-add">＋</span>
                         <span className="hidden-sm-down">Spesa</span>
@@ -364,7 +365,8 @@ export default function ExpensesList({
                 const paymentStyle = paymentStatusStyles[expense.paymentStatus] ?? paymentStatusStyles.DA_PAGARE;
                 const overdue = isExpensePastDue(expense, new Date(), timeZone);
                 const unpaid = isExpenseOpen(expense);
-                const paidAmount = Math.max(0, amount - expenseResidualAmount(expense));
+                const residual = expenseResidualAmount(expense);
+                const paidAmount = Math.max(0, amount - residual);
                 const statusLabel = dueStatusLabel({
                     dueDate: expense.dueDate,
                     isComplete: !unpaid,
@@ -441,10 +443,7 @@ export default function ExpensesList({
                                     <strong>{showSupplierColumn ? supplierName : (expense.description || 'Spesa senza descrizione')}</strong>
                                 </div>
                                 <div className="mobile-record-title-right">
-                                    {/*-- Importo -->*/}
-                                    <span className={moneyTone(amount)}>
-                                        {euro(expense.amount as string | number)}
-                                    </span>
+                                    <MobileRecordAmount amount={amount} residual={residual} tone={statusStyle.className}/>
                                 </div>
                             </div>
                             <div className="mobile-record-subtitle">

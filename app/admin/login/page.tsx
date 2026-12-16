@@ -58,7 +58,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
           </label>
         </div>
 
-        <button type="submit" className="btn btn-md btn-primary admin-login-submit">
+        <button type="submit" className="btn btn-lg btn-primary admin-login-submit">
           Accedi alla console <span className="btn-icon" aria-hidden="true">→</span>
         </button>
         <p className="admin-login-security-note"><span aria-hidden="true">●</span> Connessione protetta e sessione cifrata</p>

@@ -20,12 +20,12 @@ export function confirmBulkOperation(action: string, count: number, signal: Abor
     actions.className = 'bulk-confirmation-actions';
     const cancel = document.createElement('button');
     cancel.type = 'button';
-    cancel.className = 'btn btn-md btn-default';
+    cancel.className = 'btn btn-lg btn-default';
     cancel.textContent = 'Annulla';
     cancel.autofocus = true;
     const confirm = document.createElement('button');
     confirm.type = 'button';
-    confirm.className = `btn btn-md btn-primary${content.destructive ? ' bulk-confirmation-danger' : ''}`;
+    confirm.className = `btn btn-lg btn-primary${content.destructive ? ' bulk-confirmation-danger' : ''}`;
     confirm.textContent = content.confirmLabel;
     actions.append(cancel, confirm);
     dialog.append(title, message, actions);

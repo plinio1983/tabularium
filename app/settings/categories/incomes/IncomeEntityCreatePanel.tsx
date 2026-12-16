@@ -30,7 +30,7 @@ export default function IncomeEntityCreatePanel({
 
   return <>
     <div className="sales-channel-create-action">
-      <button type="button" className="btn btn-md btn-primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" className="btn btn-lg btn-primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span> Nuovo canale di vendita
       </button>
     </div>

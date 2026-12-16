@@ -371,7 +371,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                             <span>Spese non fiscali <strong>{chartEuro(month.totals.usciteNonFiscali)}</strong></span>
                             <span>Spese non saldate <strong>{chartEuro(month.totals.nonSaldato)}</strong></span>
                             <span>Saldo IVA <strong className={moneyTone(month.totals.debitoIva)}>{chartEuro(month.totals.debitoIva)}</strong></span>
-                            <Link className="btn btn-md btn-link" href={monthReportLink(month.year, month.month)}>Apri report mensile</Link>
+                            <Link className="btn btn-lg btn-link" href={monthReportLink(month.year, month.month)}>Apri report mensile</Link>
                         </div>
                     </details>
                 </div>;

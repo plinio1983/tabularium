@@ -33,7 +33,7 @@ export default async function WorkspaceAuditPage() {
       <BackTrigger href="/account/workspace">
         Indietro
       </BackTrigger>
-      {/*<Link className="btn btn-md btn-default" href="/account/workspace">↩ Indietro</Link>*/}
+      {/*<Link className="btn btn-lg btn-default" href="/account/workspace">↩ Indietro</Link>*/}
     </div>
 
     <div className="card table-wrap workspace-audit-table">

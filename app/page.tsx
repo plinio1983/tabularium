@@ -1314,7 +1314,7 @@ function VatSituationCard({months, year}: { months: DashboardMonth[]; year: numb
             <span><i className="legend-vat-deductible"/>IVA detraibile</span>
             <span><i className="legend-vat-settled"/>IVA già liquidata</span>
         </div>
-        <Link className="btn btn-md btn-default mt-12" href={`/months/${year}/1?mode=fiscal&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
+        <Link className="btn btn-lg btn-default mt-12" href={`/months/${year}/1?mode=fiscal&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
     </section>;
 }
 
@@ -1617,17 +1617,17 @@ export default async function Dashboard({searchParams}: {
                 <p className="muted">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
             </div>
             <div className="actions-row dashboard-top-actions">
-                <ExpenseNewTriggerButton className="btn btn-md btn-primary">
+                <ExpenseNewTriggerButton className="btn btn-lg btn-primary">
                     <span className="btn-icon btn-icon-add">＋</span> Spesa
                 </ExpenseNewTriggerButton>
-                <button className="btn btn-md btn-primary" type="button" data-income-new>
+                <button className="btn btn-lg btn-primary" type="button" data-income-new>
                     <span className="btn-icon btn-icon-add">＋</span> Incasso
                 </button>
                 {/*<Link className="btn btn-lg btn-primary" href="/suppliers?new=1"><span className="btn-icon btn-icon-add">＋</span> Fornitore</Link>*/}
             </div>
             {/*<div className="flex align-center justify-end dashboard-link-selector h100">*/}
             {/*    {fiscalMonth ?*/}
-            {/*        <Link className="btn btn-md btn-ghost dashboard-month-report-link" href={monthReportLink(fiscalMonth.year, fiscalMonth.month)}>*/}
+            {/*        <Link className="btn btn-lg btn-ghost dashboard-month-report-link" href={monthReportLink(fiscalMonth.year, fiscalMonth.month)}>*/}
             {/*        <span className="btn-icon" aria-hidden="true">*/}
             {/*            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"*/}
             {/*                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">*/}
@@ -1670,7 +1670,7 @@ export default async function Dashboard({searchParams}: {
                 </div>
             </div>
 
-            <div className="actions-row"><Link className="btn btn-md btn-default" href={`/months/${annualYear}/1?mode=overall&period=year&returnTo=${encodeURIComponent('/?annualYear=' + annualYear)}`}>Approfondisci nei Report <span className="btn-icon" aria-hidden="true">→</span></Link></div>
+            <div className="actions-row"><Link className="btn btn-lg btn-default" href={`/months/${annualYear}/1?mode=overall&period=year&returnTo=${encodeURIComponent('/?annualYear=' + annualYear)}`}>Approfondisci nei Report <span className="btn-icon" aria-hidden="true">→</span></Link></div>
 
             <div className="grid grid-2 dashboard-period-cards">
                 <DashboardFiscalAjax key={report.annualYear}

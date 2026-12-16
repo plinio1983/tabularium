@@ -33,10 +33,10 @@ export default function ReceiptCsvImport() {
       <p>Data e ora devono includere il fuso orario. Usa i nomi configurati per metodo e banca e un identificativo origine diverso per ogni vendita. Mantieni lo stesso identificativo nelle importazioni successive.</p></p>
       <p className="muted">Massimo 1.000 scontrini e 5 MB per file.</p>
       <p>Le righe già presenti vengono ignorate. Errori e identificativi con dati diversi bloccano il salvataggio dell’intero file.</p>
-      <div className="actions-row"><a className="btn btn-md btn-default" href="/api/cash-register/receipts/import" download>Scarica modello CSV</a><Link className="btn btn-md btn-default" href="/incomes?incomeType=receipts">Vai agli scontrini</Link></div>
+      <div className="actions-row"><a className="btn btn-lg btn-default" href="/api/cash-register/receipts/import" download>Scarica modello CSV</a><Link className="btn btn-lg btn-default" href="/incomes?incomeType=receipts">Vai agli scontrini</Link></div>
       <form onSubmit={event => {event.preventDefault(); void send('preview');}}>
         <label className="import-file-drop"><strong>File CSV scontrini</strong><input aria-label="File CSV scontrini" type="file" accept=".csv,text/csv" required disabled={busy} onChange={event => {setFile(event.target.files?.[0] ?? null); setPreview(null); setResult(null); setError('');}}/></label>
-        <button className="btn btn-md btn-primary" disabled={!file || busy} type="submit">{busy ? 'Elaborazione…' : 'Analizza file'}</button>
+        <button className="btn btn-lg btn-primary" disabled={!file || busy} type="submit">{busy ? 'Elaborazione…' : 'Analizza file'}</button>
       </form>
       {error ? <p role="alert" className="inline-form-error">{error}</p> : null}
       {result ? <p role="status">Importazione completata: {result.imported} scontrini creati, {result.duplicates} duplicati ignorati.</p> : null}
@@ -45,7 +45,7 @@ export default function ReceiptCsvImport() {
       <h3>Anteprima importazione</h3>
       <p role="status">Nuovi: {preview.counts.new} · Duplicati: {preview.counts.duplicate} · Conflitti: {preview.counts.conflict} · Errori: {preview.counts.invalid}</p>
       <div className="table-scroll"><table><thead><tr><th>Riga</th><th>Origine</th><th>Descrizione</th><th>Importo</th><th>Esito</th></tr></thead><tbody>{preview.rows.map(row => <tr key={row.line}><td>{row.line}</td><td>{row.origin}</td><td>{row.description}</td><td>{row.amount.replace('.', ',')}</td><td><strong>{labels[row.status]}</strong> — {row.message}</td></tr>)}</tbody></table></div>
-      <button className="btn btn-md btn-primary" type="button" disabled={busy || !preview.counts.new || !!preview.counts.invalid || !!preview.counts.conflict} onClick={() => void send('commit')}>{busy ? 'Importazione…' : `Conferma importazione di ${preview.counts.new} scontrini`}</button>
+      <button className="btn btn-lg btn-primary" type="button" disabled={busy || !preview.counts.new || !!preview.counts.invalid || !!preview.counts.conflict} onClick={() => void send('commit')}>{busy ? 'Importazione…' : `Conferma importazione di ${preview.counts.new} scontrini`}</button>
     </section> : null}
   </div>;
 }

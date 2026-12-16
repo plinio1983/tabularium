@@ -79,7 +79,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
     const returnTo = filteredListHref(path, {...params, page: String(page), mobileList: '1'});
     const exportHref = filteredListHref(`/api/exports/${kind}`, {...params, exportFrom: filters.period.from, exportTo: filters.period.to, mobileList: '1'});
     const canExport = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
-    const exportButton = (compact: boolean) => canExport && summary.count > 0 ? <a className={`btn btn-md btn-default${compact ? ' btn-icon-only' : ''}`} href={exportHref} aria-label="Esporta CSV" title="Esporta tutti i movimenti filtrati">
+    const exportButton = (compact: boolean) => canExport && summary.count > 0 ? <a className={`btn btn-lg btn-default${compact ? ' btn-icon-only' : ''}`} href={exportHref} aria-label="Esporta CSV" title="Esporta tutti i movimenti filtrati">
         <span className="btn-icon" aria-hidden="true">⇩</span>{compact ? null : 'Esporta CSV'}
     </a> : null;
 
@@ -133,7 +133,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                 <div className="toolbar-actions">
                     <BackTrigger href={documentPath}>Torna
                         a {isPayment ? 'Spese' : 'Incassi'}
-                    </BackTrigger><Link className="btn btn-md btn-default"
+                    </BackTrigger><Link className="btn btn-lg btn-default"
                                  href={isPayment ? '/incomes/credits' : '/expenses/payments'}><span className="btn-icon"
                                                                                                     aria-hidden="true">{isPayment ? '↙' : '↗'}</span>{isPayment ? 'Accrediti' : 'Pagamenti'}
                 </Link></div>
@@ -236,12 +236,12 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                     </tr>)}</tbody>
                 </table> : null}
                 {pages > 1 ? <nav className="ledger-pagination" aria-label="Pagine movimenti">{page > 1 ?
-                    <Link className="btn btn-md btn-default" href={pageHref(page - 1)} scroll={false}>
+                    <Link className="btn btn-lg btn-default" href={pageHref(page - 1)} scroll={false}>
                         <span className="btn-icon" aria-hidden="true">←</span>Prec.
                     </Link> :
                     <span/>}
                     <span>Pagina {page} di {pages}</span>{page < pages ?
-                        <Link className="btn btn-md btn-default" href={pageHref(page + 1)} scroll={false}>Succ.
+                        <Link className="btn btn-lg btn-default" href={pageHref(page + 1)} scroll={false}>Succ.
                             <span className="btn-icon" aria-hidden="true">→</span></Link> :
                         <span/>}</nav> : null}
             </section>

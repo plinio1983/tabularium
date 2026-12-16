@@ -133,11 +133,11 @@ export default async function EmployeesPage({searchParams}: {
                                                                                                     aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                            <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
+                            <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                 formAction="/api/exports/employees" formMethod="post" data-confirm-label="Esporta selezionati CSV">
                                 <span className="btn-icon">⇩</span><span>Esporta selezionati CSV</span>
                             </button>
-                            <button className="btn btn-md btn-option danger-menu-item"
+                            <button className="btn btn-lg btn-option danger-menu-item"
                                     type="submit" name="bulkAction" value="delete"><span
                                 className="btn-icon">🗑</span><span className="hidden-sm-down">Rimuovi selezionati</span>
                             </button>
@@ -153,7 +153,7 @@ export default async function EmployeesPage({searchParams}: {
                     </div>
                 </div>
                 <div className="bulk-inner-container">
-                    <button className="bulk-direct-link btn btn-md bulk-add-link btn-primary entity-bar-add" type="button"
+                    <button className="bulk-direct-link btn btn-lg bulk-add-link btn-primary entity-bar-add" type="button"
                             data-bulk-new data-employee-new data-floating-label="Dipendente"><span
                         className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Dipendente</span></button>
                     <EmployeeFiltersDrawer filters={filters}/></div>

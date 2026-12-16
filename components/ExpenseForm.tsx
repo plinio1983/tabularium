@@ -368,7 +368,7 @@ function SupplierAutocomplete({
                 </label>
                 <button
                     type="button"
-                    className="btn btn-md btn-link entity-autocomplete-create mr-22"
+                    className="btn btn-lg btn-link entity-autocomplete-create mr-22"
                     onClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -1012,7 +1012,7 @@ export default function ExpenseForm({
              aria-label="Aliquota IVA">
             {!previewFiscalControls && <label>Aliquota IVA</label>}
             {["0", "4", "10", "22"].map(rate => <button type="button" key={rate}
-                                                        className={previewFiscalControls ? `btn btn-md ${vatRate === rate ? "btn-primary" : "btn-default"}` : vatRate === rate ? "is-selected" : ""}
+                                                        className={previewFiscalControls ? `btn btn-lg ${vatRate === rate ? "btn-primary" : "btn-default"}` : vatRate === rate ? "is-selected" : ""}
                                                         disabled={!isDeclared}
                                                         aria-pressed={vatRate === rate}
                                                         onMouseDown={event => event.preventDefault()}
@@ -1516,7 +1516,7 @@ export default function ExpenseForm({
                                 </div>
                                 <button
                                     type="button"
-                                    className="btn btn-md btn-default"
+                                    className="btn btn-lg btn-default"
                                     onClick={addPaymentRow}
                                     disabled={!canAddPayment}
                                 >
@@ -1556,14 +1556,14 @@ export default function ExpenseForm({
                                         <div className="payment-row-actions">
                                             <button
                                                 type="button"
-                                                className="btn btn-md btn-default"
+                                                className="btn btn-lg btn-default"
                                                 onClick={() => setOpenPaymentKey(payment.key)}
                                             >
                                                 <span className="btn-icon">✎</span> Modifica
                                             </button>
                                             <button
                                                 type="button"
-                                                className="btn btn-md btn-danger remove-row"
+                                                className="btn btn-lg btn-danger remove-row"
                                                 onClick={() => removePaymentRow(index)}
                                                 disabled={isSubmitting}
                                             >
@@ -1663,7 +1663,7 @@ export default function ExpenseForm({
                                     <div className="payment-edit-actions">
                                         <button
                                             type="button"
-                                            className="btn btn-md btn-danger remove-row"
+                                            className="btn btn-lg btn-danger remove-row"
                                             onClick={() => removePaymentRow(index)}
                                             disabled={isSubmitting}
                                         >
@@ -1672,7 +1672,7 @@ export default function ExpenseForm({
                                         </button>
                                         <button
                                             type="button"
-                                            className="btn btn-md btn-primary payment-collapse-action"
+                                            className="btn btn-lg btn-primary payment-collapse-action"
                                             disabled={!isPaymentComplete(normalizePaymentRow(payment))}
                                             onClick={() => setOpenPaymentKey(null)}
                                         >
@@ -1680,7 +1680,7 @@ export default function ExpenseForm({
                                         </button>
                                         {/*<button*/}
                                         {/*    type="button"*/}
-                                        {/*    className="btn btn-md btn-default"*/}
+                                        {/*    className="btn btn-lg btn-default"*/}
                                         {/*    onClick={() => payment.id ? setOpenPaymentKey(null) : removePaymentRow(index)}*/}
                                         {/*>*/}
                                         {/*    × Annulla*/}
@@ -1777,7 +1777,7 @@ export default function ExpenseForm({
                         className={residual > 0 ? "text-critical" : "text-ok"}>{formatEuro(residual)}</strong></span>
                     </div>
                 </div>}
-                <button className="btn btn-md btn-default expense-review-attachments-button" type="button"
+                <button className="btn btn-lg btn-default expense-review-attachments-button" type="button"
                         onClick={() => goToMobileStep(7)}>
                     <span className="btn-icon btn-icon-add">＋</span>
                     <span><strong>Allegati</strong><small>{attachmentCount ? `${attachmentCount} allegati selezionati` : "Aggiungi allegati opzionali"}</small></span>
@@ -1853,7 +1853,7 @@ export default function ExpenseForm({
                                     }))}><span className="btn-icon"
                                                aria-hidden="true">{option.icon}</span>{option.label}</button>)}
                             </div>
-                            <button className="btn btn-md btn-danger attachment-remove-button" type="button"
+                            <button className="btn btn-lg btn-danger attachment-remove-button" type="button"
                                     onClick={() => removeExistingAttachment(attachment.id)}><span
                                 className="btn-icon">🗑</span> Elimina
                             </button>
@@ -1877,7 +1877,7 @@ export default function ExpenseForm({
                                         <span className="btn-icon" aria-hidden="true">{option.icon}</span>{option.label}
                                     </button>)}
                             </div>
-                            <button className="btn btn-md btn-danger attachment-remove-button" type="button"
+                            <button className="btn btn-lg btn-danger attachment-remove-button" type="button"
                                     onClick={() => removeSelectedAttachment(index)}><span
                                 className="btn-icon">🗑</span> Elimina
                             </button>

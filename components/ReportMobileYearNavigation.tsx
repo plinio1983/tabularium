@@ -41,7 +41,7 @@ export default function ReportMobileYearNavigation({options, year}: {options: Op
       <div className="detail-actions-menu-panel" onClick={event => {
         if ((event.target as Element).closest('a') && menu.current) menu.current.open = false;
       }}>{options.slice(2).map((option, index) => <Link key={option.year} href={option.href} scroll={false}
-        className={`btn btn-md${index === 0 ? ' report-year-menu-third' : ''}`}
+        className={`btn btn-lg${index === 0 ? ' report-year-menu-third' : ''}`}
         aria-current={option.year === year ? 'page' : undefined}>{option.year}</Link>)}</div>
     </details>}
   </nav>;

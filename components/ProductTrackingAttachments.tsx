@@ -168,7 +168,7 @@ export default function ProductTrackingAttachments({
         ? <fieldset className="product-tracking-add-trigger" disabled={locked || draft !== null}
                     aria-label={trackingId ? (isInvoice ? 'Gestisci fatture' : 'Gestisci documenti') : addLabel}>{addAttachmentTrigger}</fieldset>
         :
-        <button type="button" className="btn btn-md btn-default" disabled={locked || draft !== null || rows.length >= 5}
+        <button type="button" className="btn btn-lg btn-default" disabled={locked || draft !== null || rows.length >= 5}
                 onClick={() => {
                     setError('');
                     setFeedback('');
@@ -204,10 +204,10 @@ export default function ProductTrackingAttachments({
             </div>
             {/*</div>*/}
             {!readOnly && !trackingId && <div className="payment-row-actions">
-                <button type="button" className="btn btn-md btn-default" disabled={locked || draft !== null}
+                <button type="button" className="btn btn-lg btn-default" disabled={locked || draft !== null}
                         onClick={() => edit(row)}><span className="btn-icon">✎</span> Modifica
                 </button>
-                <button type="button" className="btn btn-md btn-danger remove-row" disabled={locked || draft !== null}
+                <button type="button" className="btn btn-lg btn-danger remove-row" disabled={locked || draft !== null}
                         onClick={() => remove(row)}><span className="btn-icon">🗑</span> Elimina
                 </button>
             </div>}
@@ -298,7 +298,7 @@ export default function ProductTrackingAttachments({
                 <p>{isInvoice ? 'Documenti di fattura con la relativa data.' : 'Documenti associati alla tracciatura con la relativa data.'}</p>
             </div>
             <div className="record-detail-section-heading-actions">
-                {rows.some(row => row.id) && <a className="btn btn-md btn-default"
+                {rows.some(row => row.id) && <a className="btn btn-lg btn-default"
                     href={`/api/product-trackings/${trackingId}/attachments/archive?kind=${kind}`} download
                     aria-label={isInvoice ? 'Scarica tutte le fatture' : 'Scarica tutti i documenti di tracciamento'}>
                     <span className="btn-icon" aria-hidden="true">⇩</span> Scarica tutti

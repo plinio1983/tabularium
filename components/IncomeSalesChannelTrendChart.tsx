@@ -187,7 +187,7 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
           <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} onClick={() => setView('total')}>Totale</button>
           <button type="button" className={`trend-mode-button ${view === 'channels' ? 'is-active' : ''}`} onClick={() => setView('channels')}>Per canale</button>
         </div>
-        <button type="button" className={`btn btn-default btn-md income-channel-filter-trigger${filteredChannelIds !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)} disabled={loading}>
+        <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${filteredChannelIds !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)} disabled={loading}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
           <span>Filtra canali</span>
           <span className="income-channel-filter-badge">{filteredChannelIds === null ? 'Tutti' : `${data.channels.filter(channel => filteredChannelIds.has(channel.id)).length}/${data.channels.length}`}</span>

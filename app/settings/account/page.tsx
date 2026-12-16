@@ -83,7 +83,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
             ? 'Aggiorna la password usata per accedere al tuo account.'
             : 'Aggiungi una password per poter accedere anche senza Google.'}</p>
         </div>
-        <Link className="btn btn-md btn-primary" href="/settings/account/password">
+        <Link className="btn btn-lg btn-primary" href="/settings/account/password">
           <span className="btn-icon" aria-hidden="true">✦</span> Cambia password
         </Link>
       </div>
@@ -98,7 +98,7 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
       </div>
       {sessionsRevoked !== undefined ? <div className="form-summary"><strong>Sessioni revocate: {sessionsRevoked}.</strong></div> : null}
       <form action={revokeOtherSessionsAction}>
-        <button type="submit" className="btn btn-md btn-default" disabled={activeSessions <= 1}>
+        <button type="submit" className="btn btn-lg btn-default" disabled={activeSessions <= 1}>
           <span className="btn-icon" aria-hidden="true">↪</span> Disconnetti gli altri dispositivi
         </button>
       </form>

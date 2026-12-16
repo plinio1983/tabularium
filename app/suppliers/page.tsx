@@ -53,7 +53,7 @@ function ActiveFilterSummary({items}: { items: Array<{ label: string; value: str
                 <span className="active-filter-chip"
                       key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>) :
             <span className="active-filter-empty">nessun filtro impostato</span>}
-        <Link className="btn btn-md btn-default reset-btn" href="/suppliers"><span
+        <Link className="btn btn-lg btn-default reset-btn" href="/suppliers"><span
             className="btn-icon">↺</span> Reset</Link>
     </div>;
 }
@@ -268,12 +268,12 @@ export default async function SuppliersPage({searchParams}: {
                             <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
-                            <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
+                            <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/suppliers" formMethod="post"
                                     data-confirm-label="Esporta selezionati CSV">
                                 <span className="btn-icon">⇩</span><span>Esporta selezionati CSV</span>
                             </button>
-                            <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction"
+                            <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
                                 <span className="btn-icon">🗑</span><span
                                 className="hidden-sm-down">Rimuovi selezionati</span>
@@ -289,7 +289,7 @@ export default async function SuppliersPage({searchParams}: {
                     </div>
                 </div>
                 <div className="bulk-inner-container">
-                    <button className="bulk-direct-link btn btn-md btn-primary bulk-add-link entity-bar-add" type="button"
+                    <button className="bulk-direct-link btn btn-lg btn-primary bulk-add-link entity-bar-add" type="button"
                             data-bulk-new data-supplier-new data-floating-label="Fornitore">
                         <span className="btn-icon btn-icon-add">＋</span>
                         <span className="hidden-sm-down">Fornitore</span>

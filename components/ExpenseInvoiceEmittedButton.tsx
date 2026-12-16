@@ -13,7 +13,7 @@ export default function ExpenseInvoiceEmittedButton({action, expenseId, label = 
     setSubmitting(true);
   }}>
     <input type="hidden" name="_action" value="invoice_emitted"/>
-    <button className="btn btn-md btn-default" type="submit" data-expense-accounting-id={expenseId} disabled={submitting || disabled}>
+    <button className="btn btn-lg btn-default" type="submit" data-expense-accounting-id={expenseId} disabled={submitting || disabled}>
       {submitting ? 'Salvataggio…' : <><span className="btn-icon" aria-hidden="true">✓</span> {label}</>}
     </button>
   </form>;

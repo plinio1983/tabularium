@@ -43,10 +43,10 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
         <Link href="/forgot-password" className="muted">Password dimenticata?</Link>
-        <a className="btn btn-md btn-default full login-google-button" href={`/api/auth/google?next=${encodeURIComponent(next && next.startsWith('/') ? next : '/')}`}>Accedi con Google</a>
+        <a className="btn btn-lg btn-default full login-google-button" href={`/api/auth/google?next=${encodeURIComponent(next && next.startsWith('/') ? next : '/')}`}>Accedi con Google</a>
         <div className="actions-row right-actions login-actions">
-          <Link className="btn btn-md btn-default" href="/register">Registrati</Link>
-          <button type="submit" className="btn btn-md btn-primary">Accedi</button>
+          <Link className="btn btn-lg btn-default" href="/register">Registrati</Link>
+          <button type="submit" className="btn btn-lg btn-primary">Accedi</button>
         </div>
       </form>
     </section>

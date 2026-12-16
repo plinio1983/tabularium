@@ -510,9 +510,16 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
     gap: 8px;
   }
 
-  :is(.expense-detail-page, .client-detail-page) .record-detail-hero .record-detail-meta-line {
+  .client-detail-page .record-detail-hero .record-detail-meta-line {
     max-width: max-content;
     justify-self: center;
+  }
+
+  .expense-detail-page .record-detail-hero .record-detail-meta-line {
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    text-align: center;
   }
 
   :is(.expense-detail-page, .recurring-expense-detail-page, .supplier-detail-page, .employee-detail-page, .client-detail-page, .income-detail-page, .recurring-income-detail-page, .product-tracking-detail-page) .record-detail-hero .record-detail-kicker,
@@ -743,6 +750,29 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   margin-top: 0;
 }
 
+@media (width > 760px) {
+  .income-detail-document .income-detail-category {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .income-detail-document .income-detail-category {
+    margin-bottom: 4px;
+
+    span:not(.badge) {
+      white-space: normal;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .income-detail-page .record-detail-title-block h1 {
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+  }
+}
+
 .record-detail-amount-panel {
   display: grid;
   align-content: baseline;
@@ -783,6 +813,28 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   font-size: clamp(30px, 4vw, 42px);
   line-height: 1;
   letter-spacing: -.04em;
+}
+
+.record-detail-title-amount > span {
+  background: transparent;
+}
+
+.record-detail-title-amount:has(.record-detail-residual) {
+  order: -1;
+  display: grid;
+  gap: 6px;
+}
+
+.record-detail-total {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+.record-detail-total-label {
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .supplier-detail-page .record-detail-amount-panel > strong.text-warning {
@@ -1880,7 +1932,7 @@ body.invoice-attachments-modal-open {
 }
 
 .mobile-record-item .money-positive {
-  color: var(--accent);
+  //color: var(--accent);
 }
 
 .list-payment-icon {
@@ -2005,6 +2057,52 @@ body.invoice-attachments-modal-open {
   flex: 0 0 auto;
   font-size: 17px;
   font-weight: 900;
+}
+
+.mobile-record-title-row .mobile-record-amount {
+  background: transparent;
+}
+
+.mobile-record-title-row:has(.mobile-partial-amount) {
+  min-width: 0;
+  overflow: clip visible;
+
+  > .left-side {
+    min-width: 0;
+    > span {
+      overflow-wrap: anywhere;
+    }
+
+    > .mobile-record-subtitle {
+      max-width: 100%;
+    }
+  }
+
+  > .right-side, > .mobile-record-title-right {
+    flex-shrink: 0;
+  }
+}
+
+.mobile-partial-amount {
+  display: grid;
+  justify-items: end;
+  white-space: nowrap;
+  // Share the total's line height between the two existing row gaps.
+  margin-block: -6px;
+
+  // Keep the original column width even when only a few cents remain.
+  &::before {
+    content: attr(data-total);
+    height: 0;
+    visibility: hidden;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
 }
 
 .mobile-record-main .tone-received,

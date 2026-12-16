@@ -2,6 +2,7 @@ import {incomeVatAmount, existingReceiptLines, receiptLineSummary} from '@/lib/c
 import {incomeTypeLabel} from '@/lib/record-type-label';
 import InfoHint from '@/components/InfoHint';
 import RecordDetailDocument from '@/components/RecordDetailDocument';
+import RecordDetailAmount from '@/components/RecordDetailAmount';
 import {canConvertIncome} from '@/lib/record-conversion';
 import BulkExpenseAttachmentsModal from '@/components/BulkExpenseAttachmentsModal';
 import DetailActionsBar from '@/components/DetailActionsBar';
@@ -95,6 +96,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 paymentMethodRef: true,
                 creditBank: true,
                 salesChannelRef: true,
+                incomeCategory: {select: {name: true, icon: true}},
                 customer: true,
                 credits: {include: {paymentMethod: true, bank: true}, orderBy: [{creditDate: 'asc'}, {id: 'asc'}]},
                 attachments: {orderBy: {id: 'asc'}}, receiptLines: {orderBy: {position: 'asc'}}
@@ -187,20 +189,20 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 <div className="right-side">
                     <DetailActionsBar
                         primary={<>
-                            <button className="btn btn-md btn-option" type="button" data-income-edit-id={income.id}><span className="btn-icon">✎</span> Modifica</button>
-                            <button className="btn btn-md btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>
-                            <button className="btn btn-md btn-option detail-action-primary" type="button" data-income-credit-id={income.id} disabled={creditSummary.residual <= 0}><span className="btn-icon">€</span> Aggiungi accredito</button>
+                            <button className="btn btn-lg btn-option" type="button" data-income-edit-id={income.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-lg btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>
+                            <button className="btn btn-lg btn-option detail-action-primary" type="button" data-income-credit-id={income.id} disabled={creditSummary.residual <= 0}><span className="btn-icon">€</span> Aggiungi accredito</button>
                         </>}
                         secondary={<>
-                            {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canConvertIncome(income) ? <Link className="btn btn-md btn-option" href={`/incomes/${income.id}/convert`}><span className="btn-icon">⇄</span> Converti tipo</Link> : null}
+                            {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canConvertIncome(income) ? <Link className="btn btn-lg btn-option" href={`/incomes/${income.id}/convert`}><span className="btn-icon">⇄</span> Converti tipo</Link> : null}
                             {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && income.isFiscal && income.invoiceStatus !== 'EMESSA' ? <form action={'/api/incomes/bulk?returnTo=' + encodeURIComponent(currentDetailReturnTo)} method="post">
                             <input type="hidden" name="ids" value={income.id}/>
                             <input type="hidden" name="bulkAction" value="invoice_emitted"/>
-                            <button className="btn btn-md btn-option" type="submit" data-income-accounting-id={income.id}><span className="btn-icon">✓</span> Fattura emessa</button>
+                            <button className="btn btn-lg btn-option" type="submit" data-income-accounting-id={income.id}><span className="btn-icon">✓</span> Fattura emessa</button>
                             </form> : null}
-                            <button className="btn btn-md btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>
+                            <button className="btn btn-lg btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>
                             <BulkExpenseAttachmentsModal formId="income-detail-download" recordIds={[income.id]} disabled={!income.attachments.length} endpoint="/api/incomes/attachments/archive" subject="incassi"/>
-                            <DeleteActionButton action={'/api/incomes/' + income.id + '?returnTo=' + encodedReturnTo} confirmMessage="Confermi la rimozione dell’incasso? L’operazione non può essere annullata." className="btn btn-md btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                            <DeleteActionButton action={'/api/incomes/' + income.id + '?returnTo=' + encodedReturnTo} confirmMessage="Confermi la rimozione dell’incasso? L’operazione non può essere annullata." className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                         </>}
                     />
                 </div>
@@ -210,12 +212,11 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     <div>
                         <div className="record-detail-title-block">
                             <p className="record-detail-kicker">Incasso #{income.id}</p>
+                            <div className="record-detail-meta-line income-detail-category">
+                                <span>{income.incomeCategory.icon} {income.incomeCategory.name}</span>
+                            </div>
                             <h1>{income.customer ? <Link href={`/clients/${income.customer.id}`}>{title}</Link> : title}</h1>
                             <div className="income-detail-description">{income.description?.trim()}</div>
-                            {/*<div className="record-detail-meta-line">*/}
-                            {/*    {fiscalBadge(income.isFiscal)}*/}
-                            {/*    <span>{income.salesChannelRef.icon ?? '  •  '} {income.salesChannelRef.name}</span>*/}
-                            {/*</div>*/}
                         </div>
                     </div>
 
@@ -224,7 +225,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                             <span className="record-detail-amount-panel-header">IVA inclusa</span>
                             <strong className="badge">{receiptVatLabel}</strong>
                         </div>
-                        <strong>{euro(amount)}</strong>
+                        <RecordDetailAmount amount={amount} residual={creditSummary.residual} tone={creditStatus.className}/>
                         <div className="record-detail-badge-row">
                             {income.recurringIncomeId ? <span className="badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null}
                             <span className={badgeClass(creditStatus.className)}>{creditStatus.icon} {creditStatusLabel}</span>
@@ -290,7 +291,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                         <div><div className="info-title-row"><h2>Accrediti</h2><InfoHint compactOnly title="Accrediti">Movimenti registrati per questo incasso.</InfoHint></div><p className="muted info-hint-desktop-text">Movimenti registrati per questo incasso.</p></div>
                         <div className="record-detail-section-heading-actions">
                             <span className="badge hidden-mobile">{income.credits.length} record</span>
-                            <button className="btn btn-md btn-primary" type="button" data-income-credit-id={income.id}>
+                            <button className="btn btn-lg btn-primary" type="button" data-income-credit-id={income.id}>
                                 <span className="btn-icon" aria-hidden="true">€</span> Aggiungi accredito
                             </button>
                         </div>
@@ -336,7 +337,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div><div className="info-title-row"><h2>Allegati</h2><InfoHint compactOnly title="Allegati">Fatture, documenti e ricevute collegati all’incasso.</InfoHint></div><p className="muted info-hint-desktop-text">Fatture, documenti e ricevute collegati all’incasso.</p></div>
-                        <button className="btn btn-md btn-default" type="button" data-income-attachments-id={income.id}><span className="btn-icon">✎</span> Gestisci Allegati</button>
+                        <button className="btn btn-lg btn-default" type="button" data-income-attachments-id={income.id}><span className="btn-icon">✎</span> Gestisci Allegati</button>
                     </div>
                     {income.attachments.length ? <div className="record-attachment-panel">
                         {income.attachments.map(attachment => <a className="record-attachment-item" href={`/api/income-attachments/${attachment.id}`} target="_blank" rel="noreferrer" key={attachment.id}>
@@ -353,12 +354,12 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 {/*            <DeleteActionButton*/}
                 {/*                action={`/api/incomes/${income.id}?returnTo=${encodedReturnTo}`}*/}
                 {/*                confirmMessage="Confermi la rimozione dell’incasso? L’operazione non può essere annullata."*/}
-                {/*                className="btn btn-md btn-danger"*/}
+                {/*                className="btn btn-lg btn-danger"*/}
                 {/*            >*/}
                 {/*                🗑 Rimuovi*/}
                 {/*            </DeleteActionButton>*/}
-                {/*            <button className="btn btn-md btn-default" type="button" data-income-copy-id={income.id}>⧉ Copia</button>*/}
-                {/*            <Link className="btn btn-md btn-default" href="#" data-income-edit-id={income.id}>✎ Modifica</Link>*/}
+                {/*            <button className="btn btn-lg btn-default" type="button" data-income-copy-id={income.id}>⧉ Copia</button>*/}
+                {/*            <Link className="btn btn-lg btn-default" href="#" data-income-edit-id={income.id}>✎ Modifica</Link>*/}
                 {/*        </div>*/}
                 {/*    </details>*/}
                 {/*</section>*/}

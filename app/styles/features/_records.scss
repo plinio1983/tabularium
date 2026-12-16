@@ -2681,6 +2681,11 @@ table th, table td {
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+    flex-grow: 1;
+  }
+
+  .trend-period-actions .trend-quick-date {
+    flex-grow: 1;
   }
 
   .trend-selectors .trend-filter-trigger {

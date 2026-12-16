@@ -4,7 +4,7 @@ import type {ComponentProps} from 'react';
 type Props = ComponentProps<typeof Link> & {size?: 'md' | 'lg'};
 
 /** Navigation back to an explicit destination; desktop keeps the destination label. */
-export default function BackTrigger({children = 'Indietro', className = '', size = 'md', ...props}: Props) {
+export default function BackTrigger({children = 'Indietro', className = '', size = 'lg', ...props}: Props) {
   const label = typeof children === 'string' ? children.trim() || 'Indietro' : children;
   return <Link {...props} data-page-transition="backward"
     className={`btn btn-${size} btn-ghost back-trigger ${className}`}

@@ -72,7 +72,7 @@ export default function ExpenseImportTypeSelector({initialType}: {initialType?: 
         <option value="suppliers">Fornitori</option>
       </select>
     </label>
-    {/*<a className="btn btn-md btn-primary" href={current.href} download>*/}
+    {/*<a className="btn btn-lg btn-primary" href={current.href} download>*/}
     {/*  <span className="btn-icon">⬇</span>Scarica modello XLSX*/}
     {/*</a>*/}
     <a className="import-template-download" href={current.href} download>

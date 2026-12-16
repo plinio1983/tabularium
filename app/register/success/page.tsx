@@ -29,9 +29,9 @@ export default async function RegisterSuccessPage({ searchParams }: { searchPara
           </p>
         </div>
         <div className="actions-row right-actions login-actions register-success-actions">
-          {current ? <Link className="btn btn-md btn-primary" href="/">Vai all'app</Link> : verificationRequired
-            ? <Link className="btn btn-md btn-primary" href={`/resend-verification?email=${encodeURIComponent(email || '')}`}>Invia nuovamente</Link>
-            : <Link className="btn btn-md btn-primary" href="/login">Accedi</Link>}
+          {current ? <Link className="btn btn-lg btn-primary" href="/">Vai all'app</Link> : verificationRequired
+            ? <Link className="btn btn-lg btn-primary" href={`/resend-verification?email=${encodeURIComponent(email || '')}`}>Invia nuovamente</Link>
+            : <Link className="btn btn-lg btn-primary" href="/login">Accedi</Link>}
         </div>
       </section>
     </section>

@@ -385,7 +385,7 @@ export default function CashRegister({
         <header className="cash-register-header">
             <div>
                 <h1>{mode === 'edit' ? `Modifica scontrino #${initialReceipt?.id}` : mode === 'copy' ? 'Copia scontrino' : 'Registratore di cassa'}</h1>
-                <a className="btn btn-md btn-link" href="/incomes?incomeType=receipts">Report scontrini</a></div>
+                <a className="btn btn-lg btn-link" href="/incomes?incomeType=receipts">Report scontrini</a></div>
             <Link data-page-transition="backward" aria-label="Chiudi"
                   className="btn btn-neutral btn-icon-only modal-close-button"
                   href={returnTo}><span className="btn-icon">×</span></Link>
@@ -456,18 +456,18 @@ export default function CashRegister({
                         focusAmount();
                     }}>{rate}%</button>)}
                 </section>
-                <button className="btn btn-md btn-primary cash-register-add" type="button"
+                <button className="btn btn-lg btn-primary cash-register-add" type="button"
                         disabled={!hasDraft || lines.length >= receiptLineLimit} onClick={() => addLine()}><span
                     className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi
                 </button>
             </div>
             <div ref={methodPanel} className="cash-register-method-pane">
                 <div className="cash-register-cancel-links">
-                    <button type="button" className="btn btn-md btn-link" disabled={sending || Boolean(selectedMethod)}
+                    <button type="button" className="btn btn-lg btn-link" disabled={sending || Boolean(selectedMethod)}
                             onClick={undoLastLine}>
                         <span className="btn-icon">↩</span> Annulla ultimo
                     </button>
-                    <button type="button" className="btn btn-md btn-link text-critical"
+                    <button type="button" className="btn btn-lg btn-link text-critical"
                             disabled={sending || Boolean(selectedMethod)}
                             onClick={cancelReceipt}>
                         <span className="btn-icon">×</span> Annulla scontrino

@@ -36,7 +36,7 @@ export default function IncomeTrendSelectors({dateQuick, dateYear, useFiscalPeri
     quickButtons={accounting ? ['this_month', 'last_3_months', 'current_quarter', 'previous_quarter', 'year_to_date'] : quickPeriodButtons}
     onSelect={(value, year) => go(value, year)} onOpenFilters={openFiltersDrawer}/>
     <div className="income-type-switch-row"><IncomeTypeSwitch filter="fiscal"/><IncomeTypeSwitch/>
-      <button className="btn btn-md btn-default app-filter-trigger income-summary-filter-trigger"
+      <button className="btn btn-lg btn-default app-filter-trigger income-summary-filter-trigger"
         type="button" onClick={openFiltersDrawer} aria-label="Filtri">
         <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>
       </button>

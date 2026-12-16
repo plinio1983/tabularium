@@ -46,6 +46,6 @@ export default function SettingsMobileHeader() {
             <h2>{title}</h2>
             <InfoHint compactOnly title={title}>{page.help}</InfoHint>
         </div>
-        {pathname === '/settings/company-settings' ? <button className="btn btn-md btn-primary btn-icon-only" type="button" data-company-new aria-label="Nuova società" title="Nuova società"><span className="btn-icon btn-icon-add" aria-hidden="true">＋</span></button> : null}
+        {pathname === '/settings/company-settings' ? <button className="btn btn-lg btn-primary btn-icon-only" type="button" data-company-new aria-label="Nuova società" title="Nuova società"><span className="btn-icon btn-icon-add" aria-hidden="true">＋</span></button> : null}
     </div>;
 }

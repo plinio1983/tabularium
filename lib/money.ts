@@ -1,6 +1,15 @@
+export function hasPartialResidual(amount: number, residual: number) {
+  const cents = Math.round(residual * 100);
+  return cents > 0 && cents < Math.round(amount * 100);
+}
+
 export function euro(value: number | string | null | undefined) {
   const n = Number(value ?? 0);
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n);
+}
+
+export function recordAmountTone(amount: number, tone: string) {
+  return tone === 'tone-critical' ? moneyTone(amount) : tone;
 }
 
 export function moneyTone(value: number | string | null | undefined, extra = '') {

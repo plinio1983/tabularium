@@ -4,7 +4,7 @@ import {useFormStatus} from 'react-dom';
 
 function DeleteButton({blocked}: {blocked: boolean}) {
   const {pending} = useFormStatus();
-  return <button type="submit" className="btn btn-md btn-danger" disabled={blocked || pending}>
+  return <button type="submit" className="btn btn-lg btn-danger" disabled={blocked || pending}>
     <span className="btn-icon">🗑</span> {pending ? 'Eliminazione…' : 'Elimina società'}
   </button>;
 }

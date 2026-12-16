@@ -141,7 +141,7 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
           <div><span>Entrate</span><strong>{euro.format(selected.totals.incassoTotale)}</strong></div>
           <div><span>Uscite</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
           <div><span>{profitLabel}</span><strong>{euro.format(selected.totals.utileNetto)}</strong></div>
-          <Link className="btn btn-md btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
+          <Link className="btn btn-lg btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
         </div> : <p className="muted">Seleziona un punto per vedere il dettaglio del mese.</p>}
       </div>
     </> : <p className="muted">Nessun mese concluso nel periodo selezionato.</p>}

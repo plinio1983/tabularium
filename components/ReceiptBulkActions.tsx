@@ -26,7 +26,7 @@ export default function ReceiptBulkActions({receipts, returnTo, filtersTrigger, 
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button type="button" className="btn btn-md btn-option" data-bulk-convert="incomes"
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-convert="incomes"
                                 data-bulk-form={formId}
                                 data-convert-eligible-ids={receipts.filter(receipt => canConvertIncome({
                                     incomeType: 'CASH_REGISTER',
@@ -35,12 +35,12 @@ export default function ReceiptBulkActions({receipts, returnTo, filtersTrigger, 
                                 data-return-to={encodedReturnTo} disabled title="Seleziona un solo record convertibile">
                             <span className="btn-icon">⇄</span><span>Converti tipo</span>
                         </button>
-                        <button type="button" className="btn btn-md btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
-                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                 formAction="/api/exports/receipts" formMethod="post" data-confirm-label="Esporta selezionati">
                             <span className="btn-icon">⇩</span> Esporta selezionati
                         </button>
-                        <button className="btn btn-md btn-option danger-menu-item" type="submit" name="bulkAction"
+                        <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction"
                                 value="delete">
                             <span className="btn-icon">🗑</span><span className="bulk-label">Rimuovi selezionati</span>
                         </button>
@@ -65,8 +65,8 @@ export default function ReceiptBulkActions({receipts, returnTo, filtersTrigger, 
                 </div>
             </div>
             <div className="bulk-inner-container">
-                {/*<Link className="btn btn-md btn-default" href="/expenses/import?type=receipts">Importa CSV</Link>*/}
-                <Link className="bulk-direct-link bulk-add-link btn btn-md btn-primary"
+                {/*<Link className="btn btn-lg btn-default" href="/expenses/import?type=receipts">Importa CSV</Link>*/}
+                <Link className="bulk-direct-link bulk-add-link btn btn-lg btn-primary"
                       href={`/incomes/cash-register?returnTo=${encodedReturnTo}`}
                       data-bulk-new
                       data-floating-label="Scontrino"

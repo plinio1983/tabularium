@@ -102,7 +102,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                 {error ? <div className="receipt-detail-error" role="alert">
                     <span className="receipt-detail-error-icon" aria-hidden="true">!</span>
                     <h3>Dettaglio non disponibile</h3><p>{error}</p>
-                    <button className="btn btn-md btn-default" type="button"
+                    <button className="btn btn-lg btn-default" type="button"
                             onClick={() => setRetry(value => value + 1)}>Riprova
                     </button>
                 </div> : null}
@@ -170,7 +170,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                 </> : null}
             </div>
             <footer className="receipt-detail-footer">
-                <button className="btn btn-md btn-default" type="button" onClick={onClose}>Chiudi</button>
+                <button className="btn btn-lg btn-default" type="button" onClick={onClose}>Chiudi</button>
                 {receipt ? <button className="btn btn-lg btn-primary" type="button" onClick={() => {
                     if (onEdit) onEdit();
                     else {onClose(); document.dispatchEvent(new CustomEvent('cash-register-receipt:edit', {detail: receipt.id}));}

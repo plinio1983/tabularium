@@ -16,6 +16,7 @@ import NewIncomePanel from '@/components/NewIncomePanel';
 import BulkSelectionController from '@/components/BulkSelectionController';
 import BulkEditFieldsModal from '@/components/BulkEditFieldsModal';
 import {euro, moneyTone} from '@/lib/money';
+import MobileRecordAmount from './MobileRecordAmount';
 import {formatMonthPeriod, formatPeriod, invoiceStatusStyles, vatStyles, yesNoStyles} from '@/lib/expense-ui';
 import {badgeClass, fiscalStyles, incomeCreditStatusStyles, incomeInvoiceStatusStyles} from '@/lib/income-ui';
 import type {IncomeCashRegisterGroup} from '@/lib/income-list';
@@ -232,7 +233,7 @@ export default function MobileIncomesList({
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button type="button" className="btn btn-md btn-option" data-bulk-convert="incomes"
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-convert="incomes"
                                 data-bulk-form={formId}
                                 data-convert-eligible-ids={incomes.filter(item => canConvertIncome({
                                     incomeType: item.incomeType ?? 'STANDARD',
@@ -241,24 +242,24 @@ export default function MobileIncomesList({
                                 data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
                             <span className="btn-icon">⇄</span><span>Converti tipo</span>
                         </button>
-                        <button type="button" className="btn btn-md btn-option"
+                        <button type="button" className="btn btn-lg btn-option"
                                 data-bulk-action-proxy="[data-bulk-copy]" disabled><span
                             className="btn-icon">⧉</span><span>Copia</span></button>
-                        <button type="button" className="btn btn-md btn-option"
+                        <button type="button" className="btn btn-lg btn-option"
                                 data-bulk-action-proxy="[data-bulk-add-credit]" disabled><span
                             className="btn-icon">€</span><span>Inserisci accredito</span></button>
-                        <button className="btn btn-md btn-option" type="submit" name="bulkAction" value="export_csv"
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                 formAction="/api/exports/incomes" formMethod="post" data-confirm-label="Esporta selezionati">
                             <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
                         </button>
-                        <button className="btn btn-md btn-option" type="submit" name="bulkAction"
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                 value="invoice_emitted" data-invoice-eligible-ids={incomes.filter(income => income.isFiscal && (income.incomeType ?? "STANDARD") === "STANDARD").map(income => income.id).join(",")}>
                             <span className="btn-icon">✓</span><span className="hidden-sm-down">Fattura emessa</span>
                         </button>
 
                         <BulkExpenseAttachmentsModal formId={formId} endpoint="/api/incomes/attachments/archive"
                                                      subject="incassi"/>
-                        <button className="btn btn-md btn-option danger-menu-item" type="submit"
+                        <button className="btn btn-lg btn-option danger-menu-item" type="submit"
                                 name="bulkAction" value="delete" data-confirm-label="Rimuovi selezionati">
                             <span className="btn-icon">🗑</span><span
                             className="hidden-sm-down">Rimuovi selezionati</span>
@@ -282,7 +283,7 @@ export default function MobileIncomesList({
                 </div>
             </div>
             <div className="bulk-inner-container">
-                <button className="bulk-direct-link bulk-add-link  btn btn-md btn-primary" type="button" data-bulk-new
+                <button className="bulk-direct-link bulk-add-link  btn btn-lg btn-primary" type="button" data-bulk-new
                         data-income-new data-floating-label="Incasso">
                     <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Incasso</span>
                 </button>
@@ -361,7 +362,7 @@ export default function MobileIncomesList({
                                             className="mobile-record-subtitle">{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</div>
                                     </div>
                                     <div className="right-side">
-                                        <span className={moneyTone(group.amount)}>{euro(group.amount)}</span>
+                                        <MobileRecordAmount amount={group.amount} residual={0} tone={incomeCreditStatusStyles.ACCREDITATO.className}/>
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row income-mobile-status-row">
@@ -448,7 +449,7 @@ export default function MobileIncomesList({
                                                 className="mobile-record-subtitle flex-grow">{income.description ? `${income.description}` : ''}</div> : null}
                                     </div>
                                     <div className="right-side">
-                                        <span className={moneyTone(amount)}>{euro(amount)}</span>
+                                        <MobileRecordAmount amount={amount} residual={amount - creditedAmount} tone={status.className}/>
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row income-mobile-status-row">

@@ -30,7 +30,7 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
       <div><h2>{expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}</h2>
         <p className="muted">{expense ? 'Importo complessivo per categoria del mese, incluse le spese ancora da saldare.' : 'Importo complessivo per canale del mese, inclusi gli incassi ancora da accreditare.'}</p>
       </div>
-      <button type="button" className={`btn btn-default btn-md income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
+      <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
         {expense ? 'Filtra categorie' : 'Filtra canali'}
       </button>
     </div>
