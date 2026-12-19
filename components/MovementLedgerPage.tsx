@@ -79,8 +79,8 @@ export default async function MovementLedgerPage({kind, searchParams}: {
     const returnTo = filteredListHref(path, {...params, page: String(page), mobileList: '1'});
     const exportHref = filteredListHref(`/api/exports/${kind}`, {...params, exportFrom: filters.period.from, exportTo: filters.period.to, mobileList: '1'});
     const canExport = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
-    const exportButton = (compact: boolean) => canExport && summary.count > 0 ? <a className={`btn btn-lg btn-default${compact ? ' btn-icon-only' : ''}`} href={exportHref} aria-label="Esporta CSV" title="Esporta tutti i movimenti filtrati">
-        <span className="btn-icon" aria-hidden="true">⇩</span>{compact ? null : 'Esporta CSV'}
+    const exportButton = (compact: boolean) => canExport && summary.count > 0 ? <a className={`btn btn-lg btn-default${compact ? ' btn-icon-only' : ''}`} href={exportHref} data-bulk-search-export aria-label="Esporta dati" title="Esporta dati">
+        <span className="btn-icon" aria-hidden="true">⇩</span>{compact ? null : 'Esporta dati'}
     </a> : null;
 
     // Opening the compact list updates browser history without rerendering these server links.

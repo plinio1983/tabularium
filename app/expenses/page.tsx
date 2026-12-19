@@ -800,7 +800,7 @@ export default async function ExpensesPage({searchParams}: {
             {activeFilterItems.length ? <div className="recurring-active-filters">
                 <div>
                     <div className="flex justify-start align-start">
-                        <span className="flex-grow recurring-active-filters-title">Filtri attivi</span><Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/expenses', filters, inputDefault(filters, 'mobileList') === '1')}><span className="btn-icon">×</span> Reset</Link>
+                        <span className="flex-grow recurring-active-filters-title">Filtri attivi</span><Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/expenses', filters, false)}><span className="btn-icon">×</span> Reset</Link>
                     </div>
                     <div className="flex justify-end align-start">
                         <div className="recurring-active-filter-tags">{activeFilterItems.map(item =>

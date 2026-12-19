@@ -103,3 +103,13 @@ export function receiptOrigin(item: {id: number; workspaceId: number | null; com
   return key?.startsWith(prefix) ? key.slice(prefix.length) : key ? `request:${key}` : `legacy:${item.workspaceId}:${item.companyId}:${item.id}`;
 }
 export const receiptImportKey = (companyId: number, origin: string) => `csv:${companyId}:${origin}`;
+
+/** Validate in import-sized batches without truncating full searches. */
+export function validatedReceiptCsv<T extends {id: number}>(records: T[], toRow: (record: T) => ReceiptCsvRow) {
+  const rows = records.map(toRow);
+  for (let start = 0; start < rows.length; start += receiptCsvLimit) {
+    const invalid = parseReceiptCsv(exportReceiptCsv(rows.slice(start, start + receiptCsvLimit))).findIndex(row => row.error);
+    if (invalid !== -1) throw new Error(`Scontrino #${records[start + invalid].id}: verifica il dettaglio prima di esportare.`);
+  }
+  return exportReceiptCsv(rows);
+}

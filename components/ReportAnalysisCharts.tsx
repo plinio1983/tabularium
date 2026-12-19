@@ -80,29 +80,32 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
             </div>
             <p>Ogni €100 incassati, <strong>{chartEuro(totalImpact)}</strong> sono assorbiti dalle spese.</p>
         </div>
-        {groupedData.length ? <div className="dashboard-composition-list">
-            {groupedData.map((item, index) => {
-                const percentage = total ? item.total / total * 100 : 0;
-                const incomeImpact = incomeTotal ? item.total / incomeTotal * 100 : 0;
-                return <div className="dashboard-composition-row" key={`${item.code}-${item.name}`}>
-                    <div className="dashboard-composition-label">
-                        <span className="composition-pie-dot" style={{background: dashboardChartColors[index % dashboardChartColors.length]}}/>
-                        <strong>{item.name}</strong>
-                    </div>
-                    <div className="dashboard-composition-bar-wrap">
-                        <i style={{
-                            width: `${Math.min(Math.max(percentage, 0), 100)}%`,
-                            background: dashboardChartColors[index % dashboardChartColors.length]
-                        }}/>
-                    </div>
-                    <div className="dashboard-composition-values">
-                        <strong className={moneyTone(item.total)}>{chartEuro(item.total)}</strong>
-                        <span><small>Quota spese</small><strong>{percentage.toFixed(1)}%</strong></span>
-                        <span><small>Impatto incassi</small><strong>{incomeImpact.toFixed(1)}%</strong></span>
-                    </div>
-                </div>;
-            })}
-        </div> : <p className="muted">Nessuna spesa presente per il periodo selezionato.</p>}
+        {groupedData.length ? <details className="dashboard-composition-details">
+            <summary>Dettaglio spese per categoria</summary>
+            <div className="dashboard-composition-list">
+                {groupedData.map((item, index) => {
+                    const percentage = total ? item.total / total * 100 : 0;
+                    const incomeImpact = incomeTotal ? item.total / incomeTotal * 100 : 0;
+                    return <div className="dashboard-composition-row" key={`${item.code}-${item.name}`}>
+                        <div className="dashboard-composition-label">
+                            <span className="composition-pie-dot" style={{background: dashboardChartColors[index % dashboardChartColors.length]}}/>
+                            <strong>{item.name}</strong>
+                        </div>
+                        <div className="dashboard-composition-bar-wrap">
+                            <i style={{
+                                width: `${Math.min(Math.max(percentage, 0), 100)}%`,
+                                background: dashboardChartColors[index % dashboardChartColors.length]
+                            }}/>
+                        </div>
+                        <div className="dashboard-composition-values">
+                            <strong className={moneyTone(item.total)}>{chartEuro(item.total)}</strong>
+                            <span><small>Quota spese</small><strong>{percentage.toFixed(1)}%</strong></span>
+                            <span><small>Impatto incassi</small><strong>{incomeImpact.toFixed(1)}%</strong></span>
+                        </div>
+                    </div>;
+                })}
+            </div>
+        </details> : <p className="muted">Nessuna spesa presente per il periodo selezionato.</p>}
     </section>;
 }
 

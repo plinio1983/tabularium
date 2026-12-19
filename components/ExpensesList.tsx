@@ -293,8 +293,8 @@ export default function ExpensesList({
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                     value="export_csv"
                                     formAction="/api/exports/expenses" formMethod="post"
-                                    data-confirm-label="Esporta selezionati">
-                                <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
+                                    data-confirm-label="Esporta dati">
+                                <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta dati</span>
                             </button>
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                     value="invoice_emitted"

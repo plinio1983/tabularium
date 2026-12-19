@@ -36,6 +36,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  serverExternalPackages: ['pdfkit'],
   async headers() {
     return [
       {

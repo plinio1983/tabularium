@@ -1,6 +1,6 @@
 import InfoHint from '@/components/InfoHint';
 import RecurringStateProvider from '@/components/RecurringStateProvider';
-import {employeeNameSearch} from '@/lib/live-search';
+import {recurringExpenseWhere} from '@/lib/recurring-search';
 import {prisma} from '@/lib/prisma';
 import RecurringExpensesList from '@/components/RecurringExpensesList';
 import NewRecurringExpensePanel from '@/components/NewRecurringExpensePanel';
@@ -9,64 +9,13 @@ import {requireWorkspace} from '@/lib/auth';
 import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/workspace-defaults';
 import {stripFlashRecord} from '@/lib/flash';
 
-function inputDefault(searchParams: Record<string, string | string[] | undefined>, key: string) {
-    const value = searchParams[key];
-    return Array.isArray(value) ? value[0] ?? '' : value ?? '';
-}
-
-function decimalFilter(minValue: string, maxValue: string) {
-    const min = Number(String(minValue || '').replace(',', '.'));
-    const max = Number(String(maxValue || '').replace(',', '.'));
-    const filter: Record<string, number> = {};
-    if (Number.isFinite(min) && minValue !== '') filter.gte = min;
-    if (Number.isFinite(max) && maxValue !== '') filter.lte = max;
-    return Object.keys(filter).length ? filter : undefined;
-}
-
 export default async function RecurringExpensesPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
     const current = await requireWorkspace('/recurring-expenses');
     const rawFilters = (await searchParams) ?? {};
     const filters = stripFlashRecord(rawFilters);
-    const merchantFilter = inputDefault(filters, 'merchant').trim();
-    const descriptionFilter = inputDefault(filters, 'description').trim();
-    const categoryFilter = inputDefault(filters, 'categoryId');
-    const activeFilter = inputDefault(filters, 'isActive');
-    const cadenceFilter = inputDefault(filters, 'cadence');
-    const billingModeFilter = inputDefault(filters, 'billingPeriodMode');
-    const paymentMethodFilter = inputDefault(filters, 'paymentMethodId');
-    const bankFilter = inputDefault(filters, 'bankId');
-    const amountMinFilter = inputDefault(filters, 'amountMin');
-    const amountMaxFilter = inputDefault(filters, 'amountMax');
-    const amountWhere = decimalFilter(amountMinFilter, amountMaxFilter);
-    const where: Record<string, any> = {workspaceId: current.workspace.id, companyId: current.company.id};
-
-    if (merchantFilter) {
-        where.OR = [
-            {merchant: {contains: merchantFilter, mode: 'insensitive'}},
-            {supplier: {businessName: {contains: merchantFilter, mode: 'insensitive'}}}
-        ];
-    }
-    const search = inputDefault(filters, 'search').trim();
-    if (search) where.AND = [{
-        OR: [
-            {merchant: {contains: search, mode: 'insensitive'}},
-            {supplier: {businessName: {contains: search, mode: 'insensitive'}}},
-            {description: {contains: search, mode: 'insensitive'}},
-            {employee: {AND: employeeNameSearch(search)}}
-        ]
-    }];
-    if (descriptionFilter) where.description = {contains: descriptionFilter, mode: 'insensitive'};
-    if (categoryFilter) where.categoryId = Number(categoryFilter);
-    if (activeFilter === 'true') where.isActive = true;
-    if (activeFilter === 'false') where.isActive = false;
-    if (cadenceFilter) where.cadence = cadenceFilter;
-    if (billingModeFilter) where.billingPeriodMode = billingModeFilter;
-    if (paymentMethodFilter) where.paymentMethodId = Number(paymentMethodFilter);
-    if (bankFilter) where.bankId = Number(bankFilter);
-    if (amountWhere) where.amount = amountWhere;
-
+    const where = recurringExpenseWhere(filters, current.workspace.id, current.company.id);
     const [items, categories, banks, paymentMethods, suppliers, employees] = await Promise.all([
         prisma.recurringExpense.findMany({
             where,

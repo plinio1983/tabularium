@@ -24,6 +24,20 @@ function load(file: string, navigation: string[]) {
   });
   return exports.default;
 }
+const drawerDefaults = {categories: [], employees: [], banks: [], paymentMethods: [], salesChannels: [], quickDateOptions: [['all', 'Tutti i periodi']], quickBillingPeriodOptions: [], quickDateFilter: 'all', quickBillingPeriodFilter: '', orderDateFromDefault: '', orderDateToDefault: '', creditDateFromDefault: '', creditDateToDefault: '', billingPeriodFromFilter: '', billingPeriodToFilter: ''};
+
+for (const [component, path] of [['ExpenseFiltersDrawer', '/expenses'], ['IncomeFiltersDrawer', '/incomes']]) {
+  test(path + ': resetting from the summary after closing a filtered list keeps the summary open', () => {
+    const navigation: string[] = [];
+    // Closing the list updates browser history without re-rendering the server filters.
+    const tree = load(component, navigation)({...drawerDefaults, filters: {mobileList: '1', amount: '100'}});
+    const all = nodes(tree);
+    all.find(node => node.type === './FilterDrawer').props.actions.props.onReset();
+    assert.deepEqual(navigation, [path]);
+    assert.equal(all.some(node => node.props.name === 'mobileList' && node.props.value === '1'), false);
+  });
+}
+
 for (const [component, kind, path, detail] of [
   ['ExpenseFiltersDrawer', 'supplier', '/expenses', '/suppliers/7?returnTo=%2Fsuppliers%3FsupplierQuick%3DAlfa'],
   ['ExpenseFiltersDrawer', 'employee', '/expenses', '/employees/7?returnTo=%2Femployees'],
@@ -33,7 +47,7 @@ for (const [component, kind, path, detail] of [
     const navigation: string[] = [];
     const url = new URL(linkedRecordListHref(kind, 7, detail), 'http://local');
     const filters = {...Object.fromEntries(url.searchParams), amount: '>100', mobileSort: 'amount_desc'};
-    const tree = load(component, navigation)({filters, listAction: true, categories: [], employees: [], banks: [], paymentMethods: [], salesChannels: [], quickDateOptions: [['all', 'Tutti i periodi']], quickBillingPeriodOptions: [], quickDateFilter: 'all', quickBillingPeriodFilter: '', orderDateFromDefault: '', orderDateToDefault: '', creditDateFromDefault: '', creditDateToDefault: '', billingPeriodFromFilter: '', billingPeriodToFilter: ''});
+    const tree = load(component, navigation)({...drawerDefaults, filters, listAction: true});
     const all = nodes(tree);
     const form = all.find(node => node.type === 'form');
     assert.equal(form.props.action, path);

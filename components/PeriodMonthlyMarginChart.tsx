@@ -14,7 +14,7 @@ export default function PeriodMonthlyMarginChart({data, annual, mode, returnTo}:
         return <section className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
             <div className="quarter-report-trend-heading">
                 <p className="muted">Andamento del periodo</p>
-                <h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA' : 'margine lordo'} mensile</h3>
+                <h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA' : 'margine'} mensile</h3>
                 <div className="trend-mode-toggle report-sliding-toggle quarter-report-result-toggle" role="group" aria-label="Risultato mensile">
                     <button type="button" className={`trend-mode-button${!net ? ' is-active' : ''}`} aria-pressed={!net} onClick={() => setNet(false)}>Lordo</button>
                     <button type="button" className={`trend-mode-button${net ? ' is-active' : ''}`} aria-pressed={net} onClick={() => setNet(true)}>Netto</button>

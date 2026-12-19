@@ -269,10 +269,10 @@ export default function IncomeFiltersDrawer({
   }
 
   const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri incassi" panelClassName="record-filter-drawer-panel transaction-filter-drawer-panel income-filter-drawer-panel"
-    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(resetRecordListHref('/incomes', filters, listAction || inputDefault(filters, 'mobileList') === '1'));}}/>}>
+    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(resetRecordListHref('/incomes', filters, listAction));}}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters income-drawer-filters" action="/incomes" method="get" onSubmit={handleFiltersSubmit} onChange={handleFiltersChange}>
         <LinkedListContextFields filters={filters}/>
-        <input type="hidden" name="mobileList" value={listAction ? "1" : inputDefault(filters, "mobileList")}/>
+        <input type="hidden" name="mobileList" value={listAction ? "1" : ""}/>
         <input type="hidden" name="customerQuick" value={inputDefault(filters, "customerQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>
         <FilterField label="Tipo incasso" icon="▤"><select name="incomeType" defaultValue={inputDefault(filters, 'incomeType') === 'receipts' ? 'receipts' : ''}>

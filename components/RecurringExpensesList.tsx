@@ -1,3 +1,4 @@
+import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
 import {weekdayLabel} from '@/lib/recurring-cadence';
 import {RecurringStateBadge, RecurringStateCard} from '@/components/RecurringStateProvider';
@@ -305,8 +306,8 @@ export default function RecurringExpensesList({
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
-                                formAction="/api/exports/recurring-expenses" formMethod="post" data-confirm-label="Esporta CSV">
-                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta CSV</span>
+                                formAction="/api/exports/recurring-expenses" formMethod="post" data-confirm-label="Esporta dati">
+                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta dati</span>
                         </button>
                         <BulkChangeCategoryModal
                             formId="recurringExpenseBulkForm"
@@ -323,6 +324,7 @@ export default function RecurringExpensesList({
                 <div className="bulk-direct-actions" data-bulk-direct-actions data-bulk-form="recurringExpenseBulkForm" data-bulk-multi-edit="true" data-bulk-edit-event="true" data-edit-base="/recurring-expenses/" data-edit-suffix="" data-edit-trigger-attr="data-recurring-expense-detail-edit-id" data-return-to={returnTo}>
                     <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
                     <button type="submit" className="bulk-direct-link is-disabled" name="bulkAction" value="deactivate" data-bulk-shortcut data-recurring-state-action data-floating-label="Disattiva" data-floating-icon="⏻" data-confirm-label="Disattiva" disabled><span className="btn-icon">⏻</span><span className="bulk-label" data-recurring-state-label>Disattiva</span></button>
+                    <SearchExportButton entity="recurring-expenses" returnTo={returnTo} disabled={!items.length}/>
                 </div>
             </div>
             <div className="bulk-inner-container">

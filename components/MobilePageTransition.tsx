@@ -79,7 +79,7 @@ export default function MobilePageTransition() {
     function onClick(event: MouseEvent) {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest<HTMLElement>('a[href], [data-page-transition-back]') : null;
-      if (!link || link.hasAttribute('download') || (link.getAttribute('target') && link.getAttribute('target') !== '_self')) return;
+      if (!link || link.hasAttribute('data-bulk-search-export') || link.hasAttribute('download') || (link.getAttribute('target') && link.getAttribute('target') !== '_self')) return;
       const href = link.getAttribute('data-page-transition-back') || link.getAttribute('href');
       if (!href) return;
       const url = new URL(href, window.location.href);

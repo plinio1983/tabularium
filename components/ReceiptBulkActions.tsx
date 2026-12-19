@@ -37,8 +37,8 @@ export default function ReceiptBulkActions({receipts, returnTo, filtersTrigger, 
                         </button>
                         <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
-                                formAction="/api/exports/receipts" formMethod="post" data-confirm-label="Esporta selezionati">
-                            <span className="btn-icon">⇩</span> Esporta selezionati
+                                formAction="/api/exports/receipts" formMethod="post" data-confirm-label="Esporta dati">
+                            <span className="btn-icon">⇩</span> Esporta dati
                         </button>
                         <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction"
                                 value="delete">

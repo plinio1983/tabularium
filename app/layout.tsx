@@ -1,4 +1,5 @@
 import './globals.scss';
+import ExportDataModal from '@/components/ExportDataModal';
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import ShellChrome from '@/components/ShellChrome';
@@ -34,6 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   </head><body><main className="shell">
     <CompanyTimeZoneProvider timeZone={current?.company?.timeZone}>
     <MenuDismissController/>
+    <ExportDataModal/>
     <Suspense fallback={null}><NavigationProgress /></Suspense>
     <Suspense fallback={null}><MobilePageTransition /></Suspense>
     <ShellChrome slot="header" userName={current?.user.name} />

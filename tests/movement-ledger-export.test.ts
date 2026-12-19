@@ -74,6 +74,6 @@ test('permessi e tipi non supportati impediscono la lettura dei dati', async () 
   assert.equal((await denied.get('payments')).status, 403);
   assert.equal(denied.queries.length, 0);
   const unsupported = setup([row(1)]);
-  assert.equal((await unsupported.get('suppliers')).status, 404);
+  assert.equal((await unsupported.get('unsupported')).status, 404);
   assert.equal(unsupported.queries.length, 0);
 });

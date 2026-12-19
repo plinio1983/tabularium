@@ -73,13 +73,13 @@ for (const kind of ['payments', 'credits'] as const) {
     for (const id of ['ledger-list-filter-trigger', 'ledger-mobile-filter-trigger']) {
       const actions = all.find(node => node.props?.id === id);
       const button = nodes(actions).find(node => node.type === 'a');
-      assert.equal(button.props['aria-label'], 'Esporta CSV');
+      assert.equal(button.props['aria-label'], 'Esporta dati');
       const url = new URL(button.props.href, 'http://test');
       assert.equal(url.pathname, `/api/exports/${kind}`);
       for (const [key, value] of Object.entries({search: 'Acme', dateMode: 'all', sort: 'amount', direction: 'asc', mobileList: '1'})) assert.equal(url.searchParams.get(key), value);
       assert.ok(url.searchParams.has('exportFrom') && url.searchParams.has('exportTo'));
-      assert.ok(button.props.children.includes(id === 'ledger-list-filter-trigger' ? 'Esporta CSV' : null));
+      assert.ok(button.props.children.includes(id === 'ledger-list-filter-trigger' ? 'Esporta dati' : null));
     }
-    assert.equal(nodes(await render(kind, 1, 'VIEWER')).some(node => node.props?.['aria-label'] === 'Esporta CSV'), false);
+    assert.equal(nodes(await render(kind, 1, 'VIEWER')).some(node => node.props?.['aria-label'] === 'Esporta dati'), false);
   });
 }

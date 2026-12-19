@@ -330,7 +330,7 @@ function makeFloatingBar(sourceBar: HTMLElement) {
   if (credit) actionTarget.appendChild(buildFloatingButton(credit, "Inserisci accredito", "€", "floating-bulk-credit"));
   if (directCopy && !directCopy.hidden) actionTarget.appendChild(buildFloatingButton(directCopy, "Copia", "⧉", "floating-bulk-copy"));
   const searchExport = sourceBar.querySelector<HTMLElement>("[data-bulk-search-export]");
-  if (searchExport) actionTarget.appendChild(buildFloatingButton(searchExport, "Esporta CSV", "⇩", "floating-bulk-search-export"));
+  if (searchExport) actionTarget.appendChild(buildFloatingButton(searchExport, "Esporta dati", "⇩", "floating-bulk-search-export"));
   sourceBar.querySelectorAll<HTMLElement>("[data-bulk-shortcut]").forEach(source => {
     actionTarget.appendChild(buildFloatingButton(source, source.dataset.floatingLabel ?? "Azione", source.dataset.floatingIcon ?? "", `floating-bulk-shortcut${source.classList.contains("hidden-xs-down") ? " hidden-xs-down" : ""}`));
   });
@@ -397,7 +397,7 @@ function syncFloatingBar(sourceBar: HTMLElement, floating: HTMLElement) {
     const disabled = sourceExport?.getAttribute("aria-disabled") === "true";
     floatingExport.disabled = disabled;
     floatingExport.classList.toggle("is-disabled", disabled);
-    floatingExport.title = "Esporta tutti i risultati della ricerca";
+    floatingExport.title = "Esporta dati";
   }
 
   const floatingPayment = floating.querySelector<HTMLButtonElement>(".floating-bulk-payment");
@@ -538,16 +538,6 @@ export default function BulkSelectionController() {
         window.setTimeout(closeBulkActionMenus, 0);
       }
 
-      const searchExport = target.closest<HTMLAnchorElement>('a[data-bulk-search-export]');
-      if (searchExport?.closest('[data-bulk-confirm-modal="true"]')) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        if (searchExport.getAttribute('aria-disabled') === 'true' || !searchExport.hasAttribute('href')) return;
-        const href = searchExport.href;
-        void confirmOperation('export_search', 0, () => {window.location.assign(href);});
-        return;
-      }
-
       const conversion = target.closest<HTMLButtonElement>('[data-bulk-convert]');
       if (conversion) {
         event.preventDefault();
@@ -642,6 +632,13 @@ export default function BulkSelectionController() {
         return;
       }
 
+      if (action === 'export_csv' && submitter instanceof HTMLButtonElement) {
+        event.preventDefault();
+        closeBulkActionMenus();
+        const ids = selectedInputsForForm(form.id).map(input => input.value);
+        document.dispatchEvent(new CustomEvent('export-data:open', {detail: {href: submitter.formAction, ids}}));
+        return;
+      }
       const label = submitterLabel(submitter);
       if (action === 'invoice_emitted') {
         event.preventDefault();
@@ -673,7 +670,6 @@ export default function BulkSelectionController() {
         void confirmOperation(action, ids.length, execute);
         return;
       }
-      if (action === "export_csv") return;
       const subject = formSubject(form);
       const message = `Confermi di eseguire "${label}" su ${selected} ${subject} selezionati?`;
       if (!window.confirm(message)) event.preventDefault();

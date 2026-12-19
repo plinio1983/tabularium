@@ -23,12 +23,12 @@ export function bulkConfirmationContent(action: string, count: number, excluded 
     confirmLabel: 'Conferma', destructive: false,
   };
   if (action === 'export_search') return {
-    title: 'Esporta risultati',
-    message: 'Vuoi esportare in CSV tutti i risultati della ricerca corrente? La selezione delle righe non limita questa esportazione.',
+    title: 'Esporta dati',
+    message: 'Vuoi esportare tutti i risultati della ricerca corrente? La selezione delle righe non limita questa esportazione.',
     confirmLabel: 'Esporta risultati', destructive: false,
   };
   if (action === 'export_csv') return {
-    title: 'Esporta spese', message: `Vuoi esportare in CSV ${subject}?`,
+    title: 'Esporta dati', message: `Vuoi esportare ${subject}?`,
     confirmLabel: 'Esporta', destructive: false,
   };
   return {

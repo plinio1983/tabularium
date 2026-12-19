@@ -1,3 +1,4 @@
+import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
 import {weekdayLabel} from '@/lib/recurring-cadence';
 import {RecurringStateBadge, RecurringStateCard} from '@/components/RecurringStateProvider';
@@ -128,6 +129,10 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                         <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
+                                formAction="/api/exports/recurring-incomes" formMethod="post" data-confirm-label="Esporta dati">
+                            <span className="btn-icon">⇩</span><span>Esporta dati</span>
+                        </button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
 
@@ -138,6 +143,7 @@ export default function RecurringIncomesList({items, filters = {}, channels = []
                     <button type="submit" className="bulk-direct-link" name="bulkAction" value="deactivate" data-bulk-shortcut data-recurring-state-action data-confirm-label="Disattiva" data-floating-label="Disattiva" data-floating-icon="⏻" disabled>
                         <span className="btn-icon icon-small">⏻</span><span className="bulk-label" data-recurring-state-label>Disattiva</span>
                     </button>
+                    <SearchExportButton entity="recurring-incomes" returnTo={returnTo} disabled={!items.length}/>
                 </div>
             </div>
             <div className="bulk-inner-container">

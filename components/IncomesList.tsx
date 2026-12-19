@@ -249,8 +249,8 @@ export default function IncomesList({
                                 data-bulk-action-proxy="[data-bulk-add-credit]" disabled><span
                             className="btn-icon">€</span><span>Inserisci accredito</span></button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
-                                formAction="/api/exports/incomes" formMethod="post" data-confirm-label="Esporta selezionati">
-                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta selezionati</span>
+                                formAction="/api/exports/incomes" formMethod="post" data-confirm-label="Esporta dati">
+                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta dati</span>
                         </button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                 value="invoice_emitted" data-invoice-eligible-ids={incomes.filter(income => income.isFiscal && (income.incomeType ?? "STANDARD") === "STANDARD").map(income => income.id).join(",")}>

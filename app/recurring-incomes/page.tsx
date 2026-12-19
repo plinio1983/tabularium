@@ -1,3 +1,4 @@
+import {recurringIncomeWhere} from '@/lib/recurring-search';
 import BackTrigger from '@/components/BackTrigger';
 import InfoHint from '@/components/InfoHint';
 import RecurringStateProvider from '@/components/RecurringStateProvider';
@@ -17,31 +18,9 @@ export default async function RecurringIncomesPage({searchParams}: {
     const query = (await searchParams) ?? {};
     const filters = stripFlashRecord(query);
     const workspaceId = current.workspace.id;
-    const filterValue = (key: string) => {
-        const value = filters[key];
-        return (Array.isArray(value) ? value[0] ?? '' : value ?? '').trim();
-    };
-    const search = filterValue('search');
-    const customer = filterValue('customer');
-    const description = filterValue('description');
-    const isActive = filterValue('isActive');
-    const cadence = filterValue('cadence');
-    const isAutomaticCredit = filterValue('isAutomaticCredit');
     const [items, channels, customers, rawMethods, rawBanks] = await Promise.all([
         prisma.recurringIncome.findMany({
-            where: {
-                workspaceId,
-                companyId: current.company.id,
-                ...(search ? {OR: [
-                    {customer: {businessName: {contains: search, mode: 'insensitive' as const}}},
-                    {description: {contains: search, mode: 'insensitive' as const}}
-                ]} : {}),
-                ...(customer ? {customer: {businessName: {contains: customer, mode: 'insensitive' as const}}} : {}),
-                ...(description ? {description: {contains: description, mode: 'insensitive' as const}} : {}),
-                ...(['true', 'false'].includes(isActive) ? {isActive: isActive === 'true'} : {}),
-                ...(cadence ? {cadence} : {}),
-                ...(['true', 'false'].includes(isAutomaticCredit) ? {isAutomaticCredit: isAutomaticCredit === 'true'} : {}),
-            },
+            where: recurringIncomeWhere(filters, workspaceId, current.company.id),
             include: {customer: true, salesChannel: true, paymentMethod: true, bank: true},
             orderBy: [{isActive: 'desc'}, {startDate: 'asc'}]
         }),

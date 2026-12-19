@@ -2324,6 +2324,12 @@ html, body {
   font-size: 18px;
 }
 
+.dashboard-composition-details > summary {
+  margin-top: 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
 .dashboard-composition-list {
   display: grid;
   gap: 15px;
@@ -4028,16 +4034,18 @@ html, body {
   @media (max-width: 576px) {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 13px;
+    padding: 0 0 3px;
+    border-right: 0;
     border-bottom: 1px solid var(--line);
-    padding-bottom: 3px !important;
   }
 }
 
 .report-vat-period-values > div:first-child {
   padding-left: 0;
 
-  @media (max-width: 900px) {
+  @media (576px < width <= 900px) {
     padding: 0;
     border-right: 0;
     white-space: nowrap;
@@ -4052,21 +4060,19 @@ html, body {
     border-bottom: 0;
   }
 
-  @media (max-width: 900px) {
+  @media (576px < width <= 900px) {
     padding: 0;
     white-space: nowrap;
-  }
-}
-
-.report-vat-period-values > div > span {
-  @media (max-width: 576px) {
-    width: 60%;
   }
 }
 
 .report-vat-period-values strong {
   overflow-wrap: anywhere;
   font-size: 16px;
+
+  @media (max-width: 576px) {
+    text-align: right;
+  }
 }
 
 .report-vat-period-values .is-generated strong {

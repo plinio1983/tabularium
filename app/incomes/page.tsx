@@ -749,7 +749,7 @@ export default async function IncomesPage({searchParams}: {
                             <span className="badge" key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>)}
                     </div>
                 </div>
-                <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/incomes', filters, inputDefault(filters, 'mobileList') === '1')}><span className="btn-icon">×</span> Reset</Link>
+                <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/incomes', filters, false)}><span className="btn-icon">×</span> Reset</Link>
             </div> : null}
 
             <button type="button" className="btn btn-lg btn-primary income-mobile-summary-add" data-income-new>

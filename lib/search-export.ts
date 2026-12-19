@@ -1,5 +1,6 @@
 import {receiptInclude, receiptToCsvRow} from './receipt-import';
-import {exportReceiptCsv, parseReceiptCsv, receiptCsvLimit} from './receipt-csv';
+import {validatedReceiptCsv} from './receipt-csv';
+import {exportSet} from './export-data';
 import {prisma} from './prisma';
 import {resolveExpenseSearch, matchesExpenseSearch, expensesSearchInclude} from './expenses-search';
 import {resolveIncomeSearch, matchesIncomeSearch, incomesSearchInclude} from './incomes-search';
@@ -19,7 +20,10 @@ export async function searchExportCsv(entity: 'expenses' | 'incomes' | 'receipts
       orderBy: [{year: 'desc'}, {month: 'desc'}, {receivedDate: 'desc'}, {id: 'desc'}],
     });
     const results = records.filter(record => matchesExpenseSearch(record, search));
-    return {count: results.length, csv: expensesCsv(results)};
+    const period = search.useFiscalPeriodFilter
+      ? [search.billingPeriodFromFilter, search.billingPeriodToFilter]
+      : [search.orderDateFromFilter, search.orderDateToFilter];
+    return exportSet('expenses', results, expensesCsv, period);
   }
   const [records, methods, banks] = await Promise.all([
     prisma.income.findMany({
@@ -33,12 +37,11 @@ export async function searchExportCsv(entity: 'expenses' | 'incomes' | 'receipts
   const search = resolveIncomeSearch(filters, timeZone, now, orderPaymentMethods(methods, 'INCOME'), orderBanks(banks));
   // Receipts remain individual records in CSV, even when grouped in the list.
   const results = records.filter(record => matchesIncomeSearch(record, search));
+  const period = search.useFiscalPeriodFilter
+    ? [search.billingPeriodFromFilter, search.billingPeriodToFilter]
+    : [search.creditDateFromFilter, search.creditDateToFilter];
   if (entity === 'receipts') {
-    const rows = results.filter(record => record.incomeType === 'CASH_REGISTER').map(receiptToCsvRow);
-    for (let start = 0; start < rows.length; start += receiptCsvLimit) {
-      if (parseReceiptCsv(exportReceiptCsv(rows.slice(start, start + receiptCsvLimit))).some(row => row.error)) throw new Error('Scontrini non validi');
-    }
-    return {count: rows.length, csv: exportReceiptCsv(rows)};
+    return exportSet('receipts', results.filter(record => record.incomeType === 'CASH_REGISTER'), rows => validatedReceiptCsv(rows, receiptToCsvRow), period);
   }
-  return {count: results.length, csv: incomesCsv(results)};
+  return exportSet('incomes', results, incomesCsv, period);
 }
