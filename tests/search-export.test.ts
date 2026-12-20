@@ -247,3 +247,16 @@ test('income type filter includes only receipts while preserving other search co
   const fiscalOnly = incomeSearch({dateQuick: 'all', incomeType: 'receipts', fiscal: 'yes'});
   assert.equal(matchesIncomeSearch(income({incomeType: 'CASH_REGISTER', isFiscal: false}), fiscalOnly), false);
 });
+
+test('il CSV degli incassi esporta totale accreditato e residuo con virgola e due decimali', () => {
+  const credits = ['0.10', '0.20'].map(amount => ({...income().credits[0], amount}));
+  const csv = serializers.incomesCsv([
+    income({amount: '0.80', credits}),
+    income({amount: '0.30', credits}),
+    income({amount: '1.00', credits: []}),
+  ]);
+  const [, partial, settled, outstanding] = csv.split('\r\n');
+  assert.match(partial, /;"0,30";"0,50";/);
+  assert.match(settled, /;"0,30";"0,00";/);
+  assert.match(outstanding, /;"0,00";"1,00";/);
+});

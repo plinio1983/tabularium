@@ -7,6 +7,12 @@ export const incomesCsvInclude = { receiptLines: {orderBy: {position: 'asc'}}, c
 
 type IncomeCsvRecord = Prisma.IncomeGetPayload<{include: typeof incomesCsvInclude}>;
 
+function creditTotals(record: IncomeCsvRecord) {
+  const credited = record.credits.reduce((sum, credit) => sum + Math.round(Number(credit.amount) * 100), 0);
+  const remaining = Math.max(0, Math.round(Number(record.amount) * 100) - credited);
+  return [decimal((credited / 100).toFixed(2)), decimal((remaining / 100).toFixed(2))];
+}
+
 export function incomesCsv(records: IncomeCsvRecord[]) {
     return createCsv(
       ['ID', 'Data ordine', 'Data scadenza', 'Data ultimo accredito', 'Periodo contabile', 'Cliente', 'Descrizione', 'Canale di vendita', 'Importo', 'IVA %', 'Fiscale', 'Stato fattura', 'Accreditato', 'Totale accreditato', 'Residuo', 'Accrediti', 'Tipo', 'Note', 'Importi scontrino (JSON)'],
@@ -14,8 +20,7 @@ export function incomesCsv(records: IncomeCsvRecord[]) {
         record.id, record.orderDate, record.dueDate, record.creditDate, `${record.billingYear}-${String(record.billingMonth).padStart(2, '0')}`,
         record.customer?.businessName, record.description, record.salesChannelRef.name,
         decimal(record.amount), decimal(record.vatRate), record.isFiscal, record.invoiceStatus, record.isCredited,
-        record.credits.reduce((sum, credit) => sum + Number(credit.amount), 0),
-        Math.max(0, Number(record.amount) - record.credits.reduce((sum, credit) => sum + Number(credit.amount), 0)),
+        ...creditTotals(record),
         record.credits.map(credit => [credit.creditDate.toISOString().slice(0, 10), credit.paymentMethod.name, credit.bank.name, decimal(credit.amount)].join(' | ')).join(' ; '),
         record.incomeType, record.notes, record.incomeType === 'CASH_REGISTER' ? JSON.stringify(existingReceiptLines(record)) : ''
       ])
