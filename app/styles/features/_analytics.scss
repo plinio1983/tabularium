@@ -286,9 +286,10 @@
 }
 
 .quarter-report-chart {
+  --month-gap: 12px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--month-gap);
 }
 
 .year-report-trend .quarter-report-chart {
@@ -304,24 +305,84 @@
 }
 
 .quarter-report-bars {
+  --trend-space: 1;
+  --bar-height: 125px;
+  height: var(--bar-height);
+  --plot-padding: 12px;
+  --plot-bottom: var(--plot-padding);
+  box-sizing: content-box;
+  position: relative;
   grid-column: 1 / -1;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   gap: 8px;
-  height: 150px;
-  padding: 12px;
+  padding: var(--plot-padding) var(--plot-padding) var(--plot-bottom);
   border-bottom: 1px solid var(--line);
   background: linear-gradient(to top, color-mix(in srgb, var(--line) 32%, transparent) 1px, transparent 1px);
   background-size: 100% 25%;
   border-radius: 10px 10px 0 0;
 }
 
+@media (max-width: 768px) {
+  .quarter-report-month {
+    --month-label-gap: 8px;
+    grid-template-rows: 1fr auto;
+    row-gap: var(--month-label-gap);
+  }
+
+  .quarter-report-bars {
+    --plot-bottom: var(--month-label-gap);
+    // Keep grid lines within the bars, clear of the space reserved for losses.
+    background: repeating-linear-gradient(to bottom,
+      transparent 0 calc(100% / 3 - 1px),
+      color-mix(in srgb, var(--line) 32%, transparent) calc(100% / 3 - 1px) calc(100% / 3)
+    ) 0 var(--plot-padding) / 100% calc(var(--bar-height) * .75) no-repeat;
+
+  }
+}
+
+@media (min-width: 769px) {
+  .quarter-report-bars {
+    --trend-space: 0;
+  }
+}
+
 .quarter-report-bars i {
+  position: relative;
   display: block;
   width: min(32%, 54px);
   min-height: 3px;
   border-radius: 7px 7px 2px 2px;
+}
+
+.quarter-report-line {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+  top: var(--plot-padding);
+  left: calc(var(--month-gap) / -2);
+  width: calc(100% + var(--month-gap));
+  height: calc(100% - var(--plot-padding) - var(--plot-bottom));
+
+  .dashboard-chart-profit-line {
+    stroke: #064e46;
+    stroke-width: 2;
+  }
+}
+
+// Each segment spans two adjacent month centres, never two rows.
+.year-report-trend {
+  @media (width > 1024px) {
+    .quarter-report-month:nth-child(6n) .dashboard-chart-profit-line { display: none; }
+  }
+  @media (576px < width <= 1024px) {
+    .quarter-report-month:nth-child(4n) .dashboard-chart-profit-line { display: none; }
+  }
+  @media (max-width: 576px) {
+    .quarter-report-month:nth-child(3n) .dashboard-chart-profit-line { display: none; }
+  }
 }
 
 .quarter-report-month .quarter-report-label {
@@ -373,7 +434,7 @@
   }
 
   .quarter-report-chart {
-    gap: 7px;
+    --month-gap: 7px;
   }
 
   .year-report-trend .quarter-report-chart {
@@ -381,8 +442,8 @@
   }
 
   .quarter-report-bars {
-    height: 112px;
-    padding: 8px;
+    --bar-height: 95px;
+    --plot-padding: 8px;
     gap: 4px;
   }
 
@@ -3124,6 +3185,16 @@ html, body {
   fill: #fff;
   font-size: 14px;
   font-weight: 900;
+}
+
+.monthly-economic-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  h2 { margin: 0; }
+  .quarter-report-result-toggle { margin-top: 0; }
 }
 
 .monthly-economic-mobile-charts {

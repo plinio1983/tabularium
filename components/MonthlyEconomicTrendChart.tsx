@@ -2,6 +2,8 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
+import MonthlyResultToggle from './MonthlyResultToggle';
+import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 
 type MonthData = {
   year: number;
@@ -9,6 +11,7 @@ type MonthData = {
   totals: {
     incassoTotale: number;
     speseTotali: number;
+    utileLordo: number;
     utileNetto: number;
   };
 };
@@ -25,19 +28,21 @@ function reportHref(year: number, month: number, mode: 'overall' | 'fiscal', ret
   return `/months/${year}/${month}?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`;
 }
 
-export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode, returnTo}: {
+export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: {
   data: MonthData[];
   year: number;
-  periodLabel: string;
   mode: 'overall' | 'fiscal';
   returnTo: string;
 }) {
-  const profitLabel = mode === 'fiscal' ? 'Utile fiscale' : 'Risultato al netto IVA';
+  const scrollRef = useRecentChartScroll(`${year}-${data[0]?.month}-${data.at(-1)?.month}`);
+  const [net, setNet] = useState(false);
+  const profitKey = net ? 'utileNetto' : 'utileLordo';
+  const profitLabel = !net ? 'Utile lordo' : mode === 'fiscal' ? 'Utile fiscale' : 'Risultato al netto IVA';
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? null : data[selectedIndex];
-  const positiveValues = data.flatMap(month => [month.totals.incassoTotale, month.totals.speseTotali, month.totals.utileNetto]);
-  const maxValue = Math.max(...positiveValues, 1);
-  const minValue = Math.min(0, ...data.map(month => month.totals.utileNetto));
+  const values = data.flatMap(month => [month.totals.incassoTotale, month.totals.speseTotali, month.totals.utileLordo, month.totals.utileNetto]);
+  const maxValue = Math.max(...values, 1);
+  const minValue = Math.min(0, ...values);
   const range = Math.max(maxValue - minValue, 1);
   const axisTicks = [minValue, 0, maxValue / 2, maxValue]
     .filter((value, index, all) => all.indexOf(value) === index)
@@ -57,7 +62,7 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
     const baselineY = y(0);
     const profitPoints = chartData.map((month, index) => {
       const x = left + groupWidth * index + groupWidth / 2;
-      return `${x},${y(month.totals.utileNetto)}`;
+      return `${x},${y(month.totals[profitKey])}`;
     }).join(' ');
     return (
         <svg className="dashboard-economic-chart" viewBox={`0 0 ${width} ${height}`} role="img"
@@ -86,7 +91,7 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
           <polyline className="dashboard-chart-profit-line" points={profitPoints}/>
           {chartData.map((month, index) => {
             const x = left + groupWidth * index + groupWidth / 2;
-            const pointY = y(month.totals.utileNetto);
+            const pointY = y(month.totals[profitKey]);
             const tooltipWidth = 270;
             const tooltipX = Math.max(left, Math.min(x - tooltipWidth / 2, width - right - tooltipWidth));
             const tooltipY = pointY > top + 66 ? pointY - 64 : pointY + 13;
@@ -94,15 +99,15 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
             return <g key={`profit-${month.month}`}
                       className={`dashboard-chart-profit-marker ${selectedIndex === startIndex + index ? 'is-selected' : ''}`}
                       tabIndex={0} role="button"
-                      aria-label={`${label}: ${profitLabel.toLowerCase()} ${euro.format(month.totals.utileNetto)}. Mostra dettaglio.`}
+                      aria-label={`${label}: ${profitLabel.toLowerCase()} ${euro.format(month.totals[profitKey])}. Mostra dettaglio.`}
                       onMouseEnter={() => setSelectedIndex(startIndex + index)} onFocus={() => setSelectedIndex(startIndex + index)}
                       onClick={() => setSelectedIndex(startIndex + index)}>
               <circle className="dashboard-chart-profit-hit-area" cx={x} cy={pointY} r="12"/>
-              <circle className={month.totals.utileNetto < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'} cx={x} cy={pointY} r="4"/>
+              <circle className={month.totals[profitKey] < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'} cx={x} cy={pointY} r="4"/>
               <g className="dashboard-chart-profit-tooltip" aria-hidden="true">
                 <rect x={tooltipX} y={tooltipY} width={tooltipWidth} height="52" rx="8"/>
                 <text x={tooltipX + 12} y={tooltipY + 19}>{label}</text>
-                <text className="dashboard-chart-profit-tooltip-value" x={tooltipX + 12} y={tooltipY + 40}>{profitLabel}: {euro.format(month.totals.utileNetto)}</text>
+                <text className="dashboard-chart-profit-tooltip-value" x={tooltipX + 12} y={tooltipY + 40}>{profitLabel}: {euro.format(month.totals[profitKey])}</text>
               </g>
             </g>;
           })}
@@ -110,20 +115,18 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
     );
   }
 
-  return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section">
-    <div className="card-heading-row">
-      <div>
-        <h2>Entrate, uscite e utile per mese</h2>
-        <p className="muted">Andamento economico · {periodLabel}. La linea rappresenta {mode === 'fiscal' ? 'l’utile fiscale' : 'il risultato al netto IVA'}.</p>
-      </div>
-      <div className="dashboard-chart-legend" aria-label="Legenda">
-        <span><i className="legend-income"/>Entrate</span>
-        <span><i className="legend-expense"/>Uscite</span>
-        <span><i className="legend-profit"/>{profitLabel}</span>
-      </div>
+  return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section hidden-mobile">
+    <div className="monthly-economic-heading">
+      <h2>Entrate, uscite e utile per mese</h2>
+      {data.length > 0 && <MonthlyResultToggle net={net} onChange={setNet}/>}
+    </div>
+    <div className="dashboard-chart-legend mt-12" aria-label="Legenda">
+      <span><i className="legend-income"/>Entrate</span>
+      <span><i className="legend-expense"/>Uscite</span>
+      <span><i className="legend-profit"/>{profitLabel}</span>
     </div>
     {data.length ? <>
-      <div className="dashboard-svg-chart-scroll monthly-economic-desktop-chart">
+      <div ref={scrollRef} className="dashboard-svg-chart-scroll monthly-economic-desktop-chart">
         {renderChart(data, 0, 960)}
       </div>
       <div className="monthly-economic-mobile-charts">
@@ -140,7 +143,7 @@ export default function MonthlyEconomicTrendChart({data, year, periodLabel, mode
         {selected ? <div className="monthly-economic-selection">
           <div><span>Entrate</span><strong>{euro.format(selected.totals.incassoTotale)}</strong></div>
           <div><span>Uscite</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
-          <div><span>{profitLabel}</span><strong>{euro.format(selected.totals.utileNetto)}</strong></div>
+          <div><span>{profitLabel}</span><strong>{euro.format(selected.totals[profitKey])}</strong></div>
           <Link className="btn btn-lg btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
         </div> : <p className="muted">Seleziona un punto per vedere il dettaglio del mese.</p>}
       </div>

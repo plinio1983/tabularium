@@ -15,7 +15,6 @@ export default function PeriodReportCharts({report, timeZone, period, receiptCha
       {receiptChart}
       <ExpenseCategoryTrendChart key={`expense-${report.year}-${period.type}-${period.quarter}-${period.mode}-${monthsKey}`} data={charts.expenseTrend} reportPeriod={{...period, months: report.periods.map(item => item.month)}}/>
     </> : null}
-    {report.mode !== 'overall' ? receiptChart : null}
     <MonthlyProfitComparisonChart key={`${period.mode}-${monthsKey}`} months={report.monthlyBreakdown} year={report.year} mode={report.mode} returnTo={period.returnTo}/>
   </div>;
 }

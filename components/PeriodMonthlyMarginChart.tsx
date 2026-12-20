@@ -2,6 +2,7 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
+import MonthlyResultToggle from './MonthlyResultToggle';
 import {monthName} from '@/lib/money';
 
 const euro = (value: number, digits = 0) => new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits}).format(value);
@@ -10,24 +11,34 @@ type MonthData = {year: number; month: number; totals: {incassoTotale: number; s
 
 export default function PeriodMonthlyMarginChart({data, annual, mode, returnTo}: {data: MonthData[]; annual: boolean; mode: 'overall' | 'fiscal'; returnTo: string}) {
     const [net, setNet] = useState(false);
-    const maximum = Math.max(1, ...data.flatMap(item => [item.totals.incassoTotale, item.totals.speseTotali]));
-        return <section className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
+    const results = data.map(({totals}) => net ? totals.utileNetto : totals.utileLordo);
+    const barMaximum = Math.max(1, ...data.flatMap(({totals}) => [totals.incassoTotale, totals.speseTotali]));
+    // Negative points extend below the fixed plot. The grid reserves the largest loss in each row.
+    const y = (value: number) => `${(1 - value / barMaximum) * 100}%`;
+    const barStyle = (amount: number) => ({
+        height: `calc(var(--bar-height) * ${amount ? Math.max(0.03, amount / barMaximum) : 0})`,
+        minHeight: amount > 0 ? undefined : 0,
+    });
+    return <section className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
             <div className="quarter-report-trend-heading">
                 <p className="muted">Andamento del periodo</p>
-                <h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA' : 'margine'} mensile</h3>
-                <div className="trend-mode-toggle report-sliding-toggle quarter-report-result-toggle" role="group" aria-label="Risultato mensile">
-                    <button type="button" className={`trend-mode-button${!net ? ' is-active' : ''}`} aria-pressed={!net} onClick={() => setNet(false)}>Lordo</button>
-                    <button type="button" className={`trend-mode-button${net ? ' is-active' : ''}`} aria-pressed={net} onClick={() => setNet(true)}>Netto</button>
-                </div>
+                <h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA mensile' : 'margine mensile lordo'}</h3>
+                <MonthlyResultToggle net={net} onChange={setNet}/>
             </div>
             <div className="quarter-report-legend" aria-hidden="true"><span className="is-income">Entrate</span><span className="is-expense">Uscite</span></div>
             <div className="quarter-report-chart">
-                {data.map(item => {
-                    const result = net ? item.totals.utileNetto : item.totals.utileLordo;
+                {data.map((item, index) => {
+                    const result = results[index];
                     return <Link className="quarter-report-month" key={item.month} href={`/months/${item.year}/${item.month}?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`}>
-                        <div className="quarter-report-bars" aria-label={`Entrate ${euro(item.totals.incassoTotale, 0)}, uscite ${euro(item.totals.speseTotali, 0)}`}>
-                            <i className="is-income" style={{height: `${item.totals.incassoTotale ? Math.max(3, item.totals.incassoTotale / maximum * 100) : 0}%`, minHeight: item.totals.incassoTotale ? undefined : 0}}/>
-                            <i className="is-expense" style={{height: `${item.totals.speseTotali ? Math.max(3, item.totals.speseTotali / maximum * 100) : 0}%`, minHeight: item.totals.speseTotali ? undefined : 0}}/>
+                        <div className="quarter-report-bars" style={{marginBottom: `calc(var(--bar-height) * var(--trend-space) * ${Math.max(0, -result) / barMaximum})`}} aria-label={`Entrate ${euro(item.totals.incassoTotale, 0)}, uscite ${euro(item.totals.speseTotali, 0)}`}>
+                            <i className="is-income" style={barStyle(item.totals.incassoTotale)}/>
+                            <i className="is-expense" style={barStyle(item.totals.speseTotali)}/>
+                            <svg className="quarter-report-line hidden-desktop" aria-hidden="true">
+                                {index + 1 < results.length && <line className="dashboard-chart-profit-line"
+                                    x1="50%" x2="150%" y1={y(result)} y2={y(results[index + 1])}/>}
+                                <circle className={result < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'}
+                                    cx="50%" cy={y(result)} r="4"/>
+                            </svg>
                         </div>
                         <div className="quarter-report-label flex justify-evenly">
                             <span>{capitalize(monthName(item.month))}</span>

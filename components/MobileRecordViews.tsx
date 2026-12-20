@@ -79,7 +79,7 @@ export function MobileRecordCloseButton() {
     window.history.replaceState(null, '', `${pathname}${next.size ? `?${next}` : ''}`);
   }
   return <button type="button" className="btn btn-neutral btn-icon-only modal-close-button mobile-record-close"
-    aria-label={origin ? "Chiudi lista e torna al dettaglio" : "Chiudi lista e torna al riepilogo"} data-page-transition-back={origin || undefined} onClick={closeList}>
+    aria-label={origin === '/incomes/cash-register' ? 'Chiudi lista e torna al registratore di cassa' : origin ? "Chiudi lista e torna al dettaglio" : "Chiudi lista e torna al riepilogo"} data-page-transition-back={origin || undefined} onClick={closeList}>
     <span className="btn-icon">×</span>
   </button>;
 }

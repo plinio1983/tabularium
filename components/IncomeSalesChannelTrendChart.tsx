@@ -37,6 +37,7 @@ function ChannelComparisonPlot({buckets, series, channelColors, mode, selectedIn
   onHover: (index: number) => void;
   onTogglePin: (index: number) => void;
 }) {
+  const scrollRef = useRecentChartScroll(`${buckets[0]?.from}-${buckets.at(-1)?.to}`);
   const width = Math.max(920, buckets.length * 76);
   const height = 330;
   const left = 72;
@@ -58,7 +59,7 @@ function ChannelComparisonPlot({buckets, series, channelColors, mode, selectedIn
   const ticks = Array.from({length: 5}, (_, index) => domain.min + range * index / 4).reverse();
   const selectedX = selectedIndex === null ? null : x(selectedIndex);
 
-  return <div className="income-channel-comparison-scroll">
+  return <div ref={scrollRef} className="income-channel-comparison-scroll">
     <svg className="income-channel-comparison-chart" viewBox={`0 0 ${width} ${height}`} style={{minWidth: width}} role="img"
          aria-label={`Confronto degli incassi per canale, ${mode === 'amount' ? 'importi in euro' : 'indice base 100'}`}>
       {ticks.map(tick => <g key={tick}>

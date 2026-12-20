@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
+import {resetRecordListHref} from '../lib/linked-record-list';
 
 const require = createRequire(import.meta.url);
 function render(query: string, pathname = '/expenses', kind = 'expense', linkedListHref?: string) {
@@ -83,6 +84,19 @@ for (const [pathname, kind] of [['/suppliers/7', 'expense'], ['/employees/8', 'e
   });
 }
 
+
+test('Report scontrini returns to the register on close, including after resetting filters', () => {
+  const filters = {mobileList: '1', incomeType: 'receipts', listReturnTo: '/incomes/cash-register', amount: '25'};
+  const reset = new URL(resetRecordListHref('/incomes', filters, true), 'http://localhost');
+  assert.equal(reset.searchParams.get('incomeType'), 'receipts');
+  assert.equal(reset.searchParams.has('amount'), false);
+  for (const query of [new URLSearchParams(filters).toString(), reset.search]) {
+    const {tree, closeButton, history} = render(query, '/incomes', 'income');
+    assert.equal(tree.props['data-list-open'], true);
+    closeButton.props.onClick();
+    assert.deepEqual(history, [{method: 'router-replace', href: '/incomes/cash-register'}]);
+  }
+});
 
 test('linked details navigate to the main list instead of revealing their embedded mobile list', () => {
   const href = '/expenses?mobileList=1&supplierId=7&dateQuick=all&listReturnTo=%2Fsuppliers%2F7';

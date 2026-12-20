@@ -13,6 +13,7 @@ export function entityFilterId(value: string | string[] | undefined): number | n
 }
 
 export function linkedListReturnHref(raw: string | null | undefined, listPath: string) {
+  if (listPath === '/incomes' && raw === '/incomes/cash-register') return raw;
   const href = detailBackHref(raw ?? undefined, listPath, '');
   if (!href) return '';
   const url = new URL(href, 'http://tabularium.local');
@@ -35,8 +36,15 @@ export function linkedListContextEntries(filters: Filters): Array<[string, strin
   return linkedListContextKeys.flatMap(key => first(filters[key]) ? [[key, first(filters[key])] as [string, string]] : []);
 }
 
+export function cashRegisterReceiptsHref(listOpen = true) {
+  const query = new URLSearchParams({incomeType: 'receipts', listReturnTo: '/incomes/cash-register'});
+  if (listOpen) query.set('mobileList', '1');
+  return `/incomes?${query}`;
+}
+
 export function resetRecordListHref(path: '/expenses' | '/incomes', filters: Filters, listOpen: boolean) {
   const origin = linkedListReturnHref(first(filters.listReturnTo), path);
+  if (origin === '/incomes/cash-register') return cashRegisterReceiptsHref(listOpen);
   const query = new URLSearchParams(origin ? linkedListContextEntries(filters) : []);
   if (origin) {query.set('listReturnTo', origin); query.set('dateQuick', 'all'); query.set('view', 'andamento');}
   if (listOpen) query.set('mobileList', '1');

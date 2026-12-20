@@ -1,6 +1,7 @@
 'use client';
 
 import {useState} from 'react';
+import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 import IncomeChannelFilterModal from './IncomeChannelFilterModal';
 import type {IncomeChannelTrendChannel} from '@/lib/income-channel-trend';
 
@@ -22,6 +23,7 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
   const [filterOpen, setFilterOpen] = useState(false);
   const expense = kind === 'expense';
   const visible = data.filter(item => selected === null || selected.has(item.id)).sort((a, b) => b.total - a.total);
+  const scrollRef = useRecentChartScroll(`${kind}-${visible.length}`);
   const total = visible.reduce((sum, item) => sum + item.total, 0);
   const max = Math.max(...visible.map(item => Math.abs(item.total)), 1);
 
@@ -38,7 +40,7 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
       <div><span>{selected === null ? 'Totale mese' : 'Totale selezionato'}</span><strong aria-live="polite">{money.format(total)}</strong></div>
       <div><span>{expense ? 'Categorie incluse' : 'Canali inclusi'}</span><strong>{visible.length} di {data.length}</strong></div>
     </div>
-    {visible.length ? <div className="income-channel-trend-scroll">
+    {visible.length ? <div ref={scrollRef} className="income-channel-trend-scroll">
       <div className="income-channel-trend-plot monthly-report-category-plot" style={{gridTemplateColumns: `repeat(${visible.length}, minmax(90px, 1fr))`, minWidth: visible.length * 100}}>
         {visible.map(item => <div className="income-channel-month" key={item.id}>
           <strong className="income-channel-month-value">{money.format(item.total)}</strong>

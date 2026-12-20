@@ -35,6 +35,15 @@ function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes
   return {render, button, posts, key(key: string, modifiers: Record<string, boolean> = {}) {const target = {matches: () => false, closest: () => null, focus() {}}; render().find(node => node.props['aria-label'] === 'Importo da aggiungere').props.ref.current = target; listeners.get('keydown')!({key, target, ...modifiers, preventDefault() {}});}, setFail() {fail = true;}, type(value: string) {for (const digit of value) button(digit).props.onClick();}};
 }
 
+test('Report scontrini opens the mobile list filtered to receipts', () => {
+  const link = setup().render().find(node => node.props.children === 'Report scontrini');
+  const url = new URL(link.props.href, 'http://localhost');
+  assert.equal(url.pathname, '/incomes');
+  assert.equal(url.searchParams.get('incomeType'), 'receipts');
+  assert.equal(url.searchParams.get('listReturnTo'), '/incomes/cash-register');
+  assert.equal(url.searchParams.get('mobileList'), '1');
+});
+
 test('cash register adds multiple rates, returns from methods on typing, and retains the basket on clear', () => {
   const app = setup();
   assert.equal(app.button('Aggiungi').props.disabled, true);

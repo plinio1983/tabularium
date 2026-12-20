@@ -8,6 +8,7 @@ import {applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput}
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {zonedMidnightUtc} from '@/lib/company-time';
 import {euro} from '@/lib/money';
+import {cashRegisterReceiptsHref} from '@/lib/linked-record-list';
 import {SelectField} from '@/components/FormControls';
 import {existingReceiptLines, receiptLineSummary, receiptLineLimit, type ReceiptLine} from '@/lib/cash-register-lines';
 
@@ -385,7 +386,7 @@ export default function CashRegister({
         <header className="cash-register-header">
             <div>
                 <h1>{mode === 'edit' ? `Modifica scontrino #${initialReceipt?.id}` : mode === 'copy' ? 'Copia scontrino' : 'Registratore di cassa'}</h1>
-                <a className="btn btn-lg btn-link" href="/incomes?incomeType=receipts">Report scontrini</a></div>
+                <a className="btn btn-lg btn-link" href={cashRegisterReceiptsHref()}>Report scontrini</a></div>
             <Link data-page-transition="backward" aria-label="Chiudi"
                   className="btn btn-neutral btn-icon-only modal-close-button"
                   href={returnTo}><span className="btn-icon">×</span></Link>
