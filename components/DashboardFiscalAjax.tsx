@@ -218,7 +218,10 @@ function PeriodOverviewCard({
       </section>
     </div>
     <footer className="dashboard-statement-actions dashboard-period-overview-actions">
-      <Link className="btn btn-lg btn-ghost" aria-disabled={loading} tabIndex={loading ? -1 : undefined} style={loading ? {pointerEvents: 'none'} : undefined} href={reportHref}>Apri Report {isMonth ? 'mensile' : kind === 'quarter' ? 'trimestrale' : 'annuale'}</Link>
+      <Link className="btn btn-lg btn-ghost" aria-disabled={loading} tabIndex={loading ? -1 : undefined} style={loading ? {pointerEvents: 'none'} : undefined} href={reportHref}>
+        Apri Report {isMonth ? 'mensile' : kind === 'quarter' ? 'trimestrale' : 'annuale'}
+        <span className="btn-icon" aria-hidden="true">→</span>
+      </Link>
     </footer>
   </section>;
 }

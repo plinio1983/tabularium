@@ -29,9 +29,9 @@ function periodHref(path: '/expenses' | '/incomes', from: MonthVatData, to: Mont
 }
 
 export default function PeriodVatOverview({months, periodType, includeCurrentMonth = false, returnTo}: {
-  months: MonthVatData[]; periodType: 'quarter' | 'year'; includeCurrentMonth?: boolean; returnTo?: string;
+  months: MonthVatData[]; periodType: 'month' | 'quarter' | 'year'; includeCurrentMonth?: boolean; returnTo?: string;
 }) {
-  const sourceRows = periodType === 'quarter'
+  const sourceRows = periodType !== 'year'
     ? months.map(item => ({
         key: `${item.year}-${item.month}`, label: monthLabel(item.month), from: item, to: item,
         fiscalIncome: item.totals.incassoFiscale, taxableIncome: item.totals.imponibileIncassi,
@@ -66,7 +66,7 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
   }), {fiscalIncome: 0, taxableIncome: 0, generated: 0, deductible: 0, settled: 0});
   const balance = totals.generated - totals.deductible - totals.settled;
   const effectiveRate = totals.fiscalIncome ? totals.generated / totals.fiscalIncome * 100 : 0;
-  const periodLabel = periodType === 'quarter' ? 'trimestre selezionato' : 'anno selezionato';
+  const periodLabel = periodType === 'month' ? 'mese selezionato' : periodType === 'quarter' ? 'trimestre selezionato' : 'anno selezionato';
 
   return <section id="iva" className="card report-vat-statement">
     <header className="report-vat-statement-heading">
@@ -89,26 +89,28 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
       <div className="is-balance"><span>Saldo stimato</span><strong className={moneyTone(balance)}>{euro(balance)}</strong></div>
     </div>
 
-    <div className="report-vat-periods-heading"><h3>Dettaglio per {periodType === 'quarter' ? 'mese' : 'trimestre'}</h3><p className="muted">Composizione del saldo e progressivo nel periodo selezionato.</p></div>
-    <div className="report-vat-period-list" role="list">
-      {rows.map(row => <article className="report-vat-period" role="listitem" key={row.key}>
-        <header>
-          <div><span>Periodo</span><h4>{row.label}</h4></div>
-          <div className={moneyTone(row.balance, 'report-vat-period-balance')}><span>{row.balance > 0 ? 'A debito' : row.balance < 0 ? 'A credito' : 'In equilibrio'}</span><strong>{euro(row.balance)}</strong></div>
-        </header>
-        <div className="report-vat-period-values">
-          <div><span>Incassi fiscali</span><strong>{euro(row.fiscalIncome)}</strong></div>
-          <div><span>Imponibile</span><strong>{euro(row.taxableIncome)}</strong></div>
-          <div className="is-generated"><span>IVA generata</span><strong>{euro(row.generated)}</strong></div>
-          <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(row.deductible)}</strong></div>
-          <div className="is-settled"><span>IVA liquidata</span><strong>{euro(row.settled)}</strong></div>
-        </div>
-        <footer>
-          <nav aria-label={`Movimenti ${row.label}`}><Link href={periodHref('/incomes', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi incassi</Link><Link href={periodHref('/expenses', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi spese</Link></nav>
-          <div><span>Progressivo</span><strong className={moneyTone(row.progressive)}>{euro(row.progressive)}</strong></div>
-        </footer>
-      </article>)}
-    </div>
-    <p className="muted report-vat-note">Il progressivo considera soltanto i movimenti del periodo selezionato e non eventuali crediti IVA provenienti da periodi precedenti.</p>
+    {periodType !== 'month' && <>
+      <div className="report-vat-periods-heading"><h3>Dettaglio per {periodType === 'quarter' ? 'mese' : 'trimestre'}</h3><p className="muted">Composizione del saldo e progressivo nel periodo selezionato.</p></div>
+      <div className="report-vat-period-list" role="list">
+        {rows.map(row => <article className="report-vat-period" role="listitem" key={row.key}>
+          <header>
+            <div><span>Periodo</span><h4>{row.label}</h4></div>
+            <div className={moneyTone(row.balance, 'report-vat-period-balance')}><span>{row.balance > 0 ? 'A debito' : row.balance < 0 ? 'A credito' : 'In equilibrio'}</span><strong>{euro(row.balance)}</strong></div>
+          </header>
+          <div className="report-vat-period-values">
+            <div><span>Incassi fiscali</span><strong>{euro(row.fiscalIncome)}</strong></div>
+            <div><span>Imponibile</span><strong>{euro(row.taxableIncome)}</strong></div>
+            <div className="is-generated"><span>IVA generata</span><strong>{euro(row.generated)}</strong></div>
+            <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(row.deductible)}</strong></div>
+            <div className="is-settled"><span>IVA liquidata</span><strong>{euro(row.settled)}</strong></div>
+          </div>
+          <footer>
+            <nav aria-label={`Movimenti ${row.label}`}><Link href={periodHref('/incomes', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi incassi</Link><Link href={periodHref('/expenses', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi spese</Link></nav>
+            <div><span>Progressivo</span><strong className={moneyTone(row.progressive)}>{euro(row.progressive)}</strong></div>
+          </footer>
+        </article>)}
+      </div>
+      <p className="muted report-vat-note">Il progressivo considera soltanto i movimenti del periodo selezionato e non eventuali crediti IVA provenienti da periodi precedenti.</p>
+    </>}
   </section>;
 }

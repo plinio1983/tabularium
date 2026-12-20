@@ -1,3 +1,4 @@
+import IncomeSelectAllMenu from '@/components/IncomeSelectAllMenu';
 import DesktopReceiptGroup, {DesktopReceiptDescription} from '@/components/DesktopReceiptGroup';
 import IncomeReceiptSelectionController from '@/components/IncomeReceiptSelectionController';
 import ReceiptBulkActions from '@/components/ReceiptBulkActions';
@@ -216,6 +217,7 @@ export default function IncomesList({
     const dateSort = listDateSort(mobileSort, timeZone);
     const mobileIncomes = suppliedMobileIncomes ?? [...incomes].sort((a, b) => (b.creditDate?.getTime() ?? 0) - (a.creditDate?.getTime() ?? 0) || b.id - a.id);
     const formId = 'incomeBulkForm';
+    const mixed = incomes.length > 0 && !!receipts?.length;
     const desktopReceiptGroups = prepareReceiptGroups(cashRegisterGroups, receipts, individualReceipts);
     const selectionFormId = individualReceipts && receipts ? 'cashRegisterReceiptBulkForm' : formId;
     const receiptStorageKey = `income-receipts:${decodeURIComponent(returnTo)}`;
@@ -226,7 +228,7 @@ export default function IncomesList({
               data-bulk-button-group="true">
             <label className="bulk-select-all-inline"><input type="checkbox" className="bulk-select-all"
                                                              data-bulk-target={formId}
-                                                             aria-label="Seleziona tutti gli incassi visibili"/></label>
+                                                             aria-label={mixed ? 'Seleziona tutti gli ordini o gli scontrini' : 'Seleziona tutti gli incassi visibili'}/></label>
             <div className="bulk-action-buttons btn-group">
                 <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu data-bulk-form={formId}>
                     <summary className="bulk-action-trigger" aria-label="Azioni multiple">
@@ -294,6 +296,7 @@ export default function IncomesList({
 
     return <div className="incomes-list-shared">
         <BulkSelectionController/>
+        {mixed && <IncomeSelectAllMenu key={returnTo} orders={incomes.length} receipts={receipts.length}/>}
         {receipts && <>
             <IncomeReceiptSelectionController returnTo={decodeURIComponent(returnTo)} receiptsOnly={individualReceipts}/>
             <RecordConversionListController kind="incomes" formId="cashRegisterReceiptBulkForm" returnHref={decodeURIComponent(returnTo)}/>
@@ -473,7 +476,7 @@ export default function IncomesList({
                 <thead>
                 <tr>
                     <th className="cell-option">
-                        <input type="checkbox" className="bulk-select-all" data-bulk-target={selectionFormId}
+                        <input type="checkbox" data-income-list-header className="bulk-select-all" data-bulk-target={selectionFormId}
                                aria-label={individualReceipts ? "Seleziona tutti gli scontrini" : "Seleziona tutti gli incassi"}/>
                     </th>
                     <th data-sort-key="billing-period" data-sort-type="number" className="cell-billing-period">Periodo

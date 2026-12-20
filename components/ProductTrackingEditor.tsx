@@ -1,5 +1,6 @@
 'use client';
 
+import {reportUploadedFiles} from '@/components/UploadFeedback';
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useRouter} from 'next/navigation';
@@ -160,6 +161,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
             const response = await fetch(`/api/product-trackings${record ? `/${record.id}` : ''}`, {method: 'POST', body: data});
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.error || 'Impossibile salvare la tracciatura.');
+            reportUploadedFiles([...documentState.rows, ...invoiceState.rows].flatMap(row => row.file ? [row.file] : []));
             setOpen(false); onClose?.(); preparePageReturn(returnTo);
             router.push(appendFlash(returnTo, {saved: record ? 'updated' : 'created'})); router.refresh();
           } catch (err) {setError(err instanceof Error ? err.message : 'Impossibile salvare la tracciatura.');}

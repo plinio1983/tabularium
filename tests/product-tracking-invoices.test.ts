@@ -32,6 +32,7 @@ function harness(initialInvoices: any[] = [], detail = false, readOnly = false, 
     'react-dom': {createPortal: (tree: any) => tree},
     'next/navigation': {useRouter: () => ({refresh() {refreshed++;}, push(href: string) {destinations.push(href);}})},
     '@/components/FormControls': {DateField: 'DateField', FormField: 'Field'},
+    '@/components/FileDropField': {default: 'FileDropField'},
     '@/components/InfoHint': {default: 'InfoHint'},
     '@/lib/product-tracking-invoice': invoiceTools,
     '@/lib/product-tracking-document': documentTools,
@@ -44,7 +45,7 @@ function harness(initialInvoices: any[] = [], detail = false, readOnly = false, 
     fetch: async (url: string, options: any) => {calls.push({url, ...options}); return {ok: true, json: async () => ({id: 10, originalName: 'new.pdf', invoiceDate: '2026-01-02T00:00:00.000Z', documentDate: '2026-01-02T00:00:00.000Z', sizeBytes: 100})};}});
   const render = () => {cursor = 0; refCursor = 0; return nodes(exports.default({initialAttachments: initialInvoices, ...(detail ? {trackingId: 9} : {}), readOnly, ...extraProps}));};
   const button = (label: string) => render().find(node => node.type === 'button' && (Array.isArray(node.props.children) ? node.props.children : [node.props.children]).some((value: any) => typeof value === 'string' && value.trim() === label));
-  const setDocument = () => render().find(node => node.type === 'input' && node.props.type === 'file').props.onChange({currentTarget: {files: [new File(['%PDF-test'], 'new.pdf', {type: 'application/pdf'})], value: 'selected'}});
+  const setDocument = () => render().find(node => node.type === 'FileDropField').props.onSelect([new File(['%PDF-test'], 'new.pdf', {type: 'application/pdf'})]);
   const setDate = (value: string) => render().find(node => node.type === 'DateField').props.onChange(value);
   return {render, button, setDocument, setDate, calls, destinations, refreshed: () => refreshed};
 }
@@ -59,6 +60,7 @@ test('new invoice requires one document and a date, confirmation creates a summa
   assert.equal(ui.render().filter(node => node.type === 'DateField').length, 0);
   assert.ok(ui.button('Modifica')); assert.ok(ui.button('Elimina'));
   assert.equal(ui.calls.length, 0);
+  assert.ok(ui.render().some(node => node.props.role === 'status' && node.props.children.includes('Salva la tracciatura')));
 });
 
 test('cancelling an edit preserves the confirmed invoice and deleting frees a slot', () => {
@@ -76,7 +78,7 @@ test('detail confirmations persist immediately and refresh the record', async ()
   assert.equal(ui.calls[0].url, '/api/product-trackings/9/invoices');
   assert.equal(ui.calls[0].body.get('invoiceDate'), '2026-01-02');
   assert.equal(ui.refreshed(), 1);
-
+  assert.ok(ui.render().some(node => node.props.role === 'status' && node.props.children === '✓ new.pdf caricato con successo.'));
 });
 
 test('viewers can open invoices but have no mutation controls', () => {

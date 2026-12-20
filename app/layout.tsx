@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import ShellChrome from '@/components/ShellChrome';
 import ClickableDesktopRows from '@/components/ClickableDesktopRows';
 import MenuDismissController from '@/components/MenuDismissController';
+import UploadFeedback from '@/components/UploadFeedback';
 import NavigationProgress from '@/components/NavigationProgress';
 import MobilePageTransition from '@/components/MobilePageTransition';
 import {CompanyTimeZoneProvider} from '@/components/CompanyTimeZoneProvider';
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <CompanyTimeZoneProvider timeZone={current?.company?.timeZone}>
     <MenuDismissController/>
     <ExportDataModal/>
+    <UploadFeedback />
     <Suspense fallback={null}><NavigationProgress /></Suspense>
     <Suspense fallback={null}><MobilePageTransition /></Suspense>
     <ShellChrome slot="header" userName={current?.user.name} />

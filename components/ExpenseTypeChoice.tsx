@@ -8,6 +8,7 @@ type Props = {
     onSelectCounter?: () => void;
     availableTypes?: ExpenseCreationType[];
     showCounter?: boolean;
+    recurringOnly?: boolean;
     disabled?: boolean;
     disabledTypes?: ExpenseCreationType[];
     className?: string;
@@ -25,6 +26,7 @@ export default function ExpenseTypeChoice({
     selected,
     availableTypes,
     showCounter = true,
+    recurringOnly = false,
     onSelect,
     onSelectCounter,
     disabled = false,
@@ -35,7 +37,7 @@ export default function ExpenseTypeChoice({
     return <div className={`entry-type-choice full ${className}`.trim()}>
         <span className="entry-type-choice-title">{title}</span>
         <div className="entry-type-choice-grid" role="radiogroup" aria-label="Tipo di spesa">
-            {options.slice(0, 1).filter(option => !availableTypes || availableTypes.includes(option.type)).map(option => <TypeButton key={option.type} option={option} selected={selected} disabled={disabled || disabledTypes.includes(option.type) || (!onSelect && selected !== option.type)} onSelect={onSelect}/>) }
+            {options.slice(0, 1).filter(option => !availableTypes || availableTypes.includes(option.type)).map(option => <TypeButton key={option.type} option={recurringOnly ? {...option, label: "Ordinaria", description: "Spesa ricorrente standard"} : option} selected={selected} disabled={disabled || disabledTypes.includes(option.type) || (!onSelect && selected !== option.type)} onSelect={onSelect}/>) }
             {showCounter ? <button type="button" role="radio" aria-checked={selected === "counter"} className={selected === "counter" ? "is-selected" : ""} disabled={disabled || disabledTypes.includes("counter") || !onSelectCounter} onClick={onSelectCounter}>
                 <span className="btn-icon" aria-hidden="true">🛍️</span><strong>Da banco</strong><small>Acquisto già pagato</small>
             </button> : null}

@@ -157,7 +157,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
             initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'}
             showToolbar={false}
         />
-        <MobileRecordViews linkedListHref={linkedRecordListHref('supplier', supplier.id, `/suppliers/${supplier.id}?${new URLSearchParams({returnTo: returnTo})}`)} kind="expense" title="Spese collegate" linkLabel="Visualizza spese"
+        <MobileRecordViews linkedListHref={linkedRecordListHref('supplier', supplier.id, `/suppliers/${supplier.id}?${new URLSearchParams({returnTo: returnTo})}`)} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
                            count={supplier.expenses.length} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">

@@ -22,13 +22,17 @@ for (const className of ['', 'month-report-mode-toggle']) {
         return require(name);
       }
     });
-    const props = {value: 'overall', className, options: [{value: 'overall', label: 'Complessivo', href: '/months/2026/1?mode=overall&period=year'}, {value: 'fiscal', label: 'Fiscale', href: '/months/2026/1?mode=fiscal&period=year'}]};
+    const props = {value: 'overall', className, options: [{value: 'overall', label: 'Complessivo', href: '/months/2026/1?mode=overall&period=year'}, {value: 'fiscal', label: 'Fiscale', href: '/months/2026/1?mode=fiscal&period=year'}, {value: 'vat', label: 'IVA', href: '/months/2026/1?mode=vat&period=year'}]};
     const render = () => exports.default(props);
     render().props.children[1].props.onClick({button: 0, preventDefault() {}});
     assert.equal(render().props.children[1].props['aria-current'], 'page');
     assert.equal(routes.length, 0, 'feedback does not wait for the page response');
     navigate!();
     assert.deepEqual(routes, ['/months/2026/1?mode=fiscal&period=year']);
+    render().props.children[2].props.onClick({button: 0, preventDefault() {}});
+    assert.equal(render().props.children[2].props['aria-current'], 'page');
+    navigate!();
+    assert.equal(routes.at(-1), '/months/2026/1?mode=vat&period=year');
   });
 }
 
@@ -45,4 +49,7 @@ test('mobile mode selector delegates to the shared switch and retains the period
   assert.equal(target.searchParams.get('mode'), 'fiscal');
   assert.equal(target.searchParams.get('period'), 'quarter');
   assert.equal(target.searchParams.get('returnTo'), '/');
+  const vat = tree.props.options[2];
+  assert.equal(vat.label, 'IVA');
+  assert.equal(vat.href, '/months/2026/10?mode=vat&period=quarter&returnTo=%2F');
 });

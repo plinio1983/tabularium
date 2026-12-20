@@ -1314,7 +1314,7 @@ function VatSituationCard({months, year}: { months: DashboardMonth[]; year: numb
             <span><i className="legend-vat-deductible"/>IVA detraibile</span>
             <span><i className="legend-vat-settled"/>IVA già liquidata</span>
         </div>
-        <Link className="btn btn-lg btn-default mt-12" href={`/months/${year}/1?mode=fiscal&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
+        <Link className="btn btn-lg btn-default mt-12" href={`/months/${year}/1?mode=vat&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
     </section>;
 }
 

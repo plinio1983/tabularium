@@ -1,0 +1,114 @@
+.file-drop-field {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.file-drop-field .file-drop-target {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 22px 14px;
+  text-align: center;
+  cursor: pointer;
+  border: 1.5px dashed #9aafe5;
+  border-radius: 16px;
+  background: #f6f9ff;
+  color: #233451;
+  transition: background-color .15s, border-color .15s;
+
+  &:hover, &:focus-within, &.is-dragging {
+    border-color: var(--accent);
+    background: #eaf1ff;
+  }
+
+  &:focus-within, &.is-dragging {
+    outline: 3px solid #c9d9ff;
+    outline-offset: 2px;
+  }
+
+  &:has(:disabled) {
+    cursor: default;
+    opacity: .65;
+  }
+
+  input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: inherit;
+    pointer-events: none;
+  }
+
+  svg {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 5px;
+    padding: 10px;
+    color: var(--accent);
+    background: #e1ebff;
+    border-radius: 14px;
+  }
+
+  strong { font-size: 16px; font-weight: 800; }
+  span { font-size: 14px; font-weight: 500; }
+  b { color: var(--accent); font-weight: 800; }
+  small { margin-top: 5px; font-size: 12px; font-weight: 550; color: #546683; }
+}
+
+.file-drop-status {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ecf8f2;
+  color: #116440;
+  font-size: 14px;
+  font-weight: 600;
+  &:empty { display: none; }
+}
+
+.upload-feedback {
+  position: fixed;
+  z-index: 10000;
+  inset: calc(16px + env(safe-area-inset-top)) 16px auto;
+  margin: 0 auto;
+  max-width: 460px;
+  max-height: 45dvh;
+  overflow: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #a9dec4;
+  background: #f1fff8;
+  color: #116440;
+  box-shadow: 0 12px 36px #172f5126;
+  overflow-wrap: anywhere;
+  ul { padding-left: 18px; margin: 6px 0 0; color: #31455b; font-size: 14px; }
+}
+
+.expense-attachments-section .attachment-type-item-heading strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .expense-attachments-section .attachment-type-selector {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1.2fr;
+    button {
+      min-width: 0;
+      padding-inline: 4px;
+      min-height: 44px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .btn-icon { display: none; }
+  }
+}

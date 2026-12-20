@@ -8,6 +8,7 @@
   }
 }
 
+.income-select-all-menu,
 .bulk-action-menu > .bulk-action-menu-panel,
 .floating-bulk-menu-wrap > .floating-bulk-menu-panel,
 .detail-actions-menu > .detail-actions-menu-panel,
@@ -25,7 +26,15 @@
   max-width: min(320px, calc(100vw - 32px));
 }
 
-body :is(.bulk-action-menu-panel, .floating-bulk-menu-panel, .detail-actions-menu-panel, .recurring-detail-actions-panel, .bulk-action-modal-actions) {
+.income-select-all-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  &:popover-open { display: grid; }
+  strong { margin-inline-start: auto; color: var(--muted); }
+}
+
+body :is(.income-select-all-menu, .bulk-action-menu-panel, .floating-bulk-menu-panel, .detail-actions-menu-panel, .recurring-detail-actions-panel, .bulk-action-modal-actions) {
   :is(button.btn, a.btn, button:not(.btn), .bulk-direct-link) {
     display: flex;
     align-items: center;

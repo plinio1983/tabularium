@@ -3,10 +3,10 @@
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
-import {CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
+import {BillingPeriodChoices, CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
 import {weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
 import {FormEvent, useRef, useState} from 'react';
-import {useRouter} from 'next/navigation';
+import {usePathname, useRouter} from 'next/navigation';
 import MobileFormStickyActions from '@/components/MobileFormStickyActions';
 import {CurrencyInput} from '@/components/CurrencyInput';
 import {applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput} from '@/lib/currency-input';
@@ -55,6 +55,7 @@ export default function RecurringIncomeForm({
     const today = dateInputInTimeZone(timeZone);
     const currentParts = zonedCalendarParts(new Date(), timeZone);
     const router = useRouter();
+    const fromRecurringIncomes = usePathname() === '/recurring-incomes';
     const formRef = useRef<HTMLFormElement>(null);
     const amountRef = useRef<HTMLInputElement>(null);
     const amountKeyStateRef = useRef<{ separatorDigits: 0 | 1 | null }>({separatorDigits: null});
@@ -161,13 +162,13 @@ export default function RecurringIncomeForm({
             <InfoHint compactOnly title="Informazioni sul passaggio">{["Data iniziale, frequenza e giorno previsto. La cadenza settimanale genera un’occorrenza ogni sette giorni.", "Cliente, canale e descrizione.", "Importo, fiscalità e IVA.", "Automazione dell’accredito, metodo e banca.", "Controlla i dati prima di salvare."][step - 1]}</InfoHint>
                 <div className="app-form-wizard-progress"><span style={{width: `${step / 5 * 100}%`}}/></div>
         </div>
-        <IncomeTypeChoice
+        {!fromRecurringIncomes && <IncomeTypeChoice
             selected="recurring"
             className="app-form-wizard-step app-form-wizard-step-1"
             disabled={Boolean(editId)}
             onSelect={type => type === 'single' && onSwitchToSingle?.()}
             onSelectCounter={() => window.location.assign(`/incomes/cash-register?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
-        />
+        />}
 
         <details className="form-section full recurring-form-section recurring-document-section recurring-dates-section recurring-income-step-1 app-form-wizard-step app-form-wizard-step-1" open>
             <summary><span className="info-label-row"><span>Ricorrenza e scadenza</span><InfoHint compactOnly title="Ricorrenza e scadenza">Data iniziale, frequenza e giorno previsto</InfoHint></span><small className="info-hint-desktop-text">Data iniziale, frequenza e giorno previsto</small>
@@ -253,10 +254,7 @@ export default function RecurringIncomeForm({
         <details className="form-section full recurring-form-section income-form-section income-payment-section recurring-payment-section recurring-income-step-4 app-form-wizard-step app-form-wizard-step-4" open>
             <summary><span className="info-label-row"><span>Accredito</span><InfoHint compactOnly title="Accredito">Automazione, metodo, banca e competenza</InfoHint></span><small className="info-hint-desktop-text">Automazione, metodo, banca e competenza</small></summary>
             <div className="form-section-grid recurring-form-section-grid">
-                <SelectField label="Periodo di competenza" icon="▦" name="billingPeriodMode" value={billingMode} onChange={setBillingMode} options={[{
-                    value: 'SAME_MONTH',
-                    label: 'Stesso mese'
-                }, {value: 'NEXT_MONTH', label: 'Mese successivo'}, {value: 'CUSTOM_MONTH', label: 'Mese specifico'}]}/>
+                <BillingPeriodChoices label="Periodo di competenza" customLabel="Mese specifico" value={billingMode} onChange={setBillingMode}/>
                 {billingMode === 'CUSTOM_MONTH' ?
                     <SelectField label="Mese competenza" icon="▦" name="billingMonth" value={billingMonth} onChange={setBillingMonth} required options={[{
                         value: '',

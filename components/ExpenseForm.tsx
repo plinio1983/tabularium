@@ -1,5 +1,7 @@
 "use client";
 
+import {reportUploadedFiles} from '@/components/UploadFeedback';
+import FileDropField from '@/components/FileDropField';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import ExpenseAccountingFields from '@/components/ExpenseAccountingFields';
 import Link from 'next/link';
@@ -595,7 +597,7 @@ export default function ExpenseForm({
     const isPaymentOnlyMode = openNewPayment || initialOpenPaymentId !== undefined;
     const openPaymentRef = useRef<HTMLDivElement | null>(null);
     const attachmentsSectionRef = useRef<HTMLDetailsElement | null>(null);
-    const [attachmentError, setAttachmentError] = useState("");
+    const attachmentError = attachmentCount > 5 ? "Puoi caricare massimo 5 allegati complessivi." : "";
     const initialOrderDate = toDateInput(initialExpense?.receivedDate) || today;
     const initialBillingPeriod =
         initialExpense?.year && initialExpense?.month
@@ -898,14 +900,10 @@ export default function ExpenseForm({
         if (attachmentsInputRef.current) attachmentsInputRef.current.files = transfer.files;
         setSelectedAttachments(nextFiles);
         setSelectedAttachmentTypes(current => current.filter((_, itemIndex) => itemIndex !== index));
-        setAttachmentError(retainedAttachmentCount + nextFiles.length > 5 ? "Puoi caricare massimo 5 allegati complessivi." : "");
     }
 
     function removeExistingAttachment(id: number) {
-        const nextRemovedIds = [...removedAttachmentIds, id];
-        const nextRetainedCount = (initialExpense?.attachments?.length ?? 0) - nextRemovedIds.length;
-        setRemovedAttachmentIds(nextRemovedIds);
-        setAttachmentError(nextRetainedCount + selectedAttachments.length > 5 ? "Puoi caricare massimo 5 allegati complessivi." : "");
+        setRemovedAttachmentIds(current => [...current, id]);
     }
 
     function renderPaymentHiddenInputs(payment: PaymentRow) {
@@ -983,6 +981,7 @@ export default function ExpenseForm({
                 }
                 throw new Error(message);
             }
+            reportUploadedFiles(selectedAttachments);
             onSaved();
         } catch (error) {
             setSubmitError(error instanceof Error ? error.message : "Impossibile salvare la spesa.");
@@ -1804,35 +1803,12 @@ export default function ExpenseForm({
                 </summary>
                 <LinkedRecordFields locked={preserveLinkedRecords}>
 
-                    <label className="card attachment-row-wrap">
-                        <div className="attachment-row-title">
-                            Allegati &nbsp;
-                            <small className="text-warning">PDF, immagini, XML, P7M</small>
-                            <div>
-
-                            </div>
-                        </div>
-                        <div className="flex attachment-row">
-                            <input
-                                ref={attachmentsInputRef}
-                                type="file"
-                                name="attachments"
-                                accept=".pdf,.jpg,.jpeg,.png,.webp,.xml,.p7m"
-                                multiple
-                                onChange={(e) => {
-                                    const files = Array.from(e.target.files ?? []);
-                                    const total = retainedAttachmentCount + files.length;
-                                    setSelectedAttachments(files);
-                                    setSelectedAttachmentTypes(files.map(() => "DOCUMENT"));
-                                    setAttachmentError(total > 5 ? "Puoi caricare massimo 5 allegati complessivi." : "");
-                                }}
-                            />
-                            <div className="field-note attachments-note">
-                                Limite allegati &nbsp;<br/>
-                                <strong>5 file</strong>
-                            </div>
-                        </div>
-                    </label>
+                    <FileDropField name="attachments" inputRef={attachmentsInputRef} files={selectedAttachments}
+                        retained={retainedAttachmentCount} disabled={isSubmitting || preserveLinkedRecords}
+                        onSelect={added => {
+                            setSelectedAttachments(current => [...current, ...added]);
+                            setSelectedAttachmentTypes(current => [...current, ...added.map(() => "DOCUMENT" as const)]);
+                        }}/>
 
                     {(initialExpense?.attachments ?? []).filter(attachment => !removedAttachmentIds.includes(attachment.id)).map(attachment => {
                         const currentType = existingAttachmentTypes[attachment.id] ?? "DOCUMENT";

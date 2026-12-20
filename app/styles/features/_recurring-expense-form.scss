@@ -1,3 +1,24 @@
+.recurring-expense-form {
+  .product-suggestion-picker,
+  .entity-autocomplete > label,
+  .recurring-dates-section .app-form-field,
+  .recurring-wizard-amount-field {
+    row-gap: 8px;
+  }
+
+  .entity-autocomplete-heading {
+    position: relative;
+    padding-right: 88px;
+  }
+
+  .entity-autocomplete-heading > .entity-autocomplete-create {
+    position: absolute;
+    top: calc(50% - 2px);
+    right: 0;
+    transform: translateY(-50%);
+  }
+}
+
 .recurring-expense-form .recurring-fiscal-switch {
   @media (min-width: 900px) {
     min-width: 154px;
@@ -252,6 +273,19 @@
     .amount-fiscal-options-mobile {
       margin-top: 0;
     }
+  }
+}
+
+.recurring-billing-period-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+
+  > button {
+    min-width: 0;
+    padding-inline: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

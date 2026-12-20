@@ -37,5 +37,6 @@ test('new recurring expense opens its complete form outside the hidden mobile to
   assert.equal(modal.props.role, 'dialog');
   const form = modal.props.children.props.children.find((child: any) => child.type === 'RecurringExpenseForm');
   assert.ok(form);
+  assert.equal(form.props.separateMobileTypeStep, true);
   assert.equal(form.props.action, '/api/recurring-expenses?returnTo=%2Frecurring-expenses');
 });

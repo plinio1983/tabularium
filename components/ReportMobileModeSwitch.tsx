@@ -6,9 +6,10 @@ import {usePathname, useSearchParams} from 'next/navigation';
 export default function ReportMobileModeSwitch() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const mode = searchParams.get('mode') === 'fiscal' ? 'fiscal' : 'overall';
+    const rawMode = searchParams.get('mode');
+    const mode = rawMode === 'vat' || rawMode === 'fiscal' ? rawMode : 'overall';
 
-    function modeHref(nextMode: 'overall' | 'fiscal') {
+    function modeHref(nextMode: 'overall' | 'fiscal' | 'vat') {
         const query = new URLSearchParams(searchParams.toString());
         query.set('mode', nextMode);
         return `${pathname}?${query}`;
@@ -16,5 +17,6 @@ export default function ReportMobileModeSwitch() {
 
     return <ReportPeriodTypeSwitch value={mode} className="" ariaLabel="Modalità report"
         options={[{value: 'overall', label: 'Complessivo', href: modeHref('overall')},
-            {value: 'fiscal', label: 'Fiscale', href: modeHref('fiscal')}]}/>;
+            {value: 'fiscal', label: 'Fiscale', href: modeHref('fiscal')},
+            {value: 'vat', label: 'IVA', href: modeHref('vat')}]}/>;
 }

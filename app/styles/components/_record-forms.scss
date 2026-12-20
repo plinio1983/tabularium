@@ -2578,6 +2578,10 @@
 
 .receipt-edit-form .money-input > input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   padding-left: 44px;
+
+  @media (min-width: 901px) {
+    font-size: 24px;
+  }
 }
 
 .receipt-edit-form .amount-fiscal-options-desktop {

@@ -1,5 +1,6 @@
 'use client';
 
+import FileDropField from '@/components/FileDropField';
 import InfoHint from '@/components/InfoHint';
 import {useState} from 'react';
 import Link from 'next/link';
@@ -35,7 +36,10 @@ export default function ReceiptCsvImport() {
       <p>Le righe già presenti vengono ignorate. Errori e identificativi con dati diversi bloccano il salvataggio dell’intero file.</p>
       <div className="actions-row"><a className="btn btn-lg btn-default" href="/api/cash-register/receipts/import" download>Scarica modello CSV</a><Link className="btn btn-lg btn-default" href="/incomes?incomeType=receipts">Vai agli scontrini</Link></div>
       <form onSubmit={event => {event.preventDefault(); void send('preview');}}>
-        <label className="import-file-drop"><strong>File CSV scontrini</strong><input aria-label="File CSV scontrini" type="file" accept=".csv,text/csv" required disabled={busy} onChange={event => {setFile(event.target.files?.[0] ?? null); setPreview(null); setResult(null); setError('');}}/></label>
+        <FileDropField label="File CSV scontrini" accept=".csv,text/csv" hint="CSV · UTF-8 · Max 5 MB" maxMB={5}
+          required disabled={busy} onSelect={([selected]) => {
+            setFile(selected); setPreview(null); setResult(null); setError('');
+          }}/>
         <button className="btn btn-lg btn-primary" disabled={!file || busy} type="submit">{busy ? 'Elaborazione…' : 'Analizza file'}</button>
       </form>
       {error ? <p role="alert" className="inline-form-error">{error}</p> : null}
@@ -43,7 +47,7 @@ export default function ReceiptCsvImport() {
     </section>
     {preview ? <section className="card" style={{padding: 20}}>
       <h3>Anteprima importazione</h3>
-      <p role="status">Nuovi: {preview.counts.new} · Duplicati: {preview.counts.duplicate} · Conflitti: {preview.counts.conflict} · Errori: {preview.counts.invalid}</p>
+      <p role="status">File caricato e analizzato con successo. Nuovi: {preview.counts.new} · Duplicati: {preview.counts.duplicate} · Conflitti: {preview.counts.conflict} · Errori: {preview.counts.invalid}</p>
       <div className="table-scroll"><table><thead><tr><th>Riga</th><th>Origine</th><th>Descrizione</th><th>Importo</th><th>Esito</th></tr></thead><tbody>{preview.rows.map(row => <tr key={row.line}><td>{row.line}</td><td>{row.origin}</td><td>{row.description}</td><td>{row.amount.replace('.', ',')}</td><td><strong>{labels[row.status]}</strong> — {row.message}</td></tr>)}</tbody></table></div>
       <button className="btn btn-lg btn-primary" type="button" disabled={busy || !preview.counts.new || !!preview.counts.invalid || !!preview.counts.conflict} onClick={() => void send('commit')}>{busy ? 'Importazione…' : `Conferma importazione di ${preview.counts.new} scontrini`}</button>
     </section> : null}

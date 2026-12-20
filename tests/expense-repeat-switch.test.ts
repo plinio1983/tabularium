@@ -11,7 +11,7 @@ function load(file: string) {
   const exports: any = {};
   runInNewContext(ts.transpileModule(readFileSync(new URL(`../components/${file}.tsx`, import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
     exports, window: {requestAnimationFrame() {}, matchMedia: () => ({matches: true})}, require: (name: string) => {
-      if (name === 'react') return {useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => {state[i] = typeof value === 'function' ? value(state[i]) : value;}];}, useRef: (initial: any) => ({current: initial}), useEffect() {}, useMemo: (fn: Function) => fn(), useCallback: (fn: Function) => fn};
+      if (name === 'react') return {useId: () => 'notes', useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => {state[i] = typeof value === 'function' ? value(state[i]) : value;}];}, useRef: (initial: any) => ({current: initial}), useEffect() {}, useMemo: (fn: Function) => fn(), useCallback: (fn: Function) => fn};
       if (name === 'next/navigation') return {useRouter: () => ({refresh() {}})};
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
       if (name.endsWith('FormControls')) return {DateField: 'DateField', FormField: 'FormField', MonthField: 'MonthField', SelectField: 'SelectField'};

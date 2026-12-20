@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 const require = createRequire(import.meta.url);
 
-function setup(receiptsOnly = false) {
+function setup(receiptsOnly = false, rows: 'both' | 'orders' | 'receipts' | 'empty' = 'both') {
   const incomeForm = {id: 'incomeBulkForm', hidden: false};
   const receiptForm = {id: 'cashRegisterReceiptBulkForm', hidden: true};
   class Input {
@@ -14,10 +14,16 @@ function setup(receiptsOnly = false) {
     dataset: Record<string, string> = {};
     classList = {contains: (name: string) => name === 'bulk-select-all' && Boolean(this.dataset.bulkTarget)};
     constructor(public value = '', public form: typeof incomeForm | null = null) {}
+    setAttribute() {}
     matches(selector: string) {return selector === 'input[name="ids"]' && Boolean(this.form);}
   }
   const incomes = [new Input('10', incomeForm), new Input('10', incomeForm), new Input('11', incomeForm)];
   const receipts = [new Input('20', receiptForm), new Input('21', receiptForm), new Input('20', receiptForm), new Input('21', receiptForm)];
+  if (rows === 'receipts' || rows === 'empty') incomes.length = 0;
+  if (rows === 'orders' || rows === 'empty') receipts.length = 0;
+  const header = new Input();
+  header.dataset.incomeListHeader = 'true';
+  header.dataset.bulkTarget = incomeForm.id;
   const group = new Input(); group.dataset.receiptGroupIds = '20,21';
   const mirror = new Input(); mirror.dataset.receiptGroupIds = '20,21';
   const selectIncome = new Input(); selectIncome.dataset.bulkTarget = incomeForm.id;
@@ -28,14 +34,14 @@ function setup(receiptsOnly = false) {
   const source = ts.transpileModule(readFileSync(new URL('../components/IncomeReceiptSelectionController.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
   runInNewContext(source, {exports, HTMLInputElement: Input, Event,
     document: {
-      querySelectorAll: (selector: string) => selector.includes('input[name="ids"]') ? [...incomes, ...receipts] : selector === '[data-receipt-group-ids]' ? [group, mirror] : [selectIncome, selectReceipts],
+      querySelectorAll: (selector: string) => selector.includes('input[name="ids"]') ? [...incomes, ...receipts] : selector === '[data-receipt-group-ids]' ? [group, mirror] : [selectIncome, selectReceipts, header],
       getElementById: (id: string) => id === incomeForm.id ? incomeForm : receiptForm,
       addEventListener: (name: string, fn: Function) => listeners.set(name, fn), removeEventListener() {}, dispatchEvent() {},
     },
     require: (name: string) => name === 'react' ? {useLayoutEffect: (fn: Function) => fn(), useState: () => [view, (next: any) => {view = next;}]} : name.startsWith('@/') ? {default: name} : require(name),
   });
   exports.default({returnTo: '/incomes?mobileList=1', receiptsOnly});
-  return {incomes, receipts, group, mirror, incomeForm, receiptForm, selectIncome, selectReceipts,
+  return {header, incomes, receipts, group, mirror, incomeForm, receiptForm, selectIncome, selectReceipts,
     openDetail(id: number) {listeners.get('income-receipts:detail')!({detail: id}); return exports.default({returnTo: '/incomes'});},
     render() {return exports.default({returnTo: '/incomes'});},
     change(input: Input, checked: boolean) {input.checked = checked; listeners.get('change')!({target: input});}};
@@ -136,4 +142,32 @@ test('receipt-only view exposes receipt actions before selection and after desel
   app.change(app.receipts[0], false);
   assert.equal(app.incomeForm.hidden, true);
   assert.equal(app.receiptForm.hidden, false);
+});
+
+test('the header follows a partial receipt selection, completes it and clears it', () => {
+  const app = setup();
+  app.change(app.receipts[0], true);
+  assert.equal(app.header.dataset.bulkTarget, app.receiptForm.id);
+  assert.equal(app.header.disabled, false);
+  app.change(app.header, true);
+  assert.ok(app.receipts.every(row => row.checked));
+  assert.ok(app.incomes.every(row => !row.checked));
+  app.change(app.header, false);
+  assert.equal(app.header.dataset.bulkTarget, app.incomeForm.id);
+  assert.ok(app.receipts.every(row => !row.checked));
+});
+
+test('the actual results determine select-all even without the receipts-only filter', () => {
+  for (const kind of ['receipts', 'orders'] as const) {
+    const app = setup(false, kind);
+    const form = kind === 'receipts' ? app.receiptForm : app.incomeForm;
+    assert.equal(form.hidden, false);
+    assert.equal(app.header.dataset.bulkTarget, form.id);
+    app.change(app.header, true);
+    assert.ok([...app.incomes, ...app.receipts].every(row => row.checked));
+    app.change(app.header, false);
+    assert.equal(form.hidden, false);
+  }
+  const empty = setup(false, 'empty');
+  assert.ok(empty.header.disabled && empty.selectIncome.disabled && empty.selectReceipts.disabled);
 });

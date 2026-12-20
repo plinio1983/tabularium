@@ -561,10 +561,13 @@
 .month-report-mode-toggle {
   margin-top: 12px;
   max-width: 360px;
+  min-width: min(100%, 324px);
 }
 
 .month-report-mode-toggle .trend-mode-button {
   display: inline-flex;
+  min-width: 0;
+  padding-inline: 3px;
   align-items: center;
   justify-content: center;
   text-decoration: none;
@@ -6568,7 +6571,8 @@ html, body {
     max-width: none;
     min-width: 0;
     min-height: 44px;
-    padding: 8px 10px;
+    padding: 8px 2px;
+    font-size: clamp(11px, 3.4vw, 14px);
     line-height: 1.2;
     text-align: center;
     text-decoration: none;

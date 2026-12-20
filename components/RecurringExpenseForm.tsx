@@ -6,7 +6,7 @@ import EmployeeAutocomplete from "@/components/EmployeeAutocomplete";
 
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
-import {CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
+import {BillingPeriodChoices, CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
 import {weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
 import {type FormEvent, type ReactNode, useEffect, useId, useRef, useState} from "react";
 import {categoryIcon} from "@/lib/expense-ui";
@@ -17,6 +17,7 @@ import {dateInputInTimeZone, zonedCalendarParts} from '@/lib/company-time';
 import SupplierCreateModal from "@/components/SupplierCreateModal";
 import {applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput} from "@/lib/currency-input";
 import MobileFormStickyActions from "@/components/MobileFormStickyActions";
+import ExpenseTypeStep from "@/components/ExpenseTypeStep";
 import ExpenseTypeChoice from "@/components/ExpenseTypeChoice";
 import {resolveSupplierDefaultVatRate} from '@/lib/supplier-defaults';
 import {formatItalianCompactDate} from '@/lib/date-format';
@@ -98,6 +99,7 @@ type Props = {
     onSwitchToVatSettlement?: () => void;
     onSwitchToTaxContribution?: () => void;
     onSwitchToPayroll?: () => void;
+    separateMobileTypeStep?: boolean;
     mobileStepOffset?: number;
     onBackToType?: () => void;
     hideMobileActions?: boolean;
@@ -234,14 +236,14 @@ function SupplierAutocomplete({
         <div className="entity-autocomplete entity-autocomplete-wide" ref={containerRef}>
             <input type="hidden" name="supplierId" value={selected?.id ?? ""}/>
             <input type="hidden" name="merchant" value={selected?.businessName ?? query}/>
-            <div className="app-form-field-label entity-autocomplete-heading">
-                <label className="entity-autocomplete-label" htmlFor="recurring-expense-supplier-search">
+            <div className="entity-autocomplete-heading">
+                <label className="app-form-field-label entity-autocomplete-label" htmlFor="recurring-expense-supplier-search">
                     <span className="app-form-field-icon" aria-hidden="true">◎</span>
                     <span>Esercente/Fornitore</span>
                 </label>
                 <button
                     type="button"
-                    className="btn btn-lg btn-link entity-autocomplete-create mr-22"
+                    className="btn btn-lg btn-link entity-autocomplete-create"
                     onClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
@@ -263,7 +265,7 @@ function SupplierAutocomplete({
                         }}
                         onFocus={() => setIsOpen(true)}
                         onKeyDown={onKeyDown}
-                        placeholder="Cerca per ragione sociale o referente"
+                        placeholder="Ragione sociale o referente"
                         autoComplete="off"
                         required
                     />
@@ -373,13 +375,14 @@ function ProductServiceAutocomplete({initialValue = "", onValueChange}: {
     return (
         <div className="app-form-field full product-suggestion-picker" ref={containerRef}>
             <label className="app-form-field-label" htmlFor={inputId}>
-                Prodotto/servizio
+                <span className="app-form-field-icon" aria-hidden="true">≡</span>
+                <span>Prodotto/servizio</span>
             </label>
             <input
                 id={inputId}
                 name="description"
                 required
-                placeholder="Descrizione libera della spesa ricorrente"
+                placeholder="Descrizione della spesa"
                 value={query}
                 onChange={(event) => {
                     setQuery(event.target.value);
@@ -427,6 +430,7 @@ export default function RecurringExpenseForm({
                                                  onSwitchToVatSettlement,
                                                  onSwitchToTaxContribution,
                                                  onSwitchToPayroll,
+                                                 separateMobileTypeStep = false,
                                                  mobileStepOffset = 0,
                                                  onBackToType,
                                                  hideMobileActions = false,
@@ -474,6 +478,12 @@ export default function RecurringExpenseForm({
     const [submitError, setSubmitError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [mobileStep, setMobileStep] = useState(1);
+    const [typeConfirmed, setTypeConfirmed] = useState(false);
+    const choosingType = separateMobileTypeStep && !typeConfirmed;
+    const skipAccounting = separateMobileTypeStep && (isPayroll || isTaxContribution);
+    const stepOffset = separateMobileTypeStep ? 1 : mobileStepOffset;
+    const stepNumber = mobileStep + stepOffset - (skipAccounting && mobileStep > 4 ? 1 : 0);
+    const totalSteps = 6 + stepOffset - (skipAccounting ? 1 : 0);
     const initialSupplier = suppliers.find(supplier => supplier.id === initialExpense?.supplierId);
     const fallbackCategoryId = categories.find(category => category.code === "DEFAULT")?.id;
     const [amount, setAmount] = useState(normalizeMoney(initialExpense?.amount).replace(".", ","));
@@ -590,6 +600,7 @@ export default function RecurringExpenseForm({
     }
 
     function goToMobileStep(step: number) {
+        if (skipAccounting && step === 4) step = mobileStep < 4 ? 5 : 3;
         setMobileStep(Math.max(1, Math.min(6, step)));
         window.requestAnimationFrame(() => {
             const scrollContainer = formRef.current?.closest<HTMLElement>(".modal-card");
@@ -640,40 +651,47 @@ export default function RecurringExpenseForm({
         }
     }
 
-    return (
-        <form ref={formRef} className={`form app-record-form recurring-record-form recurring-expense-form app-form-wizard recurring-form-wizard app-form-wizard-current-${mobileStep} ${mobileStepOffset ? "expense-type-step-external" : ""}`} action={action} method="post" onSubmit={handleSubmit} data-in-place-submit={onSaved ? "true" : undefined}>
+    const employee = isPayroll ? employees.find(item => String(item.id) === employeeId) : undefined;
+    const authority = isTaxContribution ? taxAuthorities.find(item => String(item.id) === taxAuthorityId) : undefined;
+    const notesId = useId();
+
+    const typeChoice = (mobile: boolean) => <ExpenseTypeChoice
+            recurringOnly={separateMobileTypeStep}
+            availableTypes={isExistingExpense ? undefined : ["single", "tax", "payroll"]}
+            showCounter={isExistingExpense}
+            selected={isTaxContribution ? "tax" : isPayroll ? "payroll" : "single"}
+            className={mobile ? "" : "app-form-wizard-step app-form-wizard-step-1"}
+            disabled={isExistingExpense}
+            onSelect={type => {
+                if (type === "tax" || type === "payroll") setAffectsFiscalProfit(true);
+                if (type === "single") setExpenseType("STANDARD");
+                if (type === "tax") setExpenseType("TAX_CONTRIBUTION");
+                if (type === "payroll") setExpenseType("PAYROLL");
+            }}
+            disabledTypes={[
+                "vat",
+                "recurring",
+            ]}
+            onSelectCounter={undefined}
+        />;
+
+    const form = (
+        <form ref={formRef} className={`form app-record-form recurring-record-form recurring-expense-form app-form-wizard recurring-form-wizard app-form-wizard-current-${mobileStep} ${stepOffset ? "expense-type-step-external" : ""}`} action={action} method="post" onSubmit={handleSubmit} data-in-place-submit={onSaved ? "true" : undefined}>
             <div className="app-form-wizard-header full">
                 <div className="app-form-wizard-heading">
-                    <span>Passaggio {mobileStep + mobileStepOffset} di {6 + mobileStepOffset}</span>
+                    <span>Passaggio {stepNumber} di {totalSteps}</span>
                     <strong>
                         <span>{["Ricorrenza", "Importo", "Dettagli", "Contabilità", "Pagamento", "Note"][mobileStep - 1]}</span>
                     </strong>
                 </div>
                 <InfoHint compactOnly title="Informazioni sul passaggio">{["Data iniziale, cadenza e giorno previsto. La cadenza settimanale genera un’occorrenza ogni sette giorni a partire dal giorno scelto.", "Importo, fiscalità e aliquota IVA.", "Dati specifici, categoria e descrizione della spesa.", "Fatturazione e periodo contabile.", "Automazione, metodo di pagamento e banca.", "Note interne e controllo dei dati."][mobileStep - 1]}</InfoHint>
-                <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep + mobileStepOffset} di ${6 + mobileStepOffset}`}>
-                    <span style={{width: `${(mobileStep + mobileStepOffset) / (6 + mobileStepOffset) * 100}%`}}/>
+                <div className="app-form-wizard-progress" aria-label={`Passaggio ${stepNumber} di ${totalSteps}`}>
+                    <span style={{width: `${stepNumber / totalSteps * 100}%`}}/>
                 </div>
             </div>
 
             <input type="hidden" name="expenseType" value={expenseType}/>
-            {!hideTypeChoice && <ExpenseTypeChoice
-                availableTypes={isExistingExpense ? undefined : ["single", "tax", "payroll"]}
-                showCounter={isExistingExpense}
-                selected={isTaxContribution ? "tax" : isPayroll ? "payroll" : "single"}
-                className="app-form-wizard-step app-form-wizard-step-1"
-                disabled={isExistingExpense}
-                onSelect={type => {
-                    if (type === "tax" || type === "payroll") setAffectsFiscalProfit(true);
-                    if (type === "single") setExpenseType("STANDARD");
-                    if (type === "tax") setExpenseType("TAX_CONTRIBUTION");
-                    if (type === "payroll") setExpenseType("PAYROLL");
-                }}
-                disabledTypes={[
-                    "vat",
-                    "recurring",
-                ]}
-                onSelectCounter={undefined}
-            />}
+            {!hideTypeChoice && typeChoice(false)}
             {recurrenceControl ? <div className="full hidden-md-down">{recurrenceControl}</div> : null}
 
             <details className="form-section full recurring-form-section recurring-document-section recurring-dates-section" open>
@@ -802,7 +820,7 @@ export default function RecurringExpenseForm({
                                 <label className="recurring-wizard-amount-field">
                                     <div className="app-form-field-label switch-toggle-field-label">
                                         <span className="app-form-field-icon">€</span>
-                                        <span>{isPayroll ? "Netto da pagare" : "Costo IVA inclusa"}</span>
+                                        <span>{isPayroll ? "Importo netto cedolino" : isTaxContribution ? "Importo versamento" : "Costo IVA inclusa"}</span>
 
                                     </div>
                                     <div className="amount-input-row">
@@ -864,14 +882,10 @@ export default function RecurringExpenseForm({
                             onChange={value => setHasElectronicInvoice(value === 'electronic')}/>
                         <input type="hidden" name="hasElectronicInvoice" value={String(isDeclared && hasElectronicInvoice)}/>
                     </FormField>
-                    <SelectField label="Periodo contabile" className="recurring-billing-period-field" icon="▦" name="billingPeriodMode" value={billingPeriodMode} disabled={!isDeclared} onChange={setBillingPeriodMode} options={[
-                        {value: "SAME_MONTH", label: "Stesso mese"},
-                        {value: "NEXT_MONTH", label: "Mese successivo"},
-                        {value: "CUSTOM_MONTH", label: "Imposta mese"},
-                    ]}/>
-                    {!isDeclared && <input type="hidden" name="billingPeriodMode" value="SAME_MONTH"/>}
+                    <BillingPeriodChoices label="Periodo contabile" customLabel="Imposta mese" value={billingPeriodMode}
+                                          disabled={!isDeclared} onChange={setBillingPeriodMode}/>
                     {billingPeriodMode === "CUSTOM_MONTH" && isDeclared ?
-                        <SelectField label="Mese contabile" className="recurring-billing-month-field" icon="▦" name="billingMonth" value={billingMonth} onChange={setBillingMonth} options={monthOptions.map(([value, label]) => ({
+                        <SelectField label="Mese contabile" className="recurring-billing-month-field full" icon="▦" name="billingMonth" value={billingMonth} onChange={setBillingMonth} options={monthOptions.map(([value, label]) => ({
                             value,
                             label
                         }))}/> : null}
@@ -886,12 +900,13 @@ export default function RecurringExpenseForm({
                     <div className="switch-toggle-field recurring-switch-control recurring-accrual-toggle hidden-md-down">
                         <div className="app-form-field-label switch-toggle-field-label">
                             <span className="app-form-field-icon">⇆</span>
-                            <span>Pagam. autom.</span>
+                            <span>Pag. automatico</span>
                             <input type="hidden" name="isAutomaticPayment" value={isAutomaticAccrual ? "true" : "false"}/>
                         </div>
                         <label className="switch">
                             <input
                                 type="checkbox"
+                                aria-label="Pagamento automatico"
                                 checked={isAutomaticAccrual}
                                 onChange={(event) => setIsAutomaticAccrual(event.currentTarget.checked)}
                             />
@@ -910,6 +925,7 @@ export default function RecurringExpenseForm({
                             <small className="text-muted">{isAutomaticAccrual ? "Automatico" : "Manuale"}</small>
                             <input
                                 type="checkbox"
+                                aria-label="Pagamento automatico"
                                 checked={isAutomaticAccrual}
                                 onChange={(event) => setIsAutomaticAccrual(event.currentTarget.checked)}
                             />
@@ -979,7 +995,13 @@ export default function RecurringExpenseForm({
                                 <i aria-hidden="true">◷</i><span>Generazione<strong>{generationTimingOptions.find(option => option.value === generationTiming)?.label ?? "Il primo del mese"}</strong></span>
                             </div>
                             <div className="record-review-item wide">
-                                <i aria-hidden="true">◎</i><span>Fornitore<strong>{supplierName || "Non indicato"}</strong></span>
+                                {isPayroll ? <>
+                                    <i aria-hidden="true">♙</i><span>Dipendente<strong>{employee ? `${employee.firstName} ${employee.lastName}` : "Non indicato"}</strong></span>
+                                </> : isTaxContribution ? <>
+                                    <i aria-hidden="true">⌂</i><span>Ente fiscale<strong>{authority?.name || "Non indicato"}</strong></span>
+                                </> : <>
+                                    <i aria-hidden="true">◎</i><span>Fornitore<strong>{supplierName || "Non indicato"}</strong></span>
+                                </>}
                             </div>
                             <div className="record-review-item wide">
                                 <i aria-hidden="true">◇</i><span>Categoria<strong>{categories.find(category => String(category.id) === categoryId)?.name ?? "Non indicata"}</strong></span>
@@ -998,15 +1020,21 @@ export default function RecurringExpenseForm({
                             </div>
                         </div>
                     </section>
-                    <label className="full">Note<textarea name="notes" rows={3} value={notes} onChange={event => setNotes(event.currentTarget.value)}/></label>
+                    <FormField className="full" label="Note" icon="≡" htmlFor={notesId}>
+                        <textarea id={notesId} name="notes" rows={3} value={notes} onChange={event => setNotes(event.currentTarget.value)}/>
+                    </FormField>
                 </div>
             </details>
 
             {!hideMobileActions ? <MobileFormStickyActions
-                currentStep={mobileStep + (onBackToType ? mobileStepOffset : 0)}
-                submitStep={6 + (onBackToType ? mobileStepOffset : 0)}
-                onBack={() => mobileStep === 1 && onBackToType ? onBackToType() : goToMobileStep(mobileStep - 1)}
-                onNext={nextMobileStep}
+                currentStep={choosingType ? 1 : separateMobileTypeStep || onBackToType ? stepNumber : mobileStep}
+                submitStep={separateMobileTypeStep || onBackToType ? totalSteps : 6}
+                onBack={() => {
+                    if (mobileStep === 1 && separateMobileTypeStep) setTypeConfirmed(false);
+                    else if (mobileStep === 1 && onBackToType) onBackToType();
+                    else goToMobileStep(mobileStep - 1);
+                }}
+                onNext={choosingType ? () => setTypeConfirmed(true) : nextMobileStep}
                 onCancel={onCancel}
                 cancelHref={cancelHref}
                 submitLabel="Salva spesa"
@@ -1028,4 +1056,10 @@ export default function RecurringExpenseForm({
             </div>
         </form>
     );
+
+    if (!separateMobileTypeStep) return form;
+    return <div className={typeConfirmed ? "expense-creation-stage is-confirmed" : "expense-creation-stage"}>
+        <ExpenseTypeStep totalSteps={totalSteps} confirmed={typeConfirmed}>{typeChoice(true)}</ExpenseTypeStep>
+        <div className="expense-creation-form-stage">{form}</div>
+    </div>;
 }

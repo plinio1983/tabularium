@@ -1,5 +1,6 @@
 'use client';
 
+import FileDropField from '@/components/FileDropField';
 import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {createPortal} from 'react-dom';
@@ -101,6 +102,7 @@ export default function ProductTrackingAttachments({
         if (!trackingId) {
             setRows(current => current.some(row => row.key === draft.key) ? current.map(row => row.key === draft.key ? draft : row) : [...current, draft]);
             setDraft(null);
+            setFeedback(draft.file ? 'File aggiunto. Salva la tracciatura per completare il caricamento.' : '');
             setError('');
             return;
         }
@@ -124,7 +126,7 @@ export default function ProductTrackingAttachments({
             });
             setRows(current => draft.id ? current.map(row => row.id === draft.id ? confirmed : row) : [...current, confirmed]);
             setDraft(null);
-            setFeedback(isInvoice ? draft.id ? 'Fattura aggiornata.' : 'Fattura aggiunta.' : draft.id ? 'Documento aggiornato.' : 'Documento aggiunto.');
+            setFeedback(draft.file ? `✓ ${draft.file.name} caricato con successo.` : isInvoice ? draft.id ? 'Fattura aggiornata.' : 'Fattura aggiunta.' : draft.id ? 'Documento aggiornato.' : 'Documento aggiunto.');
             router.refresh();
         } catch (err) {
             setError(err instanceof Error ? err.message : `Impossibile salvare ${isInvoice ? 'la fattura' : 'il documento'}.`);
@@ -219,23 +221,13 @@ export default function ProductTrackingAttachments({
                 <FormField
                     label={draft.id ? 'Sostituisci documento (facoltativo)' : isInvoice ? 'Documento fattura *' : 'Documento di tracciamento *'}
                     icon="📎" htmlFor={`${fieldId}-document`}>
-                    <input id={`${fieldId}-document`} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.xml,.p7m"
-                           onChange={event => {
-                               const file = event.currentTarget.files?.[0];
-                               if (file) {
-                                   setDraft(current => current ? {
-                                       ...current,
-                                       file,
-                                       originalName: file.name,
-                                       sizeBytes: file.size
-                                   } : null);
-                                   setError('');
-                               }
-                               event.currentTarget.value = '';
-                           }}/>
-                    <small
-                        className="muted">{draft.file?.name ?? (draft.id ? draft.originalName : 'Seleziona un documento')} ·
-                        PDF, immagini, XML, P7M · max 10 MB</small>
+                    <FileDropField key={draft.key} id={`${fieldId}-document`} disabled={locked}
+                        label={isInvoice ? 'Documento fattura' : 'Documento di tracciamento'}
+                        onSelect={([file]) => {
+                            setDraft(current => current ? {...current, file, originalName: file.name, sizeBytes: file.size} : null);
+                            setError('');
+                        }}/>
+                    {!draft.file && draft.originalName && <small className="muted">{draft.originalName}</small>}
                 </FormField>
                 <DateField label={isInvoice ? "Data fattura *" : "Data documento *"}
                            name={isInvoice ? "invoiceDraftDate" : "documentDraftDate"} required

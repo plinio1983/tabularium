@@ -94,7 +94,7 @@ export default function NewRecurringExpensePanel({categories, banks, paymentMeth
                     suppliers={suppliers}
                     employees={employees}
                     action={action}
-                    mobileStepOffset={0}
+                    separateMobileTypeStep
                     onCancel={() => setIsOpen(false)}
                 />
             </div>

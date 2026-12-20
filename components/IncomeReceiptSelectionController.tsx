@@ -12,6 +12,9 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
       const all = inputs();
       const receiptSelected = all.some(input => input.form?.id === 'cashRegisterReceiptBulkForm' && input.checked);
       const incomeSelected = all.some(input => input.form?.id === 'incomeBulkForm' && input.checked);
+      const hasOrders = all.some(input => input.form?.id === 'incomeBulkForm');
+      const hasReceipts = all.some(input => input.form?.id === 'cashRegisterReceiptBulkForm');
+      const showReceipts = receiptsOnly || receiptSelected || (!hasOrders && hasReceipts);
       all.forEach(input => {input.disabled = input.form?.id === 'incomeBulkForm' ? receiptSelected : incomeSelected;});
       const selectedReceiptIds = new Set(all.filter(item => item.form?.id === 'cashRegisterReceiptBulkForm' && item.checked).map(item => item.value));
       document.querySelectorAll<HTMLInputElement>('[data-receipt-group-ids]').forEach(input => {
@@ -23,10 +26,15 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
       });
       const incomeBar = document.getElementById('incomeBulkForm');
       const receiptBar = document.getElementById('cashRegisterReceiptBulkForm');
-      if (incomeBar) {incomeBar.hidden = receiptsOnly || receiptSelected; incomeBar.inert = receiptsOnly || receiptSelected;}
-      if (receiptBar) {receiptBar.hidden = !receiptsOnly && !receiptSelected; receiptBar.inert = !receiptsOnly && !receiptSelected;}
+      if (incomeBar) {incomeBar.hidden = showReceipts; incomeBar.inert = showReceipts;}
+      if (receiptBar) {receiptBar.hidden = !showReceipts; receiptBar.inert = !showReceipts;}
       document.querySelectorAll<HTMLInputElement>('.bulk-select-all[data-bulk-target="incomeBulkForm"], .bulk-select-all[data-bulk-target="cashRegisterReceiptBulkForm"]').forEach(input => {
-        input.disabled = input.dataset.bulkTarget === 'incomeBulkForm' ? receiptSelected : incomeSelected;
+        if (input.dataset.incomeListHeader !== undefined) {
+          input.dataset.bulkTarget = showReceipts ? 'cashRegisterReceiptBulkForm' : 'incomeBulkForm';
+          input.setAttribute('aria-label', showReceipts ? 'Seleziona tutti gli scontrini'
+            : hasReceipts && !incomeSelected ? 'Seleziona tutti gli ordini o gli scontrini' : 'Seleziona tutti gli ordini');
+        }
+        input.disabled = input.dataset.bulkTarget === 'incomeBulkForm' ? !hasOrders || receiptSelected : !hasReceipts || incomeSelected;
       });
     }
     function change(event: Event) {

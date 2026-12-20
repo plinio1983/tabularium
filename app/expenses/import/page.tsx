@@ -1,3 +1,4 @@
+import FileDropField from '@/components/FileDropField';
 import BackTrigger from '@/components/BackTrigger';
 import { Suspense } from 'react';
 import Link from 'next/link';
@@ -97,12 +98,8 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
           {/*<span className="badge">Step 1</span>*/}
         </div>
 
-        <label className="import-file-drop">
-          <span className="import-file-icon">📄</span>
-          <strong>Seleziona il file da importare</strong>
-          <small className="muted">Usa il modello XLSX corretto per il tipo di importazione selezionato.</small>
-          <input type="file" name="file" accept=".xlsx,.xls,.ods" required />
-        </label>
+        <FileDropField label="File da importare" name="file" accept=".xlsx,.xls,.ods" maxMB={20}
+          hint="XLSX, XLS, ODS · Max 20 MB · Usa il modello per il tipo di importazione selezionato" required/>
 
         <label className="import-clear-option">
           <input type="checkbox" name="clearBeforeImport" />
