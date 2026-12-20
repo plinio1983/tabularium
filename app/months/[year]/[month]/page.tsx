@@ -1,7 +1,6 @@
 import CashRegisterReceiptTrendChart from '@/components/CashRegisterReceiptTrendChart';
 import {getReportDataYears} from '@/lib/report-data-years';
-import {buildDailyReceiptTrendRange, buildMonthlyReceiptTrend, trimReceiptTrendAfterLastMovement} from '@/lib/cash-register-trend';
-import {dateInputInTimeZone} from '@/lib/company-time';
+import {buildReportReceiptTrend} from '@/lib/report-analysis';
 import InfoHint from '@/components/InfoHint';
 import ReportCurrentMonthSwitch from '@/components/ReportCurrentMonthSwitch';
 import {selectReportPeriods} from '@/lib/report-period-selection';
@@ -111,28 +110,8 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const orderedBanks = orderBanks(banks);
     const expensePaymentMethods = orderPaymentMethods(paymentMethods, 'EXPENSE');
     const periodQuery = periodType === 'month' ? '' : `&period=${periodType}`;
-    let receiptChart = null;
-    if (mode === 'overall') {
-        const receiptAggregates = new Map<string, {day: string; count: number; total: number}>();
-        for (const income of report.incomes) {
-            if (income.incomeType !== 'CASH_REGISTER' || !income.creditDate) continue;
-            const day = dateInputInTimeZone(current.company.timeZone, new Date(income.creditDate));
-            const point = receiptAggregates.get(day) ?? {day, count: 0, total: 0};
-            point.count += 1;
-            point.total += Number(income.amount);
-            receiptAggregates.set(day, point);
-        }
-        const firstReceiptPeriod = reportPeriods[0];
-        const receiptTrend = firstReceiptPeriod && lastReportPeriod ? trimReceiptTrendAfterLastMovement(
-            periodType === 'year'
-                ? buildMonthlyReceiptTrend(year, [...receiptAggregates.values()])
-                : buildDailyReceiptTrendRange(
-                    `${firstReceiptPeriod.year}-${String(firstReceiptPeriod.month).padStart(2, '0')}-01`,
-                    `${lastReportPeriod.year}-${String(lastReportPeriod.month).padStart(2, '0')}-${new Date(Date.UTC(lastReportPeriod.year, lastReportPeriod.month, 0)).getUTCDate()}`,
-                    [...receiptAggregates.values()])
-        ) : [];
-        receiptChart = <CashRegisterReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'}/>;
-    }
+    const receiptTrend = buildReportReceiptTrend(report, current.company.timeZone, periodType === 'year');
+    const receiptChart = <CashRegisterReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'} quarterly={periodType === 'quarter'}/>;
     const currentReportHref = `/months/${year}/${month}?mode=${mode}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`;
     const periodLabel = periodType === 'month' ? 'mese' : periodType === 'quarter' ? 'trimestre' : 'anno';
     const periodTitle = periodType === 'year' ? 'dell’anno' : `del ${periodLabel}`;

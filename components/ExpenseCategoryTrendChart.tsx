@@ -53,12 +53,12 @@ export default function ExpenseCategoryTrendChart({data, reportPeriod}: {data: I
     <div className="income-channel-trend-heading">
       <div><h2 id="expense-category-trend-title">Andamento spese per categoria</h2><p className="muted">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Costi fiscali per mese di fatturazione.' : 'Pagamenti effettivi per mese, coerenti con il totale del report.') : 'Confronto degli importi registrati per data della spesa.'}</p></div>
       <div className="income-channel-trend-controls">
-        <div className="trend-mode-toggle" role="group" aria-label="Visualizzazione grafico spese">
-          <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} onClick={() => setView('total')}>Totale</button>
-          <button type="button" className={`trend-mode-button ${view === 'categories' ? 'is-active' : ''}`} onClick={() => setView('categories')}>Per categoria</button>
+        <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle" role="group" aria-label="Visualizzazione grafico spese">
+          <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>Totale</button>
+          <button type="button" className={`trend-mode-button ${view === 'categories' ? 'is-active' : ''}`} aria-pressed={view === 'categories'} onClick={() => setView('categories')}>Per categoria</button>
         </div>
-        {!reportPeriod ? <div className="trend-mode-toggle income-channel-period-toggle" role="group" aria-label="Periodo grafico spese">
-          {([['year', 'Anno'], ['q1', 'Tri 1'], ['q2', 'Tri 2'], ['q3', 'Tri 3'], ['q4', 'Tri 4']] as const).map(([value, label]) => <button type="button" key={value} className={`trend-mode-button ${period === value ? 'is-active' : ''}`} onClick={() => setPeriod(value)}>{label}</button>)}
+        {!reportPeriod ? <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle income-channel-period-toggle" role="group" aria-label="Periodo grafico spese">
+          {([['year', 'Anno'], ['q1', 'Tri 1'], ['q2', 'Tri 2'], ['q3', 'Tri 3'], ['q4', 'Tri 4']] as const).map(([value, label]) => <button type="button" key={value} className={`trend-mode-button ${period === value ? 'is-active' : ''}`} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>)}
         </div> : null}
       </div>
     </div>

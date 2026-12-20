@@ -1520,7 +1520,8 @@ html, body {
 }
 
 .income-channel-comparison-mode {
-  flex: 0 0 230px;
+  flex: 0 1 230px;
+  min-width: 0;
   width: 230px;
 }
 
@@ -1797,6 +1798,34 @@ html, body {
 .income-channel-trend-plot.is-report-quarter {
   grid-template-columns: repeat(3, minmax(64px, 1fr));
   min-width: 280px;
+}
+
+@media (max-width: 768px) {
+  .sales-channel-report,
+  .period-report-analysis .expense-category-trend-card {
+    .income-channel-trend-plot {
+      min-width: 0;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px 6px;
+      padding: 14px 6px;
+    }
+
+    .income-channel-month {
+      grid-template-rows: 18px 115px auto auto;
+    }
+
+    .income-channel-month-value {
+      font-size: 12px;
+    }
+
+    .income-channel-bar-stage {
+      background-size: 100% 50%;
+    }
+
+    .income-channel-comparison-chart.hidden-desktop + .income-channel-comparison-chart {
+      border-top: 1px solid var(--line);
+    }
+  }
 }
 
 .income-channel-month {
@@ -5540,6 +5569,8 @@ html, body {
 @media (max-width: 760px) {
   .income-channel-trend-legend > div {
     flex: 0 0 auto;
+    flex-grow: 1;
+    width: 100%;
   }
 }
 
@@ -6406,6 +6437,29 @@ html, body {
   }
 }
 
+@media (min-width: 761px) {
+  .income-channel-trend-controls {
+    min-width: 256px;
+  }
+}
+
+.report-sliding-toggle.chart-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(var(--switch-count), minmax(0, 1fr));
+
+  > .trend-mode-button {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+
+  &.income-channel-period-toggle {
+    --switch-count: 5;
+    &:has(> :nth-child(4).is-active) { --switch-position: 3; }
+    &:has(> :nth-child(5).is-active) { --switch-position: 4; }
+    > .trend-mode-button { padding-inline: 0; font-size: 12px; }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .report-sliding-toggle::before,
   .report-sliding-toggle > .trend-mode-button {
@@ -6435,7 +6489,7 @@ html, body {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .04em;
-  white-space: nowrap;
+  white-space: nowrap;income-channel-trend-legend
 
   &.is-hidden {
     position: absolute;

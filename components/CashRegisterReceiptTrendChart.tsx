@@ -10,7 +10,7 @@ function dayLabel(value: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat('it-IT', options).format(new Date(`${value}T12:00:00`)).replace('.', '');
 }
 
-export default function CashRegisterReceiptTrendChart({points, annual = false, periodSelector, headerActions, activeFilters}: {points: DailyReceiptTrend[]; annual?: boolean; periodSelector?: ReactNode; headerActions?: ReactNode; activeFilters?: ReactNode}) {
+export default function CashRegisterReceiptTrendChart({points, annual = false, quarterly = false, periodSelector, headerActions, activeFilters}: {points: DailyReceiptTrend[]; annual?: boolean; quarterly?: boolean; periodSelector?: ReactNode; headerActions?: ReactNode; activeFilters?: ReactNode}) {
   const scrollRef = useRecentChartScroll(`${annual}-${points[0]?.day ?? ''}-${points.at(-1)?.day ?? ''}-${points.length}`);
   const lastActiveIndex = points.reduce((last, point, index) => point.count ? index : last, 0);
   const [selectedIndex, setSelectedIndex] = useState(lastActiveIndex);
@@ -25,15 +25,15 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, p
     return {total, count, average: count ? total / count : 0, best};
   }, [points]);
 
-  const width = Math.max(720, points.length * 28);
+  const maxValue = Math.max(...points.map(point => point.total), 1);
+  const left = quarterly ? Math.max(88, euro(maxValue).length * 9 + 12) : 68;
+  const right = quarterly ? 32 : 20;
+  const width = Math.max(720, quarterly ? left + right + (points.length - 1) * 10 : points.length * 28);
   const height = 290;
-  const left = 68;
-  const right = 20;
   const top = 24;
   const bottom = 46;
   const chartWidth = width - left - right;
   const chartHeight = height - top - bottom;
-  const maxValue = Math.max(...points.map(point => point.total), 1);
   const x = (index: number) => left + chartWidth * index / Math.max(points.length - 1, 1);
   const y = (value: number) => top + (1 - value / maxValue) * chartHeight;
   const baseline = top + chartHeight;
@@ -41,6 +41,12 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, p
   const areaPoints = `${left},${baseline} ${linePoints} ${x(points.length - 1)},${baseline}`;
   const spansMonths = new Set(points.map(point => point.day.slice(0, 7))).size > 1;
   const labelEvery = points.length > 20 ? 3 : points.length > 12 ? 2 : 1;
+  function showDate(index: number) {
+    const last = points.length - 1;
+    if (index === 0 || index === last) return true;
+    if (quarterly) return index % 7 === 0 && x(last) - x(index) >= 60;
+    return index % labelEvery === 0;
+  }
 
   return <section className="card cash-register-trend-card fixed" aria-labelledby="cash-register-trend-title">
     <div className="cash-register-trend-heading">
@@ -59,7 +65,8 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, p
 
     {points.length ? <>
       <div ref={scrollRef} className="cash-register-trend-chart-scroll">
-        <svg className="cash-register-trend-chart" viewBox={`0 0 ${width} ${height}`} role="img"
+        <svg className={`cash-register-trend-chart${quarterly ? ' is-quarter' : ''}`} viewBox={`0 0 ${width} ${height}`} role="img"
+             style={quarterly ? {minWidth: width} : undefined}
              aria-label={`Grafico dell’incasso ${annual ? 'mensile' : 'giornaliero'} degli scontrini`}>
           <polygon className="cash-register-trend-area" points={areaPoints}/>
           {[0, maxValue / 2, maxValue].map((value, index) => {
@@ -73,9 +80,9 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, p
           })}
           <polyline className="cash-register-trend-line" points={linePoints}/>
           {points.map((point, index) => <g key={point.day}>
-            {index % labelEvery === 0 || index === points.length - 1
+            {showDate(index)
               ? <text className="cash-register-trend-day-label" x={x(index)} y={height - 18} textAnchor="middle">
-                  {dayLabel(point.day, annual ? {month: 'short'} : spansMonths ? {day: '2-digit', month: 'short'} : {day: '2-digit'})}
+                  {dayLabel(point.day, annual ? {month: 'short'} : quarterly || spansMonths ? {day: '2-digit', month: 'short'} : {day: '2-digit'})}
                 </text>
               : null}
             <circle

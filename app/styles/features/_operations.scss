@@ -990,6 +990,10 @@
   fill: #64748b;
   font-size: 10px;
   font-weight: 750;
+
+  .cash-register-trend-chart.is-quarter & {
+    font-size: 14px;
+  }
 }
 
 .cash-register-trend-area {
