@@ -53,6 +53,7 @@ type Props = {
     isExpenseDefault?: boolean;
     isIncomeDefault?: boolean;
     primary?: boolean;
+    iban?: string | null;
     canBePrimary?: boolean;
     iconOptions: readonly string[];
     updateAction: Action;
@@ -77,7 +78,7 @@ export default function PaymentCreditEditRow({
                                                  isExpenseDefault = false,
                                                  isIncomeDefault = false,
                                                  primary = false,
-                                                 canBePrimary = true,
+                                                 iban, canBePrimary = true,
                                                  iconOptions,
                                                  updateAction,
                                                  deleteAction,
@@ -147,6 +148,7 @@ export default function PaymentCreditEditRow({
           <form action={updateAction} className="form app-record-form payment-credit-expanded-form payment-credit-modal-form">
             <input type="hidden" name="id" value={id}/>
             {cashRegister ? <input type="hidden" name="cashRegisterManaged" value="1"/> : null}
+            {!kind && <label>IBAN<input name="iban" defaultValue={iban ?? ''} maxLength={64}/></label>}
             <label><span>Label</span><input name="name" defaultValue={name} maxLength={80} required/></label>
             <label><span>Icona</span><select name="icon" defaultValue={icon ?? ''}>
                 <option value="">Nessuna</option>

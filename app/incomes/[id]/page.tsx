@@ -3,6 +3,9 @@ import {incomeTypeLabel} from '@/lib/record-type-label';
 import InfoHint from '@/components/InfoHint';
 import RecordDetailDocument from '@/components/RecordDetailDocument';
 import RecordDetailAmount from '@/components/RecordDetailAmount';
+import {summarizeProforma} from '@/lib/proforma';
+import ProformaSummary from '@/components/ProformaSummary';
+import ProformaActions from '@/components/ProformaActions';
 import {canConvertIncome} from '@/lib/record-conversion';
 import BulkExpenseAttachmentsModal from '@/components/BulkExpenseAttachmentsModal';
 import DetailActionsBar from '@/components/DetailActionsBar';
@@ -116,7 +119,8 @@ export default async function IncomeDetailPage({params, searchParams}: {
     const vatRate = Number(income.vatRate.toString());
     const vatAmount = incomeVatAmount(income);
     const receiptSummary = income.incomeType === 'CASH_REGISTER' ? receiptLineSummary(existingReceiptLines(income)) : null;
-    const receiptVatLabel = receiptSummary?.mixed ? 'IVA mista' : vatRateLabel(vatRate);
+    const proforma = summarizeProforma(income.proforma);
+    const receiptVatLabel = proforma ? [...proforma.byRate.keys()].join('% / ') + '%' : receiptSummary?.mixed ? 'IVA mista' : vatRateLabel(vatRate);
     const netAmount = amount - vatAmount;
     // const supplierName = income.description?.trim() || 'Non indicato';
     const customerName = income.customer?.businessName?.trim() || 'Non indicato';
@@ -190,6 +194,8 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     <DetailActionsBar
                         primary={null}
                         secondary={<>
+                            {proforma && income.proformaNumber && hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && <ProformaActions
+                                id={income.id} number={income.proformaNumber} email={income.customer?.email ?? ''} company={current.company.name}/>}
                             <button className="btn btn-lg btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>
                             {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canConvertIncome(income) ? <Link className="btn btn-lg btn-option" href={`/incomes/${income.id}/convert`}><span className="btn-icon">⇄</span> Converti tipo</Link> : null}
                             <button className="btn btn-lg btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>
@@ -204,11 +210,11 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     <div>
                         <div className="record-detail-title-block">
                             <p className="record-detail-kicker">Incasso #{income.id}</p>
+                            <h1>{income.customer ? <Link href={`/clients/${income.customer.id}`}>{title}</Link> : title}</h1>
                             <div className="record-detail-meta-line income-detail-category">
                                 <span>{income.incomeCategory.icon} {income.incomeCategory.name}</span>
                             </div>
-                            <h1>{income.customer ? <Link href={`/clients/${income.customer.id}`}>{title}</Link> : title}</h1>
-                            <div className="income-detail-description">{income.description?.trim()}</div>
+                            {!proforma && <div className="income-detail-description">{income.description?.trim()}</div>}
                         </div>
                     </div>
 
@@ -252,7 +258,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     </div>
                     <div>
                         <span>IVA</span>
-                        <strong>{euro(vatAmount)} ({receiptVatLabel})</strong>
+                        <strong>{euro(vatAmount)}</strong>
                     </div>
                     <div className="record-detail-payment">
                         {/*<div className="record-detail-payment-icon">{creditStatus.icon}</div>*/}
@@ -268,21 +274,22 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     <span style={{width: `${Math.min(100, amount ? creditSummary.credited / amount * 100 : 0)}%`}}/>
                 </div>
 
+                {proforma && income.proformaNumber && <section className="record-detail-section income-detail-data-section">
+                    <div className="record-detail-section-heading"><h2>Proforma {income.proformaNumber}</h2></div>
+                    <ProformaSummary summary={proforma}/>
+                </section>}
                 <section className="record-detail-section income-detail-data-section">
                     <div className="record-detail-section-heading">
                         <div>
                             <div className="info-title-row"><h2>Dati incasso</h2><InfoHint compactOnly title="Dati incasso">Canale, accredito e metodo di pagamento.</InfoHint></div><p className="muted info-hint-desktop-text">Canale, accredito e metodo di pagamento.</p>
                         </div>
                     </div>
-                    <div className="record-detail-item record-detail-item-wide">
+                    {!proforma && <div className="record-detail-item record-detail-item-wide">
                         <span>Descrizione</span>
                         <strong>{income.description ?? 'Nessuna descrizione inserita.'}</strong>
-                    </div>
-                    <div className="record-detail-status-strip income-detail-data-strip">
-                        <div className="span-2"><span>Cliente</span><strong>{income.customer ?
-                            <Link href={`/clients/${income.customer.id}`}>{income.customer.businessName}</Link> : 'Non assegnato'}</strong>
-                        </div>
-                        <div>
+                    </div>}
+                    <div className="record-detail-status-strip income-detail-data-strip income-detail-order-data">
+                        <div className="income-detail-total">
                             <span>Incasso</span>
                             <strong>{euro(amount)}</strong>
                         </div>
@@ -318,13 +325,13 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     </div> : <p className="muted">Nessun accredito registrato.</p>}
                 </section>
 
-                <section className="record-detail-section">
+                <section className="record-detail-section income-detail-data-section">
                     <div className="record-detail-section-heading">
                         <div>
                             <div className="info-title-row"><h2>Dati contabili</h2><InfoHint compactOnly title="Dati contabili">Periodo fiscale, rilevanza, IVA e fatturazione.</InfoHint></div><p className="muted info-hint-desktop-text">Periodo fiscale, rilevanza, IVA e fatturazione.</p>
                         </div>
                     </div>
-                    <div className="record-detail-status-strip">
+                    <div className="record-detail-status-strip income-detail-data-strip income-detail-accounting">
                         <div>
                             <span>Contabilità</span><strong>{formatPeriod(income.billingMonth, income.billingYear)}</strong>
                         </div>

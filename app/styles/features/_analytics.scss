@@ -6403,12 +6403,20 @@ html, body {
     --switch-count: 3;
   }
 
+  &:has(> .trend-mode-button:nth-child(4)) {
+    --switch-count: 4;
+  }
+
   &:has(> .trend-mode-button:nth-child(2).is-active) {
     --switch-position: 1;
   }
 
   &:has(> .trend-mode-button:nth-child(3).is-active) {
     --switch-position: 2;
+  }
+
+  &:has(> .trend-mode-button:nth-child(4).is-active) {
+    --switch-position: 3;
   }
 
   &::before {

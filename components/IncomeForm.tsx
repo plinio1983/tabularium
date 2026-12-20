@@ -1,5 +1,8 @@
 "use client";
 
+import ProformaEditor from './ProformaEditor';
+import {ProformaReviewItems} from './ProformaSummary';
+import {fiscalDocument, newLine, summarizeProforma, type Proforma} from '@/lib/proforma';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import {InvoiceStatusButtons} from '@/components/InvoiceControls';
 import Link from 'next/link';
@@ -22,6 +25,8 @@ import {formatItalianCompactDate} from '@/lib/date-format';
 import {resolveCustomerSalesChannelId} from '@/lib/customer-defaults';
 
 type InitialIncome = {
+    proforma?: unknown;
+    proformaVat?: string;
     id?: number;
     customerId?: number | null;
     salesChannelId?: number;
@@ -192,6 +197,18 @@ export default function IncomeForm({
     const initialSalesChannelId = initialIncome?.salesChannelId
         ? String(initialIncome.salesChannelId)
         : String(resolveCustomerSalesChannelId(salesChannels, initialCustomer?.defaultSalesChannelId) ?? "");
+    const [proforma, setProforma] = useState(Boolean(initialIncome?.proforma));
+    const [documentData, setDocumentData] = useState<Proforma>(() => {
+        const saved = summarizeProforma(initialIncome?.proforma)?.data;
+        if (!saved) return {included: false, lines: [newLine()]};
+        return {...saved, lines: saved.lines.map(line => ({
+            ...line, quantity: line.quantity.replace(".", ","), price: line.price.replace(".", ",")
+        }))};
+    });
+    const [proformaFiscal, setProformaFiscal] = useState(initialIncome?.isFiscal ?? true);
+    const [validationRequest, setValidationRequest] = useState(0);
+    const summary = useMemo(() => proforma ? summarizeProforma(fiscalDocument(documentData, proformaFiscal)) : null,
+        [proforma, documentData, proformaFiscal]);
     const [amount, setAmount] = useState(normalizeMoney(initialIncome?.amount).replace(".", ","));
     const [salesChannelId, setSalesChannelId] = useState(initialSalesChannelId);
     const [orderDate, setOrderDate] = useState(toDateInput(initialIncome?.orderDate) || today);
@@ -221,7 +238,8 @@ export default function IncomeForm({
         return [];
     });
     const [openCreditKey, setOpenCreditKey] = useState<number | null>(null);
-    const [isFiscal, setIsFiscal] = useState(initialIncome?.isFiscal ?? true);
+    const [simpleFiscal, setIsFiscal] = useState(initialIncome?.isFiscal ?? true);
+    const isFiscal = proforma ? proformaFiscal : simpleFiscal;
     const [invoiceStatus, setInvoiceStatus] = useState(initialIncome?.invoiceStatus ?? "NON_INVIATA");
     const [vatRate, setVatRate] = useState(normalizeMoney(initialIncome?.vatRate) || "22");
     const [mobileStep, setMobileStep] = useState(() => Math.max(1, Math.min(7, initialMobileStep)));
@@ -233,11 +251,12 @@ export default function IncomeForm({
     const didOpenNewCredit = useRef(false);
     const amountKeyStateRef = useRef<{ separatorDigits: 0 | 1 | null }>({separatorDigits: null});
     const normalizedAmount = amount.replace(",", ".");
-    const amountValue = Number(normalizedAmount || 0);
+    const amountValue = proforma ? (summary?.gross ?? 0)/100 : Number(normalizedAmount || 0);
     const activeVatRate = isFiscal ? Number(vatRate || 0) : 0;
     const netAmount = useMemo(() => activeVatRate > 0 ? amountValue / (1 + activeVatRate / 100) : amountValue, [amountValue, activeVatRate]);
 
     const creditedAmount = credits.reduce((sum, credit) => sum + Number(credit.amount || 0), 0);
+    const excessCredit = Boolean(summary && creditedAmount > amountValue + 0.005);
     const creditResidual = Math.max(0, amountValue - creditedAmount);
     const creditState = incomeCreditState({amount: amountValue, credits, dueDate}, new Date(), timeZone);
     const isCredited = creditState === 'ACCREDITATO';
@@ -351,11 +370,16 @@ export default function IncomeForm({
     }
 
     useEffect(() => {
-        if (mobileStep === 2 && window.matchMedia("(max-width: 900px)").matches) focusAmount();
-    }, [mobileStep]);
+        if (!proforma && mobileStep === 3 && window.matchMedia("(max-width: 900px)").matches) focusAmount();
+    }, [mobileStep, proforma]);
 
     function validateMobileStep() {
-        if (mobileStep === 2) {
+        if (mobileStep === 4 && excessCredit) return false;
+        if (mobileStep === 3 && proforma && !summary) {
+            setValidationRequest(count => count + 1);
+            return false;
+        }
+        if (mobileStep === 3 && !proforma) {
             const amountIsValid = Number.isFinite(amountValue) && amountValue > 0;
             amountRef.current?.setCustomValidity(amountIsValid ? "" : "Inserisci un importo maggiore di zero.");
             if (!amountIsValid) {
@@ -377,7 +401,12 @@ export default function IncomeForm({
 
     function goToMobileStep(step: number) {
         setMobileStep(Math.max(1, Math.min(7, step)));
-        window.requestAnimationFrame(() => formRef.current?.scrollIntoView({behavior: "smooth", block: "start"}));
+        window.requestAnimationFrame(() => {
+            const form = formRef.current;
+            if (!form) return;
+            form.scrollTop = 0;
+            form.scrollIntoView({block: "start", behavior: "instant"});
+        });
     }
 
     function nextMobileStep() {
@@ -398,6 +427,19 @@ export default function IncomeForm({
                 nextMobileStep();
             }
         }
+        if (!event.defaultPrevented && proforma && !accountingOnly && (!summary || excessCredit)) {
+            event.preventDefault();
+            if (!summary) {
+                setMobileStep(3);
+                setValidationRequest(count => count + 1);
+            } else {
+                const section = formRef.current?.querySelector<HTMLDetailsElement>(".income-credits-section");
+                if (section) section.open = true;
+                if (window.matchMedia("(max-width: 900px)").matches) goToMobileStep(4);
+                else section?.scrollIntoView({block: "center"});
+            }
+            return;
+        }
         if (!event.defaultPrevented && onSubmitData) {
             event.preventDefault();
             onSubmitData(new FormData(event.currentTarget));
@@ -415,9 +457,9 @@ export default function IncomeForm({
             <div className="app-form-wizard-header full">
                 <div className="app-form-wizard-heading">
                     <span>Passaggio {mobileStep} di 7</span>
-                    <strong>{["Vendita", "Importo", "Cliente", "Accredito", "Contabilità", "Riepilogo", "Allegati"][mobileStep - 1]}</strong>
+                    <strong>{["Vendita", "Cliente", proforma ? summary ? "Voci · " + formatEuro(amountValue) : "Voci proforma" : "Importo", "Accredito", "Contabilità", "Riepilogo", "Allegati"][mobileStep - 1]}</strong>
                 </div>
-                <InfoHint compactOnly title="Informazioni sul passaggio">{["Dati principali della vendita e date dell’incasso.", "Importo, fiscalità e aliquota IVA.", "Cliente, canale di vendita e descrizione.", "Importi, date, metodi e conti di destinazione degli accrediti.", "Stato fattura e periodo contabile.", "Controlla i dati prima di salvare.", "Allega fatture, documenti e ricevute."][mobileStep - 1]}</InfoHint>
+                <InfoHint compactOnly title="Informazioni sul passaggio">{["Dati principali della vendita e date dell’incasso.", proforma ? "Cliente e canale di vendita. Inserisci le descrizioni nelle singole voci." : "Cliente, canale di vendita e descrizione.", proforma ? "Inserisci le voci e scegli se i prezzi includono l’IVA. Quantità e prezzo accettano fino a quattro decimali." : "Importo, fiscalità e aliquota IVA.", "Importi, date, metodi e conti di destinazione degli accrediti.", "Stato fattura e periodo contabile.", "Controlla i dati prima di salvare.", "Allega fatture, documenti e ricevute."][mobileStep - 1]}</InfoHint>
                 <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep} di 7`}>
                     <span style={{width: `${mobileStep / 7 * 100}%`}}/>
                 </div>
@@ -451,28 +493,52 @@ export default function IncomeForm({
                         </span>
                     </DateField>
 
-                    <CustomerAutocomplete customers={customers} salesChannels={salesChannels} initialCustomerId={initialIncome?.customerId}
+                    <CustomerAutocomplete wizardStepClass="app-form-wizard-step app-form-wizard-step-2"
+                                          customers={customers} salesChannels={salesChannels} initialCustomerId={initialIncome?.customerId}
                                           onValueChange={setCustomerName}
                                           onCustomerSelected={customer => {
                                               if (!customer) return;
                                               setSalesChannelId(String(resolveCustomerSalesChannelId(salesChannels, customer.defaultSalesChannelId) ?? ""));
                                           }}/>
 
-                    <SelectField className="app-form-wizard-step app-form-wizard-step-3" label="Canale di vendita" icon="▣" name="salesChannelId" value={salesChannelId} onChange={setSalesChannelId} required options={salesChannels.map(option => ({
+                    <SelectField className="app-form-wizard-step app-form-wizard-step-2" label="Canale di vendita" icon="▣" name="salesChannelId" value={salesChannelId} onChange={setSalesChannelId} required options={salesChannels.map(option => ({
                         value: option.id,
                         label: option.name
                     }))}/>
 
-                    <DescriptionAutocomplete endpoint="/api/income-descriptions" label="Descrizione"
-                                             placeholder="Descrizione dell'incasso"
-                                             initialValue={initialIncome?.description ?? ""}
-                                             onValueChange={setDescription}
-                                             className="full app-form-wizard-step app-form-wizard-step-3"/>
+                    {!preserveLinkedRecords && !initialIncome?.id && <div className="pf-mode app-form-wizard-step app-form-wizard-step-2">
+                        <span className="app-form-field-label">Modalità incasso</span>
+                        <div className="pf-switch trend-mode-toggle report-sliding-toggle" role="group" aria-label="Modalità incasso">
+                            {[false, true].map(value => <button key={String(value)} type="button"
+                                className={`btn-lg trend-mode-button${proforma === value ? ' is-active' : ''}`}
+                                aria-pressed={proforma === value} onClick={() => setProforma(value)}>
+                                {value ? 'Proforma' : 'Semplice'}
+                            </button>)}
+                        </div>
+                    </div>}
+
+                    {!proforma && <DescriptionAutocomplete
+                        endpoint="/api/income-descriptions"
+                        label="Descrizione"
+                        placeholder="Descrizione dell'incasso"
+                        initialValue={description}
+                        onValueChange={setDescription}
+                        className="full app-form-wizard-step app-form-wizard-step-2"
+                    />}
 
                 </div>
             </details>
 
-            <details className="form-section full income-form-section income-amount-section app-form-wizard-step app-form-wizard-step-2" open>
+            {proforma ? <details key="proforma" className="form-section full income-form-section income-amount-section app-form-wizard-step app-form-wizard-step-3" open>
+                <summary>
+                    <span className="info-label-row"><span>Voci proforma</span><InfoHint compactOnly title="Voci proforma">Inserisci quantità e prezzo unitario con un massimo di quattro decimali.</InfoHint></span>
+                    <small className="info-hint-desktop-text">Quantità, prezzi e IVA per voce</small>
+                </summary>
+                <div className="form-section-grid income-form-section-grid">
+                    <ProformaEditor value={documentData} onChange={setDocumentData} summary={summary} fiscal={isFiscal}
+                        onFiscal={setProformaFiscal} validationRequest={validationRequest}/>
+                </div>
+            </details> : <details className="form-section full income-form-section income-amount-section app-form-wizard-step app-form-wizard-step-3" open>
                 <summary>
                     <span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly title="Importo e IVA">Fiscalità, importo e aliquota IVA</InfoHint></span><small className="info-hint-desktop-text">Fiscalità, importo e aliquota IVA</small>
                 </summary>
@@ -513,7 +579,7 @@ export default function IncomeForm({
                         <AmountFiscalOptions mobile fiscal={isFiscal} vatRate={vatRate} onFiscalChange={value => {toggleFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                     </div>
                 </div>
-            </details>
+            </details>}
 
             <details className="form-section full income-form-section income-payment-section income-credits-section app-form-wizard-step app-form-wizard-step-4" open>
                 <summary>
@@ -536,6 +602,9 @@ export default function IncomeForm({
                             </button>
                         </div>
 
+                        {excessCredit && <p className="pf-error full" role="alert">
+                            Gli accrediti superano il totale della proforma di {formatEuro(creditedAmount - amountValue)}.
+                        </p>}
                         {credits.map((credit, index) => {
                             const isOpen = openCreditKey === credit.key;
                             const method = paymentMethods.find(item => String(item.id) === credit.paymentMethodId);
@@ -641,6 +710,7 @@ export default function IncomeForm({
                     <strong>{formatEuro(amountValue)}</strong>
                 </div>
                 <div className="record-review-grid">
+                            {summary && <ProformaReviewItems summary={summary}/>}
                             <div className="record-review-item">
                                 <i aria-hidden="true">◷</i><span>Data ordine<strong>{formatDateInputLabel(orderDate) || "Non indicata"}</strong></span>
                             </div>
@@ -650,9 +720,9 @@ export default function IncomeForm({
                             <div className="record-review-item wide">
                                 <i aria-hidden="true">◎</i><span>Cliente<strong>{customerName || "Non indicato"}</strong></span>
                             </div>
-                            <div className="record-review-item wide">
+                            {!proforma && <div className="record-review-item wide">
                                 <i aria-hidden="true">≡</i><span>Descrizione<strong>{description || "Non indicata"}</strong></span>
-                            </div>
+                            </div>}
                             <div className="record-review-item wide">
                                 <i aria-hidden="true">▣</i><span>Canale di vendita<strong>{salesChannels.find(channel => String(channel.id) === salesChannelId)?.name ?? "Non indicato"}</strong></span>
                             </div>
@@ -660,7 +730,7 @@ export default function IncomeForm({
                                 <i aria-hidden="true">▦</i><span>Periodo contabile<strong>{billingPeriod || "Non indicato"}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isFiscal ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
+                                <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isFiscal ? summary ? [...summary.byRate.keys()].map(rate => rate+"%").join(" / ") : `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
                             </div>
                             <div className="record-review-item wide">
                                 <i aria-hidden="true">▤</i><span>Stato fattura<strong>{!isFiscal ? "Non prevista" : invoiceStatus === "EMESSA" ? "Emessa" : invoiceStatus === "PARZIALE" ? "Fatturata parzialmente" : "Non inviata"}</strong></span>

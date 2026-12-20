@@ -36,6 +36,7 @@ export default async function NewIncomePage({ searchParams }: { searchParams?: P
     </div>
     <IncomeCreationSwitcher
       initialIncome={copyIncome ? {
+        proforma: copyIncome.proforma,
         customerId: copyIncome.customerId,
         salesChannelId: copyIncome.salesChannelId,
         orderDate: clampDateToToday(copyIncome.orderDate ?? copyIncome.creditDate),

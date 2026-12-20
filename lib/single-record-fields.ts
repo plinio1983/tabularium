@@ -29,7 +29,7 @@ export async function updateSingleRecordFields(db: PrismaClient, kind: 'expenses
           const rawCustomer = String(form.get('customerId') ?? '');
           const customer = rawCustomer ? await tx.customer.findFirst({where: {id: id('customerId'), workspaceId, systemRole: null}}) : null;
           const channel = await tx.incomeSalesChannel.findFirst({where: {id: id('salesChannelId'), workspaceId}});
-          if ((rawCustomer && !customer) || !channel) throw new Error('Cliente o canale non validi.');
+          if (((record.proformaNumber || rawCustomer) && !customer) || !channel) throw new Error('Cliente o canale non validi.');
           await tx.income.update({where: {id: record.id}, data: {customerId: customer?.id ?? null, salesChannelId: channel.id, description}});
         }
         return;
@@ -53,6 +53,7 @@ export async function updateSingleRecordFields(db: PrismaClient, kind: 'expenses
         const record = await tx.income.findFirst({where, include: {credits: true}});
         if (!record || record.incomeType !== 'STANDARD') throw new Error('Documento non modificabile.');
         if (!details) {await tx.income.update({where: {id: record.id}, data: {notes}}); return;}
+        if (record.proformaNumber && details.amount !== Number(record.amount)) throw new Error('Modifica le voci della proforma per aggiornare il totale.');
         const credited = record.credits.length ? record.credits.reduce((sum, credit) => sum + Number(credit.amount), 0) : record.isCredited ? Number(record.amount) : 0;
         if (details.amount + 0.005 < credited) throw new Error('Importo inferiore agli accrediti registrati.');
         await tx.income.update({where: {id: record.id}, data: {amount: details.amount, ...(action === 'change_details' ? {description: details.description} : {}), isCredited: details.amount > 0 && credited >= details.amount - 0.005}});

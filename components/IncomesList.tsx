@@ -1,3 +1,5 @@
+import MobileIncomeBadge from '@/components/MobileIncomeBadge';
+import {proformaRates} from '@/lib/proforma';
 import IncomeSelectAllMenu from '@/components/IncomeSelectAllMenu';
 import DesktopReceiptGroup, {DesktopReceiptDescription} from '@/components/DesktopReceiptGroup';
 import IncomeReceiptSelectionController from '@/components/IncomeReceiptSelectionController';
@@ -29,6 +31,8 @@ import BulkCopyIncomesModal from '@/components/BulkCopyIncomesModal';
 import type {ReactNode} from 'react';
 
 type IncomeItem = {
+    proformaNumber?: string | null;
+    proforma?: unknown;
     incomeType?: string;
     recurringIncomeId?: number | null;
     id: number;
@@ -238,7 +242,7 @@ export default function IncomesList({
                         <button type="button" className="btn btn-lg btn-option" data-bulk-convert="incomes"
                                 data-bulk-form={formId}
                                 data-convert-eligible-ids={incomes.filter(item => canConvertIncome({
-                                    incomeType: item.incomeType ?? 'STANDARD',
+                                    proformaNumber: item.proformaNumber, incomeType: item.incomeType ?? 'STANDARD',
                                     recurringIncomeId: item.recurringIncomeId ?? null
                                 })).map(item => item.id).join(',')}
                                 data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
@@ -359,6 +363,7 @@ export default function IncomesList({
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row">
+                                    <MobileIncomeBadge income="receipt"/>
                                     <div className="left-side flex-grow pl-6">
                                         <span className="text-secondary strong mobile-record-category">{group.salesChannelIcon ?? ''} {group.salesChannel}</span>
                                         <div
@@ -369,8 +374,6 @@ export default function IncomesList({
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row income-mobile-status-row">
-                                    <span className="badge income-badge-compact">🧾 Scontrini</span>
-                                    {/*<span className="badge">IVA &nbsp;{aggregateVatLabel(group)}</span>*/}
                                     <span className={badgeClass(incomeCreditStatusStyles.ACCREDITATO.className)}>
                                     {incomeCreditStatusStyles.ACCREDITATO.icon} {incomeCreditStatusStyles.ACCREDITATO.label}
                                 </span>
@@ -416,7 +419,7 @@ export default function IncomesList({
                                         <span className="text-muted">
                                         {/*<span className={badgeClass(vatStyle.className)}>• &nbsp;{Number(income.vatRate)}%</span>*/}
                                             <span
-                                                className="text-mmuted">&nbsp; • &nbsp;{Number(income.vatRate)}%</span>
+                                                className="text-mmuted">&nbsp; • &nbsp;{income.proforma ? proformaRates(income.proforma).join("% / ") : Number(income.vatRate)}%</span>
                                     </span>
                                         <small
                                             className="text-pre text-muted hidden-xs-up">&nbsp; • &nbsp;{formatMonthPeriod(income.billingMonth)}</small>
@@ -443,8 +446,7 @@ export default function IncomesList({
 
                                 </div>
                                 <div className="mobile-record-title-row">
-                                    {income.recurringIncomeId ? <span
-                                        className="badge color-badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null}
+                                    <MobileIncomeBadge income={income}/>
                                     <div className="left-side flex-grow pl-6">
                                         <span>{hideCustomer ? (income.description || 'Incasso senza descrizione') : income.customer?.businessName}</span>
                                         {!hideCustomer ?
@@ -609,14 +611,14 @@ export default function IncomesList({
                             <Link className="supplier-table-link"
                                 href={`/clients/${income.customer.id}?returnTo=${returnTo}`}>{income.customer.businessName}</Link> : '-'}</td> : null}
                         {/*<td>{fiscalBadge(income)}</td>*/}
-                        <td className="cell-fiscal">{vatBadge(income.vatRate)}</td>
+                        <td className="cell-fiscal">{income.proforma ? proformaRates(income.proforma).join("% / ") + "%" : vatBadge(income.vatRate)}</td>
                         <td className="cell-amount">
                             <strong className={moneyTone(Number(income.amount))}>{euro(Number(income.amount))}</strong>
                             <span className="income-table-payment-icon" title={income.paymentMethodRef.name}
                                   aria-label={`Metodo di pagamento: ${income.paymentMethodRef.name}`}>{income.paymentMethodRef.icon ?? '•'}</span>
                         </td>
                         <td className="cell-description">{income.recurringIncomeId ? <span
-                            className="badge color-badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null} {income.description ?? '-'}</td>
+                            className="badge color-badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null} {income.proformaNumber && <span className="badge">Proforma {income.proformaNumber}</span>} {income.description ?? '-'}</td>
                         <td className="cell-credit-state">
                             {/*{ creditState === 'ACCREDITATO' ? <small className="text-ok strong">{status.icon} {statusLabel}</small> : <span className={badgeClass(status.className)}>{status.icon} {statusLabel}</span>}*/}
                             <span className={badgeClass(status.className)}>{status.icon} {statusLabel}</span>

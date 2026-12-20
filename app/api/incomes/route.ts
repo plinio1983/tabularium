@@ -1,6 +1,7 @@
+import {nextProformaNumber} from '@/lib/proforma-number';
+import {parseIncomeInput} from '@/lib/income-input';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
 import { getWorkspaceApiAccess, getWorkspaceContext, workspaceOperationalRoles } from '@/lib/auth';
 import { appendFlash } from '@/lib/flash';
 import { pathFromUrl, redirectToPath } from '@/lib/redirect';
@@ -9,31 +10,6 @@ import { writeAuditLog } from '@/lib/audit';
 import { parseIncomeCredits, validateIncomeCredits } from '@/lib/income-credits';
 import {resolveDefaultIncomeCategory} from '@/lib/income-category';
 import {AttachmentValidationError, saveExpenseAttachmentFiles} from '@/lib/attachments';
-
-const BooleanFromForm = z.preprocess((value) => value === true || value === 'true' || value === 'on' || value === '1', z.boolean());
-const InvoiceStatusFromForm = z.preprocess(
-  value => value === '' ? null : value,
-  z.enum(['NON_INVIATA', 'PARZIALE', 'EMESSA']).optional().nullable()
-);
-
-const IncomeSchema = z.object({
-  customerId: z.coerce.number().int().positive(),
-  salesChannelId: z.coerce.number().int().positive(),
-  orderDate: z.string().min(1),
-  dueDate: z.string().min(1),
-  description: z.string().optional().nullable(),
-  amount: z.coerce.number().nonnegative(),
-  paymentMethodId: z.coerce.number().int().positive().optional(),
-  creditBankId: z.coerce.number().int().positive().optional(),
-  creditDate: z.string().optional(),
-  isCredited: BooleanFromForm.default(false),
-  billingPeriod: z.string().regex(/^\d{4}-\d{2}$/),
-  isFiscal: BooleanFromForm.default(true),
-  invoiceStatus: InvoiceStatusFromForm,
-  vatRate: z.coerce.number().default(22),
-  notes: z.string().optional().nullable()
-});
-
 
 function safePath(value: string | null, fallback: string, requestUrl: string) {
   const path = pathFromUrl(value, fallback);
@@ -66,7 +42,9 @@ export async function POST(request: Request) {
   const wantsJson = request.headers.get('accept')?.includes('application/json') || request.headers.get('x-requested-with') === 'fetch';
   const formData = isForm ? await request.formData() : null;
   const raw = formData ? Object.fromEntries(formData.entries()) : await request.json();
-  const parsed = IncomeSchema.parse(raw);
+  const input = parseIncomeInput(raw);
+  if ('error' in input) return NextResponse.json({error: input.error}, {status:400});
+  const {parsed, proforma} = input;
   let credits = parseIncomeCredits(formData, (raw as any).credits);
   if (!credits.length && parsed.isCredited && parsed.paymentMethodId && parsed.creditBankId && parsed.creditDate) {
     credits = [{creditDate: parsed.creditDate, paymentMethodId: parsed.paymentMethodId, bankId: parsed.creditBankId, amount: parsed.amount}];
@@ -106,7 +84,7 @@ export async function POST(request: Request) {
     }
     throw error;
   }
-  const income = await prisma.income.create({
+  const income = await prisma.$transaction(async tx => tx.income.create({
     data: {
       workspaceId: current.workspace.id,
       companyId: current.company.id,
@@ -115,6 +93,9 @@ export async function POST(request: Request) {
       incomeCategoryId: incomeCategory.id,
       description: parsed.description || null,
       amount: parsed.amount,
+      proformaNumber: proforma ? await nextProformaNumber(tx, current.company.id, new Date(parsed.orderDate).getUTCFullYear()) : null,
+      proforma: proforma?.data,
+      proformaVat: proforma ? proforma.vat / 100 : null,
       paymentMethodId: legacyMethod.id,
       creditBankId: legacyBank.id,
       orderDate: new Date(parsed.orderDate),
@@ -135,7 +116,7 @@ export async function POST(request: Request) {
       }))} : undefined,
       attachments: attachments.length ? {create: attachments} : undefined,
     }
-  });
+  }));
   await writeAuditLog({
     workspaceId: current.workspace.id,
     userId: current.user.id,

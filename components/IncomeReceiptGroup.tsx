@@ -1,5 +1,6 @@
 'use client';
 
+import MobileIncomeBadge from '@/components/MobileIncomeBadge';
 import {useLayoutEffect, useRef, useState} from 'react';
 import ReceiptDisclosureIndicator from '@/components/ReceiptDisclosureIndicator';
 import {animateReceiptLayout, captureReceiptLayout, type ReceiptLayout} from '@/lib/receipt-expansion-motion';
@@ -77,6 +78,7 @@ export default function IncomeReceiptGroup({group, receipts, mobile = false, hid
                 <span className="ml-12 mobile-record-date text-pre">{mobileDateLabel(receipt.creditDate)}</span></div>
             </div>
             <div className="mobile-record-title-row">
+              <MobileIncomeBadge income="receipt"/>
               <div className="left-side flex-grow pl-6 receipt-mobile-description-container">
                 <span className="receipt-mobile-description receipt-primary-text">{receipt.description?.trim() || `Scontrino #${receipt.id}`}</span>
                 <div className="mobile-record-subtitle">{expanded && receipts.length > 1 ?
@@ -121,6 +123,7 @@ export default function IncomeReceiptGroup({group, receipts, mobile = false, hid
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row">
+                                    <MobileIncomeBadge income="receipt"/>
                                     <div className="left-side flex-grow pl-6 receipt-mobile-description-container">
                                         <div className="receipt-cumulative-heading">
                                             <span className="receipt-mobile-description receipt-primary-text">Scontrini</span>

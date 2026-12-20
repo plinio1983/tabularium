@@ -11,6 +11,7 @@ const CustomerSchema = z.object({
   alias: z.string().trim().optional().transform(value => value || null),
   email: z.string().trim().optional().transform(value => value || null),
   vatNumber: z.string().trim().optional().transform(value => value || null),
+  address: z.string().trim().max(240).optional().transform(value => value || null),
   taxCodeSdi: z.string().trim().optional().transform(value => value || null),
   pec: z.string().trim().optional().transform(value => value || null),
   iban: z.string().trim().optional().transform(value => value || null),

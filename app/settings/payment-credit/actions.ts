@@ -62,7 +62,7 @@ export async function createBankAction(formData: FormData) {
   if (existing) settingsError('bank_exists');
 
   await prisma.$transaction(async tx => {
-    const bank = await tx.bank.create({ data: { workspaceId: current.workspace.id, name, icon } });
+    const bank = await tx.bank.create({ data: { iban: String(formData.get("iban") ?? "").trim().slice(0,64) || null, workspaceId: current.workspace.id, name, icon } });
     if (primary) {
       await tx.company.update({
         where: { id: current.company.id },
@@ -89,7 +89,7 @@ export async function updateBankAction(formData: FormData) {
   if (duplicate) settingsError('bank_exists');
 
   await prisma.$transaction(async tx => {
-    await tx.bank.update({ where: { id }, data: { name, icon } });
+    await tx.bank.update({ where: { id }, data: { iban: formData.has("iban") ? String(formData.get("iban")).trim().slice(0,64) || null : undefined, name, icon } });
     if (primary) {
       await tx.company.update({
         where: { id: current.company.id },

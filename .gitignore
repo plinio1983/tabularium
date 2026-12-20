@@ -11,6 +11,7 @@ backups/
 prisma/migrations
 !prisma/migrations/
 prisma/migrations/*
+!prisma/migrations/20261220190000_income_proforma/
 !prisma/migrations/20261220120000_expense_invoiced_amount/
 !prisma/migrations/20261220120000_expense_invoiced_amount/migration.sql
 !prisma/migrations/20261025120000_tracking_supplier/

@@ -31,7 +31,8 @@ export function receiptLinesData(lines: ReceiptLine[]) {
 export function incomeFiscalAmount(record: {amount: unknown; isFiscal?: boolean; receiptFiscalAmount?: unknown; incomeType?: string}) {
   return record.receiptFiscalAmount != null && (!record.incomeType || record.incomeType === 'CASH_REGISTER') ? Number(record.receiptFiscalAmount) : record.isFiscal ? Number(record.amount) : 0;
 }
-export function incomeVatAmount(record: {amount: unknown; isFiscal?: boolean; vatRate?: unknown; receiptVatAmount?: unknown; incomeType?: string}) {
+export function incomeVatAmount(record: {proformaVat?: unknown; amount: unknown; isFiscal?: boolean; vatRate?: unknown; receiptVatAmount?: unknown; incomeType?: string}) {
+  if (record.proformaVat != null) return Number(record.proformaVat);
   if (record.receiptVatAmount != null && (!record.incomeType || record.incomeType === 'CASH_REGISTER')) return Number(record.receiptVatAmount);
   const rate = Number(record.vatRate || 0);
   return record.isFiscal && rate ? Number(record.amount) * rate / (100 + rate) : 0;

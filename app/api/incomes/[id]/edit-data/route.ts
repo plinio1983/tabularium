@@ -24,6 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return NextResponse.json({
     income: {
       id: income.id,
+      proforma: income.proforma,
       incomeType: income.incomeType,
       customerId: income.customerId,
       salesChannelId: income.salesChannelId,

@@ -1,7 +1,7 @@
 import InfoHint from '@/components/InfoHint';
 import type {ReactNode} from 'react';
 
-type Customer = { businessName?: string; alias?: string | null; email?: string | null; vatNumber?: string | null; taxCodeSdi?: string | null; pec?: string | null; iban?: string | null; swift?: string | null; internalNotes?: string | null; defaultSalesChannelId?: number | null };
+type Customer = { address?: string | null; businessName?: string; alias?: string | null; email?: string | null; vatNumber?: string | null; taxCodeSdi?: string | null; pec?: string | null; iban?: string | null; swift?: string | null; internalNotes?: string | null; defaultSalesChannelId?: number | null };
 type SalesChannel = {id: number; name: string; icon?: string | null};
 
 function Field({name, label, icon, className = '', children}: {
@@ -36,6 +36,9 @@ export default function ClientFormFields({ customer, salesChannels }: { customer
         </Field>
         <Field name="vatNumber" label="P.IVA / C.F." icon="#">
           <input id="client-vatNumber" name="vatNumber" defaultValue={customer?.vatNumber ?? ''} placeholder="IT01234567890" autoComplete="off" maxLength={32}/>
+        </Field>
+        <Field name="address" label="Indirizzo completo" icon="⌂">
+          <input id="client-address" name="address" defaultValue={customer?.address ?? ''} maxLength={240}/>
         </Field>
         <Field name="taxCodeSdi" label="Cod. SDI" icon="▤">
           <input id="client-taxCodeSdi" name="taxCodeSdi" defaultValue={customer?.taxCodeSdi ?? ''} placeholder="Es. ABC1234" autoComplete="off" maxLength={16}/>

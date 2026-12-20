@@ -503,6 +503,7 @@ export default async function IncomesPage({searchParams}: {
             invalid_bulk_sales_channel: 'Seleziona un canale di vendita valido. La modifica è disponibile soltanto per gli incassi standard.',
             invalid_bulk_accounting: 'Modifica non eseguita: controlla le informazioni fiscali e contabili selezionate.',
             invalid_bulk_records: 'La modifica bulk è disponibile soltanto per gli incassi standard.',
+            proforma_vat: 'Modifica fiscalità e IVA delle proforme nelle singole voci.',
             invalid_bulk_copy_options: 'Copia non eseguita: controlla le opzioni per date e accrediti.',
             invalid_attachment: 'Allegato non valido. Usa PDF, JPG, PNG, WebP, XML o P7M fino a 10 MB.',
             not_found: 'Incasso non trovato.',

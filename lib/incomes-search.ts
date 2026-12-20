@@ -1,3 +1,4 @@
+import {proformaRates} from './proforma';
 import {entityFilterId} from './linked-record-list';
 import {accountingMonthRange} from './period-selector';
 import {incomeFiscalAmount} from './cash-register-lines';
@@ -315,13 +316,13 @@ export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnTy
     if (!amountMatchesFilter(Number(income.amount.toString()), amountFilterValue)) return false;
     if (paymentMethodFilter && !income.credits.some(credit => credit.paymentMethodId === incomePaymentMethods.find(method => method.name === paymentMethodFilter)?.id)) return false;
     if (creditChannelFilter && !income.credits.some(credit => credit.bankId === orderedBanks.find(bank => bank.name === creditChannelFilter)?.id)) return false;
-    if (!matchesEntityQuickSearch(customerQuickFilter, income.customer?.businessName, income.description)) return false;
+    if (!matchesEntityQuickSearch(customerQuickFilter, income.customer?.businessName, income.description, income.proformaNumber)) return false;
     if (fiscalFilter === 'yes' && !income.isFiscal) return false;
     if (fiscalFilter === 'no' && Number(income.amount) <= incomeFiscalAmount(income)) return false;
     if (invoiceStatusModeFilter === 'not_emitted' && !matchesIncomeTask(income, 'missing_invoice')) return false;
     if (invoiceStatusFilter === 'not_emitted' && !matchesIncomeTask(income, 'missing_invoice')) return false;
     if (invoiceStatusFilter && invoiceStatusFilter !== 'not_emitted' && income.invoiceStatus !== invoiceStatusFilter) return false;
-    if (vatRateFilter && !(income.receiptLines?.length ? income.receiptLines.some(line => line.isFiscal && Number(line.vatRate) === Number(vatRateFilter)) : Number(income.vatRate.toString()) === Number(vatRateFilter))) return false;
+    if (vatRateFilter && !(income.proforma ? proformaRates(income.proforma).includes(Number(vatRateFilter)) : income.receiptLines?.length ? income.receiptLines.some(line => line.isFiscal && Number(line.vatRate) === Number(vatRateFilter)) : Number(income.vatRate.toString()) === Number(vatRateFilter))) return false;
     if (!matchesIsoDate(income.dueDate, dueDateFromFilter, dueDateToFilter, search.timeZone, true)) return false;
     if (creditStatusFilter === 'not_complete' && !matchesIncomeTask(income, 'uncredited')) return false;
     if (creditStatusFilter && creditStatusFilter !== 'not_complete' && incomeCreditState(income, search.now, search.timeZone) !== creditStatusFilter) return false;

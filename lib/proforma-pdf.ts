@@ -1,0 +1,91 @@
+import PDFDocument from 'pdfkit';
+import {join} from 'node:path';
+import {euroCents, type summarizeProforma} from './proforma';
+
+type Party = {address:string|null; vatNumber:string|null};
+type DocumentData = {
+  company: Party & {name:string; legalName:string|null; taxCode:string|null};
+  customer: Party & {businessName:string};
+  number:string;
+  orderDate:Date;
+  dueDate:Date|null;
+  iban:string|null;
+  summary:NonNullable<ReturnType<typeof summarizeProforma>>;
+};
+const date = (d:Date) => d.toLocaleDateString('it-IT',{timeZone:'UTC'});
+const navy = '#193354', blue = '#195ba8', muted = '#47627d';
+const money = (n:number) => euroCents(n).replace(/\s/g,' ');
+
+export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summary}:DocumentData) {
+  const doc = new PDFDocument({size:'A4',margin:0,info:{Title:'Proforma '+number, Author:company.legalName || company.name}});
+  const chunks:Buffer[] = [];
+  const output = new Promise<Buffer>((resolve,reject) => {
+    doc.on('data',chunk => chunks.push(chunk));
+    doc.once('error',reject);
+    doc.once('end',() => resolve(Buffer.concat(chunks)));
+  });
+  for (const weight of [400,700]) doc.registerFont(String(weight),join(process.cwd(),'node_modules/@fontsource/noto-sans/files',`noto-sans-latin-${weight}-normal.woff`));
+  function text(value:string,x:number,y:number,width:number,size=9,bold=false,right=false,color=navy) {
+    doc.font(bold?'700':'400').fontSize(size).fillColor(color).text(value,x,y,{width,align:right?'right':'left'});
+    return doc.y;
+  }
+  let page = 0;
+  function header() {
+    if (page++) doc.addPage();
+    doc.rect(36,30,523,3).fill(blue);
+    text('Fattura proforma',36,44,300,18,true);
+    text(number,340,46,219,15,true,true,blue);
+    text('Documento proforma privo di valore fiscale.',36,792,415,8,false,false,muted);
+    text('Pagina '+page,460,792,99,8,false,true,muted);
+  }
+  header();
+  text('Data ordine  '+date(orderDate)+(dueDate ? '     Scadenza  '+date(dueDate):''),36,76,523,10);
+  function party(x:number,label:string,name:string,details:Party,code?:string|null) {
+    text(label,x,115,245,8,true,false,blue);
+    let y = text(name,x,131,245,11,true);
+    for (const line of [details.address,details.vatNumber && 'P. IVA '+details.vatNumber,code && 'C.F. '+code]) {
+      if (line) y = text(line.replace(/\s+/g,' '),x,y+3,245,9,false,false,muted);
+    }
+    return y;
+  }
+  let y = Math.max(party(36,'EMITTENTE',company.legalName || company.name,company,company.taxCode),
+    party(308,'CLIENTE',customer.businessName,customer))+24;
+  const columns = [164,75,78,40,67,85];
+  function row(values:string[],heading=false) {
+    let x = 43;
+    let end = y;
+    for (const [i,value] of values.entries()) {
+      end = Math.max(end,text(value,x,y+7,columns[i]-6,heading?8:9,heading || i===5,i>0));
+      x += columns[i];
+    }
+    y = end+8;
+    doc.rect(36,y-1,523,0.6).fill('#d4dfed');
+  }
+  function table() {
+    text('Prezzi unitari IVA '+(summary.data.included?'inclusa':'esclusa')+'  ·  Importi in euro',36,y,523,9,false,false,muted);
+    y += 20;
+    row(['Descrizione','Quantità','Prezzo unit.','IVA','Imposta','Totale'],true);
+  }
+  table();
+  for (const item of summary.rows) {
+    const name = item.description.replace(/\s+/g,' ');
+    const height = doc.font('400').fontSize(9).heightOfString(name,{width:158});
+    if (y + Math.max(50,height) + 18 > 765) {header(); y=90; table();}
+    row([name,item.quantity.replace('.',',')+' '+item.unit,item.price.replace('.',','),item.rate+'%',money(item.vat),money(item.gross)]);
+  }
+  if (y+105+summary.byRate.size*20 > 770) {header(); y=90;}
+  y += 20;
+  if (iban) {
+    text('BONIFICO BANCARIO',36,y,243,8,true,false,blue);
+    const end = text('IBAN '+iban,36,y+17,243);
+    text('Causale '+number,36,end+5,243);
+  }
+  for (const [label,amount] of [['Imponibile',summary.net],...[...summary.byRate].map(([rate,tax]) => ['IVA '+rate+'%',tax] as const)] as const) {
+    text(label,315,y,110); text(money(amount),425,y,127,9,false,true); y+=20;
+  }
+  doc.rect(307,y,252,37).fill('#eaf2fe');
+  text('Totale',315,y+8,78,12,true);
+  text(money(summary.gross),393,y+8,159,12,true,true,blue);
+  doc.end();
+  return output;
+}

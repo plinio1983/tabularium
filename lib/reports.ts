@@ -273,6 +273,7 @@ export async function getDashboardCashPeriodSummary(periods: Array<{ year: numbe
     const amount = income.credits.reduce((sum, credit) => sum + Number(credit.amount), 0);
     const ratio = Number(income.amount) > 0 ? amount / Number(income.amount) : 0;
     return {...income, amount, isCredited: true,
+      proformaVat: income.proformaVat == null ? null : Number(income.proformaVat) * ratio,
       receiptFiscalAmount: incomeFiscalAmount(income) * ratio,
       receiptVatAmount: incomeVatAmount(income) * ratio};
   });

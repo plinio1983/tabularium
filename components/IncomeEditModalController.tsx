@@ -7,6 +7,7 @@ import { clampDateToToday, clampPeriodToCurrentMonth } from "@/lib/copy-dates";
 type EditIncome = {
   id: number;
   incomeType?: string;
+  proforma?: unknown;
   customerId?: number | null;
   salesChannelId: number;
   description?: string | null;

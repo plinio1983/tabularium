@@ -554,6 +554,10 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
     text-align: center;
   }
 
+  .income-detail-page .record-detail-hero .record-detail-title-block h1 {
+    margin-bottom: 0;
+  }
+
   .recurring-income-detail-page .record-detail-meta-line .recurring-income-description,
   //.client-detail-page .record-detail-meta-line .client-detail-alias,
   .supplier-detail-page .record-detail-meta-line .supplier-detail-alias,
@@ -2298,6 +2302,10 @@ body.invoice-attachments-modal-open {
   border-style: solid;
 }
 
+.mobile-record-title-row > .mobile-income-badge {
+  min-width: 30px;
+}
+
 .mobile-record-title-row > .recurring-expense-badge,
 .mobile-record-title-row > .single-expense-badge {
   flex: 0 0 auto;
@@ -2851,8 +2859,8 @@ body.invoice-attachments-modal-open {
 
 @media (max-width: 900px) {
   .app-form-wizard-current-1.income-mobile-wizard .income-amount-section,
-  .app-form-wizard-current-2.income-mobile-wizard .income-document-section,
-  .app-form-wizard-current-3.income-mobile-wizard .income-amount-section,
+  .app-form-wizard-current-3.income-mobile-wizard .income-document-section,
+  .app-form-wizard-current-2.income-mobile-wizard .income-amount-section,
   .app-form-wizard-current-4.income-mobile-wizard .income-document-section,
   .app-form-wizard-current-4.income-mobile-wizard .income-amount-section,
   .app-form-wizard-current-5.income-mobile-wizard .income-document-section,
@@ -3305,6 +3313,17 @@ body.invoice-attachments-modal-open {
   }
 }
 
+.income-detail-page .income-detail-accounting strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) {
+  .income-detail-page .income-detail-order-data {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 760px) {
   .income-detail-data-section {
     gap: 12px;
@@ -3323,24 +3342,7 @@ body.invoice-attachments-modal-open {
     background: transparent;
     gap: 0;
 
-    > .span-2 {
-      padding: 16px;
-      margin-bottom: 16px;
-      border: 1px solid #e8edf3;
-      border-radius: 16px;
-      background: #f8fafc;
-
-      > strong {
-        font-size: 15px !important;
-        line-height: 1.4;
-      }
-
-      a {
-        color: var(--accent);
-      }
-    }
-
-    > div:not(.span-2) {
+    > div {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
@@ -3365,10 +3367,13 @@ body.invoice-attachments-modal-open {
       }
     }
 
-    > div:nth-child(2) {
+    > div:first-child {
       padding-top: 18px;
-      padding-bottom: 18px;
       border-radius: 16px 16px 0 0;
+    }
+
+    > div.income-detail-total {
+      padding-bottom: 18px;
       background: #eef2ff;
 
       > span {

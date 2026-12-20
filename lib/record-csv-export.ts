@@ -1,3 +1,4 @@
+import {proformaRates} from './proforma';
 import {remainingToInvoice} from './expense-invoice';
 import {existingReceiptLines} from './cash-register-lines';
 import type {Prisma} from '@/generated/prisma/client';
@@ -15,14 +16,15 @@ function creditTotals(record: IncomeCsvRecord) {
 
 export function incomesCsv(records: IncomeCsvRecord[]) {
     return createCsv(
-      ['ID', 'Data ordine', 'Data scadenza', 'Data ultimo accredito', 'Periodo contabile', 'Cliente', 'Descrizione', 'Canale di vendita', 'Importo', 'IVA %', 'Fiscale', 'Stato fattura', 'Accreditato', 'Totale accreditato', 'Residuo', 'Accrediti', 'Tipo', 'Note', 'Importi scontrino (JSON)'],
+      ['ID', 'Data ordine', 'Data scadenza', 'Data ultimo accredito', 'Periodo contabile', 'Cliente', 'Descrizione', 'Canale di vendita', 'Importo', 'IVA %', 'Fiscale', 'Stato fattura', 'Accreditato', 'Totale accreditato', 'Residuo', 'Accrediti', 'Tipo', 'Note', 'Importi scontrino (JSON)', 'Numero proforma', 'Voci proforma (JSON)'],
       records.map(record => [
         record.id, record.orderDate, record.dueDate, record.creditDate, `${record.billingYear}-${String(record.billingMonth).padStart(2, '0')}`,
         record.customer?.businessName, record.description, record.salesChannelRef.name,
-        decimal(record.amount), decimal(record.vatRate), record.isFiscal, record.invoiceStatus, record.isCredited,
+        decimal(record.amount), record.proforma ? proformaRates(record.proforma).join(' / ') : decimal(record.vatRate), record.isFiscal, record.invoiceStatus, record.isCredited,
         ...creditTotals(record),
         record.credits.map(credit => [credit.creditDate.toISOString().slice(0, 10), credit.paymentMethod.name, credit.bank.name, decimal(credit.amount)].join(' | ')).join(' ; '),
-        record.incomeType, record.notes, record.incomeType === 'CASH_REGISTER' ? JSON.stringify(existingReceiptLines(record)) : ''
+        record.incomeType, record.notes, record.incomeType === 'CASH_REGISTER' ? JSON.stringify(existingReceiptLines(record)) : '',
+        record.proformaNumber, record.proforma ? JSON.stringify(record.proforma) : ''
       ])
     );
 }

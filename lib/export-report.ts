@@ -49,7 +49,7 @@ export function exportReport(data: ExportData, today: string, zone: string): Rep
         }
         const details = 'payments' in r
           ? [date(r.receivedDate), party(r), description, r.category?.name]
-          : [date(r.orderDate ?? r.creditDate), r.customer?.businessName, r.description, r.salesChannelRef.name];
+          : [date(r.orderDate ?? r.creditDate), r.customer?.businessName, r.proformaNumber ? [r.proformaNumber, r.description].filter(Boolean).join(" · ") : r.description, r.salesChannelRef.name];
         return [...details, date(r.dueDate), amount, paid, residual, status];
       });
       return {

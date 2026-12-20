@@ -1,6 +1,6 @@
+import {parseIncomeInput} from '@/lib/income-input';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { z } from 'zod';
 import { getWorkspaceApiAccess, workspaceOperationalRoles } from '@/lib/auth';
 import { appendFlash } from '@/lib/flash';
 import { pathFromUrl, redirectToPath } from '@/lib/redirect';
@@ -9,30 +9,6 @@ import { writeAuditLog } from '@/lib/audit';
 import { parseIncomeCredits, validateIncomeCredits } from '@/lib/income-credits';
 import {resolveDefaultIncomeCategory} from '@/lib/income-category';
 import {AttachmentValidationError, deleteExpenseAttachmentFile, normalizeExpenseAttachmentType, saveExpenseAttachmentFiles} from '@/lib/attachments';
-
-const BooleanFromForm = z.preprocess((value) => value === true || value === 'true' || value === 'on' || value === '1', z.boolean());
-const InvoiceStatusFromForm = z.preprocess(
-  value => value === '' ? null : value,
-  z.enum(['NON_INVIATA', 'PARZIALE', 'EMESSA']).optional().nullable()
-);
-
-const IncomeSchema = z.object({
-  customerId: z.coerce.number().int().positive(),
-  salesChannelId: z.coerce.number().int().positive(),
-  orderDate: z.string().min(1),
-  dueDate: z.string().min(1),
-  description: z.string().optional().nullable(),
-  amount: z.coerce.number().nonnegative(),
-  paymentMethodId: z.coerce.number().int().positive().optional(),
-  creditBankId: z.coerce.number().int().positive().optional(),
-  creditDate: z.string().optional(),
-  isCredited: BooleanFromForm.default(false),
-  billingPeriod: z.string().regex(/^\d{4}-\d{2}$/),
-  isFiscal: BooleanFromForm.default(true),
-  invoiceStatus: InvoiceStatusFromForm,
-  vatRate: z.coerce.number().default(22),
-  notes: z.string().optional().nullable()
-});
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
@@ -58,7 +34,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return redirectToPath(appendFlash(pathFromUrl(rawReturnTo, '/incomes'), { saved: 'deleted' }));
   }
 
-  const parsed = IncomeSchema.parse(raw);
+  const input = parseIncomeInput(raw);
+  if ('error' in input) return NextResponse.json({error: input.error}, {status:400});
+  const {parsed, proforma} = input;
   let credits = parseIncomeCredits(formData, null);
   if (!credits.length && parsed.isCredited && parsed.paymentMethodId && parsed.creditBankId && parsed.creditDate) {
     credits = [{creditDate: parsed.creditDate, paymentMethodId: parsed.paymentMethodId, bankId: parsed.creditBankId, amount: parsed.amount}];
@@ -85,6 +63,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return redirectToPath(appendFlash(returnTo || '/incomes', { error: 'not_found' }));
   }
   if (existing.incomeType === 'CASH_REGISTER') return redirectToPath(`/incomes/cash-register?editId=${incomeId}&returnTo=${encodeURIComponent(returnTo || '/incomes')}`);
+  if (Boolean(existing.proformaNumber) !== Boolean(proforma)) {
+    return NextResponse.json({error: 'La modalità di un incasso salvato non può cambiare.'}, {status:409});
+  }
   const firstCredit = credits[0];
   const latestCredit = [...credits].sort((a, b) => b.creditDate.localeCompare(a.creditDate))[0];
   const legacyMethod = methods.find(method => method.id === (firstCredit?.paymentMethodId ?? parsed.paymentMethodId)) ?? fallbackMethod;
@@ -113,8 +94,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       customerId: customer.id,
       salesChannelId: salesChannel.id,
       incomeCategoryId: incomeCategory.id,
-      description: parsed.description || null,
+      description: proforma && !formData.has('description') ? undefined : parsed.description || null,
       amount: parsed.amount,
+      proforma: proforma?.data,
+      proformaVat: proforma ? proforma.vat / 100 : null,
       paymentMethodId: legacyMethod.id,
       creditBankId: legacyBank.id,
       orderDate: new Date(parsed.orderDate),

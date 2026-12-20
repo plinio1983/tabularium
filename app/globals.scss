@@ -1,4 +1,5 @@
 @use './styles';
+@use './styles/features/proforma';
 
 .record-conversion {
   [hidden] { display: none !important; }

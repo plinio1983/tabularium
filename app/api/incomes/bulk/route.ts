@@ -1,3 +1,4 @@
+import {nextProformaNumber} from '@/lib/proforma-number';
 import {updateSingleRecordFields} from '@/lib/single-record-fields';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -131,10 +132,13 @@ export async function POST(request: Request) {
     }
     const incomes = await prisma.income.findMany({
       where: {id: {in: ids}, workspaceId: current.workspace.id, companyId: current.company.id},
-      select: {id: true, incomeType: true, isFiscal: true, vatRate: true, invoiceStatus: true}
+      select: {id: true, proformaNumber:true, incomeType: true, isFiscal: true, vatRate: true, invoiceStatus: true}
     });
     if (incomes.length !== new Set(ids).size || incomes.some(income => income.incomeType !== 'STANDARD')) {
       return redirectToPath(appendFlash(redirectTo, {error: 'invalid_bulk_records'}));
+    }
+    if ((updateVatRate || updateFiscal) && incomes.some(income => income.proformaNumber)) {
+      return redirectToPath(appendFlash(redirectTo, {error: "proforma_vat"}));
     }
     const changes = incomes.map(income => {
       let nextFiscal = updateFiscal ? fiscalValue : income.isFiscal;
@@ -186,57 +190,62 @@ export async function POST(request: Request) {
       return redirectToPath(appendFlash(redirectTo, {error: 'invalid_bulk_records'}));
     }
 
-    await prisma.$transaction(incomes.map(income => {
-      let orderDate: Date | null;
-      let dueDate: Date | null;
-      if (dateMode === 'ORIGINAL') {
-        orderDate = income.orderDate ? new Date(income.orderDate) : null;
-        dueDate = income.dueDate ? new Date(income.dueDate) : null;
-      } else if (dateMode === 'FROM_TODAY') {
-        orderDate = now;
-        const dueOffset = expenseDateDayOffset(income.orderDate, income.dueDate);
-        dueDate = dueOffset === null ? null : addExpenseDays(orderDate, dueOffset);
-      } else {
-        orderDate = expenseDateInRelativeMonth(income.orderDate, income.orderDate, now) ?? now;
-        dueDate = expenseDateInRelativeMonth(income.dueDate, income.orderDate, now);
+    await prisma.$transaction(async tx => {
+      for (const income of incomes) {
+        let orderDate: Date | null;
+        let dueDate: Date | null;
+        if (dateMode === 'ORIGINAL') {
+          orderDate = income.orderDate ? new Date(income.orderDate) : null;
+          dueDate = income.dueDate ? new Date(income.dueDate) : null;
+        } else if (dateMode === 'FROM_TODAY') {
+          orderDate = now;
+          const dueOffset = expenseDateDayOffset(income.orderDate, income.dueDate);
+          dueDate = dueOffset === null ? null : addExpenseDays(orderDate, dueOffset);
+        } else {
+          orderDate = expenseDateInRelativeMonth(income.orderDate, income.orderDate, now) ?? now;
+          dueDate = expenseDateInRelativeMonth(income.dueDate, income.orderDate, now);
+        }
+
+        const copiedCredits = creditMode === 'NONE' ? [] : income.credits.map(credit => {
+          const creditDate = copiedIncomeCreditDate(creditMode as IncomeCreditCopyMode, income.orderDate, orderDate, credit.creditDate, now);
+          return {creditDate, paymentMethodId: credit.paymentMethodId, bankId: credit.bankId, amount: credit.amount};
+        });
+        const isCredited = copiedIncomeIsCredited(Number(income.amount), copiedCredits.map(credit => Number(credit.amount)));
+        const latestCredit = [...copiedCredits].sort((a, b) => b.creditDate.getTime() - a.creditDate.getTime())[0];
+        const firstCredit = copiedCredits[0];
+        const accountingDate = orderDate ?? now;
+
+        await tx.income.create({data: {
+          proforma: income.proforma ?? undefined,
+          proformaVat: income.proformaVat,
+          proformaNumber: income.proforma ? await nextProformaNumber(tx, income.companyId, accountingDate.getUTCFullYear()) : null,
+          workspaceId: income.workspaceId,
+          companyId: income.companyId,
+          customerId: income.customerId,
+          salesChannelId: income.salesChannelId,
+          incomeCategoryId: income.incomeCategoryId,
+          description: income.description,
+          amount: income.amount,
+          paymentMethodId: firstCredit?.paymentMethodId ?? income.paymentMethodId,
+          creditBankId: firstCredit?.bankId ?? income.creditBankId,
+          orderDate,
+          dueDate,
+          creditDate: latestCredit?.creditDate ?? dueDate ?? orderDate ?? now,
+          isCredited,
+          billingMonth: dateMode === 'ORIGINAL' ? income.billingMonth : accountingDate.getUTCMonth() + 1,
+          billingYear: dateMode === 'ORIGINAL' ? income.billingYear : accountingDate.getUTCFullYear(),
+          isFiscal: income.isFiscal,
+          invoiceStatus: income.invoiceStatus,
+          vatRate: income.vatRate,
+          notes: income.notes,
+          incomeType: 'STANDARD',
+          cashRegisterRequestId: null,
+          recurringIncomeId: null,
+          recurringIncomePeriodKey: null,
+          credits: copiedCredits.length ? {create: copiedCredits} : undefined
+        }});
       }
-
-      const copiedCredits = creditMode === 'NONE' ? [] : income.credits.map(credit => {
-        const creditDate = copiedIncomeCreditDate(creditMode as IncomeCreditCopyMode, income.orderDate, orderDate, credit.creditDate, now);
-        return {creditDate, paymentMethodId: credit.paymentMethodId, bankId: credit.bankId, amount: credit.amount};
-      });
-      const isCredited = copiedIncomeIsCredited(Number(income.amount), copiedCredits.map(credit => Number(credit.amount)));
-      const latestCredit = [...copiedCredits].sort((a, b) => b.creditDate.getTime() - a.creditDate.getTime())[0];
-      const firstCredit = copiedCredits[0];
-      const accountingDate = orderDate ?? now;
-
-      return prisma.income.create({data: {
-        workspaceId: income.workspaceId,
-        companyId: income.companyId,
-        customerId: income.customerId,
-        salesChannelId: income.salesChannelId,
-        incomeCategoryId: income.incomeCategoryId,
-        description: income.description,
-        amount: income.amount,
-        paymentMethodId: firstCredit?.paymentMethodId ?? income.paymentMethodId,
-        creditBankId: firstCredit?.bankId ?? income.creditBankId,
-        orderDate,
-        dueDate,
-        creditDate: latestCredit?.creditDate ?? dueDate ?? orderDate ?? now,
-        isCredited,
-        billingMonth: dateMode === 'ORIGINAL' ? income.billingMonth : accountingDate.getUTCMonth() + 1,
-        billingYear: dateMode === 'ORIGINAL' ? income.billingYear : accountingDate.getUTCFullYear(),
-        isFiscal: income.isFiscal,
-        invoiceStatus: income.invoiceStatus,
-        vatRate: income.vatRate,
-        notes: income.notes,
-        incomeType: 'STANDARD',
-        cashRegisterRequestId: null,
-        recurringIncomeId: null,
-        recurringIncomePeriodKey: null,
-        credits: copiedCredits.length ? {create: copiedCredits} : undefined
-      }});
-    }));
+    });
     await writeAuditLog({workspaceId: current.workspace.id, userId: current.user.id, action: 'BULK_CREATE', entityType: 'Income', metadata: {sourceIds: ids, operation: action, created: incomes.length, dateMode, creditMode}, request});
     return redirectToPath(appendFlash(redirectTo, {saved: 'bulk_copied'}));
   }
