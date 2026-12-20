@@ -26,6 +26,7 @@ import {expenseAffectsFiscalProfit} from '@/lib/reports';
 import {matchesExpenseMerchantSearch, matchesExpenseQuickSearch, matchesExpenseType} from '@/lib/expense-list-filters';
 
 const paymentStatusOptions = [
+    ['with_payments', 'Con pagamenti'],
     ['overdue', 'Scaduto'],
     ['DA_PAGARE', 'Non pagato'],
     ['COMPLETATO', 'Completato'],
@@ -42,6 +43,7 @@ const invoiceStatusOptions = [
 
 const invoiceStatusFilterLabels = [
     ...invoiceStatusOptions,
+    ['received', 'Fatture ricevute'],
     ['not_received', 'Fatture non ricevute']
 ];
 
@@ -637,6 +639,7 @@ export default async function ExpensesPage({searchParams}: {
     }, new Map<string, ExpenseCategoryDatum>()).values()).sort((a, b) => b.total - a.total);
 
     const activeFilterItems = [
+        search.accountingYearFilter && {label: 'Anno contabile', value: search.accountingYearFilter},
         search.supplierIdFilter !== null && {label: 'Fornitore', value: suppliers.find(item => item.id === search.supplierIdFilter)?.businessName ?? `#${search.supplierIdFilter}`},
         search.employeeIdFilter !== null && {label: 'Dipendente', value: (() => {const employee = employees.find(item => item.id === search.employeeIdFilter); return employee ? `${employee.firstName} ${employee.lastName}` : `#${search.employeeIdFilter}`;})()},
         orderDateFromDefault && {label: 'Data ordine da', value: formatDateInputLabel(orderDateFromDefault)},

@@ -1,5 +1,6 @@
 "use client";
 
+import FloatingFeedback from './FloatingFeedback';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -491,12 +492,8 @@ export default function CashRegister({
                     }}><span className="btn-icon" aria-hidden="true">✓</span>Conferma modifiche</button></div>}
             </div>
         </div>
-        {mounted && notice && !dialogOpen && createPortal(<div className="cash-register-toast-container">
-            <div className={`cash-register-notice ${notice.tone === 'error' ? 'is-error' : ''}`}>
-                <span role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</span>
-                <button type="button" aria-label="Chiudi notifica" onClick={() => setNotice(null)}>×</button>
-            </div>
-        </div>, document.body)}
+        {mounted && notice && !dialogOpen && <FloatingFeedback tone={notice.tone === 'error' ? 'error' : 'success'}
+            onClose={() => setNotice(null)}>{notice.text}</FloatingFeedback>}
         {mounted && keyboardSheet && createPortal(<div
             className="cash-register-method-backdrop cash-register-keyboard-backdrop" onMouseDown={event => {
             if (event.target === event.currentTarget) closeKeyboardSheet();

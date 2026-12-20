@@ -147,17 +147,46 @@
   font-size: 16px;
 }
 
+#feedback-stack {
+  position: fixed;
+  inset: calc(12px + env(safe-area-inset-top)) 12px auto;
+  z-index: 100030;
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
 .action-feedback {
-  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 44px 12px 14px;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 6px 6px 14px;
+  pointer-events: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
+  background: #fff;
   font-weight: 850;
-  box-shadow: 0 14px 34px rgba(15, 23, 42, .08);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, .14);
+}
+
+.action-feedback-content {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  overflow-wrap: anywhere;
+  max-height: 30dvh;
+  overflow: auto;
+  padding-block: 4px;
+
+  ul {
+    padding-left: 18px;
+    margin: 6px 0 0;
+    color: #31455b;
+    font-size: 14px;
+  }
 }
 
 .action-feedback-success {
@@ -173,14 +202,20 @@
 }
 
 .action-feedback-close {
-  position: absolute;
-  /* top: 8px; */
-  right: 8px;
+  flex: 0 0 40px;
+  height: 40px;
   background: transparent;
   border: 0;
+  border-radius: 50%;
+  font-size: 24px;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    background: rgba(15, 23, 42, .08);
+  }
 }
-
-
 
 .app-record-form .form-summary .muted {
   font-size: 11px;
@@ -2719,5 +2754,41 @@
     > .form-error {
       grid-column: 1 / -1;
     }
+  }
+}
+
+.partial-invoice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 13px;
+  color: var(--muted);
+
+  strong { color: var(--text); font-size: 15px; }
+}
+
+.partial-invoice-field .money-input > input {
+  padding-left: 44px !important;
+  padding-right: 48px !important;
+  font-size: 24px !important;
+}
+
+@media (max-width: 900px) {
+  .bulk-edit-accounting-form .partial-invoice-field .app-amount-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@media (max-width: 576px) {
+  .single-expense-form .expense-invoice-status-options > .expense-invoice-status-button {
+    padding-inline: 3px;
+    &::before { display: none; }
+  }
+  .single-expense-form .expense-invoice-status-options {
+    grid-template-columns: minmax(0, 1fr) minmax(108px, 1.3fr) minmax(0, 1fr);
   }
 }

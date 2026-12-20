@@ -11,7 +11,7 @@ import { AttachmentValidationError, deleteExpenseAttachmentFile, normalizeExpens
 import { writeAuditLog } from '@/lib/audit';
 import {yearMonthInTimeZone} from '@/lib/company-time';
 import {resolveExpenseAmounts, resolvePayrollPeriod} from '@/lib/payroll-expense';
-import {emittableExpenseInvoiceStatuses} from '@/lib/expense-invoice';
+import {emittableExpenseInvoiceStatuses, partialInvoiceAmount, partialInvoiceError} from '@/lib/expense-invoice';
 
 const BooleanFromForm = z.preprocess((value) => value === true || value === 'true' || value === 'on' || value === '1', z.boolean());
 const OptionalMoneyFromForm = z.preprocess(value => value === '' || value == null ? undefined : typeof value === 'string' ? value.replace(',', '.') : value, z.coerce.number().nonnegative().optional());
@@ -124,7 +124,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         isDeclared: true,
         invoiceStatus: {in: [...emittableExpenseInvoiceStatuses]},
       },
-      data: {invoiceStatus: 'RICEVUTA'},
+      data: {invoiceStatus: 'RICEVUTA', invoicedAmount: null},
     });
     if (!updated.count) {
       return redirectToPath(appendFlash(target, {error: 'invoice_not_eligible'}));
@@ -184,6 +184,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const invoiceFields = isVatSettlement || isTaxContribution || isPayroll
     ? { isDeclared: false, hasElectronicInvoice: false, invoiceStatus: 'NON_PREVISTA' as const }
     : normalizeInvoiceFields(data);
+  const partial = invoiceFields.invoiceStatus === 'PARZIALE';
+  const keepInvoice = partial && existing.invoiceStatus === 'PARZIALE' && !formData.has('invoicedAmount');
+  const invoicedAmount = partial ? partialInvoiceAmount(keepInvoice ? existing.invoicedAmount?.toString() : formData.get('invoicedAmount')?.toString(), data.amount) : null;
+  if (partial && invoicedAmount === null && !(keepInvoice && existing.invoicedAmount == null)) {
+    return NextResponse.json({error: partialInvoiceError}, {status: 400});
+  }
   const { year, month } = resolveBillingPeriod(data.billingPeriod, current.company.timeZone);
   let payments: PaymentInput[];
   try {
@@ -290,7 +296,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       affectsFiscalProfit: isPayroll || isTaxContribution ? data.affectsFiscalProfit : false,
       isRecurring: nextIsRecurring,
       hasElectronicInvoice: invoiceFields.hasElectronicInvoice,
-      invoiceStatus: invoiceFields.invoiceStatus,
+      invoiceStatus: invoiceFields.invoiceStatus, invoicedAmount,
       isComplete: data.paymentStatus === 'COMPLETATO',
       paymentStatus: data.paymentStatus,
       paidAmount,
@@ -326,6 +332,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     metadata: {
       amount: expenseAmount,
       expenseType: data.expenseType,
+      invoiceStatus: invoiceFields.invoiceStatus, invoicedAmount,
       paymentStatus: data.paymentStatus,
       ...(isPayroll ? {payrollPeriodStart: data.payrollPeriodStart, payrollPeriodEnd: data.payrollPeriodEnd} : {})
     },

@@ -1,3 +1,4 @@
+import {partialInvoiceAmount} from '@/lib/expense-invoice';
 import {updateSingleRecordFields} from '@/lib/single-record-fields';
 import {requirePaymentDate} from '@/lib/payment-date';
 import { NextResponse } from 'next/server';
@@ -170,6 +171,9 @@ export async function POST(request: Request) {
     const vatRate = Number(formData.get('vatRate'));
     const validVatRates = [0, 4, 10, 22];
     const invoiceStatus = String(formData.get('invoiceStatus') ?? '');
+    if (updateInvoiceStatus && invoiceStatus === 'PARZIALE' && ids.length !== 1) {
+      return redirectToPath(appendFlash(redirectTo, {error: 'invalid_bulk_accounting'}));
+    }
     const validInvoiceStatuses = ['NON_PREVISTA', 'IN_ATTESA', 'PARZIALE', 'RICEVUTA', 'CONTESTAZIONE'] as const;
     const billingPeriod = String(formData.get('billingPeriod') ?? '');
     const billingMatch = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(billingPeriod);
@@ -179,7 +183,7 @@ export async function POST(request: Request) {
 
     const expenses = await prisma.expense.findMany({
       where: {id: {in: ids}, workspaceId: current.workspace.id, companyId: current.company.id},
-      select: {id: true, expenseType: true, isDeclared: true, vatRate: true, hasElectronicInvoice: true, invoiceStatus: true}
+      select: {id: true, amount: true, expenseType: true, isDeclared: true, vatRate: true, hasElectronicInvoice: true, invoiceStatus: true}
     });
     if (expenses.length !== new Set(ids).size || expenses.some(expense => expense.expenseType !== 'STANDARD')) {
       return redirectToPath(appendFlash(redirectTo, {error: 'invalid_bulk_accounting_records'}));
@@ -209,6 +213,9 @@ export async function POST(request: Request) {
         }
       }
 
+      const invoicedAmount = nextInvoiceStatus === 'PARZIALE'
+        ? partialInvoiceAmount(formData.get('invoicedAmount')?.toString(), Number(expense.amount)) : null;
+      if (updateInvoiceStatus && nextInvoiceStatus === 'PARZIALE' && invoicedAmount === null) return null;
       return {
         id: expense.id,
         data: {
@@ -216,6 +223,7 @@ export async function POST(request: Request) {
           vatRate: nextVatRate,
           hasElectronicInvoice: nextElectronic,
           invoiceStatus: nextInvoiceStatus as InvoiceStatus,
+          ...(updateInvoiceStatus || nextInvoiceStatus !== 'PARZIALE' ? {invoicedAmount} : {}),
           ...(updateBillingPeriod && billingMatch ? {year: Number(billingMatch[1]), month: Number(billingMatch[2])} : {})
         }
       };
@@ -363,7 +371,7 @@ export async function POST(request: Request) {
           hasElectronicInvoice: expense.hasElectronicInvoice,
           isRecurring: false,
           isAutomaticPayment: false,
-          invoiceStatus: expense.invoiceStatus,
+          invoiceStatus: expense.invoiceStatus === 'PARZIALE' ? 'IN_ATTESA' : expense.invoiceStatus,
           companyId: expense.companyId,
           month: dateMode === 'ORIGINAL' ? expense.month : accountingDate.getUTCMonth() + 1,
           year: dateMode === 'ORIGINAL' ? expense.year : accountingDate.getUTCFullYear(),
@@ -401,7 +409,7 @@ export async function POST(request: Request) {
     }
     await prisma.$transaction(expenses.map(expense => prisma.expense.update({
       where: { id: expense.id },
-      data: { invoiceStatus: 'RICEVUTA' }
+      data: { invoiceStatus: 'RICEVUTA', invoicedAmount: null }
     })));
     await writeAuditLog({
       workspaceId: current.workspace.id, userId: current.user.id, action: 'BULK_UPDATE',

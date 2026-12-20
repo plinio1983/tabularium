@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import { requireWorkspaceRole, workspaceManagementRoles } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -31,9 +32,6 @@ export const dynamic = 'force-dynamic';
 export default async function ExpenseCategoriesSettingsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/categories/expenses');
   const params = (await searchParams) ?? {};
-  const error = Array.isArray(params.error) ? params.error[0] : params.error;
-  const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
-  const usage = Array.isArray(params.usage) ? params.usage[0] : params.usage;
   const [categoryRecords, workspace] = await Promise.all([
     prisma.expenseCategory.findMany({
       where: { workspaceId: current.workspace.id },
@@ -49,8 +47,8 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
       <div><div className="info-title-row"><h2>Categorie di spesa</h2><InfoHint compactOnly title="Categorie di spesa">Gestisci categorie, acronimi e icone usati da spese, filtri e report.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci categorie, acronimi e icone usati da spese, filtri e report.</p></div>
       <DetailBackButton href="/settings"/>
     </div>
-    {saved ? <div className="form-summary full"><strong>{savedMessages[saved] ?? 'Categorie aggiornate.'}</strong></div> : null}
-    {error ? <div className="inline-form-error full">{errorMessages[error] ?? 'Impossibile aggiornare le categorie.'}{error === 'in_use' && usage ? <span> Movimenti collegati: {usage}.</span> : null}</div> : null}
+    <ActionFeedbackBanner searchParams={params} savedMessages={savedMessages} errorMessages={errorMessages} usageLabel="Movimenti collegati"
+      defaultSavedMessage="Categorie aggiornate." defaultErrorMessage="Impossibile aggiornare le categorie."/>
     <CategoryCreatePanel action={createCategoryAction} iconOptions={categoryIconOptions} />
     <ExpenseCategoryList
       categories={categories.map(category => ({

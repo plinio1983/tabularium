@@ -186,3 +186,16 @@ test('regressione novembre: spese per competenza indipendenti da ordine e rate',
   assert.deepEqual(report.expenseMovements.map(row => row.amount), [300, 400]);
   reconcile(report);
 });
+
+test('le fatture parziali riducono solo il totale in attesa di fattura', () => {
+  for (const mode of ['overall', 'fiscal'] as const) {
+    const rows = [expense({invoiceStatus: 'PARZIALE', invoicedAmount: 203.99}),
+      expense({id: 2, invoiceStatus: 'PARZIALE', invoicedAmount: null}), expense({id: 3})];
+    const report = buildPeriodReport(september, [], rows, mode);
+    assert.equal(report.summary.fattureNonRicevute, 2);
+    assert.equal(report.summary.totaleInAttesaFattura, 284.01);
+    assert.equal(report.summary.nonSaldato, 0);
+    assert.equal(report.totals.totalExpenses, 732);
+    assert.equal(report.monthlyBreakdown[0].totals.totaleInAttesaFattura, 284.01);
+  }
+});

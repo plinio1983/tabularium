@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import FloatingFeedback from './FloatingFeedback';
 import { flashParamNames } from '@/lib/flash';
 
 type FeedbackMessages = Record<string, string>;
@@ -48,13 +49,15 @@ export default function ActionFeedbackBanner({
   savedMessages,
   errorMessages,
   defaultSavedMessage,
-  defaultErrorMessage
+  defaultErrorMessage,
+  usageLabel = 'Elementi collegati'
 }: {
   searchParams: Record<string, string | string[] | undefined>;
   savedMessages?: FeedbackMessages;
   errorMessages?: FeedbackMessages;
   defaultSavedMessage?: string;
   defaultErrorMessage?: string;
+  usageLabel?: string;
 }) {
   const saved = firstValue(searchParams.saved);
   const error = firstValue(searchParams.error);
@@ -73,22 +76,12 @@ export default function ActionFeedbackBanner({
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, [saved, error, usage]);
 
-  if (dismissed) return null;
+  if (dismissed || (!saved && !error)) return null;
 
-  if (saved) {
-    return <div className="action-feedback action-feedback-success full" role="status">
-      <strong>{savedMessages?.[saved] ?? defaultSavedMessage ?? 'Operazione completata.'}</strong>
-      <button type="button" className="btn btn-neutral btn-icon-only modal-close-button action-feedback-close" aria-label="Chiudi notifica" onClick={() => setDismissed(true)}><span className="btn-icon">×</span></button>
-    </div>;
-  }
-  if (error) {
-    return <div className="action-feedback action-feedback-error full" role="alert">
-      <span>
-        {errorMessages?.[error] ?? defaultErrorMessage ?? 'Operazione non completata.'}
-        {error === 'in_use' && usage ? <span> Elementi collegati: {usage}.</span> : null}
-      </span>
-      <button type="button" className="btn btn-neutral btn-icon-only modal-close-button action-feedback-close" aria-label="Chiudi notifica" onClick={() => setDismissed(true)}><span className="btn-icon">×</span></button>
-    </div>;
-  }
-  return null;
+  return <FloatingFeedback tone={saved ? 'success' : 'error'} onClose={() => setDismissed(true)}>
+    {saved ? <strong>{savedMessages?.[saved] ?? defaultSavedMessage ?? 'Operazione completata.'}</strong> : <>
+      {error && (errorMessages?.[error] ?? defaultErrorMessage ?? 'Operazione non completata.')}
+      {error === 'in_use' && usage ? <span> {usageLabel}: {usage}.</span> : null}
+    </>}
+  </FloatingFeedback>;
 }

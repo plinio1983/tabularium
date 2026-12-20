@@ -48,6 +48,7 @@ type EditExpense = {
   year?: number;
   hasElectronicInvoice?: boolean;
   invoiceStatus?: string | null;
+  invoicedAmount?: string | null;
   isDeclared?: boolean;
   isRecurring?: boolean;
   payments?: Array<{
@@ -108,6 +109,8 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
       if (nextMode === "copy") {
         setExpense({
           ...loadedExpense,
+          invoiceStatus: loadedExpense.invoiceStatus === "PARZIALE" ? "IN_ATTESA" : loadedExpense.invoiceStatus,
+          invoicedAmount: null,
           receivedDate: loadedExpense.receivedDate,
           paymentStatus: "DA_PAGARE",
           payments: [],

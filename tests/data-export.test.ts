@@ -86,3 +86,14 @@ test('PDF spese: residui in centesimi e priorità di scadenza, senza compensare 
   assert.deepEqual(report.rows.map(r => r.slice(-2)), [[10000, 'Scaduto'], [0, 'Pagato']]);
   assert.deepEqual(report.totals?.map(t => t[1]), [20060, 10130, 10000]);
 });
+
+test('CSV e PDF distinguono importo fatturato, da fatturare e residuo di pagamento', () => {
+  const rows = [{amount: '100.30', receivedDate: null, dueDate: null, invoiceStatus: 'PARZIALE',
+    invoicedAmount: '60.29', payments: [], year: 2026, month: 9}] as unknown as Parameters<typeof expensesCsv>[0];
+  const csv = expensesCsv(rows);
+  assert.match(csv, /Importo fattura/);
+  assert.match(csv, /60,29.*40,01/);
+  const report = exportReport(exportSet('expenses', rows, expensesCsv), '2026-09-10', 'Europe/Rome');
+  assert.match(String(report.rows[0][2]), /Fatturato 60,29.*Da fatturare 40,01/);
+  assert.equal(report.rows[0].at(-2), 10030);
+});

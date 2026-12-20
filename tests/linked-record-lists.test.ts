@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {entityFilterId, linkedRecordListHref, linkedListReturnHref, resetRecordListHref, linkedListContextEntries} from '../lib/linked-record-list';
+import {summaryListHref, entityFilterId, linkedRecordListHref, linkedListReturnHref, resetRecordListHref, linkedListContextEntries} from '../lib/linked-record-list';
 import {resolveExpenseSearch, matchesExpenseSearch} from '../lib/expenses-search';
 import {resolveIncomeSearch, matchesIncomeSearch} from '../lib/incomes-search';
 import {expensePeriodHref, incomePeriodHref} from '../lib/expense-period-selector';
@@ -54,4 +54,48 @@ test('shared list/export filters match exact entity IDs and include historical r
   assert.equal(matchesIncomeSearch({...income, customerId: 99}, search), false);
   assert.equal(entityFilterId('invalid'), 0);
   assert.equal(entityFilterId(undefined), null);
+});
+
+test('supplier summary filters include both received statuses and retain the supplier on reset', () => {
+  const base = linkedRecordListHref('supplier', 7, origin);
+  const filters = (invoiceStatus: 'received' | 'not_received') =>
+    Object.fromEntries(new URL(summaryListHref(base, {invoiceStatus}), 'http://local').searchParams);
+  const records = ['RICEVUTA', 'INVIATA_SDI', 'PARZIALE', 'IN_ATTESA', 'NON_PREVISTA']
+    .map(invoiceStatus => ({...expense, invoiceStatus}));
+  records.push({...records[0], supplierId: 99}, {...records[0], isDeclared: false});
+  for (const status of ['received', 'not_received'] as const) {
+    const search = resolveExpenseSearch(filters(status), 'Europe/Rome', now);
+    assert.deepEqual(records.filter(row => matchesExpenseSearch(row, search)).map(row => row.invoiceStatus),
+      status === 'received' ? ['RICEVUTA', 'INVIATA_SDI'] : ['PARZIALE', 'IN_ATTESA']);
+    assert.equal(filters(status).listReturnTo, origin);
+    assert.equal(filters(status).mobileList, '1');
+    const reset = new URL(resetRecordListHref('/expenses', filters(status), true), 'http://local');
+    assert.equal(reset.searchParams.has('invoiceStatus'), false);
+    assert.equal(reset.searchParams.get('supplierId'), '7');
+    assert.equal(reset.searchParams.get('listReturnTo'), origin);
+  }
+});
+
+test('employee payments and open balances both include a partially paid salary', () => {
+  const base = linkedRecordListHref('employee', 8, '/employees/8');
+  const records = [0, 40, 100].map(amount => ({...expense, expenseType: 'PAYROLL', payments: amount ? [{amount}] : []}));
+  const search = (href: string) => resolveExpenseSearch(Object.fromEntries(new URL(href, 'http://local').searchParams), 'Europe/Rome', now);
+  const paid = search(summaryListHref(base, {paymentStatus: 'with_payments'}));
+  const open = search(summaryListHref(base, {residual: 'open'}));
+  assert.deepEqual(records.map(row => matchesExpenseSearch(row, paid)), [false, true, true]);
+  assert.deepEqual(records.map(row => matchesExpenseSearch(row, open)), [true, true, false]);
+});
+
+test('annual links use accounting year independently of dates and fiscal status', () => {
+  const annual = (base: string) => Object.fromEntries(new URL(summaryListHref(base, {accountingYear: 2026}), 'http://local').searchParams);
+  const expenses = resolveExpenseSearch(annual(linkedRecordListHref('supplier', 7, origin)), 'Europe/Rome', now);
+  assert.equal(matchesExpenseSearch({...expense, year: 2026, isDeclared: false}, expenses), true);
+  assert.equal(matchesExpenseSearch(expense, expenses), false);
+  const base = linkedRecordListHref('customer', 9, '/clients/9');
+  const incomes = resolveIncomeSearch(annual(base), 'Europe/Rome', now, [], []);
+  assert.equal(matchesIncomeSearch({...income, billingYear: 2026, isFiscal: false}, incomes), true);
+  assert.equal(matchesIncomeSearch(income, incomes), false);
+  const open = resolveIncomeSearch(Object.fromEntries(new URL(summaryListHref(base, {creditStatus: 'not_complete'}), 'http://local').searchParams), 'Europe/Rome', now, [], []);
+  assert.equal(matchesIncomeSearch({...income, credits: [{amount: 50}]}, open), true);
+  assert.equal(matchesIncomeSearch({...income, credits: [{amount: 100}]}, open), false);
 });

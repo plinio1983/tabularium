@@ -45,6 +45,7 @@ test('Modifica da pulsante chiude il menu e apre i dati con lo stato AJAX corren
     const Modal = load('RecurringIncomeEditModal', {
         react: {useState: (initial: unknown) => [initial, (value: unknown) => changes.push(value)]},
         'next/navigation': {useRouter: () => ({refresh() {}})},
+        './FloatingFeedback': {default: 'FloatingFeedback'},
         './RecurringIncomeForm': {default: () => null},
         './RecurringStateProvider': {useRecurringStates: () => ({records: {'income:42': {active: false, archived: false}}})}
     }, {Element});

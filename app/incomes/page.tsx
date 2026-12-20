@@ -545,6 +545,7 @@ export default async function IncomesPage({searchParams}: {
     const residualVatDebt = recoverableExpenseVat === null ? null : totals.vatDebt - recoverableExpenseVat;
 
     const activeFilterItems = [
+        search.accountingYearFilter && {label: 'Anno contabile', value: search.accountingYearFilter},
         search.customerIdFilter !== null && {label: 'Cliente', value: customers.find(item => item.id === search.customerIdFilter)?.businessName ?? `#${search.customerIdFilter}`},
         orderDateFromFilter && {label: 'Data ordine da', value: formatDateInputLabel(orderDateFromFilter)},
         orderDateToFilter && {label: 'Data ordine a', value: formatDateInputLabel(orderDateToFilter)},

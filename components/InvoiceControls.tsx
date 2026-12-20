@@ -29,12 +29,13 @@ type InvoiceStatusButtonsProps = {
   kind?: 'expense' | 'income';
   includeNotExpected?: boolean;
   notExpectedDisabled?: boolean;
+  partialDisabled?: boolean;
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
 };
 
-export function InvoiceStatusButtons({kind = 'expense', value, disabled = false, includeNotExpected = false, notExpectedDisabled = false, onChange}: InvoiceStatusButtonsProps) {
+export function InvoiceStatusButtons({kind = 'expense', value, disabled = false, includeNotExpected = false, notExpectedDisabled = false, partialDisabled = false, onChange}: InvoiceStatusButtonsProps) {
   const options = kind === 'income' ? [
     {value: 'NON_INVIATA', tone: 'IN_ATTESA', label: 'Non inviata'},
     {value: 'PARZIALE', tone: 'PARZIALE', label: 'Fatturato parzialmente'},
@@ -46,8 +47,12 @@ export function InvoiceStatusButtons({kind = 'expense', value, disabled = false,
     {value: 'RICEVUTA', tone: 'RICEVUTA', label: 'Emessa'},
   ];
   return <div className="expense-invoice-status-options" role="group" aria-label="Stato fattura">
-    {options.map(option => <button key={option.value} type="button" className="btn btn-lg expense-invoice-status-button"
-      data-status={option.tone} aria-pressed={value === option.value || (kind === 'expense' && value === 'INVIATA_SDI' && option.value === 'RICEVUTA')}
-      disabled={disabled || (option.value === 'NON_PREVISTA' && notExpectedDisabled)} onClick={() => {if (!disabled && !(option.value === 'NON_PREVISTA' && notExpectedDisabled) && value !== option.value) onChange(option.value);}}>{option.label}</button>)}
+    {options.map(option => {
+      const unavailable = disabled || (partialDisabled && option.value === 'PARZIALE') ||
+        (notExpectedDisabled && option.value === 'NON_PREVISTA');
+      return <button key={option.value} type="button" className="btn btn-lg expense-invoice-status-button"
+        data-status={option.tone} aria-pressed={value === option.value || (kind === 'expense' && value === 'INVIATA_SDI' && option.value === 'RICEVUTA')}
+        disabled={unavailable} onClick={() => {if (!unavailable && value !== option.value) onChange(option.value);}}>{option.label}</button>;
+    })}
   </div>;
 }

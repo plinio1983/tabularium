@@ -1,4 +1,5 @@
-import {linkedRecordListHref} from '@/lib/linked-record-list';
+import Link from 'next/link';
+import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import DetailActionsBar from '@/components/DetailActionsBar';
@@ -14,6 +15,7 @@ import DetailBackButton from '@/components/DetailBackButton';
 import {badgeClass, incomeCreditStatusStyles} from '@/lib/income-ui';
 import {detailBackHref} from '@/lib/detail-navigation';
 import {prepareIncomeList} from '@/lib/income-list';
+import {matchesIncomeTask} from '@/lib/dashboard-tasks';
 import {incomeCreditSummary} from '@/lib/income-credits';
 import {yearMonthInTimeZone} from '@/lib/company-time';
 import CopyValueButton from '@/components/CopyValueButton';
@@ -63,7 +65,7 @@ export default async function ClientDetailPage({params, searchParams}: {
         prisma.customer.findMany({where: {workspaceId: current.workspace.id}, orderBy: {businessName: 'asc'}})
     ]);
     if (!customer) notFound();
-    const uncredited = customer.incomes.filter(income => !income.isCredited);
+    const uncredited = customer.incomes.filter(income => matchesIncomeTask(income, 'uncredited'));
     const uncreditedTotal = uncredited.reduce((sum, income) => sum + incomeCreditSummary(income).residual, 0);
     const currentYear = yearMonthInTimeZone(current.company.timeZone).year;
     const annualIncomes = customer.incomes.filter(income => income.billingYear === currentYear);
@@ -71,9 +73,13 @@ export default async function ClientDetailPage({params, searchParams}: {
     const returnTo = encodeURIComponent(`/clients/${customer.id}?${new URLSearchParams({mobileList: '1', returnTo: backHref})}`);
     const {standardIncomes: listedIncomes, cashRegisterGroups} = prepareIncomeList(customer.incomes);
 
+    const listHref = linkedRecordListHref('customer', customer.id, `/clients/${customer.id}?${new URLSearchParams({returnTo: backHref})}`);
+    const openHref = summaryListHref(listHref, {creditStatus: 'not_complete'});
+    const annualHref = summaryListHref(listHref, {accountingYear: currentYear});
+
     return <div className="grid record-detail-page party-detail-page client-detail-page">
         <ClientEditModalController salesChannels={salesChannels}/>
-        <MobileRecordViews linkedListHref={linkedRecordListHref('customer', customer.id, `/clients/${customer.id}?${new URLSearchParams({returnTo: backHref})}`)} kind="income" title="Incassi collegati" linkLabel="Incassi collegati" count={listedIncomes.length + cashRegisterGroups.length} summary={<>
+        <MobileRecordViews linkedListHref={listHref} kind="income" title="Incassi collegati" linkLabel="Incassi collegati" count={listedIncomes.length + cashRegisterGroups.length} summary={<>
         <div className="record-detail-shell">
             <article className="record-detail-document party-detail-document">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
@@ -114,19 +120,31 @@ export default async function ClientDetailPage({params, searchParams}: {
                     <aside className="record-detail-amount-panel">
                         <div className="record-detail-amount-panel-header-row">
                             <span className="record-detail-amount-panel-header">Da accreditare</span></div>
-                        <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal)}</strong>
+                        <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>
+                            <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={`Incassi da accreditare · ${euro(uncreditedTotal)}`}>{euro(uncreditedTotal)}</Link>
+                        </strong>
                         <div className="record-detail-badge-row">
                             <span className={badgeClass(uncreditedTotal > 0 ? incomeCreditStatusStyles.DA_ACCREDITARE.className : incomeCreditStatusStyles.ACCREDITATO.className)}>{uncredited.length} incassi aperti</span>
                         </div>
                     </aside>
                 </section>
                 <section className="record-detail-status-strip client-income-summary">
-                    <div><span>Incassi collegati</span><strong>{customer.incomes.length}</strong></div>
-                    <div><span>Da accreditare</span><strong>{uncredited.length}</strong></div>
-                    <div>
-                        <span>Importo da accreditare</span><strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal)}</strong>
-                    </div>
-                    <div><span>Incassati {currentYear}</span><strong>{euro(annualTotal)}</strong></div>
+                    <Link className="party-summary-link" href={listHref} prefetch={false}>
+                        <span>Incassi collegati</span>
+                        <strong>{customer.incomes.length}</strong>
+                    </Link>
+                    <Link className="party-summary-link" href={openHref} prefetch={false}>
+                        <span>Da accreditare</span>
+                        <strong>{uncredited.length}</strong>
+                    </Link>
+                    <Link className="party-summary-link" href={openHref} prefetch={false}>
+                        <span>Importo da accreditare</span>
+                        <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal)}</strong>
+                    </Link>
+                    <Link className="party-summary-link" href={annualHref} prefetch={false}>
+                        <span>Incassati {currentYear}</span>
+                        <strong>{euro(annualTotal)}</strong>
+                    </Link>
                 </section>
                 <div className="client-detail-mobile-add-order">
                     <button className="btn btn-lg btn-primary" type="button" data-income-new>

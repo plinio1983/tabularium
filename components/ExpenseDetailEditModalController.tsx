@@ -38,6 +38,7 @@ type EditExpense = {
   year?: number;
   hasElectronicInvoice?: boolean;
   invoiceStatus?: string | null;
+  invoicedAmount?: string | null;
   isDeclared?: boolean;
   isRecurring?: boolean;
   expenseType?: "STANDARD" | "VAT_SETTLEMENT" | "COUNTER" | "TAX_CONTRIBUTION" | "PAYROLL";
@@ -106,6 +107,8 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
       if (nextMode === "copy") {
         setExpense({
           ...loadedExpense,
+          invoiceStatus: loadedExpense.invoiceStatus === "PARZIALE" ? "IN_ATTESA" : loadedExpense.invoiceStatus,
+          invoicedAmount: null,
           receivedDate: loadedExpense.receivedDate,
           paymentStatus: "DA_PAGARE",
           payments: [],

@@ -32,6 +32,13 @@ export function linkedRecordListHref(kind: 'supplier' | 'employee' | 'customer',
   return `${path}?${query}`;
 }
 
+export function summaryListHref(listHref: string, filter: {accountingYear: number} | {residual: 'open'} |
+  {invoiceStatus: 'received' | 'not_received'} | {paymentStatus: 'with_payments'} | {creditStatus: 'not_complete'}) {
+  const url = new URL(listHref, 'http://tabularium.local');
+  for (const [key, value] of Object.entries(filter)) url.searchParams.set(key, String(value));
+  return url.pathname + url.search;
+}
+
 export function linkedListContextEntries(filters: Filters): Array<[string, string]> {
   return linkedListContextKeys.flatMap(key => first(filters[key]) ? [[key, first(filters[key])] as [string, string]] : []);
 }

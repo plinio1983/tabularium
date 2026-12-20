@@ -274,6 +274,7 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
     const orderDateToFilter = inputDefault(filters, 'orderDateTo');
     const creditStatusFilter = inputDefault(filters, 'creditStatus');
     return {
+        accountingYearFilter: inputDefault(filters, 'accountingYear'),
         hasFiscalPeriodFilter, hasCreditDateFilter, dateYearFilter, billingPeriodYearFilter,
         viewFilter, useFiscalPeriodFilter, useCreditDateFilter, rawDateQuickFilter,
         hasCustomCreditDateFilter, quickDateFilter, dateQuickSelectorValue, quickDateRange,
@@ -304,6 +305,7 @@ export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnTy
         creditStatusFilter, incomePaymentMethods,
         orderedBanks
     } = search;
+    if (search.accountingYearFilter && String(income.billingYear) !== search.accountingYearFilter) return false;
     if (search.customerIdFilter !== null && income.customerId !== search.customerIdFilter) return false;
     if (search.receiptsOnly && income.incomeType !== 'CASH_REGISTER') return false;
     if (!matchesIncomeSearchPeriod(income, search)) return false;

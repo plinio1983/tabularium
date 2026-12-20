@@ -40,6 +40,9 @@ export async function updateSingleRecordFields(db: PrismaClient, kind: 'expenses
         if (!record || record.expenseType !== 'STANDARD') throw new Error('Documento non modificabile.');
         if (!details) {await tx.expense.update({where: {id: record.id}, data: {notes}}); return;}
         if (action === 'change_details' && !details.description.trim()) throw new Error('Inserisci una descrizione.');
+        if (record.invoiceStatus === 'PARZIALE' && record.invoicedAmount != null && details.amount <= Number(record.invoicedAmount)) {
+          throw new Error('Il totale deve superare la parte già fatturata.');
+        }
         const paid = Math.max(Number(record.paidAmount), record.payments.reduce((sum, payment) => sum + Number(payment.amount), 0));
         if (details.amount + 0.005 < paid) throw new Error('Importo inferiore ai pagamenti registrati.');
         await tx.expense.update({where: {id: record.id}, data: {

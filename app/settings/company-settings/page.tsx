@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import {requireWorkspaceRole, workspaceManagementRoles} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
@@ -16,7 +17,6 @@ export default async function CompanyConfigurationPage({searchParams}: {searchPa
   });
   const activeCount = companies.filter(company => company.isActive).length;
   const params = (await searchParams) ?? {};
-  const error = Array.isArray(params.error) ? params.error[0] : params.error;
   const errors: Record<string, string> = {
     invalid: 'Inserisci almeno il nome della società.',
     invalid_timezone: 'Seleziona un fuso orario valido.',
@@ -26,7 +26,6 @@ export default async function CompanyConfigurationPage({searchParams}: {searchPa
     conflict: 'La configurazione è stata modificata contemporaneamente. Riprova.',
     not_found: 'Società non trovata.'
   };
-  const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
   const savedMessages: Record<string, string> = {
     '1': 'Società salvata.',
     default: 'Società predefinita aggiornata.',
@@ -41,8 +40,8 @@ export default async function CompanyConfigurationPage({searchParams}: {searchPa
         <CompanyCreatePanel action={saveCompanyAction}/>
       </div>
     </div>
-    {saved ? <div className="form-summary full"><strong>{savedMessages[saved] ?? 'Configurazione aggiornata.'}</strong></div> : null}
-    {error ? <div className="inline-form-error full">{errors[error] ?? 'Operazione non riuscita.'}</div> : null}
+    <ActionFeedbackBanner searchParams={params} savedMessages={savedMessages} errorMessages={errors}
+      defaultSavedMessage="Configurazione aggiornata." defaultErrorMessage="Operazione non riuscita."/>
     <div className="company-help"><span>Informazioni sulle società</span><InfoHint compactOnly title="Società">Gestisci le entità contabili del workspace. La società in uso determina movimenti e report visualizzati.</InfoHint></div>
     <section className="grid company-settings-list">
       {companies.map(company => <article className="card company-settings-card" key={company.id}>

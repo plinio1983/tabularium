@@ -1,10 +1,12 @@
 'use client';
+import FloatingFeedback from './FloatingFeedback';
 import {useEffect, useState} from 'react';
 import ProductTrackingEditor, {type TrackingEditorRecord} from '@/components/ProductTrackingEditor';
 import {useRouter} from 'next/navigation';
 
 export default function ProductTrackingBulkController() {
   const router = useRouter();
+  const [feedback, setFeedback] = useState<{tone: 'success' | 'error' | 'info'; text: string} | null>(null);
   const [editing, setEditing] = useState<{record: TrackingEditorRecord; returnTo: string} | null>(null);
   useEffect(() => {
     let disposed = false;
@@ -18,7 +20,6 @@ export default function ProductTrackingBulkController() {
       if (loading || trigger.getAttribute('aria-disabled') === 'true') return;
       loading = true;
       trigger.setAttribute('aria-busy', 'true');
-      const feedback = document.getElementById('tracking-bulk-feedback');
       try {
         const response = await fetch(`/api/product-trackings/${trigger.dataset.trackingEditId}/edit-data`, {cache: 'no-store'});
         const record = await response.json();
@@ -27,7 +28,7 @@ export default function ProductTrackingBulkController() {
         ['saved', 'error'].forEach(key => url.searchParams.delete(key));
         if (!disposed) setEditing({record, returnTo: `${url.pathname}${url.search}`});
       } catch (error) {
-        if (!disposed && feedback) feedback.textContent = error instanceof Error ? error.message : 'Impossibile caricare la tracciatura.';
+        if (!disposed) setFeedback({tone: 'error', text: error instanceof Error ? error.message : 'Impossibile caricare la tracciatura.'});
       } finally {loading = false; trigger.removeAttribute('aria-busy');}
     };
     document.addEventListener('click', edit);
@@ -55,8 +56,7 @@ export default function ProductTrackingBulkController() {
       if (action === 'delete' && !window.confirm(`Eliminare ${ids.length} tracciature selezionate e tutti i relativi allegati?`)) return;
       busy = true;
       form.setAttribute('aria-busy', 'true');
-      const feedback = document.getElementById('tracking-bulk-feedback');
-      if (feedback) feedback.textContent = action === 'delete' ? 'Eliminazione in corso…' : 'Preparazione archivio…';
+      setFeedback({tone: 'info', text: action === 'delete' ? 'Eliminazione in corso…' : 'Preparazione archivio…'});
       try {
         const data = new FormData();
         ids.forEach(id => data.append('ids', id));
@@ -66,7 +66,7 @@ export default function ProductTrackingBulkController() {
         if (action === 'delete') {
           document.querySelectorAll<HTMLInputElement>('input[form="trackingBulkForm"]').forEach(input => {input.checked = false;});
           document.querySelector<HTMLInputElement>('input[name="ids"][form="trackingBulkForm"]')?.dispatchEvent(new Event('change', {bubbles: true}));
-          if (feedback) feedback.textContent = 'Tracciature eliminate.';
+          setFeedback({tone: 'success', text: 'Tracciature eliminate.'});
           router.refresh();
         } else {
           const url = URL.createObjectURL(await response.blob());
@@ -74,10 +74,10 @@ export default function ProductTrackingBulkController() {
           link.href = url; link.download = `tracciature-${action === 'invoices' ? 'fatture' : 'documenti'}.zip`;
           document.body.appendChild(link); link.click(); link.remove();
           window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          if (feedback) feedback.textContent = 'Archivio pronto.';
+          setFeedback({tone: 'success', text: 'Archivio pronto.'});
         }
       } catch (error) {
-        if (feedback) feedback.textContent = error instanceof Error ? error.message : 'Operazione non riuscita.';
+        setFeedback({tone: 'error', text: error instanceof Error ? error.message : 'Operazione non riuscita.'});
       } finally {busy = false; form.removeAttribute('aria-busy');}
     };
     document.addEventListener('submit', submit);
@@ -88,7 +88,7 @@ export default function ProductTrackingBulkController() {
     };
   }, [router]);
   return <>
-    <p id="tracking-bulk-feedback" role="status" aria-live="polite"/>
+    {feedback && <FloatingFeedback tone={feedback.tone} onClose={() => setFeedback(null)}>{feedback.text}</FloatingFeedback>}
     {editing && <ProductTrackingEditor key={editing.record.id} initiallyOpen record={editing.record} returnTo={editing.returnTo} onClose={() => setEditing(null)}/>}
   </>;
 }

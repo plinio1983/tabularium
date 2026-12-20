@@ -1,8 +1,10 @@
 "use client";
 
+import {partialInvoiceAmount, remainingToInvoice} from '@/lib/expense-invoice';
 import {reportUploadedFiles} from '@/components/UploadFeedback';
 import FileDropField from '@/components/FileDropField';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
+import PartialInvoiceField from '@/components/PartialInvoiceField';
 import ExpenseAccountingFields from '@/components/ExpenseAccountingFields';
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
@@ -98,6 +100,7 @@ type InitialExpense = {
     year?: number;
     hasElectronicInvoice?: boolean;
     invoiceStatus?: string | null;
+    invoicedAmount?: string | number | null;
     isDeclared?: boolean;
     isRecurring?: boolean;
     expenseType?: "STANDARD" | "VAT_SETTLEMENT" | "COUNTER" | "TAX_CONTRIBUTION" | "PAYROLL";
@@ -633,6 +636,8 @@ export default function ExpenseForm({
         if (!lastDay) return;
         setDueDate(lastDay);
     }, [isVatSettlement, billingPeriod]);
+    const [invoicedAmount, setInvoicedAmount] = useState(formatCurrencyInput(initialExpense?.invoicedAmount));
+    const [invoiceEdited, setInvoiceEdited] = useState(false);
     const [invoiceStatus, setInvoiceStatus] = useState(
         initialExpense?.invoiceStatus ?? "IN_ATTESA",
     );
@@ -648,6 +653,11 @@ export default function ExpenseForm({
     const payrollAmountValue = Number(normalizedPayrollNetAmount || 0) + Number(normalizedPayrollExtraCompensation || 0);
     const normalizedAmount = isPayroll ? payrollAmountValue.toFixed(2) : amount.replace(",", ".");
     const amountValue = Number(normalizedAmount || 0);
+    const partialInvoice = !isNoVatExpense && isDeclared && invoiceStatus === "PARZIALE";
+    // A payment or attachment can be saved without filling a legacy invoice amount.
+    const preserveMissingInvoice = (isPaymentOnlyMode || focusAttachments) && !invoiceEdited &&
+        initialExpense?.invoiceStatus === "PARZIALE" && initialExpense.invoicedAmount == null && mobileStep !== 5;
+    const invoiced = partialInvoice ? partialInvoiceAmount(invoicedAmount, amountValue) : null;
     const activeVatRate = isDeclared ? Number(vatRate || 0) : 0;
     const netAmount = activeVatRate > 0 ? amountValue / (1 + activeVatRate / 100) : amountValue;
     const paidAmountValue = payments.reduce(
@@ -925,6 +935,11 @@ export default function ExpenseForm({
             return;
         }
         setSubmitError("");
+        if (accountingOnly && partialInvoice && invoiced === null) {
+            event.preventDefault();
+            event.currentTarget.querySelector<HTMLInputElement>('.partial-invoice-field input[type="text"]')?.reportValidity();
+            return;
+        }
         if (accountingOnly && !/^\d{4}-(0[1-9]|1[0-2])$/.test(billingPeriod)) {
             event.preventDefault();
             setSubmitError("Seleziona un periodo contabile valido.");
@@ -1457,8 +1472,15 @@ export default function ExpenseForm({
                         hasElectronicInvoice={hasElectronicInvoice}
                         invoiceStatus={accountingOnly && invoiceStatus === "INVIATA_SDI" ? "RICEVUTA" : invoiceStatus}
                         billingPeriod={billingPeriod}
+                        partialAmount={partialInvoice && <PartialInvoiceField total={amountValue}
+                            value={invoicedAmount} disabled={isSubmitting} preserveMissing={preserveMissingInvoice}
+                            onChange={value => {
+                                setInvoiceEdited(true);
+                                setInvoicedAmount(value);
+                            }}/>}
                         disabled={isSubmitting}
                         onInvoiceChange={(electronic, status) => {
+                            setInvoiceEdited(true);
                             setHasElectronicInvoice(electronic);
                             setInvoiceStatus(status);
                         }}
@@ -1768,6 +1790,10 @@ export default function ExpenseForm({
                     <div className="record-review-item wide">
                         <i aria-hidden="true">▤</i><span>Fattura<strong>{!isDeclared || invoiceStatus === "NON_PREVISTA" ? "Non prevista" : `${hasElectronicInvoice ? "Elettronica" : "PDF"} · ${currentInvoiceStatusLabel}`}</strong></span>
                     </div>
+                    {invoiced !== null && <>
+                        <div className="record-review-item"><i aria-hidden="true">▤</i><span>Fatturato<strong>{formatEuro(invoiced)}</strong></span></div>
+                        <div className="record-review-item"><i aria-hidden="true">€</i><span>Da fatturare<strong>{formatEuro(remainingToInvoice(amountValue, invoiced))}</strong></span></div>
+                    </>}
                     <div className="record-review-item">
                         <i aria-hidden="true">€</i><span>Pagamenti<strong>{payments.length ? `${payments.length} · ${formatEuro(paidAmountValue)}` : "Nessun pagamento"}</strong></span>
                     </div>
@@ -1886,7 +1912,8 @@ export default function ExpenseForm({
                 backLabel={mobileStep === 7 ? "Riepilogo" : "Indietro"}
                 submitLabel={isPaymentOnlyMode ? "Salva pagamento" : submitLabel}
                 isSubmitting={isSubmitting}
-                nextDisabled={mobileStep === 2 && (!Number.isFinite(amountValue) || amountValue <= 0)}
+                nextDisabled={(mobileStep === 2 && (!Number.isFinite(amountValue) || amountValue <= 0)) ||
+                    (mobileStep === 5 && partialInvoice && invoiced === null)}
                 submitDisabled={Boolean(attachmentError)}
                 error={submitError}
             /> : null}

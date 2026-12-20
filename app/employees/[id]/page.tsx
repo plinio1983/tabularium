@@ -1,4 +1,5 @@
-import {linkedRecordListHref} from '@/lib/linked-record-list';
+import Link from 'next/link';
+import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import EmployeeStateSwitch from '@/components/EmployeeStateSwitch';
 import ResponsiveDetailSection from '@/components/ResponsiveDetailSection';
 import InfoHint from '@/components/InfoHint';
@@ -120,6 +121,10 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         employeeCode: item.employeeCode,
         status: item.status
     }));
+    const listHref = linkedRecordListHref('employee', employee.id, `/employees/${employee.id}?${new URLSearchParams({returnTo: back})}`);
+    const openHref = summaryListHref(listHref, {residual: 'open'});
+    const paidHref = summaryListHref(listHref, {paymentStatus: 'with_payments'});
+
     return <div className="grid record-detail-page party-detail-page employee-detail-page">
         <EmployeeEditModalController/><NewExpensePanel categories={categoryOptions} banks={bankOptions}
                                                        paymentMethods={paymentMethodOptions} suppliers={supplierOptions}
@@ -127,7 +132,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         expenseType: 'PAYROLL',
         employeeId: employee.id
     }} initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'} showToolbar={false}/>
-        <MobileRecordViews linkedListHref={linkedRecordListHref('employee', employee.id, `/employees/${employee.id}?${new URLSearchParams({returnTo: back})}`)} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
+        <MobileRecordViews linkedListHref={listHref} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
                            count={employee.expenses.length} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">
@@ -190,11 +195,14 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                     </section>
                     <section className="record-detail-status-strip employee-compensation-summary"
                              aria-label="Riepilogo retribuzione">
-                        <div><span>Retribuzione corrisposta</span><strong
-                            className="text-ok">{euro(compensation.paid)}</strong></div>
-                        <div><span>Da corrispondere</span><strong
-                            className={compensation.toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(compensation.toPay)}</strong>
-                        </div>
+                        <Link className="party-summary-link" href={paidHref} prefetch={false}>
+                            <span>Retribuzione corrisposta</span>
+                            <strong className="text-ok">{euro(compensation.paid)}</strong>
+                        </Link>
+                        <Link className="party-summary-link" href={openHref} prefetch={false}>
+                            <span>Da corrispondere</span>
+                            <strong className={compensation.toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(compensation.toPay)}</strong>
+                        </Link>
                     </section>
                     <section className="record-detail-status-strip employee-relationship-summary">
                         <div><span>Stato</span><strong>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</strong>

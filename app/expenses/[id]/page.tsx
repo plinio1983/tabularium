@@ -1,3 +1,4 @@
+import {remainingToInvoice} from '@/lib/expense-invoice';
 import {expenseTypeLabel} from '@/lib/record-type-label';
 import InfoHint from '@/components/InfoHint';
 import RecordConversionPage from '@/components/RecordConversionPage';
@@ -359,7 +360,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     </button>
                     {expense.invoiceStatus !== 'NON_PREVISTA' ? <ExpenseInvoiceEmittedButton expenseId={expense.id}
                         action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}
-                        label="Fattura emessa"
+                        label="Fatturazione"
                         disabled={!hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) || !canMarkExpenseInvoiceEmitted(expense)}/> : null}
                     <button className="btn btn-lg btn-default" type="button"
                             data-expense-detail-payment-id={expense.id} disabled={residual <= 0}>
@@ -405,6 +406,10 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                         {/*        action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}/>*/}
                         {/*    : null}*/}
                     </div> : null}
+                    {!isNoVatExpense && expense.isDeclared && expense.invoiceStatus === 'PARZIALE' && <>
+                        <div><span>Fatturato</span><strong>{expense.invoicedAmount == null ? 'Importo non indicato' : euro(Number(expense.invoicedAmount))}</strong></div>
+                        <div><span>Da fatturare</span><strong>{expense.invoicedAmount == null ? '—' : euro(remainingToInvoice(amount, Number(expense.invoicedAmount)))}</strong></div>
+                    </>}
                     <div>
                         <span>Periodo contabile</span>
                         <strong>{formatPeriod(expense.month, expense.year)}</strong>

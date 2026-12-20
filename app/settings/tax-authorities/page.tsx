@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import {requireWorkspaceRole, workspaceManagementRoles} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
@@ -12,8 +13,6 @@ export default async function TaxAuthoritiesPage({searchParams}: {searchParams?:
   const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/tax-authorities');
   await ensureWorkspaceDefaults(current.workspace.id);
   const params = await searchParams ?? {};
-  const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
-  const error = Array.isArray(params.error) ? params.error[0] : params.error;
   const [authorities, categoryRecords] = await Promise.all([
     prisma.taxAuthority.findMany({where: {workspaceId: current.workspace.id}, include: {_count: {select: {expenses: true}}}, orderBy: [{isActive: 'desc'}, {name: 'asc'}]}),
     prisma.expenseCategory.findMany({where: {workspaceId: current.workspace.id}})
@@ -21,8 +20,8 @@ export default async function TaxAuthoritiesPage({searchParams}: {searchParams?:
   const categories = orderExpenseCategories(categoryRecords);
   return <div className="grid admin-page settings-admin-page categories-settings-page tax-authorities-settings-page">
     <div className="toolbar-card"><div><div className="info-title-row"><h2>Enti fiscali e previdenziali</h2><InfoHint compactOnly title="Enti fiscali e previdenziali">Gestisci i beneficiari disponibili nelle spese di tipo Imposte.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci i beneficiari disponibili nelle spese di tipo Imposte.</p></div><DetailBackButton href="/settings"/></div>
-    {saved ? <div className="form-summary full"><strong>Anagrafica aggiornata.</strong></div> : null}
-    {error ? <div className="inline-form-error full">{error === 'duplicate' ? 'Esiste già un ente con questo nome.' : 'Controlla i dati inseriti.'}</div> : null}
+    <ActionFeedbackBanner searchParams={params} errorMessages={{duplicate: 'Esiste già un ente con questo nome.'}}
+      defaultSavedMessage="Anagrafica aggiornata." defaultErrorMessage="Controlla i dati inseriti."/>
     <TaxAuthorityManager authorities={authorities.map(authority => ({
       id: authority.id, name: authority.name, kind: authority.kind,
       defaultDescription: authority.defaultDescription,

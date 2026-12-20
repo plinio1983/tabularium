@@ -70,5 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <div className={style}>{children}{/* dms-root-suspense-boundary */}</div>
     <ShellChrome slot="footer" />
     </CompanyTimeZoneProvider>
-  </main></body></html>;
+  </main>
+  <div id="feedback-stack"/>
+  </body></html>;
 }

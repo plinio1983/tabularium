@@ -1,3 +1,4 @@
+import {partialInvoiceAmount, partialInvoiceError} from '@/lib/expense-invoice';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {NextResponse} from 'next/server';
@@ -43,6 +44,7 @@ const expenseSchema = z.object({
     payrollNetAmount: optionalMoney, payrollExtraCompensation: optionalMoney, payrollGrossAmount: optionalMoney, payrollEmployerCost: optionalMoney,
     payrollPeriodStart: optionalDate, payrollPeriodEnd: optionalDate,
     isDeclared: bool, hasElectronicInvoice: bool, affectsFiscalProfit: bool,
+    invoicedAmount: optionalMoney,
     invoiceStatus: z.enum(['NON_PREVISTA', 'IN_ATTESA', 'INVIATA_SDI', 'CONTESTAZIONE', 'PARZIALE', 'RICEVUTA']).default('NON_PREVISTA')
 });
 const incomeSchema = z.object({
@@ -71,6 +73,9 @@ async function expenseData(tx: Tx, source: ConversionExpense, raw: Record<string
     validateDomain(() => assertCoveredAmount(amounts.amount, paid));
     const complete = amounts.amount > 0 && paid >= amounts.amount - 0.005;
     const declared = !payroll && !tax && input.isDeclared;
+    const partial = declared && input.invoiceStatus === 'PARZIALE';
+    const invoicedAmount = partial ? partialInvoiceAmount(input.invoicedAmount, amounts.amount) : null;
+    if (partial && invoicedAmount === null) throw new ConversionError(partialInvoiceError);
     const [year, month] = input.billingPeriod.split('-').map(Number);
     const data = {
         expenseType: input.targetType, merchant: employee ? `${employee.lastName} ${employee.firstName}` : authority?.name ?? supplier!.businessName,
@@ -80,6 +85,7 @@ async function expenseData(tx: Tx, source: ConversionExpense, raw: Record<string
         receivedDate: payroll ? dates.payrollPeriodEnd : input.receivedDate ? new Date(input.receivedDate) : null,
         dueDate: input.dueDate ? new Date(input.dueDate) : null, month, year,
         vatRate: declared ? input.vatRate : 0, isDeclared: declared, hasElectronicInvoice: declared && input.hasElectronicInvoice,
+        invoicedAmount,
         invoiceStatus: declared ? input.invoiceStatus === 'INVIATA_SDI' ? 'RICEVUTA' as const : input.invoiceStatus : 'NON_PREVISTA' as const,
         affectsFiscalProfit: payroll || (tax && input.affectsFiscalProfit),
         paidAmount: paid, isComplete: complete,
@@ -122,7 +128,7 @@ async function counterExpenseData(tx: Tx, source: ConversionExpense, raw: Record
         payrollNetAmount: null, payrollExtraCompensation: null, payrollGrossAmount: null, payrollEmployerCost: null,
         payrollPeriodStart: null, payrollPeriodEnd: null, receivedDate: paymentDate, dueDate: paymentDate, paymentDate,
         ...period, isDeclared: input.isDeclared, vatRate: input.isDeclared ? input.vatRate : 0,
-        hasElectronicInvoice: false, invoiceStatus: 'NON_PREVISTA' as const, affectsFiscalProfit: false,
+        hasElectronicInvoice: false, invoiceStatus: 'NON_PREVISTA' as const, invoicedAmount: null, affectsFiscalProfit: false,
         paidAmount: input.amount, isComplete: true, paymentStatus: 'COMPLETATO' as const,
         ...(generated ? {} : {payments: first ? {update: {where: {id: first.id}, data: {amount: input.amount, bankId}},
             deleteMany: {id: {in: source.payments.slice(1).map(payment => payment.id)}}}

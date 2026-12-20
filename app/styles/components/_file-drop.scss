@@ -71,28 +71,6 @@
   &:empty { display: none; }
 }
 
-.upload-feedback {
-  position: fixed;
-  z-index: 10000;
-  inset: calc(16px + env(safe-area-inset-top)) 16px auto;
-  margin: 0 auto;
-  max-width: 460px;
-  max-height: 45dvh;
-  overflow: auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid #a9dec4;
-  background: #f1fff8;
-  color: #116440;
-  box-shadow: 0 12px 36px #172f5126;
-  overflow-wrap: anywhere;
-  ul { padding-left: 18px; margin: 6px 0 0; color: #31455b; font-size: 14px; }
-}
-
 .expense-attachments-section .attachment-type-item-heading strong {
   white-space: normal;
   overflow-wrap: anywhere;

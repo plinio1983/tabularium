@@ -2,7 +2,7 @@ import {defaultQuickPeriod} from './period-selector';
 
 export function recordPeriodHref(search: string, value: string, year: string, accounting: boolean, kind: 'expenses' | 'incomes') {
   const params = new URLSearchParams(search);
-  for (const key of ['page', 'new', 'saved', 'error', 'orderDateFrom', 'orderDateTo', 'dateQuick', 'dateYear', 'billingPeriodFrom', 'billingPeriodTo', 'billingPeriodQuick', 'billingPeriodYear', 'billingPeriod', 'creditDateFrom', 'creditDateTo', 'period']) params.delete(key);
+  for (const key of ['page', 'new', 'saved', 'error', 'orderDateFrom', 'orderDateTo', 'dateQuick', 'dateYear', 'accountingYear', 'billingPeriodFrom', 'billingPeriodTo', 'billingPeriodQuick', 'billingPeriodYear', 'billingPeriod', 'creditDateFrom', 'creditDateTo', 'period']) params.delete(key);
   params.set(accounting ? 'billingPeriodQuick' : 'dateQuick', value || (accounting ? 'last_3_months' : defaultQuickPeriod));
   params.set(accounting ? 'billingPeriodYear' : 'dateYear', year);
   params.set('view', accounting ? 'fiscale' : 'andamento');

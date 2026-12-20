@@ -1,5 +1,6 @@
 "use client";
 
+import PartialInvoiceField from '@/components/PartialInvoiceField';
 import {type ReactNode, useEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 import {addCalendarDays, dateInputInTimeZone} from "@/lib/company-time";
@@ -15,7 +16,7 @@ export type SingleEditRecord = {
   id: number; expenseType?: string; incomeType?: string; categoryId?: number | null; supplierId?: number | null; merchant?: string | null;
   customerId?: number | null; salesChannelId?: number; receivedDate?: string | Date | null; orderDate?: string | Date | null; dueDate?: string | Date | null;
   month?: number; year?: number; billingMonth?: number | null; billingYear?: number | null; isDeclared?: boolean; isFiscal?: boolean;
-  hasElectronicInvoice?: boolean; invoiceStatus?: string | null; vatRate?: string | number | null; amount?: string | number | null; description?: string | null; notes?: string | null;
+  hasElectronicInvoice?: boolean; invoiceStatus?: string | null; invoicedAmount?: string | null; vatRate?: string | number | null; amount?: string | number | null; description?: string | null; notes?: string | null;
 };
 type Props = {
   singleRecord?: SingleEditRecord;
@@ -72,6 +73,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
   const [updateElectronicInvoice, setUpdateElectronicInvoice] = useState(Boolean(singleRecord));
   const [electronicInvoice, setElectronicInvoice] = useState(singleRecord?.hasElectronicInvoice ?? true);
   const [updateInvoiceStatus, setUpdateInvoiceStatus] = useState(Boolean(singleRecord));
+  const [invoicedAmount, setInvoicedAmount] = useState(String(singleRecord?.invoicedAmount ?? ''));
   const [invoiceStatus, setInvoiceStatus] = useState(singleRecord?.invoiceStatus ?? (subject === "spese" ? "IN_ATTESA" : "NON_INVIATA"));
   const nonFiscalExpense = subject === "spese" && updateFiscal && !fiscalValue;
   const [amount, setAmount] = useState(String(singleRecord?.amount ?? "0"));
@@ -377,6 +379,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
                 <FormField label="Nuovo stato fattura" icon="▤">
                   <InvoiceStatusButtons kind={subject === "incassi" ? "income" : "expense"}
                     includeNotExpected={subject === "spese"}
+                    partialDisabled={subject === "spese" && !singleRecord}
                     notExpectedDisabled={!nonFiscalExpense && updateElectronicInvoice && electronicInvoice}
                     value={nonFiscalExpense ? "NON_PREVISTA" : invoiceStatus} disabled={nonFiscalExpense}
                     onChange={value => {
@@ -388,6 +391,8 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
                     }}/>
                   <input type="hidden" name="invoiceStatus" value={nonFiscalExpense ? "NON_PREVISTA" : invoiceStatus}/>
                 </FormField>
+                {singleRecord && subject === "spese" && !nonFiscalExpense && invoiceStatus === "PARZIALE" &&
+                  <PartialInvoiceField total={Number(singleRecord.amount)} value={invoicedAmount} onChange={setInvoicedAmount}/>}
               </AccountingField>
             </div>
             <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-ghost" onClick={goBack}><span className="btn-icon">‹</span> Indietro</button><button type="submit" className="btn btn-lg btn-primary" disabled={!(updateFiscal || updateVatRate || updateBillingPeriod || (subject === "spese" && updateElectronicInvoice) || updateInvoiceStatus) || (updateBillingPeriod && !billingPeriod)}><span className="btn-icon">✓</span> Conferma</button></div>

@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useLayoutEffect, useState} from 'react';
-import {createPortal} from 'react-dom';
+import FloatingFeedback from './FloatingFeedback';
 
 const pendingKey = 'tabularium.pendingUpload';
 const uploadedEvent = 'tabularium:uploaded';
@@ -57,11 +57,8 @@ export default function UploadFeedback() {
   }, [names]);
 
   if (!names.length) return null;
-  return createPortal(<div className="upload-feedback">
-    <div role="status">
-      <strong>✓ {names.length === 1 ? 'File caricato' : `${names.length} file caricati`} con successo</strong>
-      <ul>{names.map((name, index) => <li key={index}>{name}</li>)}</ul>
-    </div>
-    <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label="Chiudi conferma caricamento" onClick={() => setNames([])}>×</button>
-  </div>, document.body);
+  return <FloatingFeedback closeLabel="Chiudi conferma caricamento" onClose={() => setNames([])}>
+    <strong>✓ {names.length === 1 ? 'File caricato' : `${names.length} file caricati`} con successo</strong>
+    <ul>{names.map((name, index) => <li key={index}>{name}</li>)}</ul>
+  </FloatingFeedback>;
 }

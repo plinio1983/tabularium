@@ -62,7 +62,7 @@ export default async function EditExpensePage({ params, searchParams }: { params
             month: expense.month,
             year: expense.year,
             hasElectronicInvoice: expense.hasElectronicInvoice,
-            invoiceStatus: expense.invoiceStatus,
+            invoiceStatus: expense.invoiceStatus, invoicedAmount: expense.invoicedAmount?.toString() ?? null,
             isDeclared: expense.isDeclared,
             isRecurring: expense.isRecurring,
             notes: expense.notes,

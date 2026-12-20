@@ -4,7 +4,7 @@ import type {Prisma} from '@/generated/prisma/client';
 import {calendarDateInput, civilDateInTimeZone, dateInputInTimeZone} from './company-time';
 import {isExpensePastDue} from './expense-calculations';
 import {expenseAffectsFiscalProfit} from './reports';
-import {isExpenseInvoiceNotReceived} from './expense-invoice';
+import {isExpenseInvoiceNotReceived, isExpenseInvoiceReceived} from './expense-invoice';
 import {matchesExpenseMerchantSearch, matchesExpenseQuickSearch, matchesExpenseType} from './expense-list-filters';
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -299,6 +299,7 @@ export function resolveExpenseSearch(filters: SearchParams, timeZone: string, no
     const declaredFilter = inputDefault(filters, 'declared');
     const attachmentsFilter = inputDefault(filters, 'attachments');
     return {
+        accountingYearFilter: inputDefault(filters, 'accountingYear'),
         hasFiscalPeriodFilter, hasOrderDateFilter, dateYearFilter, billingPeriodYearFilter,
         viewFilter, useFiscalPeriodFilter, useOrderDateFilter, rawDateQuickFilter,
         hasCustomOrderDateFilter, quickDateFilter, dateQuickSelectorValue, quickDateRange,
@@ -320,6 +321,7 @@ export function matchesExpenseSearch(expense: ExpenseSearchRecord, search: Retur
         invoiceStatusFilter, invoiceStatusModeFilter, declaredFilter, attachmentsFilter,
         billingPeriodFromKey, billingPeriodToKey
     } = search;
+    if (search.accountingYearFilter && String(expense.year) !== search.accountingYearFilter) return false;
     if (search.supplierIdFilter !== null && expense.supplierId !== search.supplierIdFilter) return false;
     if (search.employeeIdFilter !== null && expense.employeeId !== search.employeeIdFilter) return false;
     const amount = Number(expense.amount.toString());
@@ -338,14 +340,16 @@ export function matchesExpenseSearch(expense: ExpenseSearchRecord, search: Retur
     if (!amountMatchesFilter(amount, amountFilterValue)) return false;
     if (paymentStatusFilter === 'not_complete' && expense.paymentStatus === 'COMPLETATO') return false;
     if (paymentStatusFilter === 'overdue' && !isExpensePastDue(expense, search.now, search.timeZone)) return false;
-    if (paymentStatusFilter && !['not_complete', 'overdue'].includes(paymentStatusFilter) && expense.paymentStatus !== paymentStatusFilter) return false;
+    if (paymentStatusFilter === 'with_payments' && paid <= 0) return false;
+    if (paymentStatusFilter && !['not_complete', 'overdue', 'with_payments'].includes(paymentStatusFilter) && expense.paymentStatus !== paymentStatusFilter) return false;
     if (residualFilter === 'open' && residual <= 0) return false;
     if (residualFilter === 'closed' && residual > 0) return false;
     if (electronicInvoiceFilter === 'yes' && !expense.hasElectronicInvoice) return false;
     if (electronicInvoiceFilter === 'no' && expense.hasElectronicInvoice) return false;
     if (invoiceStatusModeFilter === 'not_received' && !isExpenseInvoiceNotReceived(expense)) return false;
     if (invoiceStatusFilter === 'not_received' && !isExpenseInvoiceNotReceived(expense)) return false;
-    if (invoiceStatusFilter && invoiceStatusFilter !== 'not_received' && expense.invoiceStatus !== invoiceStatusFilter) return false;
+    if (invoiceStatusFilter === 'received' && !isExpenseInvoiceReceived(expense)) return false;
+    if (invoiceStatusFilter && !['received', 'not_received'].includes(invoiceStatusFilter) && expense.invoiceStatus !== invoiceStatusFilter) return false;
     if (declaredFilter === 'yes' && !affectsFiscalResult) return false;
     if (declaredFilter === 'no' && affectsFiscalResult) return false;
     if (attachmentsFilter === 'with' && expense.attachments.length === 0) return false;

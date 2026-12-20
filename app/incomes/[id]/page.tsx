@@ -188,18 +188,10 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 </div>
                 <div className="right-side">
                     <DetailActionsBar
-                        primary={<>
-                            <button className="btn btn-lg btn-option" type="button" data-income-edit-id={income.id}><span className="btn-icon">✎</span> Modifica</button>
-                            <button className="btn btn-lg btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>
-                            <button className="btn btn-lg btn-option detail-action-primary" type="button" data-income-credit-id={income.id} disabled={creditSummary.residual <= 0}><span className="btn-icon">€</span> Aggiungi accredito</button>
-                        </>}
+                        primary={null}
                         secondary={<>
+                            <button className="btn btn-lg btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>
                             {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canConvertIncome(income) ? <Link className="btn btn-lg btn-option" href={`/incomes/${income.id}/convert`}><span className="btn-icon">⇄</span> Converti tipo</Link> : null}
-                            {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && income.isFiscal && income.invoiceStatus !== 'EMESSA' ? <form action={'/api/incomes/bulk?returnTo=' + encodeURIComponent(currentDetailReturnTo)} method="post">
-                            <input type="hidden" name="ids" value={income.id}/>
-                            <input type="hidden" name="bulkAction" value="invoice_emitted"/>
-                            <button className="btn btn-lg btn-option" type="submit" data-income-accounting-id={income.id}><span className="btn-icon">✓</span> Fattura emessa</button>
-                            </form> : null}
                             <button className="btn btn-lg btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>
                             <BulkExpenseAttachmentsModal formId="income-detail-download" recordIds={[income.id]} disabled={!income.attachments.length} endpoint="/api/incomes/attachments/archive" subject="incassi"/>
                             <DeleteActionButton action={'/api/incomes/' + income.id + '?returnTo=' + encodedReturnTo} confirmMessage="Confermi la rimozione dell’incasso? L’operazione non può essere annullata." className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
@@ -234,6 +226,24 @@ export default async function IncomeDetailPage({params, searchParams}: {
                         </div>
                     </aside>
                 </section>
+
+                <div className="income-detail-primary-actions" role="group" aria-label="Azioni incasso">
+                    <button className="btn btn-lg btn-primary" type="button" data-income-edit-id={income.id}
+                            aria-label="Modifica incasso" title="Modifica incasso">
+                        <span className="btn-icon" aria-hidden="true">✎</span>
+                        <span className="income-detail-edit-label">Modifica</span>
+                    </button>
+                    <button className="btn btn-lg btn-default" type="button" data-income-credit-id={income.id}
+                            disabled={creditSummary.residual <= 0}>
+                        <span className="btn-icon" aria-hidden="true">€</span>
+                        <span className="income-detail-credit-full">Aggiungi accredito</span>
+                        <span className="income-detail-credit-short">Accredito</span>
+                    </button>
+                    <button className="btn btn-lg btn-default" type="button" data-income-accounting-id={income.id}
+                            disabled={!hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) || !income.isFiscal || income.invoiceStatus === 'EMESSA'}>
+                        <span className="btn-icon" aria-hidden="true">✓</span> Fatturazione
+                    </button>
+                </div>
 
                 <section className="record-detail-status-strip income-detail-overview">
                     <div>
@@ -342,7 +352,11 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     {income.attachments.length ? <div className="record-attachment-panel">
                         {income.attachments.map(attachment => <a className="record-attachment-item" href={`/api/income-attachments/${attachment.id}`} target="_blank" rel="noreferrer" key={attachment.id}>
                             <span className="record-attachment-icon">{attachment.type === 'INVOICE' ? '▤' : attachment.type === 'PAYMENT_RECEIPT' ? '€' : '📄'}</span>
-                            <span><strong>{attachment.originalName}</strong><small>{attachment.type === 'INVOICE' ? 'Fattura' : attachment.type === 'PAYMENT_RECEIPT' ? 'Ricevuta accredito' : 'Documento'} · {attachment.sizeBytes ? `${Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB` : 'Apri allegato'}</small></span>
+                            <strong>{attachment.originalName}</strong>
+                            <span className={`record-attachment-type record-attachment-type-${attachment.type.toLowerCase().replace('_', '-')}`}>
+                                {attachment.type === 'INVOICE' ? 'Fattura' : attachment.type === 'PAYMENT_RECEIPT' ? 'Ricevuta accredito' : 'Documento'}
+                            </span>
+                            <small>{attachment.sizeBytes ? `${Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB` : 'Apri allegato'}</small>
                         </a>)}
                     </div> : <p className="muted">Nessun allegato inserito.</p>}
                 </section>

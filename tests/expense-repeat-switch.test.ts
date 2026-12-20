@@ -110,3 +110,20 @@ for (const [expenseType, entityKey, id] of [['STANDARD', 'supplierId', 17], ['PA
     assert.ok(content.some(node => node.props['aria-label'] === 'Ripeti'));
   });
 }
+
+for (const shortcut of [{openNewPayment: true, initialMobileStep: 4}, {focusAttachments: true, initialMobileStep: 7}]) {
+  test(`partial invoice stays editable from the ${shortcut.openNewPayment ? 'payment' : 'attachment'} shortcut`, () => {
+    const render = load('ExpenseForm');
+    const props = {...options, ...shortcut, action: options.expenseAction, taxAuthorities: [],
+      initialExpense: {id: 1, amount: '1000.00', isDeclared: true, hasElectronicInvoice: true,
+        invoiceStatus: 'PARZIALE', invoicedAmount: null}};
+    const accounting = () => nodes(render(props)).find(node => node.type === '@/components/ExpenseAccountingFields').props;
+    assert.equal(accounting().partialAmount.props.preserveMissing, true);
+    accounting().onInvoiceChange(true, 'IN_ATTESA');
+    assert.equal(accounting().partialAmount, false);
+    accounting().onInvoiceChange(true, 'PARZIALE');
+    assert.equal(accounting().partialAmount.props.preserveMissing, false);
+    accounting().partialAmount.props.onChange('600,00');
+    assert.equal(accounting().partialAmount.props.value, '600,00');
+  });
+}

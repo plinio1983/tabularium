@@ -18,6 +18,7 @@ function schedule(code: string, day: number | null, month: number | null) {
   if (code === 'WEEKLY') return weekdayLabel(day);
   return day ? month ? `${day}/${month}` : `Giorno ${day}` : '';
 }
+const euro = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'});
 const cents = (value: unknown) => Math.round(Number(value) * 100);
 export const italianDate = (iso: string) => iso.split('-').reverse().join('/');
 const date = (value: Date | null) => italianDate(calendarDateInput(value));
@@ -40,8 +41,14 @@ export function exportReport(data: ExportData, today: string, zone: string): Rep
         const status = !residual ? (expense ? 'Pagato' : 'Accreditato')
           : r.dueDate && calendarDateInput(r.dueDate) < today ? 'Scaduto'
           : paid ? 'Parziale' : 'In attesa';
+        let description = r.description;
+        if ('payments' in r && r.invoiceStatus === 'PARZIALE') {
+          const invoice = r.invoicedAmount == null ? 'Fatturato parzialmente · Importo non indicato'
+            : `Fatturato ${euro.format(Number(r.invoicedAmount))} · Da fatturare ${euro.format((amount - cents(r.invoicedAmount)) / 100)}`;
+          description = [description, invoice].filter(Boolean).join(' · ');
+        }
         const details = 'payments' in r
-          ? [date(r.receivedDate), party(r), r.description, r.category?.name]
+          ? [date(r.receivedDate), party(r), description, r.category?.name]
           : [date(r.orderDate ?? r.creditDate), r.customer?.businessName, r.description, r.salesChannelRef.name];
         return [...details, date(r.dueDate), amount, paid, residual, status];
       });

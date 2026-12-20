@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import { redirect } from 'next/navigation';
 import { getCurrentSession } from '@/lib/auth';
@@ -21,8 +22,6 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
   const current = await getCurrentSession();
   if (!current) redirect('/login?next=/settings/account');
   const params = (await searchParams) ?? {};
-  const error = Array.isArray(params.error) ? params.error[0] : params.error;
-  const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
   const sessionsRevoked = Array.isArray(params.sessionsRevoked) ? params.sessionsRevoked[0] : params.sessionsRevoked;
   const activeSessions = await prisma.authSession.count({
     where: { userId: current.user.id, expiresAt: { gt: new Date() } }
@@ -43,8 +42,8 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
           <div className="info-title-row"><h3>Profilo e accesso</h3><InfoHint compactOnly title="Dati personali">Aggiorna i dati personali e, se necessario, modifica la password.</InfoHint></div><p className="muted info-hint-desktop-text">Aggiorna i dati personali e, se necessario, modifica la password.</p>
         </div>
       </div>
-      {saved ? <div className="form-summary full"><strong>Account aggiornato.</strong></div> : null}
-      {error ? <div className="inline-form-error full">{errorMessages[error] ?? 'Impossibile aggiornare l’account.'}</div> : null}
+      <ActionFeedbackBanner searchParams={params} errorMessages={errorMessages}
+        defaultSavedMessage="Account aggiornato." defaultErrorMessage="Impossibile aggiornare l’account."/>
 
       <details className="form-section full account-form-section" open>
         <summary>

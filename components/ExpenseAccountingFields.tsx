@@ -8,12 +8,13 @@ type Props = {
   hasElectronicInvoice: boolean;
   invoiceStatus: string;
   billingPeriod: string;
+  partialAmount?: React.ReactNode;
   disabled?: boolean;
   onInvoiceChange: (electronic: boolean, status: string) => void;
   onBillingPeriodChange: (value: string) => void;
 };
 
-export default function ExpenseAccountingFields({isFiscal, hasElectronicInvoice, invoiceStatus, billingPeriod, disabled = false, onInvoiceChange, onBillingPeriodChange}: Props) {
+export default function ExpenseAccountingFields({isFiscal, hasElectronicInvoice, invoiceStatus, billingPeriod, partialAmount, disabled = false, onInvoiceChange, onBillingPeriodChange}: Props) {
   const invoiceType: InvoiceType = !isFiscal || invoiceStatus === 'NON_PREVISTA' ? 'none' : hasElectronicInvoice ? 'electronic' : 'pdf';
   const effectiveStatus = invoiceType === 'none' ? 'NON_PREVISTA' : invoiceStatus;
   function selectType(value: InvoiceType) {
@@ -32,5 +33,6 @@ export default function ExpenseAccountingFields({isFiscal, hasElectronicInvoice,
         onChange={status => onInvoiceChange(hasElectronicInvoice, status)}/>
       <input type="hidden" name="invoiceStatus" value={effectiveStatus}/>
     </FormField>
+    {effectiveStatus === 'PARZIALE' && partialAmount}
   </div>;
 }

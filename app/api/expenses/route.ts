@@ -1,3 +1,4 @@
+import {partialInvoiceAmount, partialInvoiceError} from '@/lib/expense-invoice';
 import {resolveExpensePaymentInputs, type ExpensePaymentInput as PaymentInput} from '@/lib/expense-payments';
 import {requirePaymentDate} from '@/lib/payment-date';
 import { NextResponse } from 'next/server';
@@ -153,6 +154,10 @@ export async function POST(request: Request) {
   const invoiceFields = isVatSettlement || isTaxContribution || isPayroll
     ? { isDeclared: false, hasElectronicInvoice: false, invoiceStatus: 'NON_PREVISTA' as const }
     : normalizeInvoiceFields(data);
+  const invoicedAmount = invoiceFields.invoiceStatus === 'PARZIALE' ? partialInvoiceAmount(raw.invoicedAmount, data.amount) : null;
+  if (invoiceFields.invoiceStatus === 'PARZIALE' && invoicedAmount === null) {
+    return NextResponse.json({error: partialInvoiceError}, {status: 400});
+  }
   const { year, month } = resolveBillingPeriod(data, current.company.timeZone);
   let payments: PaymentInput[];
   try {
@@ -241,7 +246,7 @@ export async function POST(request: Request) {
     affectsFiscalProfit: isPayroll || isTaxContribution ? data.affectsFiscalProfit : false,
     isRecurring: false,
     hasElectronicInvoice: invoiceFields.hasElectronicInvoice,
-    invoiceStatus: invoiceFields.invoiceStatus,
+    invoiceStatus: invoiceFields.invoiceStatus, invoicedAmount,
     isComplete: data.paymentStatus === 'COMPLETATO',
     paymentStatus: data.paymentStatus,
     paidAmount,
@@ -270,6 +275,7 @@ export async function POST(request: Request) {
     metadata: {
       amount: expenseAmount,
       expenseType: data.expenseType,
+      invoiceStatus: invoiceFields.invoiceStatus, invoicedAmount,
       paymentStatus: data.paymentStatus,
       ...(isPayroll ? {payrollPeriodStart: data.payrollPeriodStart, payrollPeriodEnd: data.payrollPeriodEnd} : {})
     },

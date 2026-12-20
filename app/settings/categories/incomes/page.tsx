@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import {requireWorkspaceRole, workspaceManagementRoles} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
@@ -54,9 +55,6 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
     const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/categories/incomes');
     await ensureWorkspaceDefaults(current.workspace.id);
     const params = (await searchParams) ?? {};
-    const error = Array.isArray(params.error) ? params.error[0] : params.error;
-    const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
-    const usage = Array.isArray(params.usage) ? params.usage[0] : params.usage;
     const [channels, workspaceSettings] = await Promise.all([
         prisma.incomeSalesChannel.findMany({
             where: {workspaceId: current.workspace.id},
@@ -73,9 +71,8 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
             <div><div className="info-title-row"><h2>Canali di vendita</h2><InfoHint compactOnly title="Canali di vendita">Gestisci i canali e la posizione con cui vengono mostrati nelle select. I valori più bassi compaiono per primi.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci i canali e la posizione con cui vengono mostrati nelle select. I valori più bassi compaiono per primi.</p>
             </div>
             <DetailBackButton href="/settings"/></div>
-        {saved ? <div className="form-summary full"><strong>Configurazione aggiornata.</strong></div> : null}
-        {error ?
-            <div className="inline-form-error full">{errors[error] ?? 'Impossibile aggiornare la configurazione.'}{error === 'in_use' && usage ? ` Incassi collegati: ${usage}.` : ''}</div> : null}
+        <ActionFeedbackBanner searchParams={params} errorMessages={errors} usageLabel="Incassi collegati"
+          defaultSavedMessage="Configurazione aggiornata." defaultErrorMessage="Impossibile aggiornare la configurazione."/>
         <EntitySection title="Canali di vendita" kind="channel" entities={channels}/>
         <form action={updateCashRegisterIncomeDefaultsAction} className="card form cash-register-settings-form sales-channel-register-card">
             <div className="sales-channel-register-title">

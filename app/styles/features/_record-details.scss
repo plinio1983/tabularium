@@ -947,7 +947,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   background: #fff;
 }
 
-.record-detail-status-strip > div {
+.record-detail-status-strip > :is(div, a) {
   min-width: 0;
   padding: 18px 22px;
   border-right: 1px solid rgba(226, 232, 240, .85);
@@ -974,8 +974,13 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   white-space: nowrap;
 }
 
+.party-summary-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
 .supplier-purchase-summary {
-  > div {
+  > :is(div, a) {
     padding: 16px;
   }
 
@@ -1300,6 +1305,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
 
 .record-attachment-item strong {
   overflow: hidden;
+  overflow-wrap: anywhere;
   color: var(--text);
   font-size: 13px;
   text-overflow: ellipsis;
@@ -2581,7 +2587,7 @@ body.invoice-attachments-modal-open {
 }
 
 @media (max-width: 700px) {
-  .record-detail-status-strip > div {
+  .record-detail-status-strip > :is(div, a) {
     border-bottom: 1px solid rgba(226, 232, 240, .85);
   }
 }
@@ -2606,16 +2612,30 @@ body.invoice-attachments-modal-open {
   }
 }
 
-@media (max-width: 700px) {
-  .record-attachment-item {
-    grid-template-columns: 34px minmax(0, 1fr);
+@media (min-width: 761px) {
+  .record-attachment-item .record-attachment-type {
+    margin-inline-start: 8px;
   }
 }
 
-@media (max-width: 700px) {
-  .record-attachment-item .record-attachment-type {
-    grid-column: 2;
-    justify-self: start;
+@media (max-width: 760px) {
+  .record-attachment-item {
+    grid-template-columns: 34px minmax(0, 1fr);
+    row-gap: 4px;
+
+    > span:first-child {
+      grid-row: 1 / 4;
+    }
+
+    .record-attachment-type {
+      grid-area: 1 / 2;
+      justify-self: start;
+      white-space: normal;
+    }
+
+    small:empty {
+      display: none;
+    }
   }
 }
 
@@ -3566,13 +3586,13 @@ body.invoice-attachments-modal-open {
     border-radius: 18px;
     background: #f8fafc;
 
-    > div {
+    > :is(div, a) {
       min-width: 0;
       padding: 0;
       border: 0;
     }
 
-    > div > span {
+    > :is(div, a) > span {
       margin-bottom: 8px;
       font-size: 12px;
       font-weight: 600;
@@ -3580,11 +3600,11 @@ body.invoice-attachments-modal-open {
       letter-spacing: 0;
     }
 
-    > div:nth-child(2) {
+    > :is(div, a):nth-child(2) {
       justify-self: flex-end;
     }
 
-    > div:nth-child(-n + 2) {
+    > :is(div, a):nth-child(-n + 2) {
       padding-bottom: 18px;
 
       > strong {
@@ -3594,11 +3614,11 @@ body.invoice-attachments-modal-open {
       }
     }
 
-    > div:nth-child(2) > strong {
+    > :is(div, a):nth-child(2) > strong {
       color: var(--accent);
     }
 
-    > div:nth-child(n + 3) {
+    > :is(div, a):nth-child(n + 3) {
       grid-column: 1 / -1;
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -3625,7 +3645,7 @@ body.invoice-attachments-modal-open {
       }
     }
 
-    > div:last-child {
+    > :is(div, a):last-child {
       padding-bottom: 0;
     }
   }
@@ -3641,13 +3661,13 @@ body.invoice-attachments-modal-open {
     background: #f8fafc;
     gap: 16px;
 
-    > div {
+    > :is(div, a) {
       min-width: 0;
       padding: 0;
       border: 0;
     }
 
-    > div > span {
+    > :is(div, a) > span {
       margin-bottom: 8px;
       font-size: 12px;
       font-weight: 600;
@@ -3660,7 +3680,7 @@ body.invoice-attachments-modal-open {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: flex-end;
 
-    > div:last-child {
+    > :is(div, a):last-child {
       justify-self: flex-end;
     }
 
@@ -3742,6 +3762,44 @@ body.invoice-attachments-modal-open {
       > .detail-action-item:nth-child(n) {
         display: block;
       }
+    }
+  }
+}
+
+.income-detail-primary-actions {
+  container: income-actions / inline-size;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0 12px 20px;
+
+  .income-detail-credit-short {
+    display: none;
+  }
+
+  @container income-actions (max-width: 470px) {
+    .income-detail-credit-full,
+    .income-detail-edit-label {
+      display: none;
+    }
+
+    [data-income-edit-id] {
+      @include primitives.circle-button;
+    }
+
+    .income-detail-credit-short {
+      display: inline;
+    }
+  }
+
+  @container income-actions (max-width: 335px) {
+    .btn-default .btn-icon {
+      display: none;
+    }
+
+    .btn-default {
+      padding-inline: 8px;
     }
   }
 }

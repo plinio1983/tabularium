@@ -1,6 +1,6 @@
 import {incomeFiscalAmount, incomeVatAmount} from './cash-register-lines';
 import { prisma } from './prisma';
-import { isExpenseInvoiceNotReceived } from './expense-invoice';
+import { isExpenseInvoiceNotReceived, remainingToInvoice } from './expense-invoice';
 import {expenseResidualAmount, isExpensePastDue} from './expense-calculations';
 import {incomeCreditSummary} from './income-credits';
 import {DEFAULT_COMPANY_TIME_ZONE, zonedMidnightUtc, yearMonthInTimeZone} from './company-time';
@@ -187,7 +187,9 @@ function summarizeRecords(incomes: any[], expenses: any[], periods?: Array<{ yea
   }, 0);
   const expensesAwaitingInvoice = expenses.filter(isExpenseInvoiceNotReceived);
   const fattureNonRicevute = expensesAwaitingInvoice.length;
-  const totaleInAttesaFattura = expensesAwaitingInvoice.reduce((sum, expense) => sum + Number(expense.amount), 0);
+  const totaleInAttesaFattura = expensesAwaitingInvoice.reduce((sum, expense) => sum + Math.round(100 * remainingToInvoice(
+    Number(expense.amount), expense.invoiceStatus === 'PARZIALE' ? Number(expense.invoicedAmount ?? 0) : 0
+  )), 0) / 100;
 
   return {
     speseTotali,

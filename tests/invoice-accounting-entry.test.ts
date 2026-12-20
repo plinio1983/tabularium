@@ -127,6 +127,7 @@ test('bulk modal invoice preset activates only invoice status and prefills Emess
     assert.equal(all.find(node => node.props?.name === 'bulkAction').props.value, 'change_accounting');
     const enabled = all.filter(node => node.type === 'input' && node.props.checked).map(node => node.props.name);
     assert.deepEqual(enabled, ['updateInvoiceStatus']);
+    assert.equal(all.find(node => node.type === 'StatusButtons').props.partialDisabled, subject === 'spese');
     assert.equal(all.find(node => node.type === 'StatusButtons').props.value, subject === 'spese' ? 'RICEVUTA' : 'EMESSA');
     assert.equal(all.some(node => node.type === 'SelectField' && node.props.name === 'invoiceStatus'), false);
     if (subject === 'spese') {

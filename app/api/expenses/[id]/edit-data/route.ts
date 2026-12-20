@@ -47,7 +47,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       month: expense.month,
       year: expense.year,
       hasElectronicInvoice: expense.hasElectronicInvoice,
-      invoiceStatus: expense.invoiceStatus,
+      invoiceStatus: expense.invoiceStatus, invoicedAmount: expense.invoicedAmount?.toString() ?? null,
       isDeclared: expense.isDeclared,
       affectsFiscalProfit: expense.affectsFiscalProfit,
       isRecurring: expense.isRecurring,

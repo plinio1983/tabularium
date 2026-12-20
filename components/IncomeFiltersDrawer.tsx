@@ -272,6 +272,9 @@ export default function IncomeFiltersDrawer({
     actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(resetRecordListHref('/incomes', filters, listAction));}}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters income-drawer-filters" action="/incomes" method="get" onSubmit={handleFiltersSubmit} onChange={handleFiltersChange}>
         <LinkedListContextFields filters={filters}/>
+        {inputDefault(filters, "accountingYear") && <FilterField label="Anno contabile" icon="▦">
+          <input name="accountingYear" type="number" min="1" max="9999" defaultValue={inputDefault(filters, "accountingYear")}/>
+        </FilterField>}
         <input type="hidden" name="mobileList" value={listAction ? "1" : ""}/>
         <input type="hidden" name="customerQuick" value={inputDefault(filters, "customerQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>

@@ -403,10 +403,6 @@
   }
 }
 
-#tracking-bulk-feedback:empty {
-  display: none;
-}
-
 // Use the same selection control in rows and both action bars.
 .product-trackings-page input[type='checkbox'][form='trackingBulkForm'],
 .product-trackings-page input[type='checkbox'][data-bulk-target='trackingBulkForm'],

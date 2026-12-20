@@ -72,26 +72,49 @@ test('aggiungi spesa dal dipendente mantiene la busta paga e il dipendente preco
   assert.equal(form.props.initialExpense, initialExpense);
 });
 
+function actionGroups(tree: any) {
+  const children = tree.props.children;
+  const desktop = children.find((item: any) => item?.props.className?.includes('hidden-sm-down'));
+  const mobile = children.find((item: any) => item?.props.className?.includes('hidden-sm-up'));
+  const menu = children.find((item: any) => item?.type === 'detail-menu');
+  const menuPrimary = menu.props.children.find((item: any) => item?.props.className === 'detail-actions-mobile-primary');
+  return {
+    desktop: desktop.props.children,
+    mobile: mobile.props.children.map((item: any) => item.props.children),
+    menuPrimary: menuPrimary.props.children.map((item: any) => item.props.children),
+    menu,
+  };
+}
+
+test('il dettaglio incasso può lasciare solo le azioni secondarie nel menu', () => {
+  const Bar = load('DetailActionsBar', {'./DetailActionsMenu': {default: 'detail-menu'}});
+  const copy = createElement('button', null, 'Copia');
+  const {desktop, mobile, menuPrimary, menu} = actionGroups(Bar({primary: null, secondary: copy}));
+  assert.equal(desktop.length + mobile.length + menuPrimary.length, 0);
+  assert.equal(menu.props.desktop, true);
+  assert.equal(menu.props.children.at(-1), copy);
+});
+
 test('la barra conserva azioni e stati tra pulsanti desktop e menu mobile, con switch esterno', () => {
   const Bar = load('DetailActionsBar', {'./DetailActionsMenu': {default: 'detail-menu'}});
   const primary = createElement('button', {disabled: true}, 'Aggiungi pagamento');
   const secondary = createElement('button', null, 'Scarica allegati');
   const controls = createElement('form', null, 'In corso / Sospeso');
   const tree = Bar({primary, secondary, controls});
-  const [switches, inline, menu] = tree.props.children;
-  assert.equal(switches.props.children, controls);
-  assert.equal(inline.props.children[0].props.children.props.disabled, true);
+  const {desktop, mobile, menuPrimary, menu} = actionGroups(tree);
+  assert.equal(tree.props.children[0].props.children, controls);
+  for (const actions of [desktop, mobile, menuPrimary]) assert.equal(actions[0].props.disabled, true);
   assert.equal(menu.props.desktop, true);
-  assert.equal(menu.props.children[0].props.children[0].props.children.props.disabled, true);
-  assert.equal(menu.props.children[1], secondary);
+  assert.equal(menu.props.children.at(-1), secondary);
 });
 
 test('senza azioni secondarie il burger è riservato al mobile', () => {
   const Bar = load('DetailActionsBar', {'./DetailActionsMenu': {default: 'detail-menu'}});
   const tree = Bar({primary: 'Modifica, Aggiungi spesa, Elimina'});
-  const menu = tree.props.children[2];
+  const {desktop, mobile, menuPrimary, menu} = actionGroups(tree);
   assert.equal(menu.props.desktop, false);
-  assert.equal(tree.props.children[1].props.children[0].props.children, menu.props.children[0].props.children[0].props.children);
+  assert.equal(desktop[0], menuPrimary[0]);
+  assert.equal(mobile[0], menuPrimary[0]);
 });
 
 test('i pulsanti esterni usano btn-default e le stesse azioni nel burger mantengono btn-option', () => {
@@ -99,11 +122,12 @@ test('i pulsanti esterni usano btn-default e le stesse azioni nel burger manteng
   const action = createElement('button', {className: 'btn btn-lg btn-option detail-actions-delete', disabled: true}, 'Elimina');
   const primary = createElement(Fragment, null, action);
   const tree = Bar({primary});
-  const inline = tree.props.children[1].props.children[0].props.children;
-  const mobile = tree.props.children[2].props.children[0].props.children[0].props.children;
-  assert.equal(inline.props.className, 'btn btn-lg btn-default detail-actions-delete');
-  assert.equal(inline.props.disabled, true);
-  assert.equal(mobile.props.className, 'btn btn-lg btn-option detail-actions-delete');
+  const {desktop, mobile, menuPrimary} = actionGroups(tree);
+  for (const actions of [desktop, mobile]) {
+    assert.equal(actions[0].props.className, 'btn btn-lg btn-default detail-actions-delete');
+    assert.equal(actions[0].props.disabled, true);
+  }
+  assert.equal(menuPrimary[0].props.className, 'btn btn-lg btn-option detail-actions-delete');
 });
 
 test('le azioni nei fragment mantengono ordine e corrispondenza tra barra e menu', () => {
@@ -114,9 +138,10 @@ test('le azioni nei fragment mantengono ordine e corrispondenza tra barra e menu
       createElement('button', {key: 'copy'}, 'Copia'),
       createElement('button', {key: 'payment'}, 'Aggiungi pagamento')));
   const tree = Bar({primary});
-  const labels = (items: any[]) => Array.from(items, item => item.props.children.props.children);
-  assert.deepEqual(labels(tree.props.children[1].props.children), ['Modifica', 'Copia', 'Aggiungi pagamento']);
-  assert.deepEqual(labels(tree.props.children[2].props.children[0].props.children), ['Modifica', 'Copia', 'Aggiungi pagamento']);
+  const {desktop, mobile, menuPrimary} = actionGroups(tree);
+  for (const actions of [desktop, mobile, menuPrimary]) {
+    assert.deepEqual(Array.from(actions, (item: any) => item.props.children), ['Modifica', 'Copia', 'Aggiungi pagamento']);
+  }
 });
 
 test('employee state control stays before the burger and is not duplicated inside the mobile menu', () => {

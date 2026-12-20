@@ -30,6 +30,7 @@ type Props = {
 };
 
 const paymentStatusOptions = [
+  ["with_payments", "Con pagamenti"],
   ["overdue", "Scaduto"],
   ["DA_PAGARE", "Non pagato"],
   ["COMPLETATO", "Completato"],
@@ -37,6 +38,8 @@ const paymentStatusOptions = [
 ];
 
 const invoiceStatusOptions = [
+  ["received", "Fatture ricevute"],
+  ["not_received", "Fatture non ricevute"],
   ["NON_PREVISTA", "Non prevista"],
   ["IN_ATTESA", "In attesa"],
   ["CONTESTAZIONE", "Contestazione"],
@@ -264,6 +267,9 @@ export default function ExpenseFiltersDrawer({
     actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(resetRecordListHref('/expenses', filters, listAction));}}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters expense-drawer-filters" action="/expenses" method="get" onSubmit={handleFiltersSubmit} onChange={handleFiltersChange}>
         <LinkedListContextFields filters={filters}/>
+        {inputDefault(filters, "accountingYear") && <FilterField label="Anno contabile" icon="▦">
+          <input name="accountingYear" type="number" min="1" max="9999" defaultValue={inputDefault(filters, "accountingYear")}/>
+        </FilterField>}
         <input type="hidden" name="mobileList" value={listAction ? "1" : ""}/>
         <input type="hidden" name="supplierQuick" value={inputDefault(filters, "supplierQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>

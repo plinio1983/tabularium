@@ -1,5 +1,6 @@
 'use client';
 
+import FloatingFeedback from './FloatingFeedback';
 import {useEffect, useRef, useState, type ComponentProps, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useRouter} from 'next/navigation';
@@ -65,7 +66,7 @@ export default function RecurringIncomeEditModal({items, children, ...options}: 
     if (!(event.target instanceof HTMLElement) || !event.target.matches('tr[data-recurring-income-edit-id]') || !['Enter', ' '].includes(event.key)) return;
     event.preventDefault(); open(event.target);
   }}>
-    {saved ? <p role="status" className="card">Entrata ricorrente aggiornata.</p> : null}
+    {saved ? <FloatingFeedback onClose={() => setSaved(false)}>Entrata ricorrente aggiornata.</FloatingFeedback> : null}
     {children}
     {selected ? <Editor key={selected.id} {...options} item={selected} onClose={() => setSelected(null)} onSaved={() => {setSelected(null); setSaved(true); router.refresh();}}/> : null}
   </div>;

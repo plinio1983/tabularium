@@ -738,6 +738,7 @@ model Expense {
   isRecurring             Boolean          @default(false)
   isAutomaticPayment      Boolean          @default(false)
   invoiceStatus           InvoiceStatus    @default(IN_ATTESA)
+  invoicedAmount          Decimal?         @db.Decimal(12, 2)
   companyId               Int
   company                 Company          @relation(fields: [companyId], references: [id], onDelete: Restrict)
   month                   Int

@@ -5,18 +5,21 @@ import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import {canMarkExpenseInvoiceReceived} from '../lib/expense-invoice-action';
 
+import * as invoices from '../lib/expense-invoice';
+
 const source = ts.transpileModule(readFileSync(new URL('../app/api/expenses/bulk/route.ts', import.meta.url), 'utf8'), {
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText;
 const valid = {id: 1, expenseType: 'STANDARD', isDeclared: true, invoiceStatus: 'IN_ATTESA'};
-async function invoke(records: typeof valid[], ids = ['1']) {
+async function invoke(records: typeof valid[], ids = ['1'], accounting?: Record<string, string>) {
   const writes: unknown[] = [];
   const exports: any = {};
   const mocks: Record<string, unknown> = {
+    '@/lib/expense-invoice': invoices,
     '@/lib/expense-invoice-action': {canMarkExpenseInvoiceReceived},
     '@/lib/auth': {workspaceOperationalRoles: [], getWorkspaceApiAccess: async () => ({ok: true, current: {workspace: {id: 2}, company: {id: 3}, user: {id: 4}}})},
     '@/lib/prisma': {prisma: {expense: {
-      findMany: async ({where}: any) => {assert.equal(where.workspaceId, 2); assert.equal(where.companyId, 3); return records;},
+      findMany: async ({where}: any) => {assert.equal(where.workspaceId, 2); assert.equal(where.companyId, 3); return records.map(row => ({...row, amount: 100, vatRate: 22}));},
       update: (args: unknown) => {writes.push(args); return Promise.resolve();},
     }, $transaction: (values: Promise<unknown>[]) => Promise.all(values)}},
     '@/lib/audit': {writeAuditLog: async () => {writes.push('audit');}},
@@ -25,7 +28,8 @@ async function invoke(records: typeof valid[], ids = ['1']) {
   };
   runInNewContext(source, {exports, require: (name: string) => mocks[name] ?? {}, URL});
   const data = new FormData();
-  data.set('bulkAction', 'invoice_emitted');
+  data.set('bulkAction', accounting ? 'change_accounting' : 'invoice_emitted');
+  for (const [key, value] of Object.entries(accounting ?? {})) data.set(key, value);
   ids.forEach(id => data.append('ids', id));
   const result = await exports.POST({url: 'http://localhost/api/expenses/bulk', formData: async () => data});
   return {result, writes};
@@ -64,4 +68,22 @@ test('la selezione mista confermata invia solo gli ID idonei, senza duplicati', 
   assert.match(result.result, /saved=bulk_invoice_received/);
   assert.deepEqual(result.writes.filter(item => item !== 'audit').map((item: any) => item.where.id), [1, 3]);
   assert.deepEqual(eligibleInvoiceSelection(['2'], ['1']), {ids: [], excluded: 1});
+});
+
+test('parziale: importo obbligatorio per singola spesa, mai assegnabile a più spese', async () => {
+  const fields = {updateInvoiceStatus: 'true', invoiceStatus: 'PARZIALE', invoicedAmount: '60.05'};
+  const multiple = await invoke([valid, {...valid, id: 2}], ['1','2'], fields);
+  assert.match(multiple.result, /invalid_bulk_accounting/);
+  assert.equal(multiple.writes.length, 0);
+  for (const invoicedAmount of ['', '0', '-1', '100', '100.01', '0.001', 'abc']) {
+    const invalid = await invoke([valid], ['1'], {...fields, invoicedAmount});
+    assert.equal(invalid.writes.length, 0);
+  }
+  const single = await invoke([valid], ['1'], fields);
+  assert.equal((single.writes[0] as any).data.invoicedAmount, 60.05);
+  const partial = {...valid, invoiceStatus: 'PARZIALE'};
+  const unchanged = await invoke([partial], ['1'], {updateVatRate: 'true', vatRate: '10'});
+  assert.equal('invoicedAmount' in (unchanged.writes[0] as any).data, false);
+  const completed = await invoke([partial]);
+  assert.equal((completed.writes[0] as any).data.invoicedAmount, null);
 });

@@ -1,3 +1,4 @@
+import {partialInvoiceAmount, partialInvoiceError} from './expense-invoice';
 import {requirePaymentDate} from './payment-date';
 import {weekdayOptions} from './recurring-cadence';
 import * as XLSX from 'xlsx';
@@ -173,6 +174,13 @@ function mapCompanyCode(value: unknown): string {
   if (text.includes('altro') || text.includes('other')) return 'OTHER';
   if (text === 'ts') return 'TS';
   return 'HM';
+}
+
+function importedInvoiceAmount(row: Record<string, unknown>, total: number) {
+  const value = rowValue(row, ['Importo fattura', 'Importo fatturato', 'Fatturato']);
+  if (value === null) return null;
+  const normalized = String(value).trim().replace(/€/g, '').replace(/\s/g, '');
+  return partialInvoiceAmount(normalized.includes(',') ? normalized.replace(/\./g, '') : normalized, total);
 }
 
 function mapInvoiceStatus(value: unknown, hasElectronicInvoice: boolean): InvoiceStatus {
@@ -448,6 +456,11 @@ export async function importExpensesWorkbook(buffer: Buffer, options: { clearBef
   // Validate before deleting existing records or importing any rows.
   for (const {row, sheetName} of rows) {
     const amount = parseMoney(rowValue(row, ['Costo', 'Costo IVA inclusa', 'Importo']));
+    if (parseBool(rowValue(row, ['Detrazione', 'Dich.', 'Dichiarazione', 'Fiscale'])) &&
+        mapInvoiceStatus(rowValue(row, ['Stato fattura', 'Fattura']), false) === 'PARZIALE' &&
+        importedInvoiceAmount(row, amount) === null) {
+      throw new Error(`Foglio ${sheetName}. ${partialInvoiceError}`);
+    }
     const paid = parseBool(rowValue(row, ['Pagamento completato', 'Compl.', 'Completato']))
       ? amount : parseMoney(rowValue(row, ['Importo pagamento', 'Importo pagato']));
     if (paid > 0) {
@@ -488,7 +501,7 @@ export async function importExpensesWorkbook(buffer: Buffer, options: { clearBef
     const effectivePaymentDate = paymentDateRaw;
     const vatRate = parseMoney(rowValue(row, ['Aliquota IVA', '% IVA', 'Applicazione IVA', 'IVA']));
     const hasElectronicInvoice = parseBool(rowValue(row, ['Fattura elettronica', 'F. Elett.', 'Fattura Elettronica']));
-    const isDeclared = parseBool(rowValue(row, ['Detrazione', 'Dich.', 'Dichiarazione']));
+    const isDeclared = parseBool(rowValue(row, ['Detrazione', 'Dich.', 'Dichiarazione', 'Fiscale']));
     const mappedInvoiceStatus = mapInvoiceStatus(rowValue(row, ['Stato fattura', 'Fattura']), hasElectronicInvoice);
     const invoiceStatus = !isDeclared ? 'NON_PREVISTA' : (mappedInvoiceStatus === 'NON_PREVISTA' ? 'IN_ATTESA' : mappedInvoiceStatus);
     const categoryName = mapCategoryName(rowValue(row, ['Categoria']));
@@ -534,6 +547,7 @@ export async function importExpensesWorkbook(buffer: Buffer, options: { clearBef
         isRecurring,
         isAutomaticPayment,
         invoiceStatus,
+        invoicedAmount: invoiceStatus === 'PARZIALE' ? importedInvoiceAmount(row, amount) : null,
         companyId: options.companyId,
         notes: notes || null,
         paymentStatus,

@@ -1,4 +1,4 @@
-import {linkedRecordListHref} from '@/lib/linked-record-list';
+import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import ExpenseNewTriggerButton from '@/components/ExpenseNewTriggerButton';
@@ -107,6 +107,12 @@ export default async function SupplierDetailPage({params, searchParams}: {
     const uninvoicedExpenses = supplier.expenses.filter(isExpenseInvoiceNotReceived);
     const uninvoicedAmount = uninvoicedExpenses.reduce((sum, expense) => sum + Number(expense.amount.toString()), 0);
 
+    const listHref = linkedRecordListHref('supplier', supplier.id, `/suppliers/${supplier.id}?${new URLSearchParams({returnTo: returnTo})}`);
+    const openHref = summaryListHref(listHref, {residual: 'open'});
+    const annualHref = summaryListHref(listHref, {accountingYear: currentYear});
+    const invoicedHref = summaryListHref(listHref, {invoiceStatus: 'received'});
+    const uninvoicedHref = summaryListHref(listHref, {invoiceStatus: 'not_received'});
+
     return <div className="grid record-detail-page party-detail-page supplier-detail-page">
         <SupplierEditModalController categories={orderedCategories.map(category => ({
             id: category.id,
@@ -157,7 +163,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
             initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'}
             showToolbar={false}
         />
-        <MobileRecordViews linkedListHref={linkedRecordListHref('supplier', supplier.id, `/suppliers/${supplier.id}?${new URLSearchParams({returnTo: returnTo})}`)} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
+        <MobileRecordViews linkedListHref={listHref} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
                            count={supplier.expenses.length} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">
@@ -223,7 +229,9 @@ export default async function SupplierDetailPage({params, searchParams}: {
                                 <span className="record-detail-amount-panel-header">Da saldare</span>
                             </div>
                             <strong
-                                className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>{euro(amountToPay)}</strong>
+                                className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>
+                                <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={`Spese da saldare · ${euro(amountToPay)}`}>{euro(amountToPay)}</Link>
+                            </strong>
                             <div className="record-detail-badge-row">
                                 {/*<span className={badgeClass(amountToPay > 0 ? paymentStatusStyles.DA_PAGARE.className : yesNoStyles.yes.className)}>*/}
                                 {/*  {amountToPay > 0 ? `${paymentStatusStyles.DA_PAGARE.icon} Da saldare` : `${yesNoStyles.yes.icon} In pari`}*/}
@@ -240,27 +248,24 @@ export default async function SupplierDetailPage({params, searchParams}: {
 
                     <section className="record-detail-status-strip supplier-purchase-summary"
                              aria-label="Riepilogo acquisti fornitore">
-                        <div>
+                        <Link className="party-summary-link" href={listHref} prefetch={false}>
                             <span>Spese collegate</span>
                             <strong>{supplier.expenses.length}</strong>
-                        </div>
-                        <div>
+                        </Link>
+                        <Link className="party-summary-link" href={annualHref} prefetch={false}>
                             <span>Acquistati {currentYear}</span>
                             <strong>{euro(annualPurchasedAmount)}</strong>
-                        </div>
-                        <div>
+                        </Link>
+                        <Link className="party-summary-link" href={invoicedHref} prefetch={false}>
                             <span>Totale fatturato</span>
                             <strong>{euro(invoicedAmount)}</strong>
-                            <small
-                                className="muted">{invoicedOrderCount} {invoicedOrderCount === 1 ? 'ordine fatturato' : 'ordini fatturati'}</small>
-                        </div>
-                        <div>
+                            <small className="muted">{invoicedOrderCount} {invoicedOrderCount === 1 ? 'ordine fatturato' : 'ordini fatturati'}</small>
+                        </Link>
+                        <Link className="party-summary-link" href={uninvoicedHref} prefetch={false}>
                             <span>Non ancora fatturato</span>
-                            <strong
-                                className={uninvoicedAmount > 0 ? 'text-warning' : undefined}>{euro(uninvoicedAmount)}</strong>
-                            {uninvoicedExpenses.length > 0 && <small
-                                className="muted">{uninvoicedExpenses.length} {uninvoicedExpenses.length === 1 ? 'ordine senza fattura' : 'ordini senza fattura'}</small>}
-                        </div>
+                            <strong className={uninvoicedAmount > 0 ? 'text-warning' : undefined}>{euro(uninvoicedAmount)}</strong>
+                            {uninvoicedExpenses.length > 0 && <small className="muted">{uninvoicedExpenses.length} {uninvoicedExpenses.length === 1 ? 'ordine senza fattura' : 'ordini senza fattura'}</small>}
+                        </Link>
                     </section>
 
                     {!supplier.systemRole ? <div className="supplier-detail-mobile-add-order">

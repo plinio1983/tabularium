@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import Link from 'next/link';
 import { requireWorkspace } from '@/lib/auth';
 import { updateWorkspaceNameAction } from './actions';
@@ -20,8 +21,6 @@ const errorMessages: Record<string, string> = {
 export default async function WorkspaceAccountPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const current = await requireWorkspace('/account/workspace');
   const params = (await searchParams) ?? {};
-  const error = Array.isArray(params.error) ? params.error[0] : params.error;
-  const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
   const canEditWorkspace = current.membership.role === 'OWNER' || current.membership.role === 'ADMIN';
 
   return <div className="grid admin-page settings-admin-page workspace-settings-page">
@@ -52,8 +51,8 @@ export default async function WorkspaceAccountPage({ searchParams }: { searchPar
           <p className="muted">Modifica il nome visualizzato nell’applicazione.</p>
         </div>
       </div>
-      {saved ? <div className="form-summary"><strong>Workspace aggiornato.</strong></div> : null}
-      {error ? <div className="inline-form-error">{errorMessages[error] ?? 'Impossibile aggiornare il workspace.'}</div> : null}
+      <ActionFeedbackBanner searchParams={params} errorMessages={errorMessages}
+        defaultSavedMessage="Workspace aggiornato." defaultErrorMessage="Impossibile aggiornare il workspace."/>
       {canEditWorkspace ? <form action={updateWorkspaceNameAction} className="form workspace-edit-form">
         <div className="app-form-field">
           <label className="app-form-field-label" htmlFor="workspace-name">

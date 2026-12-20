@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import {redirect} from 'next/navigation';
 import Link from 'next/link';
@@ -20,8 +21,6 @@ export default async function PasswordSettingsPage({searchParams}: {
   const current = await getCurrentSession();
   if (!current) redirect('/login?next=/settings/account/password');
   const params = (await searchParams) ?? {};
-  const error = Array.isArray(params.error) ? params.error[0] : params.error;
-  const saved = Array.isArray(params.saved) ? params.saved[0] : params.saved;
 
   return <div className="grid admin-page settings-admin-page account-settings-page">
     <div className="toolbar-card">
@@ -39,8 +38,8 @@ export default async function PasswordSettingsPage({searchParams}: {
           <p className="muted">La nuova password deve contenere almeno 10 caratteri.</p>
         </div>
       </div>
-      {saved ? <div className="form-summary full"><strong>Password aggiornata. Gli altri dispositivi sono stati disconnessi.</strong></div> : null}
-      {error ? <div className="inline-form-error full">{errorMessages[error] ?? 'Impossibile aggiornare la password.'}</div> : null}
+      <ActionFeedbackBanner searchParams={params} errorMessages={errorMessages}
+        defaultSavedMessage="Password aggiornata. Gli altri dispositivi sono stati disconnessi." defaultErrorMessage="Impossibile aggiornare la password."/>
 
       <details className="form-section full account-form-section" open>
         <summary>

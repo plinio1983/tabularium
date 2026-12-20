@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import * as rules from '../lib/record-conversion';
+import * as invoiceRules from '../lib/expense-invoice';
 import * as payroll from '../lib/payroll-expense';
 import * as companyTime from '../lib/company-time';
 
@@ -55,7 +56,7 @@ function setup(source = expense(), options: {denied?: boolean; missing?: boolean
     const exports: RecordData = {};
     const mocks: RecordData = {
         '@/lib/prisma': {prisma}, '@/lib/auth': {workspaceOperationalRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'], getWorkspaceApiAccess: async () => options.denied ? {ok: false, status: 403, error: 'Permessi insufficienti'} : {ok: true, current: {workspace: {id: 1}, company: {id: 2, timeZone: 'Europe/Rome'}, user: {id: 3}}}},
-        '@/lib/payroll-expense': payroll, '@/lib/record-conversion': rules, '@/lib/company-time': companyTime
+        '@/lib/expense-invoice': invoiceRules, '@/lib/payroll-expense': payroll, '@/lib/record-conversion': rules, '@/lib/company-time': companyTime
     };
     runInNewContext(compiled, {exports, Date, Error, FormData, console: {error() {}}, require: (name: string) => mocks[name] ?? require(name)});
     return {source, updates, audits, whereCalls, transactions: () => transactions,

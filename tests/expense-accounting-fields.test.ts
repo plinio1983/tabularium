@@ -97,3 +97,12 @@ test('recurring invoice type does not offer a non-persistable third choice for f
   assert.equal(noneButtons[2].props['aria-pressed'], true);
   assert.ok(noneButtons.every(node => node.props.disabled));
 });
+
+test('la modifica multipla disabilita solo la fatturazione parziale delle spese', () => {
+  const changes: string[] = [];
+  const buttons = nodes(controls.InvoiceStatusButtons({value: 'IN_ATTESA', partialDisabled: true,
+    onChange: (value: string) => changes.push(value)})).filter(node => node.type === 'button');
+  assert.deepEqual(buttons.filter(button => button.props.disabled).map(button => button.props.children), ['Fatturato parzialmente']);
+  buttons.forEach(button => button.props.onClick());
+  assert.deepEqual(changes, ['RICEVUTA']);
+});

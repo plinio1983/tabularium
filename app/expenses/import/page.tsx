@@ -131,6 +131,7 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
       <h3>Regole applicate</h3>
       <ul className="muted import-rules-list">
         <li>Se è valorizzata solo una tra <strong>Data ordine</strong> e <strong>Data scadenza</strong>, quella data viene usata per entrambi i campi.</li>
+        <li>Per <strong>Fatturato parzialmente</strong> indica nella colonna <strong>Importo fattura</strong> il totale già fatturato, IVA inclusa.</li>
         <li><strong>Stato fattura = Ok</strong>, <strong>Emessa</strong> o <strong>Ricevuta</strong> viene importato come <strong>RICEVUTA</strong>.</li>
         <li>Le banche non presenti nella configurazione vengono importate come <strong>Cassa</strong>.</li>
         <li>I fornitori non ancora presenti vengono creati automaticamente; eventuali <strong>Note fornitore</strong> presenti nel file vengono salvate come note interne.</li>

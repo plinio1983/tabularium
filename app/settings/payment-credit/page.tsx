@@ -1,3 +1,4 @@
+import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import { requireWorkspaceRole, workspaceManagementRoles } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -65,9 +66,6 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
   await ensureWorkspaceDefaults(current.workspace.id);
 
   const params = (await searchParams) ?? {};
-  const error = paramValue(params, 'error');
-  const saved = paramValue(params, 'saved');
-  const usage = paramValue(params, 'usage');
   const requestedSection = paramValue(params, 'section');
   const section = requestedSection === 'banks' || requestedSection === 'methods' || requestedSection === 'routing'
     ? requestedSection
@@ -122,8 +120,8 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
       <DetailBackButton href={section ? "/settings/payment-credit" : "/settings"} />
     </div>
 
-    {saved ? <div className="form-summary full"><strong>{savedMessages[saved] ?? 'Configurazione aggiornata.'}</strong></div> : null}
-    {error ? <div className="inline-form-error full">{errorMessages[error] ?? 'Impossibile aggiornare la configurazione.'}{error === 'in_use' && usage ? <span> Movimenti collegati: {usage}.</span> : null}</div> : null}
+    <ActionFeedbackBanner searchParams={params} savedMessages={savedMessages} errorMessages={errorMessages} usageLabel="Movimenti collegati"
+      defaultSavedMessage="Configurazione aggiornata." defaultErrorMessage="Impossibile aggiornare la configurazione."/>
 
     {!section ? <nav className="settings-category-hub" aria-label="Sezioni Pagamento e Accredito">
       <Link className="card settings-category-link" href="/settings/payment-credit?section=banks">

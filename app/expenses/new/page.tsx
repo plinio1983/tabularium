@@ -74,7 +74,7 @@ export default async function NewExpensePage({ searchParams }: { searchParams?: 
         month: copyExpense.month,
         year: copyExpense.year,
         hasElectronicInvoice: copyExpense.hasElectronicInvoice,
-        invoiceStatus: copyExpense.invoiceStatus,
+        invoiceStatus: copyExpense.invoiceStatus === 'PARZIALE' ? 'IN_ATTESA' : copyExpense.invoiceStatus,
         isDeclared: copyExpense.isDeclared,
         notes: copyExpense.notes,
         payments: []
