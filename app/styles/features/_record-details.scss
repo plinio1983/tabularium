@@ -484,7 +484,7 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
   gap: 16px;
   align-items: stretch;
-  padding: 12px 28px 28px;
+  padding: 12px 28px 56px;
   //border-bottom: 1px solid rgba(226, 232, 240, .9);
 }
 
@@ -2303,13 +2303,29 @@ body.invoice-attachments-modal-open {
 }
 
 .mobile-record-title-row > .mobile-income-badge {
-  min-width: 30px;
+  min-width: 22px;
+
+  &[data-income-type="S"] {
+    background: #edf1f6;
+    color: #485c77;
+    border-color: #d7e0ea;
+  }
+  &[data-income-type="IR"] {
+    background: #e3f4fa;
+    color: #116683;
+    border-color: #c5e6f1;
+  }
+  &[data-income-type="PR"] {
+    background: #f5eef7;
+    color: #804678;
+    border-color: #ead9ea;
+  }
 }
 
 .mobile-record-title-row > .recurring-expense-badge,
 .mobile-record-title-row > .single-expense-badge {
   flex: 0 0 auto;
-  align-self: flex-start;
+  /*align-self: flex-start;*/
   /*min-width: 28px;*/
   justify-content: center;
   text-align: center;
@@ -3778,6 +3794,10 @@ body.invoice-attachments-modal-open {
   align-items: center;
   gap: 8px;
   margin: 0 12px 20px;
+
+  @media(max-width: 760px) {
+    justify-content: flex-start;
+  }
 
   .income-detail-credit-short {
     display: none;

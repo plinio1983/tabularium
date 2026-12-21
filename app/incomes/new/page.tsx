@@ -1,3 +1,4 @@
+import {copyProforma} from '@/lib/proforma';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import IncomeCreationSwitcher from '@/components/IncomeCreationSwitcher';
@@ -36,7 +37,7 @@ export default async function NewIncomePage({ searchParams }: { searchParams?: P
     </div>
     <IncomeCreationSwitcher
       initialIncome={copyIncome ? {
-        proforma: copyIncome.proforma,
+        proforma: copyProforma(copyIncome.proforma),
         customerId: copyIncome.customerId,
         salesChannelId: copyIncome.salesChannelId,
         orderDate: clampDateToToday(copyIncome.orderDate ?? copyIncome.creditDate),

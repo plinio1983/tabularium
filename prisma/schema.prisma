@@ -280,6 +280,7 @@ model AuditLog {
 }
 
 model Company {
+  receivingMethods  CompanyReceivingMethod[]
   proformaCounters ProformaCounter[]
   id                Int                @id @default(autoincrement())
   code              String
@@ -290,6 +291,11 @@ model Company {
   pec               String?
   sdiCode           String?
   address           String?
+  email             String?
+  phone             String?
+  mobile            String?
+  website           String?
+  locations         Json?
   timeZone          String             @default("Europe/Rome")
   isActive          Boolean            @default(true)
   isDefault         Boolean            @default(false)
@@ -434,6 +440,20 @@ model IncomeSalesChannel {
   @@index([workspaceId, sortOrder])
 }
 
+model CompanyReceivingMethod {
+  companyId       Int
+  position        Int
+  paymentMethodId Int
+  name            String?
+  fields          Json
+  notes           String?
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id], onDelete: Restrict)
+
+  @@id([companyId, position])
+  @@index([paymentMethodId])
+}
+
 model Bank {
   iban String?
   id                         Int                    @id @default(autoincrement())
@@ -456,6 +476,7 @@ model Bank {
 }
 
 model PaymentMethod {
+  receivingMethods                 CompanyReceivingMethod[]
   id                               Int                      @id @default(autoincrement())
   name                             String
   icon                             String?

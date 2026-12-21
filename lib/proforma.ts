@@ -1,3 +1,4 @@
+import {receivingSchema} from './company-receiving-methods';
 import {z} from 'zod';
 
 export const units = ['pz', 'g', 'kg', 'ml', 'l', 'cc', 'cm', 'mt'];
@@ -11,6 +12,7 @@ const lineSchema = z.object({
 });
 const schema = z.object({
   included: z.boolean(),
+  payments: z.array(receivingSchema).optional(),
   lines: z.array(lineSchema).min(1).max(200)
 });
 export type Proforma = z.infer<typeof schema>;
@@ -96,3 +98,9 @@ export function proformaRates(value: unknown) {
   return [...new Set((value as Proforma | null)?.lines?.map(line => line.rate))];
 }
 export const euroCents = (n: number) => (n/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+
+// A new document must not silently reuse bank details from a historical snapshot.
+export function copyProforma(input: unknown) {
+  if (input == null) return undefined;
+  return {...schema.parse(input),payments: []};
+}

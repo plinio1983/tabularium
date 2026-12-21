@@ -364,7 +364,7 @@ export default function MobileIncomesList({
                                 </div>
                                 <div className="mobile-record-title-row">
                                     <MobileIncomeBadge income="receipt"/>
-                                    <div className="left-side flex-grow pl-6">
+                                    <div className="left-side flex-grow">
                                         <span className="text-secondary strong mobile-record-category">{group.salesChannelIcon ?? ''} {group.salesChannel}</span>
                                         <div
                                             className="mobile-record-subtitle">{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</div>
@@ -447,7 +447,7 @@ export default function MobileIncomesList({
                                 </div>
                                 <div className="mobile-record-title-row">
                                     <MobileIncomeBadge income={income}/>
-                                    <div className="left-side flex-grow pl-6">
+                                    <div className="left-side flex-grow">
                                         <span>{hideCustomer ? (income.description || 'Incasso senza descrizione') : income.customer?.businessName}</span>
                                         {!hideCustomer ?
                                             <div

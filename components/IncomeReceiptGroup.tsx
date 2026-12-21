@@ -79,7 +79,7 @@ export default function IncomeReceiptGroup({group, receipts, mobile = false, hid
             </div>
             <div className="mobile-record-title-row">
               <MobileIncomeBadge income="receipt"/>
-              <div className="left-side flex-grow pl-6 receipt-mobile-description-container">
+              <div className="left-side flex-grow receipt-mobile-description-container">
                 <span className="receipt-mobile-description receipt-primary-text">{receipt.description?.trim() || `Scontrino #${receipt.id}`}</span>
                 <div className="mobile-record-subtitle">{expanded && receipts.length > 1 ?
                   <button type="button" className="receipt-mobile-collapse-description" aria-expanded="true" aria-label={`Chiudi ${group.count} scontrini`}
@@ -124,7 +124,7 @@ export default function IncomeReceiptGroup({group, receipts, mobile = false, hid
                                 </div>
                                 <div className="mobile-record-title-row">
                                     <MobileIncomeBadge income="receipt"/>
-                                    <div className="left-side flex-grow pl-6 receipt-mobile-description-container">
+                                    <div className="left-side flex-grow receipt-mobile-description-container">
                                         <div className="receipt-cumulative-heading">
                                             <span className="receipt-mobile-description receipt-primary-text">Scontrini</span>
                                             <span className="receipt-count-with-arrow">

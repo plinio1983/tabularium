@@ -7,7 +7,7 @@ import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 
 /** Two mobile views sharing the existing server-rendered summary and records. */
 export default function MobileRecordViews({summary, children, title, count, kind = 'expense', linkLabel, linkedListHref}: {
-  summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income'; linkLabel?: string; linkedListHref?: string;
+  summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income' | 'company'; linkLabel?: string; linkedListHref?: string;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -71,7 +71,8 @@ export function MobileRecordCloseButton() {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
-  const origin = linkedListReturnHref(params.get('listReturnTo'), pathname);
+  const company = pathname === '/settings/company';
+  const origin = company ? null : linkedListReturnHref(params.get('listReturnTo'), pathname);
   function closeList() {
     if (origin) {router.replace(origin); return;}
     const next = new URLSearchParams(window.location.search);
@@ -79,7 +80,7 @@ export function MobileRecordCloseButton() {
     window.history.replaceState(null, '', `${pathname}${next.size ? `?${next}` : ''}`);
   }
   return <button type="button" className="btn btn-neutral btn-icon-only modal-close-button mobile-record-close"
-    aria-label={origin === '/incomes/cash-register' ? 'Chiudi lista e torna al registratore di cassa' : origin ? "Chiudi lista e torna al dettaglio" : "Chiudi lista e torna al riepilogo"} data-page-transition-back={origin || undefined} onClick={closeList}>
+    aria-label={company ? 'Torna ai dati azienda' : origin === '/incomes/cash-register' ? 'Chiudi lista e torna al registratore di cassa' : origin ? "Chiudi lista e torna al dettaglio" : "Chiudi lista e torna al riepilogo"} data-page-transition-back={origin || undefined} onClick={closeList}>
     <span className="btn-icon">×</span>
   </button>;
 }

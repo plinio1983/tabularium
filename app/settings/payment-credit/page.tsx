@@ -34,6 +34,7 @@ const errorMessages: Record<string, string> = {
   cash_bank_primary: 'Il canale di sistema Cassa non può essere impostato come banca principale.',
   fallback_delete: 'Il valore generico non può essere eliminato, ma puoi modificarne la label.',
   system_delete: 'Il metodo di pagamento di sistema non può essere eliminato, ma puoi modificarne la label.',
+  method_linked: 'Metodo utilizzato nei dati aziendali. Rimuovi prima le coordinate associate.',
   in_use: 'Valore usato da movimenti esistenti: riassegnali prima di rimuoverlo.'
 };
 

@@ -1,0 +1,579 @@
+.company-profile {
+  .record-detail-document {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: linear-gradient(105deg, #eaf0ff, #fff);
+
+    > header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 22px 18px;
+
+      h2 {
+        margin: 4px 0 0;
+        font-size: 22px;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  .mobile-record-list-header {
+    display: none;
+  }
+
+  .company-summary {
+    display: contents;
+  }
+
+  .company-profile-edit {
+    display: contents;
+  }
+
+  .company-profile-actions {
+    grid-area: 1 / 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px;
+  }
+
+  .record-detail-section {
+    grid-column: 1 / -1;
+    gap: 12px;
+  }
+
+  .record-detail-section-heading {
+    margin: 0;
+  }
+
+  .company-payments-heading {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+
+    .btn {
+      min-height: 44px;
+      padding-inline: 12px;
+      gap: 6px;
+      flex-shrink: 0;
+
+      @media (max-width: 760px) {
+        /*width: 100%;*/
+        flex-grow: 1;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .btn {
+        padding-inline: 6px;
+        gap: 4px;
+        font-size: 13px;
+      }
+    }
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    border-radius: 16px;
+    background: #f8fafc;
+
+    > div {
+      position: relative;
+      min-width: 0;
+      padding: 14px 56px 14px 16px;
+    }
+
+    > div:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  dt {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  dd a {
+    color: var(--accent);
+  }
+
+  .company-iban {
+    font-variant-numeric: tabular-nums;
+    text-wrap: balance;
+  }
+
+  .copy-value-button {
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: 0;
+    font-size: 20px;
+    cursor: pointer;
+
+    &:hover, &:focus-visible {
+      background: #e4ecff;
+    }
+  }
+
+  header .copy-value-button {
+    position: static;
+    transform: none;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 760px) {
+    > .record-detail-document {
+      display: contents;
+    }
+    .mobile-record-list-header {
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+
+      h2 {
+        margin: 0;
+        font-size: 19px;
+      }
+
+      .mobile-record-close {
+        position: static;
+        flex-shrink: 0;
+      }
+    }
+    .mobile-record-list-pane {
+      gap: 0;
+      align-content: start;
+
+      .record-detail-section {
+        border-radius: 0 0 20px 20px;
+      }
+    }
+    .company-payments-heading {
+      justify-content: flex-end;
+
+      h2 {
+        display: none;
+      }
+
+      &:not(:has(button)) {
+        display: none;
+      }
+    }
+    .company-summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      > header {
+        padding: 18px 12px;
+
+        h2 {
+          font-size: 19px;
+        }
+
+        .copy-value-button {
+          display: none;
+        }
+      }
+    }
+    .company-profile-actions {
+      display: contents;
+    }
+    .company-share-trigger {
+      grid-area: 1 / 2;
+      align-self: center;
+      width: 44px;
+      height: 44px;
+      margin-right: 12px;
+      padding: 0;
+
+      > span {
+        display: none;
+      }
+    }
+    .company-profile-edit {
+      display: flex;
+      grid-column: 1 / -1;
+      order: 1;
+      background: white;
+      position: relative;
+      padding: 24px 12px 18px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 12px auto;
+        border-top: 1px solid var(--line);
+      }
+
+      > .btn {
+        flex: 1;
+        padding-inline: 8px;
+      }
+    }
+    dl {
+      grid-template-columns: minmax(0, 1fr);
+
+      > div {
+        padding: 10px 54px 10px 16px;
+      }
+
+      > div + div {
+        border-top: 1px solid var(--line);
+      }
+    }
+    dd {
+      font-size: 14px;
+    }
+    .copy-value-button {
+      width: 44px;
+      height: 44px;
+      right: 6px;
+    }
+  }
+}
+
+.company-share {
+  .payment-choices { margin-bottom: 16px; }
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #334155;
+    background: #f8fafc;
+  }
+}
+
+.company-profile-dialog {
+  width: min(760px, 96vw);
+  max-width: none;
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 20px;
+  padding: 0;
+  color: var(--text);
+
+  &::backdrop {
+    background: rgb(15 23 42 / 48%);
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+
+  .modal-title, footer {
+    padding: 16px 20px;
+    margin: 0;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 19px;
+  }
+
+  .company-profile-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    align-content: start;
+    --inset: 18px;
+    padding: 0 20px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    .form-section-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding: var(--inset);
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    fieldset {
+      margin: 12px 0;
+      padding: 0;
+      min-width: 0;
+      border: 0;
+    }
+
+    fieldset + fieldset {
+      border-top: 1px solid var(--line);
+    }
+
+    details > button {
+      margin: 0 var(--inset) var(--inset);
+    }
+
+    legend {
+      margin-left: var(--inset);
+      padding: 0;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .company-site-name {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      margin: 12px var(--inset) 0;
+
+      label {
+        flex: 1;
+      }
+    }
+
+    label {
+      min-width: 0;
+    }
+
+    input {
+      width: 100%;
+    }
+
+    &.app-record-form .app-form-field input[type][aria-invalid=true] {
+      border-color: #b91c1c;
+      box-shadow: 0 0 0 3px #fee2e2;
+    }
+  }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+
+    [role=alert] {
+      flex-basis: 100%;
+      color: var(--danger, #b91c1c);
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 760px) {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    form {
+      height: 100%;
+    }
+    .company-profile-fields {
+      padding: 0 12px 12px;
+      flex: 1;
+      --inset: 12px;
+
+      .form-section-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      &.app-record-form .app-form-field input:not([type=hidden]),
+      &.app-record-form .company-method-body :is(input[type=text],select) {
+        height: 44px;
+        min-height: 44px;
+        border-radius: 10px;
+        font-size: 16px;
+      }
+
+      .company-address-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        label:first-child, label:nth-child(4) {
+          grid-column: 1 / -1;
+        }
+      }
+    }
+    .modal-title, footer {
+      padding: 12px;
+    }
+    footer {
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    footer .btn {
+      flex: 1 0 auto;
+      padding-inline: 8px;
+    }
+  }
+}
+
+.company-profile-dialog .company-profile-fields {
+  .company-payment-fields {
+    --inset: 0px;
+  }
+
+  .company-payment-hint {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .company-method-body {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--inset);
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    textarea, select {
+      width: 100%;
+      min-width: 0;
+      font-size: 16px;
+    }
+
+    textarea {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    > button {
+      justify-self: start;
+    }
+
+    input, select {
+      scroll-margin-block: 16px;
+    }
+
+    input[type=text] {
+      font-size: 16px;
+    }
+  }
+
+  .company-method-info {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    align-items: end;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    @media (max-width: 760px) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      label:nth-of-type(2) {
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}
+
+.company-method-card {
+  min-width: 0;
+
+  .company-method-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+
+    h3 {
+      font-size: 16px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 10px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  + .company-method-card {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+
+  .company-method-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .company-method-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: #edf2ff;
+    color: #204bc9;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:hover, &:active {
+      background: #dce6ff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    &.remove {
+      color: #b91c1c;
+      background: #fff1f2;
+
+      &:hover, &:active {
+        background: #ffe0e4;
+      }
+    }
+
+    &:disabled {
+      opacity: .65;
+      cursor: wait;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  body:has(.company-profile .mobile-record-views[data-list-open="true"]) #feedback-stack {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}

@@ -168,6 +168,7 @@ export async function updatePaymentMethodAction(formData: FormData) {
 
   const method = await prisma.paymentMethod.findFirst({ where: { id, workspaceId: current.workspace.id } });
   if (!method) settingsError('method_not_found');
+  if (kind === 'EXPENSE' && await prisma.companyReceivingMethod.count({where:{paymentMethodId:id}})) settingsError('method_linked');
   const duplicate = await prisma.paymentMethod.findFirst({ where: { workspaceId: current.workspace.id, name, NOT: { id } } });
   if (duplicate) settingsError('method_exists');
 
@@ -246,6 +247,7 @@ export async function deletePaymentMethodAction(formData: FormData) {
   });
   if (!method) settingsError('method_not_found');
   if (method.isFallback) settingsError('fallback_delete');
+  if (await prisma.companyReceivingMethod.count({where:{paymentMethodId:id}})) settingsError('method_linked');
   if (method.systemRole) settingsError('system_delete');
   if (method.cashRegisterEnabled || method._count.cashRegisterPrimaryForWorkspaces) settingsError('cash_register_method_delete');
 

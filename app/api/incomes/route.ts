@@ -1,3 +1,4 @@
+import {checkReceivingMethods} from '@/lib/load-receiving-methods';
 import {nextProformaNumber} from '@/lib/proforma-number';
 import {parseIncomeInput} from '@/lib/income-input';
 import { NextResponse } from 'next/server';
@@ -45,6 +46,12 @@ export async function POST(request: Request) {
   const input = parseIncomeInput(raw);
   if ('error' in input) return NextResponse.json({error: input.error}, {status:400});
   const {parsed, proforma} = input;
+  if (proforma) {
+    proforma.data.payments ??= [];
+    if (!await checkReceivingMethods(current.company.id,current.workspace.id,proforma.data.payments)) {
+      return NextResponse.json({error:'Le coordinate di pagamento sono cambiate. Verifica le modalità selezionate.'},{status:409});
+    }
+  }
   let credits = parseIncomeCredits(formData, (raw as any).credits);
   if (!credits.length && parsed.isCredited && parsed.paymentMethodId && parsed.creditBankId && parsed.creditDate) {
     credits = [{creditDate: parsed.creditDate, paymentMethodId: parsed.paymentMethodId, bankId: parsed.creditBankId, amount: parsed.amount}];

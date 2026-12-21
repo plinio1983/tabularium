@@ -2,7 +2,7 @@
 
 import {useState} from "react";
 
-export default function CopyValueButton({value}: {value: string}) {
+export default function CopyValueButton({value, label = "valore"}: {value: string; label?: string}) {
   const [copied, setCopied] = useState(false);
 
   async function copyValue() {
@@ -12,15 +12,15 @@ export default function CopyValueButton({value}: {value: string}) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 900);
     } catch {
-      window.alert("Impossibile copiare il valore.");
+      window.prompt("Copia manualmente il valore", value);
     }
   }
 
   return <button
     type="button"
     className="copy-value-button"
-    title={copied ? "Valore copiato" : "Copia valore"}
-    aria-label={copied ? "Valore copiato" : "Copia valore"}
+    title={copied ? "Valore copiato" : "Copia " + label}
+    aria-label={copied ? "Valore copiato" : "Copia " + label}
     onClick={copyValue}
     disabled={!value}
   ><span className="btn-icon">{copied ? "✓" : "⧉"}</span></button>;

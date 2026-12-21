@@ -131,42 +131,51 @@ body:has(.detail-page-no-site-header) .shell {
   min-width: 706px;
   max-width: 100%;
 
-  .cell-option {}
+  .cell-option {
+  }
+
   .cell-id {
     width: 6%;
     min-width: 56px;
     max-width: 64px;
   }
+
   .cell-date {
     width: 13%;
     min-width: 110px;
     max-width: 127px;
   }
+
   .cell-description {
     width: 18%;
     min-width: 110px;
     max-width: 127px;
   }
+
   .cell-method {
     width: 11%;
     min-width: 100px;
     max-width: 130px;
   }
+
   .cell-fiscal {
     width: 11%;
     min-width: 64px;
     max-width: 110px;
   }
+
   .cell-amount {
     width: 11%;
     min-width: 110px;
     max-width: 170px;
   }
+
   .cell-vat {
     width: 8%;
     min-width: 56px;
     max-width: 84px;
   }
+
   .cell-channel {
     width: 18%;
     min-width: 110px;
@@ -204,6 +213,7 @@ body:has(.detail-page-no-site-header) .shell {
       min-width: 110px;
       max-width: 170px;
     }
+
     .cell-vat {
       width: 7%;
       min-width: 56px;
@@ -3753,7 +3763,6 @@ body:has(.dashboard-grid) {
 }
 
 
-
 @media (max-width: 760px) {
   .vat-settlement-category-card {
     grid-template-columns: 1fr;
@@ -3787,7 +3796,10 @@ body:has(.dashboard-grid) {
   justify-content: space-between;
   gap: 12px;
 
-  p { flex: 1 1 240px; margin: 0; }
+  p {
+    flex: 1 1 240px;
+    margin: 0;
+  }
 }
 
 .company-settings-details {
@@ -3796,8 +3808,15 @@ body:has(.dashboard-grid) {
   gap: 14px 24px;
   margin: 0;
 
-  dt { color: var(--muted); font-size: 12px; }
-  dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+  dt {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 .company-card-actions {
@@ -3806,7 +3825,9 @@ body:has(.dashboard-grid) {
   align-items: center;
   gap: 8px;
 
-  form { margin: 0; }
+  form {
+    margin: 0;
+  }
 }
 
 @media (max-width: 576px) {
@@ -3826,7 +3847,9 @@ body:has(.dashboard-grid) {
     color: var(--muted);
   }
 
-  > p { margin: 0; }
+  > p {
+    margin: 0;
+  }
 }
 
 .company-usage-grid {
@@ -3846,8 +3869,14 @@ body:has(.dashboard-grid) {
   border-radius: 8px;
   background: #f8fafc;
 
-  dt { font-size: 13px; }
-  dt::first-letter { text-transform: uppercase; }
+  dt {
+    font-size: 13px;
+  }
+
+  dt::first-letter {
+    text-transform: uppercase;
+  }
+
   dd {
     margin: 0;
     font-size: 18px;
@@ -3857,7 +3886,9 @@ body:has(.dashboard-grid) {
 }
 
 @media (max-width: 576px) {
-  .company-usage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .company-usage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .company-usage-item {
     flex-direction: column;
     align-items: flex-start;
@@ -3878,7 +3909,7 @@ body:has(.dashboard-grid) {
 
 @media (max-width: 760px) {
   .settings-admin-page {
-    margin-top: 0;
+    margin-top: 12px;
     gap: 10px;
     min-width: 0;
 
@@ -3978,7 +4009,7 @@ body:has(.dashboard-grid) {
 
     h2 {
       margin: 0;
-      font-size: 16px;
+      font-size: 20px;
       line-height: 1.2;
       overflow-wrap: anywhere;
     }
@@ -4004,9 +4035,21 @@ body:has(.dashboard-grid) {
   }
 
   .settings-admin-page .cash-register-routing-table {
-    tbody { gap: 8px; }
-    tr { padding: 10px; gap: 8px; border-radius: 10px; }
-    select { min-height: 44px; height: 44px; border-radius: 10px; }
+    tbody {
+      gap: 8px;
+    }
+
+    tr {
+      padding: 10px;
+      gap: 16px;
+      border-radius: 10px;
+    }
+
+    select {
+      min-height: 44px;
+      height: 44px;
+      border-radius: 10px;
+    }
   }
 
   .workspace-audit-table {
@@ -4023,11 +4066,30 @@ body:has(.dashboard-grid) {
     min-width: 0;
     overflow-wrap: anywhere;
 
-    p { margin: 8px 0; }
-    dl { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; }
-    dl > div { display: flex; gap: 6px; min-width: 0; }
-    dt { color: var(--muted); }
-    dd { margin: 0; }
+    p {
+      margin: 8px 0;
+    }
+
+    dl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      margin: 0;
+    }
+
+    dl > div {
+      display: flex;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    dt {
+      color: var(--muted);
+    }
+
+    dd {
+      margin: 0;
+    }
   }
 
   .workspace-audit-mobile-heading {
@@ -4037,6 +4099,9 @@ body:has(.dashboard-grid) {
     align-items: baseline;
     gap: 4px 12px;
 
-    time { font-size: 12px; color: var(--muted); }
+    time {
+      font-size: 12px;
+      color: var(--muted);
+    }
   }
 }

@@ -1,3 +1,5 @@
+import {summarizeProforma} from '@/lib/proforma';
+import {checkReceivingMethods} from '@/lib/load-receiving-methods';
 import {parseIncomeInput} from '@/lib/income-input';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -65,6 +67,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (existing.incomeType === 'CASH_REGISTER') return redirectToPath(`/incomes/cash-register?editId=${incomeId}&returnTo=${encodeURIComponent(returnTo || '/incomes')}`);
   if (Boolean(existing.proformaNumber) !== Boolean(proforma)) {
     return NextResponse.json({error: 'La modalità di un incasso salvato non può cambiare.'}, {status:409});
+  }
+  if (proforma) {
+    const previous = summarizeProforma(existing.proforma)?.data.payments;
+    if (proforma.data.payments === undefined && previous) proforma.data.payments = previous;
+    if (!await checkReceivingMethods(current.company.id,current.workspace.id,proforma.data.payments ?? [],previous)) {
+      return NextResponse.json({error:'Le coordinate di pagamento sono cambiate. Verifica le modalità selezionate.'},{status:409});
+    }
   }
   const firstCredit = credits[0];
   const latestCredit = [...credits].sort((a, b) => b.creditDate.localeCompare(a.creditDate))[0];

@@ -1,5 +1,6 @@
 'use client';
 
+import ProformaPayments from './ProformaPayments';
 import {useEffect, useId, useRef, useState} from 'react';
 import {euroCents, fiscalDocument, lineError, lineTotals, newLine, rates, stepQuantity, units, type Line, type Proforma, type summarizeProforma} from '@/lib/proforma';
 
@@ -144,5 +145,6 @@ export default function ProformaEditor({value, onChange, summary, fiscal, onFisc
         invalid < 0 ? <span className="pf-error" role="alert" tabIndex={-1}>Il totale supera 9.999.999.999,99 €.</span> :
         <span>Completa la voce {invalid+1} per calcolare il totale.</span>}
     </div>
+    <ProformaPayments selected={value.payments} onChange={payments => onChange({...value,payments})}/>
   </div>;
 }

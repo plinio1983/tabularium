@@ -1,3 +1,5 @@
+import {loadReceivingMethods} from '@/lib/load-receiving-methods';
+import {proformaPaymentOptions} from '@/lib/proforma-payment-options';
 import {incomeVatAmount, existingReceiptLines, receiptLineSummary} from '@/lib/cash-register-lines';
 import {incomeTypeLabel} from '@/lib/record-type-label';
 import InfoHint from '@/components/InfoHint';
@@ -120,6 +122,10 @@ export default async function IncomeDetailPage({params, searchParams}: {
     const vatAmount = incomeVatAmount(income);
     const receiptSummary = income.incomeType === 'CASH_REGISTER' ? receiptLineSummary(existingReceiptLines(income)) : null;
     const proforma = summarizeProforma(income.proforma);
+    const pdfPayments = proforma && hasWorkspaceRole(current.membership.role, workspaceOperationalRoles)
+        ? proformaPaymentOptions(await loadReceivingMethods(current.company.id,current.workspace.id), proforma.data.payments,
+            income.creditBank.workspaceId === current.workspace.id ? income.creditBank.iban : null)
+        : [];
     const receiptVatLabel = proforma ? [...proforma.byRate.keys()].join('% / ') + '%' : receiptSummary?.mixed ? 'IVA mista' : vatRateLabel(vatRate);
     const netAmount = amount - vatAmount;
     // const supplierName = income.description?.trim() || 'Non indicato';
@@ -195,7 +201,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                         primary={null}
                         secondary={<>
                             {proforma && income.proformaNumber && hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && <ProformaActions
-                                id={income.id} number={income.proformaNumber} email={income.customer?.email ?? ''} company={current.company.name}/>}
+                                options={pdfPayments} id={income.id} number={income.proformaNumber} email={income.customer?.email ?? ''} company={current.company.name}/>}
                             <button className="btn btn-lg btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>
                             {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canConvertIncome(income) ? <Link className="btn btn-lg btn-option" href={`/incomes/${income.id}/convert`}><span className="btn-icon">⇄</span> Converti tipo</Link> : null}
                             <button className="btn btn-lg btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>

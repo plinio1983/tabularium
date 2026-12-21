@@ -1,5 +1,7 @@
 @use './styles';
 @use './styles/features/proforma';
+@use './styles/features/company-profile';
+@use './styles/features/payment-dialogs';
 
 .record-conversion {
   [hidden] { display: none !important; }

@@ -1,3 +1,4 @@
+import {methodTitle} from './company-receiving-methods';
 import PDFDocument from 'pdfkit';
 import {join} from 'node:path';
 import {euroCents, type summarizeProforma} from './proforma';
@@ -73,9 +74,28 @@ export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summ
     if (y + Math.max(50,height) + 18 > 765) {header(); y=90; table();}
     row([name,item.quantity.replace('.',',')+' '+item.unit,item.price.replace('.',','),item.rate+'%',money(item.vat),money(item.gross)]);
   }
-  if (y+105+summary.byRate.size*20 > 770) {header(); y=90;}
+  // The two columns start on the same baseline and flow independently.
+  const paymentWidth = 245;
+  const blocks = (summary.data.payments ?? []).map(payment => {
+    const heading = methodTitle(payment).replace(/\s+/g,' ');
+    const rows = payment.fields.map(field => field.label+': '+field.value);
+    if (payment.notes) rows.push(payment.notes);
+    const lines = rows.map(row => {
+      const value = row.replace(/\s+/g,' ');
+      const height = doc.font('400').fontSize(9).heightOfString(value,{width:paymentWidth});
+      return {value,height};
+    });
+    const titleHeight = doc.font('700').fontSize(10).heightOfString(heading,{width:paymentWidth}) + 6;
+    const height = titleHeight + lines.reduce((total,line) => total+line.height+4,0);
+    // Oversized methods can continue on another page, but keep the first field with the title.
+    const required = height <= 680 ? height : titleHeight + lines[0].height;
+    return {heading,lines,required};
+  });
+  const totalsHeight = (1+summary.byRate.size)*20 + 37;
   y += 20;
-  if (iban) {
+  if (y+Math.max(totalsHeight,blocks[0]?.required ?? 0) > 770) {header(); y=90;}
+  let paymentY = y;
+  if (iban && summary.data.payments === undefined) {
     text('BONIFICO BANCARIO',36,y,243,8,true,false,blue);
     const end = text('IBAN '+iban,36,y+17,243);
     text('Causale '+number,36,end+5,243);
@@ -86,6 +106,19 @@ export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summ
   doc.rect(307,y,252,37).fill('#eaf2fe');
   text('Totale',315,y+8,78,12,true);
   text(money(summary.gross),393,y+8,159,12,true,true,blue);
+  for (const block of blocks) {
+    if (paymentY + block.required > 770) {header(); paymentY=90;}
+    const drawHeading = (top:number) => text(block.heading,36,top,paymentWidth,10,true,false,blue)+6;
+    paymentY = drawHeading(paymentY);
+    for (const line of block.lines) {
+      if (paymentY+line.height > 770) {
+        header();
+        paymentY = drawHeading(90);
+      }
+      paymentY = text(line.value,36,paymentY,paymentWidth)+4;
+    }
+    paymentY += 12;
+  }
   doc.end();
   return output;
 }

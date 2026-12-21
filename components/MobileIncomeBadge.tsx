@@ -16,5 +16,5 @@ export default function MobileIncomeBadge({income}: {income: Income | 'receipt'}
         : income.proformaNumber ? 'PR' : income.recurringIncomeId ? 'IR' : 'I';
 
     return <span className="badge color-badge single-expense-badge mobile-income-badge"
-                 title={labels[code]} aria-label={labels[code]}>{code}</span>;
+                 data-income-type={code} title={labels[code]} aria-label={labels[code]}>{code}</span>;
 }

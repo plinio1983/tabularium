@@ -272,6 +272,7 @@ export type PaymentMethodWhereInput = {
   workspaceId?: Prisma.IntNullableFilter<"PaymentMethod"> | number | null
   cashRegisterEnabled?: Prisma.BoolFilter<"PaymentMethod"> | boolean
   cashRegisterDefaultBankId?: Prisma.IntNullableFilter<"PaymentMethod"> | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodListRelationFilter
   workspace?: Prisma.XOR<Prisma.WorkspaceNullableScalarRelationFilter, Prisma.WorkspaceWhereInput> | null
   incomePayments?: Prisma.IncomeListRelationFilter
   incomeCredits?: Prisma.IncomeCreditListRelationFilter
@@ -295,6 +296,7 @@ export type PaymentMethodOrderByWithRelationInput = {
   workspaceId?: Prisma.SortOrderInput | Prisma.SortOrder
   cashRegisterEnabled?: Prisma.SortOrder
   cashRegisterDefaultBankId?: Prisma.SortOrderInput | Prisma.SortOrder
+  receivingMethods?: Prisma.CompanyReceivingMethodOrderByRelationAggregateInput
   workspace?: Prisma.WorkspaceOrderByWithRelationInput
   incomePayments?: Prisma.IncomeOrderByRelationAggregateInput
   incomeCredits?: Prisma.IncomeCreditOrderByRelationAggregateInput
@@ -323,6 +325,7 @@ export type PaymentMethodWhereUniqueInput = Prisma.AtLeast<{
   workspaceId?: Prisma.IntNullableFilter<"PaymentMethod"> | number | null
   cashRegisterEnabled?: Prisma.BoolFilter<"PaymentMethod"> | boolean
   cashRegisterDefaultBankId?: Prisma.IntNullableFilter<"PaymentMethod"> | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodListRelationFilter
   workspace?: Prisma.XOR<Prisma.WorkspaceNullableScalarRelationFilter, Prisma.WorkspaceWhereInput> | null
   incomePayments?: Prisma.IncomeListRelationFilter
   incomeCredits?: Prisma.IncomeCreditListRelationFilter
@@ -379,6 +382,7 @@ export type PaymentMethodCreateInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -402,6 +406,7 @@ export type PaymentMethodUncheckedCreateInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -420,6 +425,7 @@ export type PaymentMethodUpdateInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -443,6 +449,7 @@ export type PaymentMethodUncheckedUpdateInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -504,6 +511,11 @@ export type PaymentMethodNullableScalarRelationFilter = {
 
 export type PaymentMethodOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type PaymentMethodScalarRelationFilter = {
+  is?: Prisma.PaymentMethodWhereInput
+  isNot?: Prisma.PaymentMethodWhereInput
 }
 
 export type PaymentMethodWorkspaceIdNameCompoundUniqueInput = {
@@ -570,11 +582,6 @@ export type PaymentMethodSumOrderByAggregateInput = {
   cashRegisterDefaultBankId?: Prisma.SortOrder
 }
 
-export type PaymentMethodScalarRelationFilter = {
-  is?: Prisma.PaymentMethodWhereInput
-  isNot?: Prisma.PaymentMethodWhereInput
-}
-
 export type PaymentMethodCreateNestedManyWithoutWorkspaceInput = {
   create?: Prisma.XOR<Prisma.PaymentMethodCreateWithoutWorkspaceInput, Prisma.PaymentMethodUncheckedCreateWithoutWorkspaceInput> | Prisma.PaymentMethodCreateWithoutWorkspaceInput[] | Prisma.PaymentMethodUncheckedCreateWithoutWorkspaceInput[]
   connectOrCreate?: Prisma.PaymentMethodCreateOrConnectWithoutWorkspaceInput | Prisma.PaymentMethodCreateOrConnectWithoutWorkspaceInput[]
@@ -631,6 +638,20 @@ export type PaymentMethodUncheckedUpdateManyWithoutWorkspaceNestedInput = {
   update?: Prisma.PaymentMethodUpdateWithWhereUniqueWithoutWorkspaceInput | Prisma.PaymentMethodUpdateWithWhereUniqueWithoutWorkspaceInput[]
   updateMany?: Prisma.PaymentMethodUpdateManyWithWhereWithoutWorkspaceInput | Prisma.PaymentMethodUpdateManyWithWhereWithoutWorkspaceInput[]
   deleteMany?: Prisma.PaymentMethodScalarWhereInput | Prisma.PaymentMethodScalarWhereInput[]
+}
+
+export type PaymentMethodCreateNestedOneWithoutReceivingMethodsInput = {
+  create?: Prisma.XOR<Prisma.PaymentMethodCreateWithoutReceivingMethodsInput, Prisma.PaymentMethodUncheckedCreateWithoutReceivingMethodsInput>
+  connectOrCreate?: Prisma.PaymentMethodCreateOrConnectWithoutReceivingMethodsInput
+  connect?: Prisma.PaymentMethodWhereUniqueInput
+}
+
+export type PaymentMethodUpdateOneRequiredWithoutReceivingMethodsNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentMethodCreateWithoutReceivingMethodsInput, Prisma.PaymentMethodUncheckedCreateWithoutReceivingMethodsInput>
+  connectOrCreate?: Prisma.PaymentMethodCreateOrConnectWithoutReceivingMethodsInput
+  upsert?: Prisma.PaymentMethodUpsertWithoutReceivingMethodsInput
+  connect?: Prisma.PaymentMethodWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentMethodUpdateToOneWithWhereWithoutReceivingMethodsInput, Prisma.PaymentMethodUpdateWithoutReceivingMethodsInput>, Prisma.PaymentMethodUncheckedUpdateWithoutReceivingMethodsInput>
 }
 
 export type PaymentMethodCreateNestedManyWithoutCashRegisterDefaultBankInput = {
@@ -776,6 +797,7 @@ export type PaymentMethodCreateWithoutWorkspaceInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentCreateNestedManyWithoutPaymentMethodInput
@@ -797,6 +819,7 @@ export type PaymentMethodUncheckedCreateWithoutWorkspaceInput = {
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -825,6 +848,7 @@ export type PaymentMethodCreateWithoutCashRegisterPrimaryForWorkspacesInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -847,6 +871,7 @@ export type PaymentMethodUncheckedCreateWithoutCashRegisterPrimaryForWorkspacesI
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -913,6 +938,7 @@ export type PaymentMethodUpdateWithoutCashRegisterPrimaryForWorkspacesInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -935,11 +961,110 @@ export type PaymentMethodUncheckedUpdateWithoutCashRegisterPrimaryForWorkspacesI
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
   recurringIncomes?: Prisma.RecurringIncomeUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedUpdateManyWithoutPaymentMethodNestedInput
+}
+
+export type PaymentMethodCreateWithoutReceivingMethodsInput = {
+  name: string
+  icon?: string | null
+  kind?: string
+  isFallback?: boolean
+  isExpenseDefault?: boolean
+  isIncomeDefault?: boolean
+  systemRole?: $Enums.PaymentMethodSystemRole | null
+  cashRegisterEnabled?: boolean
+  workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
+  incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
+  incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
+  expensePayments?: Prisma.ExpensePaymentCreateNestedManyWithoutPaymentMethodInput
+  recurringExpenses?: Prisma.RecurringExpenseCreateNestedManyWithoutPaymentMethodInput
+  recurringIncomes?: Prisma.RecurringIncomeCreateNestedManyWithoutPaymentMethodInput
+  cashRegisterDefaultBank?: Prisma.BankCreateNestedOneWithoutCashRegisterPaymentMethodsInput
+  cashRegisterPrimaryForWorkspaces?: Prisma.WorkspaceCreateNestedManyWithoutCashRegisterPrimaryPaymentMethodInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleCreateNestedManyWithoutPaymentMethodInput
+}
+
+export type PaymentMethodUncheckedCreateWithoutReceivingMethodsInput = {
+  id?: number
+  name: string
+  icon?: string | null
+  kind?: string
+  isFallback?: boolean
+  isExpenseDefault?: boolean
+  isIncomeDefault?: boolean
+  systemRole?: $Enums.PaymentMethodSystemRole | null
+  workspaceId?: number | null
+  cashRegisterEnabled?: boolean
+  cashRegisterDefaultBankId?: number | null
+  incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
+  incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
+  expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
+  recurringExpenses?: Prisma.RecurringExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
+  recurringIncomes?: Prisma.RecurringIncomeUncheckedCreateNestedManyWithoutPaymentMethodInput
+  cashRegisterPrimaryForWorkspaces?: Prisma.WorkspaceUncheckedCreateNestedManyWithoutCashRegisterPrimaryPaymentMethodInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedCreateNestedManyWithoutPaymentMethodInput
+}
+
+export type PaymentMethodCreateOrConnectWithoutReceivingMethodsInput = {
+  where: Prisma.PaymentMethodWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentMethodCreateWithoutReceivingMethodsInput, Prisma.PaymentMethodUncheckedCreateWithoutReceivingMethodsInput>
+}
+
+export type PaymentMethodUpsertWithoutReceivingMethodsInput = {
+  update: Prisma.XOR<Prisma.PaymentMethodUpdateWithoutReceivingMethodsInput, Prisma.PaymentMethodUncheckedUpdateWithoutReceivingMethodsInput>
+  create: Prisma.XOR<Prisma.PaymentMethodCreateWithoutReceivingMethodsInput, Prisma.PaymentMethodUncheckedCreateWithoutReceivingMethodsInput>
+  where?: Prisma.PaymentMethodWhereInput
+}
+
+export type PaymentMethodUpdateToOneWithWhereWithoutReceivingMethodsInput = {
+  where?: Prisma.PaymentMethodWhereInput
+  data: Prisma.XOR<Prisma.PaymentMethodUpdateWithoutReceivingMethodsInput, Prisma.PaymentMethodUncheckedUpdateWithoutReceivingMethodsInput>
+}
+
+export type PaymentMethodUpdateWithoutReceivingMethodsInput = {
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  isFallback?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isExpenseDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
+  cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
+  incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
+  incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
+  expensePayments?: Prisma.ExpensePaymentUpdateManyWithoutPaymentMethodNestedInput
+  recurringExpenses?: Prisma.RecurringExpenseUpdateManyWithoutPaymentMethodNestedInput
+  recurringIncomes?: Prisma.RecurringIncomeUpdateManyWithoutPaymentMethodNestedInput
+  cashRegisterDefaultBank?: Prisma.BankUpdateOneWithoutCashRegisterPaymentMethodsNestedInput
+  cashRegisterPrimaryForWorkspaces?: Prisma.WorkspaceUpdateManyWithoutCashRegisterPrimaryPaymentMethodNestedInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUpdateManyWithoutPaymentMethodNestedInput
+}
+
+export type PaymentMethodUncheckedUpdateWithoutReceivingMethodsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  icon?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.StringFieldUpdateOperationsInput | string
+  isFallback?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isExpenseDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
+  workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
+  incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  recurringIncomes?: Prisma.RecurringIncomeUncheckedUpdateManyWithoutPaymentMethodNestedInput
+  cashRegisterPrimaryForWorkspaces?: Prisma.WorkspaceUncheckedUpdateManyWithoutCashRegisterPrimaryPaymentMethodNestedInput
   cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedUpdateManyWithoutPaymentMethodNestedInput
 }
 
@@ -952,6 +1077,7 @@ export type PaymentMethodCreateWithoutCashRegisterDefaultBankInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -973,6 +1099,7 @@ export type PaymentMethodUncheckedCreateWithoutCashRegisterDefaultBankInput = {
   systemRole?: $Enums.PaymentMethodSystemRole | null
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1017,6 +1144,7 @@ export type PaymentMethodCreateWithoutCashRegisterBankRulesInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -1039,6 +1167,7 @@ export type PaymentMethodUncheckedCreateWithoutCashRegisterBankRulesInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1072,6 +1201,7 @@ export type PaymentMethodUpdateWithoutCashRegisterBankRulesInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -1094,6 +1224,7 @@ export type PaymentMethodUncheckedUpdateWithoutCashRegisterBankRulesInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1111,6 +1242,7 @@ export type PaymentMethodCreateWithoutRecurringExpensesInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -1133,6 +1265,7 @@ export type PaymentMethodUncheckedCreateWithoutRecurringExpensesInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1166,6 +1299,7 @@ export type PaymentMethodUpdateWithoutRecurringExpensesInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -1188,6 +1322,7 @@ export type PaymentMethodUncheckedUpdateWithoutRecurringExpensesInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1205,6 +1340,7 @@ export type PaymentMethodCreateWithoutRecurringIncomesInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -1227,6 +1363,7 @@ export type PaymentMethodUncheckedCreateWithoutRecurringIncomesInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1260,6 +1397,7 @@ export type PaymentMethodUpdateWithoutRecurringIncomesInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -1282,6 +1420,7 @@ export type PaymentMethodUncheckedUpdateWithoutRecurringIncomesInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1299,6 +1438,7 @@ export type PaymentMethodCreateWithoutExpensePaymentsInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
@@ -1321,6 +1461,7 @@ export type PaymentMethodUncheckedCreateWithoutExpensePaymentsInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1354,6 +1495,7 @@ export type PaymentMethodUpdateWithoutExpensePaymentsInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -1376,6 +1518,7 @@ export type PaymentMethodUncheckedUpdateWithoutExpensePaymentsInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1393,6 +1536,7 @@ export type PaymentMethodCreateWithoutIncomePaymentsInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomeCredits?: Prisma.IncomeCreditCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentCreateNestedManyWithoutPaymentMethodInput
@@ -1415,6 +1559,7 @@ export type PaymentMethodUncheckedCreateWithoutIncomePaymentsInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomeCredits?: Prisma.IncomeCreditUncheckedCreateNestedManyWithoutPaymentMethodInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1448,6 +1593,7 @@ export type PaymentMethodUpdateWithoutIncomePaymentsInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUpdateManyWithoutPaymentMethodNestedInput
@@ -1470,6 +1616,7 @@ export type PaymentMethodUncheckedUpdateWithoutIncomePaymentsInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1487,6 +1634,7 @@ export type PaymentMethodCreateWithoutIncomeCreditsInput = {
   isIncomeDefault?: boolean
   systemRole?: $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodCreateNestedManyWithoutPaymentMethodInput
   workspace?: Prisma.WorkspaceCreateNestedOneWithoutPaymentMethodsInput
   incomePayments?: Prisma.IncomeCreateNestedManyWithoutPaymentMethodRefInput
   expensePayments?: Prisma.ExpensePaymentCreateNestedManyWithoutPaymentMethodInput
@@ -1509,6 +1657,7 @@ export type PaymentMethodUncheckedCreateWithoutIncomeCreditsInput = {
   workspaceId?: number | null
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedCreateNestedManyWithoutPaymentMethodInput
   incomePayments?: Prisma.IncomeUncheckedCreateNestedManyWithoutPaymentMethodRefInput
   expensePayments?: Prisma.ExpensePaymentUncheckedCreateNestedManyWithoutPaymentMethodInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedCreateNestedManyWithoutPaymentMethodInput
@@ -1542,6 +1691,7 @@ export type PaymentMethodUpdateWithoutIncomeCreditsInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   expensePayments?: Prisma.ExpensePaymentUpdateManyWithoutPaymentMethodNestedInput
@@ -1564,6 +1714,7 @@ export type PaymentMethodUncheckedUpdateWithoutIncomeCreditsInput = {
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
   recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1594,6 +1745,7 @@ export type PaymentMethodUpdateWithoutWorkspaceInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUpdateManyWithoutPaymentMethodNestedInput
@@ -1615,6 +1767,7 @@ export type PaymentMethodUncheckedUpdateWithoutWorkspaceInput = {
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   cashRegisterDefaultBankId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1659,6 +1812,7 @@ export type PaymentMethodUpdateWithoutCashRegisterDefaultBankInput = {
   isIncomeDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUpdateManyWithoutPaymentMethodNestedInput
   workspace?: Prisma.WorkspaceUpdateOneWithoutPaymentMethodsNestedInput
   incomePayments?: Prisma.IncomeUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUpdateManyWithoutPaymentMethodNestedInput
@@ -1680,6 +1834,7 @@ export type PaymentMethodUncheckedUpdateWithoutCashRegisterDefaultBankInput = {
   systemRole?: Prisma.NullableEnumPaymentMethodSystemRoleFieldUpdateOperationsInput | $Enums.PaymentMethodSystemRole | null
   workspaceId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  receivingMethods?: Prisma.CompanyReceivingMethodUncheckedUpdateManyWithoutPaymentMethodNestedInput
   incomePayments?: Prisma.IncomeUncheckedUpdateManyWithoutPaymentMethodRefNestedInput
   incomeCredits?: Prisma.IncomeCreditUncheckedUpdateManyWithoutPaymentMethodNestedInput
   expensePayments?: Prisma.ExpensePaymentUncheckedUpdateManyWithoutPaymentMethodNestedInput
@@ -1708,6 +1863,7 @@ export type PaymentMethodUncheckedUpdateManyWithoutCashRegisterDefaultBankInput 
  */
 
 export type PaymentMethodCountOutputType = {
+  receivingMethods: number
   incomePayments: number
   incomeCredits: number
   expensePayments: number
@@ -1718,6 +1874,7 @@ export type PaymentMethodCountOutputType = {
 }
 
 export type PaymentMethodCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  receivingMethods?: boolean | PaymentMethodCountOutputTypeCountReceivingMethodsArgs
   incomePayments?: boolean | PaymentMethodCountOutputTypeCountIncomePaymentsArgs
   incomeCredits?: boolean | PaymentMethodCountOutputTypeCountIncomeCreditsArgs
   expensePayments?: boolean | PaymentMethodCountOutputTypeCountExpensePaymentsArgs
@@ -1735,6 +1892,13 @@ export type PaymentMethodCountOutputTypeDefaultArgs<ExtArgs extends runtime.Type
    * Select specific fields to fetch from the PaymentMethodCountOutputType
    */
   select?: Prisma.PaymentMethodCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * PaymentMethodCountOutputType without action
+ */
+export type PaymentMethodCountOutputTypeCountReceivingMethodsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CompanyReceivingMethodWhereInput
 }
 
 /**
@@ -1799,6 +1963,7 @@ export type PaymentMethodSelect<ExtArgs extends runtime.Types.Extensions.Interna
   workspaceId?: boolean
   cashRegisterEnabled?: boolean
   cashRegisterDefaultBankId?: boolean
+  receivingMethods?: boolean | Prisma.PaymentMethod$receivingMethodsArgs<ExtArgs>
   workspace?: boolean | Prisma.PaymentMethod$workspaceArgs<ExtArgs>
   incomePayments?: boolean | Prisma.PaymentMethod$incomePaymentsArgs<ExtArgs>
   incomeCredits?: boolean | Prisma.PaymentMethod$incomeCreditsArgs<ExtArgs>
@@ -1859,6 +2024,7 @@ export type PaymentMethodSelectScalar = {
 
 export type PaymentMethodOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "icon" | "kind" | "isFallback" | "isExpenseDefault" | "isIncomeDefault" | "systemRole" | "workspaceId" | "cashRegisterEnabled" | "cashRegisterDefaultBankId", ExtArgs["result"]["paymentMethod"]>
 export type PaymentMethodInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  receivingMethods?: boolean | Prisma.PaymentMethod$receivingMethodsArgs<ExtArgs>
   workspace?: boolean | Prisma.PaymentMethod$workspaceArgs<ExtArgs>
   incomePayments?: boolean | Prisma.PaymentMethod$incomePaymentsArgs<ExtArgs>
   incomeCredits?: boolean | Prisma.PaymentMethod$incomeCreditsArgs<ExtArgs>
@@ -1882,6 +2048,7 @@ export type PaymentMethodIncludeUpdateManyAndReturn<ExtArgs extends runtime.Type
 export type $PaymentMethodPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PaymentMethod"
   objects: {
+    receivingMethods: Prisma.$CompanyReceivingMethodPayload<ExtArgs>[]
     workspace: Prisma.$WorkspacePayload<ExtArgs> | null
     incomePayments: Prisma.$IncomePayload<ExtArgs>[]
     incomeCredits: Prisma.$IncomeCreditPayload<ExtArgs>[]
@@ -2298,6 +2465,7 @@ readonly fields: PaymentMethodFieldRefs;
  */
 export interface Prisma__PaymentMethodClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  receivingMethods<T extends Prisma.PaymentMethod$receivingMethodsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$receivingMethodsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CompanyReceivingMethodPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   workspace<T extends Prisma.PaymentMethod$workspaceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$workspaceArgs<ExtArgs>>): Prisma.Prisma__WorkspaceClient<runtime.Types.Result.GetResult<Prisma.$WorkspacePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   incomePayments<T extends Prisma.PaymentMethod$incomePaymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$incomePaymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IncomePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   incomeCredits<T extends Prisma.PaymentMethod$incomeCreditsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PaymentMethod$incomeCreditsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IncomeCreditPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2745,6 +2913,30 @@ export type PaymentMethodDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many PaymentMethods to delete.
    */
   limit?: number
+}
+
+/**
+ * PaymentMethod.receivingMethods
+ */
+export type PaymentMethod$receivingMethodsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CompanyReceivingMethod
+   */
+  select?: Prisma.CompanyReceivingMethodSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CompanyReceivingMethod
+   */
+  omit?: Prisma.CompanyReceivingMethodOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CompanyReceivingMethodInclude<ExtArgs> | null
+  where?: Prisma.CompanyReceivingMethodWhereInput
+  orderBy?: Prisma.CompanyReceivingMethodOrderByWithRelationInput | Prisma.CompanyReceivingMethodOrderByWithRelationInput[]
+  cursor?: Prisma.CompanyReceivingMethodWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CompanyReceivingMethodScalarFieldEnum | Prisma.CompanyReceivingMethodScalarFieldEnum[]
 }
 
 /**

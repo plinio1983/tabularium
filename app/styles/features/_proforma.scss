@@ -179,18 +179,7 @@
   }
 }
 
-.pf-mail-actions { justify-content: flex-end; }
 .pf-mail {
-  border: none;
-  border-radius: 20px;
-  padding: 20px;
-  width: min(94vw,500px);
-  max-height: 90dvh;
-  overscroll-behavior: contain;
-  color: var(--text);
-  &::backdrop { background: rgba(15,23,42,.48); }
-  h3 { margin: 0; font-size: 18px; }
-  form { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
   input, textarea {
     min-height: 48px;
     padding: 10px 12px;
@@ -201,7 +190,6 @@
     &:focus { outline: 3px solid #e1eaff; border-color: var(--accent); }
   }
   textarea { resize: vertical; }
-  small { color: #526179; }
 }
 
 @media (max-width: 900px) {
@@ -254,10 +242,6 @@
   .pf-total { gap: 8px 12px; }
   .pf-total strong { width: 100%; text-align: right; }
 }
-@media (max-width: 520px) {
-  .pf-mail { padding: 16px; }
-  .pf-mail-actions button { flex: 1; }
-}
 
 .pf-review-line > span {
   overflow-wrap: anywhere;
@@ -266,4 +250,46 @@
 .pf-review-line > strong {
   margin-left: auto;
   white-space: nowrap;
+}
+
+.income-form .pf-editor .pf-payments {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 6px 0 0;
+  padding: 0;
+  border: none;
+  legend { padding: 0; margin-bottom: 6px; font-size: 16px; font-weight: 750; }
+  label {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    gap: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    cursor: pointer;
+    &:has(:checked) { background: #eef2ff; border-color: var(--accent); }
+  }
+  input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 20px; accent-color: var(--accent); }
+  span { min-width: 0; overflow-wrap: anywhere; }
+  strong { font-size: 15px; }
+  small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+}
+
+.pf-mail {
+  .pf-export-content {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 14px;
+    align-content: start;
+  }
+  .switch-toggle-field.pf-include {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    min-height: 36px;
+    cursor: pointer;
+    &:has(:disabled) { color: var(--muted); cursor: default; }
+  }
 }

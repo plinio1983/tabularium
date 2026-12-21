@@ -10,6 +10,7 @@ const pages: Record<string, {title: string; back: string; help: string}> = {
     '/settings/account/password': {title: 'Password', back: '/settings/account', help: 'Modifica la password del tuo account.'},
     '/account/workspace': {title: 'Workspace', back: '/settings', help: 'Configura la tua area di lavoro.'},
     '/account/workspace/audit': {title: 'Registro attività', back: '/account/workspace', help: 'Ultime 200 operazioni sensibili eseguite nel workspace.'},
+    '/settings/company': {title: 'Dati azienda', back: '/', help: 'Anagrafica, dati fiscali, sedi e contatti della società in uso.'},
     '/settings/company-settings': {title: 'Società', back: '/settings', help: 'Gestisci le entità contabili del workspace. La società in uso determina movimenti e report visualizzati.'},
     '/settings/categories': {title: 'Categorie', back: '/settings', help: 'Scegli l’area di categorie da configurare.'},
     '/settings/categories/expenses': {title: 'Categorie di spesa', back: '/settings/categories', help: 'Gestisci categorie, acronimi e icone delle spese.'},

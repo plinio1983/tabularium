@@ -1,3 +1,4 @@
+import {copyProforma} from '@/lib/proforma';
 import {nextProformaNumber} from '@/lib/proforma-number';
 import {updateSingleRecordFields} from '@/lib/single-record-fields';
 import { NextResponse } from 'next/server';
@@ -216,7 +217,7 @@ export async function POST(request: Request) {
         const accountingDate = orderDate ?? now;
 
         await tx.income.create({data: {
-          proforma: income.proforma ?? undefined,
+          proforma: copyProforma(income.proforma),
           proformaVat: income.proformaVat,
           proformaNumber: income.proforma ? await nextProformaNumber(tx, income.companyId, accountingDate.getUTCFullYear()) : null,
           workspaceId: income.workspaceId,

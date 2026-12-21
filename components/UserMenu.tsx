@@ -59,7 +59,7 @@ export default function UserMenu({userName}: {userName?: string | null}) {
                 window.localStorage.removeItem('dmsAccounting.expenses.filters');
                 window.localStorage.removeItem('dmsAccounting.incomes.filters');
             } catch { /* The session has already changed even if storage is unavailable. */ }
-            window.location.assign('/');
+            window.location.assign(window.location.pathname === '/settings/company' ? '/settings/company' : '/');
         } catch {
             setError('Impossibile cambiare società. Riprova.');
             setSwitchingId(null);
@@ -98,11 +98,11 @@ export default function UserMenu({userName}: {userName?: string | null}) {
                     </svg></span>
                     <span>Società</span>
                 </Link>
-                <Link href="/settings/company-settings" onClick={() => setOpen(false)}>
+                <Link href="/settings/company" onClick={() => setOpen(false)}>
                     <span className="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 21v-4h6v4M9 7h1m4 0h1M9 11h1m4 0h1"/>
                     </svg></span>
-                    <span>Dati Azienda</span>
+                    <span>Dati azienda</span>
                 </Link>
             </nav>
             <hr/>

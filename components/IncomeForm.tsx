@@ -200,7 +200,7 @@ export default function IncomeForm({
     const [proforma, setProforma] = useState(Boolean(initialIncome?.proforma));
     const [documentData, setDocumentData] = useState<Proforma>(() => {
         const saved = summarizeProforma(initialIncome?.proforma)?.data;
-        if (!saved) return {included: false, lines: [newLine()]};
+        if (!saved) return {included: false, lines: [newLine()], payments: []};
         return {...saved, lines: saved.lines.map(line => ({
             ...line, quantity: line.quantity.replace(".", ","), price: line.price.replace(".", ",")
         }))};

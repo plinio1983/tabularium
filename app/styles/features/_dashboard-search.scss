@@ -70,6 +70,10 @@
   }
 }
 
+.dashboard-search input {
+  border: 1px solid #133366;
+}
+
 @media (max-width: 760px) {
   .dashboard-search {
     margin-bottom: 12px;

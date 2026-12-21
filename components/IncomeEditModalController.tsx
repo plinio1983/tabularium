@@ -1,5 +1,6 @@
 "use client";
 
+import {copyProforma} from '@/lib/proforma';
 import { useEffect, useState } from "react";
 import IncomeForm from "@/components/IncomeForm";
 import { clampDateToToday, clampPeriodToCurrentMonth } from "@/lib/copy-dates";
@@ -82,6 +83,7 @@ export default function IncomeEditModalController({ formId, returnTo, banks, pay
         const billingPeriod = clampPeriodToCurrentMonth(loadedIncome.billingMonth, loadedIncome.billingYear);
         setIncome({
           ...loadedIncome,
+          proforma: copyProforma(loadedIncome.proforma),
           orderDate: clampDateToToday(loadedIncome.orderDate ?? loadedIncome.creditDate),
           dueDate: clampDateToToday(loadedIncome.dueDate ?? loadedIncome.orderDate ?? loadedIncome.creditDate),
           creditDate: clampDateToToday(loadedIncome.creditDate),

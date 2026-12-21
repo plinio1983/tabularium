@@ -409,8 +409,9 @@
 
 .copy-value-button {
   position: absolute;
-  right: 10px;
-  top: 50%;
+  //right: 10px;
+  margin-left: 40px;
+  top: 65%;
   transform: translateY(-50%);
   width: 32px;
   height: 32px;
@@ -420,6 +421,14 @@
   color: var(--accent);
   border: 1px solid #cfd7ff;
   font-size: 15px;
+
+  .btn-icon {
+    font-weight: 400;
+  }
+
+  @media(max-width: 760px) {
+    top: 50%;
+  }
 }
 
 .supplier-detail-grid .copyable-detail-field .copy-value-button {

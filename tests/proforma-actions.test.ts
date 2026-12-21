@@ -5,15 +5,25 @@ import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import {z} from 'zod';
 import * as proforma from '../lib/proforma';
+import * as choices from '../lib/proforma-payment-options';
+import type {ReceivingMethod} from '../lib/company-receiving-methods';
 import * as pdf from '../lib/proforma-pdf';
 
-function route() {
+function route(current:ReceivingMethod[] = [],saved?:ReceivingMethod[]) {
+  const rendered: Array<ReceivingMethod[] | undefined> = [];
   const party = {name:'Prova',businessName:'Cliente',workspaceId:1};
   const record = {company:party,creditBank:party,customer:party,amount:12.20,orderDate:new Date('2026-12-20'),
-    proformaNumber:'PF-2026-0001',proforma:{included:false,lines:[{...proforma.newLine(),description:'Prodotto',price:'10'}]}};
+    proformaNumber:'PF-2026-0001',proforma:{included:false,payments:saved,lines:[{...proforma.newLine(),description:'Prodotto',price:'10'}]}};
   const messages: Array<{recipient:string;htmlBody:string;attachments:{filename:string;content:Buffer}[]}> = [];
   const dependencies:Record<string,unknown> = {
-    zod:{z}, '@/lib/proforma':proforma, '@/lib/proforma-pdf':pdf,
+    zod:{z}, '@/lib/proforma':proforma, '@/lib/proforma-pdf':{proformaPdf:(input:Parameters<typeof pdf.proformaPdf>[0]) => {
+      rendered.push(input.summary.data.payments);
+      return pdf.proformaPdf(input);
+    }},
+    '@/lib/proforma-payment-options':choices,
+    '@/lib/load-receiving-methods':{loadReceivingMethods:async (company:number,workspace:number) => {
+      assert.equal(company,2); assert.equal(workspace,1); return current;
+    }},
     '@/lib/auth':{getWorkspaceApiAccess:async () => ({ok:true,current:{workspace:{id:1},company:{id:2}}})},
     '@/lib/prisma':{prisma:{income:{findFirst:async ({where}: {where:Record<string,number>}) =>
       where.workspaceId===1 && where.companyId===2 && where.id===3 ? record : null}}},
@@ -28,7 +38,7 @@ function route() {
     return handlers[method](new Request('http://localhost/',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),
       {params:Promise.resolve({id})});
   };
-  return {call,messages,record};
+  return {call,messages,record,rendered};
 }
 
 test('download e invio PDF usano il documento corrente, senza invii impliciti',async () => {
@@ -50,4 +60,24 @@ test('download e invio PDF usano il documento corrente, senza invii impliciti',a
   assert.match(messages[0].htmlBody,/&lt;prova&gt;/);
   assert.equal(messages[0].attachments[0].filename,'PF-2026-0001.pdf');
   assert.equal(messages[0].attachments[0].content.subarray(0,5).toString(),'%PDF-');
+});
+
+test('la scelta dei dati di pagamento vale solo per il PDF richiesto',async () => {
+  const old = {paymentMethodId:4,method:'PayPal',name:null,fields:[{label:'Email',value:'old@example.com'}],notes:null};
+  const current = {...old,fields:[{label:'Email',value:'new@example.com'}]};
+  const options = choices.proformaPaymentOptions([current],[old],null);
+  assert.deepEqual(options.map(o => o.preferred),[true,false]);
+  assert.equal(choices.proformaPaymentOptions([old],[old],null).length,1);
+  const {call,rendered,messages,record} = route([current],[old]);
+  assert.equal((await call('3',{download:true,payment:options[1].key})).headers.get('content-type'),'application/pdf');
+  assert.equal((await call('3',{download:true,payment:null})).status,200);
+  assert.equal((await call('3',{download:true,payment:'unknown'})).status,409);
+  assert.equal(messages.length,0);
+  const mail = {recipient:'test@example.com',subject:'Ordine',message:'Prova'};
+  assert.equal((await call('3',{...mail,payment:options[0].key})).status,200);
+  assert.equal((await call('3',{...mail,payment:null})).status,200);
+  assert.equal((await call('3',{...mail,payment:'unknown'})).status,409);
+  assert.equal(messages.length,2);
+  assert.deepEqual(structuredClone(rendered),[[current],[],[old],[]]);
+  assert.deepEqual(record.proforma.payments,[old]);
 });

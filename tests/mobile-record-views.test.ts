@@ -119,3 +119,11 @@ for (const [pathname, detail] of [['/expenses', '/suppliers/7?returnTo=%2Fsuppli
     assert.deepEqual(history, [{method: 'router-replace', href: detail}]);
   });
 }
+
+test('la chiusura dei dati di pagamento torna alla scheda azienda', () => {
+  const {tree, closeButton, history} = render('mobileList=1', '/settings/company', 'company');
+  assert.equal(tree.props['data-list-open'], true);
+  assert.equal(closeButton.props['aria-label'], 'Torna ai dati azienda');
+  closeButton.props.onClick();
+  assert.deepEqual(history, [{method:'replace', href:'/settings/company'}]);
+});

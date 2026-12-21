@@ -11,6 +11,10 @@ backups/
 prisma/migrations
 !prisma/migrations/
 prisma/migrations/*
+!prisma/migrations/20261220210000_company_profile/
+!prisma/migrations/20261220220000_company_banks/
+!prisma/migrations/20261220230000_company_receiving_methods/
+!prisma/migrations/20261221000000_generic_receiving_methods/
 !prisma/migrations/20261220190000_income_proforma/
 !prisma/migrations/20261220120000_expense_invoiced_amount/
 !prisma/migrations/20261220120000_expense_invoiced_amount/migration.sql
