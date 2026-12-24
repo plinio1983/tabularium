@@ -3,6 +3,7 @@
 import {partialInvoiceAmount, remainingToInvoice} from '@/lib/expense-invoice';
 import {reportUploadedFiles} from '@/components/UploadFeedback';
 import FileDropField from '@/components/FileDropField';
+import ExpenseProfitControl from '@/components/ExpenseProfitControl';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import PartialInvoiceField from '@/components/PartialInvoiceField';
 import ExpenseAccountingFields from '@/components/ExpenseAccountingFields';
@@ -1397,6 +1398,8 @@ export default function ExpenseForm({
                                     </div> : null}
                             </div>
                         </div>
+                        {(isPayroll || isTaxContribution) &&
+                            <ExpenseProfitControl checked={affectsFiscalProfit} onChange={setAffectsFiscalProfit}/>}
                         {isPayroll ? <div className="form-section-grid full payroll-money-fields">
                             <FormField label="Compensi extra" icon="+"><MoneyInput name="payrollExtraCompensation"
                                                                                    value={payrollExtraCompensation}
@@ -1441,21 +1444,7 @@ export default function ExpenseForm({
                             }}/>}
                     </div>
                     <input type="hidden" name="paymentStatus" value={computedPaymentStatus}/>
-                    {isTaxContribution || isPayroll ? <div
-                        className="app-form-wizard-step app-form-wizard-step-2 switch-toggle-field expense-profit-control">
-                        <div className="app-form-field-label switch-toggle-field-label">
-                            <span className="app-form-field-icon" aria-hidden="true">%</span>
-                            <span>Incide sull’utile fiscale</span>
-                        </div>
-                        <input type="hidden" name="affectsFiscalProfit" value="false"/>
-                        <label className="switch">
-                            <input type="checkbox" name="affectsFiscalProfit" value="true"
-                                   aria-label="Incide sull’utile fiscale" checked={affectsFiscalProfit}
-                                   onChange={event => setAffectsFiscalProfit(event.currentTarget.checked)}/>
-                            <span className="slider"/>
-                            <small className="text-muted">{affectsFiscalProfit ? "Inclusa" : "Esclusa"}</small>
-                        </label>
-                    </div> : <input type="hidden" name="affectsFiscalProfit" value="false"/>}
+                    {!isTaxContribution && !isPayroll && <input type="hidden" name="affectsFiscalProfit" value="false"/>}
                 </div>
             </details>
 
@@ -1785,7 +1774,7 @@ export default function ExpenseForm({
                         <i aria-hidden="true">▦</i><span>Periodo contabile<strong>{billingPeriod || "Non indicato"}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isPayroll ? `${affectsFiscalProfit ? "Incide" : "Non incide"} · IVA non applicabile` : isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
+                        <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isPayroll || isTaxContribution ? `${affectsFiscalProfit ? "Incide" : "Non incide"} · IVA non applicabile` : isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
                     </div>
                     <div className="record-review-item wide">
                         <i aria-hidden="true">▤</i><span>Fattura<strong>{!isDeclared || invoiceStatus === "NON_PREVISTA" ? "Non prevista" : `${hasElectronicInvoice ? "Elettronica" : "PDF"} · ${currentInvoiceStatusLabel}`}</strong></span>

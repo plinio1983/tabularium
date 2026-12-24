@@ -14,7 +14,7 @@ export function ProformaReviewItems({summary}: Props) {
     </div>
     {summary.rows.map((row, i) => <div className="record-review-item wide pf-review-line" key={i}>
       <i aria-hidden="true">{i + 1}</i>
-      <span>{lineDetails(row)}<strong>{row.description}</strong></span>
+      <span>{lineDetails(row)}<strong className="income-description-text">{row.description}</strong></span>
       <strong>{euroCents(row.gross)}</strong>
     </div>)}
     <div className="record-review-item">
@@ -36,7 +36,7 @@ export default function ProformaSummary({summary}: Props) {
     <div><span>Imponibile</span><strong>{euroCents(summary.net)}</strong></div>
     <div><span>IVA</span><strong>{euroCents(summary.vat)}</strong></div>
     {summary.rows.map((row, i) => <div className="pf-detail-line" key={i}>
-      <span><b>{row.description}</b>{lineDetails(row)}</span>
+      <span><b className="income-description-text">{row.description}</b>{lineDetails(row)}</span>
       <strong>{euroCents(row.gross)}</strong>
     </div>)}
     {summary.data.payments?.map((payment,i) => <div className="pf-detail-line" key={'payment-'+i}>

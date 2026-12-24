@@ -81,6 +81,18 @@ test('prefill mantiene i dati comuni, propone il netto e lascia da completare so
     assert.equal(result.isDeclared, false);
 });
 
+test('la conversione in stipendio rispetta la scelta di incidenza fiscale', async () => {
+    for (const checked of [false, true]) {
+        const h = setup();
+        const input = {...payrollInput, affectsFiscalProfit: String(checked)};
+        const preview = await h.send(input);
+        assert.equal(preview.status, 200);
+        const result = await h.send({...input, confirmed: 'true', reviewToken: preview.body.reviewToken});
+        assert.equal(result.status, 200);
+        assert.equal(h.updates[0].data.affectsFiscalProfit, checked);
+    }
+});
+
 test('anteprima senza scritture; conferma atomica mantiene ID, pagamenti e allegati', async () => {
     const h = setup();
     const preview = await h.send(payrollInput);
@@ -92,6 +104,7 @@ test('anteprima senza scritture; conferma atomica mantiene ID, pagamenti e alleg
     assert.equal(result.status, 200);
     const {data, where} = h.updates[0];
     assert.equal(data.expenseType, 'PAYROLL');
+    assert.equal(data.affectsFiscalProfit, true);
     assert.equal(data.amount, 100);
     assert.equal(data.employeeId, 7);
     assert.equal(data.supplierId, null);

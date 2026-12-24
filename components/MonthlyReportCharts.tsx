@@ -1,3 +1,4 @@
+import {ReportChannelProvider} from './ReportChannelFilter';
 import {buildReportAnalysis, type PeriodAnalysisReport} from '@/lib/report-analysis';
 import {getPeriodReport, completedReportPeriods} from '@/lib/reports';
 import {expenseChartColors} from '@/lib/expense-chart-colors';
@@ -15,8 +16,10 @@ export default async function MonthlyReportCharts({report, timeZone, workspaceId
   });
   const categoryLabels = Object.fromEntries(report.expenses.flatMap(expense => expense.categoryId && expense.category?.code ? [[expense.categoryId, expense.category.code]] : []));
   return <div className="grid period-report-analysis" aria-label="Analisi del mese">
-    <MonthlyReportBars key={`income-${report.year}-${report.month}-${report.mode}`} kind="income" data={charts.incomeTrend.channels}/>
-    {receiptChart}
+    <ReportChannelProvider key={`income-${report.year}-${report.month}-${report.mode}`} channels={charts.incomeTrend.channels}>
+      <MonthlyReportBars kind="income" data={charts.incomeTrend.channels}/>
+      {receiptChart}
+    </ReportChannelProvider>
     <MonthlyReportBars key={`expense-${report.year}-${report.month}-${report.mode}`} kind="expense" data={charts.expenseTrend.channels} labels={categoryLabels} colorMap={categoryColors}/>
   </div>;
 }

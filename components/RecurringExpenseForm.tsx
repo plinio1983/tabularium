@@ -1,5 +1,6 @@
 "use client";
 
+import ExpenseProfitControl from '@/components/ExpenseProfitControl';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import {InvoiceTypeSwitch} from '@/components/InvoiceControls';
 import EmployeeAutocomplete from "@/components/EmployeeAutocomplete";
@@ -846,20 +847,8 @@ export default function RecurringExpenseForm({
                         </div>
                         <input type="hidden" name="vatRate" value={isDeclared ? vatRate : "0"}/>
                         {isTaxContribution || isPayroll ? <input type="hidden" name="isDeclared" value="false"/> : null}
-                        {isTaxContribution || isPayroll ? <div className="form-fiscal-control-wrap">
-                            <div className="switch-toggle-field switch-inline wide expense-profit-control">
-                                <div className="app-form-field-label switch-toggle-field-label">
-                                    <span className="app-form-field-icon" aria-hidden="true">%</span>
-                                    <span>Incide sull’utile fiscale</span>
-                                </div>
-                                <input type="hidden" name="affectsFiscalProfit" value="false"/>
-                                <label className="switch">
-                                    {/*<small className="text-muted">{affectsFiscalProfit ? "Inclusa" : "Esclusa"}</small>*/}
-                                    <input type="checkbox" name="affectsFiscalProfit" value="true" aria-label="Incide sull’utile fiscale" checked={affectsFiscalProfit} onChange={event => setAffectsFiscalProfit(event.currentTarget.checked)}/>
-                                    <span className="slider"/>
-                                </label>
-                            </div>
-                        </div> : null}
+                        {(isPayroll || isTaxContribution) &&
+                            <ExpenseProfitControl checked={affectsFiscalProfit} onChange={setAffectsFiscalProfit}/>}
                         {isPayroll ? <div className="form-section-grid full payroll-money-fields">
                             <FormField label="Compensi extra" icon="+"><MoneyInput name="payrollExtraCompensation" value={payrollExtraCompensation} onValueChange={setPayrollExtraCompensation}/></FormField>
                             <FormField label="Lordo cedolino" icon="€"><MoneyInput name="payrollGrossAmount" value={payrollGrossAmount} onValueChange={setPayrollGrossAmount}/></FormField>
@@ -1010,7 +999,7 @@ export default function RecurringExpenseForm({
                                 <i aria-hidden="true">≡</i><span>Descrizione<strong>{description || "Non indicata"}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
+                                <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isPayroll || isTaxContribution ? `${affectsFiscalProfit ? "Incide" : "Non incide"} · IVA non applicabile` : isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
                             </div>
                             <div className="record-review-item">
                                 <i aria-hidden="true">▤</i><span>Fattura<strong>{!isDeclared ? "Non prevista" : hasElectronicInvoice ? "Elettronica" : "PDF"}</strong></span>

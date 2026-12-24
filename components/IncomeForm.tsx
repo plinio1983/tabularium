@@ -9,7 +9,7 @@ import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
 import LinkedRecordFields from '@/components/LinkedRecordFields';
 
-import {type FormEvent, useCallback, useEffect, useMemo, useRef, useState} from "react";
+import {type FormEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore} from "react";
 import CustomerAutocomplete from '@/components/CustomerAutocomplete';
 import {CurrencyInput} from "@/components/CurrencyInput";
 import {applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput} from "@/lib/currency-input";
@@ -164,6 +164,18 @@ function isCreditComplete(credit: CreditRow) {
     return Boolean(credit.creditDate && credit.paymentMethodId && credit.bankId && Number(credit.amount || 0) > 0);
 }
 
+const wizardQuery = "(max-width: 900px)";
+
+function subscribeToWizardLayout(update: () => void) {
+    const media = window.matchMedia(wizardQuery);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+}
+
+function isMobileWizard() {
+    return window.matchMedia(wizardQuery).matches;
+}
+
 export default function IncomeForm({
                                        initialIncome,
                                        action = "/api/incomes",
@@ -242,6 +254,7 @@ export default function IncomeForm({
     const isFiscal = proforma ? proformaFiscal : simpleFiscal;
     const [invoiceStatus, setInvoiceStatus] = useState(initialIncome?.invoiceStatus ?? "NON_INVIATA");
     const [vatRate, setVatRate] = useState(normalizeMoney(initialIncome?.vatRate) || "22");
+    const mobileWizard = useSyncExternalStore(subscribeToWizardLayout, isMobileWizard, () => false);
     const [mobileStep, setMobileStep] = useState(() => Math.max(1, Math.min(7, initialMobileStep)));
     const [attachmentCount, setAttachmentCount] = useState(initialIncome?.attachments?.length ?? 0);
     const [attachmentError, setAttachmentError] = useState("");
@@ -370,8 +383,8 @@ export default function IncomeForm({
     }
 
     useEffect(() => {
-        if (!proforma && mobileStep === 3 && window.matchMedia("(max-width: 900px)").matches) focusAmount();
-    }, [mobileStep, proforma]);
+        if (!proforma && mobileStep === 3 && mobileWizard) focusAmount();
+    }, [mobileStep, mobileWizard, proforma]);
 
     function validateMobileStep() {
         if (mobileStep === 4 && excessCredit) return false;
@@ -414,7 +427,7 @@ export default function IncomeForm({
     }
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        if (window.matchMedia("(max-width: 900px)").matches) {
+        if (mobileWizard) {
             if (isCreditOnlyMode) {
                 if (!credits.every(isCreditComplete)) event.preventDefault();
             } else if (accountingOnly) {
@@ -435,7 +448,7 @@ export default function IncomeForm({
             } else {
                 const section = formRef.current?.querySelector<HTMLDetailsElement>(".income-credits-section");
                 if (section) section.open = true;
-                if (window.matchMedia("(max-width: 900px)").matches) goToMobileStep(4);
+                if (mobileWizard) goToMobileStep(4);
                 else section?.scrollIntoView({block: "center"});
             }
             return;
@@ -445,6 +458,17 @@ export default function IncomeForm({
             onSubmitData(new FormData(event.currentTarget));
         }
     }
+
+    const orderMode = !preserveLinkedRecords && !initialIncome?.id && <div className="pf-mode">
+        <span className="app-form-field-label">Modalità ordine</span>
+        <div className="pf-switch trend-mode-toggle report-sliding-toggle" role="group" aria-label="Modalità ordine">
+            {[false, true].map(value => <button key={String(value)} type="button"
+                className={`btn-lg trend-mode-button${proforma === value ? ' is-active' : ''}`}
+                aria-pressed={proforma === value} onClick={() => setProforma(value)}>
+                {value ? 'Proforma' : 'Semplice'}
+            </button>)}
+        </div>
+    </div>;
 
     return (
         <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
@@ -473,6 +497,8 @@ export default function IncomeForm({
                 onSelect={type => type === "recurring" && onSwitchToRecurring?.()}
                 onSelectCounter={() => window.location.assign(`/incomes/cash-register?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
             />
+
+            {mobileWizard && mobileStep === 1 && orderMode}
 
             <details className="form-section full income-form-section income-document-section" open>
                 <summary>
@@ -506,18 +532,9 @@ export default function IncomeForm({
                         label: option.name
                     }))}/>
 
-                    {!preserveLinkedRecords && !initialIncome?.id && <div className="pf-mode app-form-wizard-step app-form-wizard-step-2">
-                        <span className="app-form-field-label">Modalità incasso</span>
-                        <div className="pf-switch trend-mode-toggle report-sliding-toggle" role="group" aria-label="Modalità incasso">
-                            {[false, true].map(value => <button key={String(value)} type="button"
-                                className={`btn-lg trend-mode-button${proforma === value ? ' is-active' : ''}`}
-                                aria-pressed={proforma === value} onClick={() => setProforma(value)}>
-                                {value ? 'Proforma' : 'Semplice'}
-                            </button>)}
-                        </div>
-                    </div>}
-
+                    {!mobileWizard && orderMode}
                     {!proforma && <DescriptionAutocomplete
+                        multiline
                         endpoint="/api/income-descriptions"
                         label="Descrizione"
                         placeholder="Descrizione dell'incasso"
@@ -721,7 +738,7 @@ export default function IncomeForm({
                                 <i aria-hidden="true">◎</i><span>Cliente<strong>{customerName || "Non indicato"}</strong></span>
                             </div>
                             {!proforma && <div className="record-review-item wide">
-                                <i aria-hidden="true">≡</i><span>Descrizione<strong>{description || "Non indicata"}</strong></span>
+                                <i aria-hidden="true">≡</i><span>Descrizione<strong className="income-description-text">{description || "Non indicata"}</strong></span>
                             </div>}
                             <div className="record-review-item wide">
                                 <i aria-hidden="true">▣</i><span>Canale di vendita<strong>{salesChannels.find(channel => String(channel.id) === salesChannelId)?.name ?? "Non indicato"}</strong></span>

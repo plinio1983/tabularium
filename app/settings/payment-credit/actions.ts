@@ -17,8 +17,8 @@ function formChecked(formData: FormData, key: string) {
   return formData.get(key) === 'on';
 }
 
-function settingsError(code: string): never {
-  const section = code === 'cash_register_rule_bank'
+function settingsError(code: string, origin?: 'methods' | 'banks'): never {
+  const section = origin ?? (code === 'cash_register_rule_bank'
     ? 'routing'
     : code.startsWith('method_')
       || code.startsWith('cash_register_')
@@ -26,7 +26,7 @@ function settingsError(code: string): never {
       || code === 'fallback_delete'
       || code === 'system_delete'
         ? 'methods'
-        : 'banks';
+        : 'banks');
   redirect(`${settingsPath}?section=${section}&error=${encodeURIComponent(code)}`);
 }
 
@@ -35,9 +35,10 @@ function refreshPaymentCreditPages() {
 }
 
 function validateName(formData: FormData) {
+  const section = formData.has('kind') ? 'methods' : 'banks';
   const name = formValue(formData, 'name');
-  if (!name) settingsError('invalid');
-  if (name.length > 80) settingsError('name_length');
+  if (!name) settingsError('invalid',section);
+  if (name.length > 80) settingsError('name_length',section);
   return name;
 }
 
@@ -49,7 +50,7 @@ function validateKind(formData: FormData) {
 
 function validateIcon(formData: FormData) {
   const icon = formValue(formData, 'icon') || null;
-  if (icon && !paymentCreditIconOptions.includes(icon as typeof paymentCreditIconOptions[number])) settingsError('icon_invalid');
+  if (icon && !paymentCreditIconOptions.includes(icon as typeof paymentCreditIconOptions[number])) settingsError('icon_invalid',formData.has('kind') ? 'methods' : 'banks');
   return icon;
 }
 
@@ -131,6 +132,17 @@ export async function deleteBankAction(formData: FormData) {
   redirect(`${settingsPath}?section=banks&saved=bank_deleted`);
 }
 
+async function registerBankId(formData: FormData, workspaceId: number, cash: boolean) {
+  const id = Number(formValue(formData, 'cashRegisterDefaultBankId'));
+  if (!cash && (!Number.isSafeInteger(id) || id <= 0)) settingsError('cash_register_bank');
+  const bank = await prisma.bank.findFirst({
+    where: cash ? {workspaceId, name:cashCreditChannelName} : {workspaceId,id},
+    select:{id:true}
+  });
+  if (!bank) settingsError('cash_register_bank');
+  return bank.id;
+}
+
 export async function createPaymentMethodAction(formData: FormData) {
   const current = await requireWorkspaceRole(workspaceManagementRoles, settingsPath);
   const name = validateName(formData);
@@ -140,6 +152,8 @@ export async function createPaymentMethodAction(formData: FormData) {
   const isIncomeDefault = formChecked(formData, 'isIncomeDefault') && (kind === 'INCOME' || kind === 'BOTH');
   const existing = await prisma.paymentMethod.findFirst({ where: { workspaceId: current.workspace.id, name } });
   if (existing) settingsError('method_exists');
+  const cashRegisterEnabled = kind !== 'EXPENSE' && formChecked(formData,'cashRegisterEnabled');
+  const cashRegisterDefaultBankId = cashRegisterEnabled ? await registerBankId(formData,current.workspace.id,false) : null;
 
   await prisma.$transaction(async tx => {
     if (isExpenseDefault) {
@@ -148,9 +162,12 @@ export async function createPaymentMethodAction(formData: FormData) {
     if (isIncomeDefault) {
       await tx.paymentMethod.updateMany({where: {workspaceId: current.workspace.id}, data: {isIncomeDefault: false}});
     }
-    await tx.paymentMethod.create({
-      data: { workspaceId: current.workspace.id, name, kind, icon, isExpenseDefault, isIncomeDefault }
+    const method = await tx.paymentMethod.create({
+      data: { workspaceId: current.workspace.id, name, kind, icon, isExpenseDefault, isIncomeDefault, cashRegisterEnabled, cashRegisterDefaultBankId }
     });
+    if (cashRegisterEnabled && formChecked(formData,'cashRegisterPrimary')) {
+      await tx.workspace.update({where:{id:current.workspace.id}, data:{cashRegisterPrimaryPaymentMethodId:method.id}});
+    }
   });
   refreshPaymentCreditPages();
   redirect(`${settingsPath}?section=methods&saved=method_created`);
@@ -164,7 +181,7 @@ export async function updatePaymentMethodAction(formData: FormData) {
   const icon = validateIcon(formData);
   const isExpenseDefault = formChecked(formData, 'isExpenseDefault') && (kind === 'EXPENSE' || kind === 'BOTH');
   const isIncomeDefault = formChecked(formData, 'isIncomeDefault') && (kind === 'INCOME' || kind === 'BOTH');
-  if (!Number.isInteger(id) || id <= 0) settingsError('invalid');
+  if (!Number.isInteger(id) || id <= 0) settingsError('invalid', 'methods');
 
   const method = await prisma.paymentMethod.findFirst({ where: { id, workspaceId: current.workspace.id } });
   if (!method) settingsError('method_not_found');
@@ -175,26 +192,8 @@ export async function updatePaymentMethodAction(formData: FormData) {
   const cashRegisterManaged = formData.get('cashRegisterManaged') === '1';
   const cashRegisterEnabled = formData.get('cashRegisterEnabled') === 'on' && (kind === 'INCOME' || kind === 'BOTH');
   const makePrimary = formData.get('cashRegisterPrimary') === 'on' && cashRegisterEnabled && method.systemRole !== 'CASH';
-  let cashRegisterDefaultBankId: number | null = method.cashRegisterDefaultBankId;
-
-  if (cashRegisterManaged) {
-    if (cashRegisterEnabled) {
-      if (method.systemRole === 'CASH') {
-        const cashChannel = await prisma.bank.findFirst({
-          where: {workspaceId: current.workspace.id, name: cashCreditChannelName}
-        });
-        if (!cashChannel) settingsError('cash_register_bank');
-        cashRegisterDefaultBankId = cashChannel.id;
-      } else {
-        const bankId = Number(formValue(formData, 'cashRegisterDefaultBankId'));
-        const bank = await prisma.bank.findFirst({where: {id: bankId, workspaceId: current.workspace.id}});
-        if (!bank) settingsError('cash_register_bank');
-        cashRegisterDefaultBankId = bank.id;
-      }
-    } else {
-      cashRegisterDefaultBankId = null;
-    }
-  }
+  const cashRegisterDefaultBankId = cashRegisterManaged && cashRegisterEnabled
+    ? await registerBankId(formData,current.workspace.id,method.systemRole === 'CASH') : null;
 
   const workspace = cashRegisterManaged ? await prisma.workspace.findUnique({
     where: {id: current.workspace.id},
@@ -239,7 +238,7 @@ export async function updatePaymentMethodAction(formData: FormData) {
 export async function deletePaymentMethodAction(formData: FormData) {
   const current = await requireWorkspaceRole(workspaceManagementRoles, settingsPath);
   const id = Number(formValue(formData, 'id'));
-  if (!Number.isInteger(id) || id <= 0) settingsError('invalid');
+  if (!Number.isInteger(id) || id <= 0) settingsError('invalid', 'methods');
 
   const method = await prisma.paymentMethod.findFirst({
     where: { id, workspaceId: current.workspace.id },

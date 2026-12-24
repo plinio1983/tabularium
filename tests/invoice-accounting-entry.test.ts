@@ -152,6 +152,7 @@ for (const kind of ['Expense', 'Income']) {
     runInNewContext(compile(`${kind}Form`), {exports, window: {matchMedia: () => ({matches: true}), requestAnimationFrame() {}}, require: (name: string) => {
       if (name === 'react') return {
         useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => state[i] = value];},
+        useSyncExternalStore: (_subscribe: unknown, snapshot: () => boolean) => snapshot(),
         useRef: (initial: any) => ({current: initial}), useEffect() {}, useMemo: (fn: any) => fn(), useCallback: (fn: any) => fn,
       };
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};

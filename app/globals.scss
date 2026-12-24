@@ -1,7 +1,9 @@
 @use './styles';
 @use './styles/features/proforma';
 @use './styles/features/company-profile';
+@use './styles/features/payment-settings';
 @use './styles/features/payment-dialogs';
+@use './styles/components/option-picker';
 
 .record-conversion {
   [hidden] { display: none !important; }

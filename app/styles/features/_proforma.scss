@@ -4,6 +4,11 @@
   @media (min-width: 901px) { align-self: flex-end; }
 }
 
+@media (max-width: 900px) {
+  .income-mobile-wizard > .entry-type-choice:has(+ .pf-mode) { margin-bottom: 0; }
+  .income-mobile-wizard > .pf-mode { width: 100%; }
+}
+
 .pf-tools, .pf-heading, .pf-sub, .pf-total {
   display: flex;
   align-items: center;
@@ -22,7 +27,11 @@
 
 .pf-settings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  @media (min-width: 601px) {
+    grid-template-columns: minmax(160px, .5fr) minmax(260px, 1fr);
+  }
   gap: 12px;
 }
 
@@ -38,7 +47,12 @@
 }
 
 .income-form .pf-editor, .pf-mail {
-  label, .pf-choice, .pf-quantity {
+  .pf-fiscal > span:first-child {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 750;
+  }
+  label:where(:not(.pf-fiscal)), .pf-choice, .pf-quantity, .pf-unit {
     display: grid;
     min-width: 0;
     gap: 7px;
@@ -93,7 +107,7 @@
 .pf-fields {
   display: grid;
   grid-template-columns: 2.4fr minmax(182px, 1.6fr) minmax(76px, .85fr) minmax(184px, 1.3fr) minmax(236px, 2fr);
-  align-items: end;
+  align-items: start;
   gap: 12px;
   .pf-tools {
     grid-column: 4/-1;
@@ -221,7 +235,7 @@
     text-align: left;
     font-size: 15px;
     font-weight: 700;
-    span { flex: 1; overflow-wrap: anywhere; }
+    span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     strong { font-size: 18px; font-variant-numeric: tabular-nums; }
   }
   .pf-fields {
@@ -292,4 +306,47 @@
     cursor: pointer;
     &:has(:disabled) { color: var(--muted); cursor: default; }
   }
+}
+
+.income-form .auto-grow-field {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  padding: 15px 14px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .045);
+  cursor: text;
+  &:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.12), 0 8px 24px rgba(15,23,42,.08);
+  }
+  &:has([aria-invalid=true]) { border-color: #b42318; }
+  textarea {
+    display: block;
+    field-sizing: content;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 22px;
+    max-height: 88px;
+    resize: none;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 750;
+    line-height: 22px;
+    &, &:focus { outline: none; box-shadow: none; }
+  }
+}
+
+.income-form .income-description-text,
+.income-detail-page .income-description-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

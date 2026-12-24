@@ -86,3 +86,13 @@ test('i tasti quantità preservano le frazioni e rispettano i limiti delle voci'
   for (const value of ['1', '1,00', '0,5', '', 'abc']) assert.equal(stepQuantity(value, -1), null);
   assert.equal(stepQuantity('9999999999,9999', 1), null);
 });
+
+test('le descrizioni multilinea conservano gli a capo senza duplicare gli importi', async () => {
+  const description = Array.from({length:75}, (_, i) => String(i+1)).join('\n');
+  const summary = parseProforma(JSON.stringify({...documentData,lines:[{...first,description},second]}))!;
+  assert.equal(summary.rows[0].description,description);
+  assert.equal(summary.gross,5310);
+  const party = {name:'Prova',legalName:null,businessName:'Cliente',taxCode:null,address:null,vatNumber:null};
+  const pdf = await proformaPdf({company:party,customer:party,number:'PF-2026-0001',orderDate:new Date('2026-12-20'),dueDate:null,iban:null,summary});
+  assert.equal(pdf.toString('latin1').match(/\/Type \/Page\b/g)?.length,2);
+});

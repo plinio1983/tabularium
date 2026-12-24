@@ -263,7 +263,7 @@
   }
 }
 
-.company-profile-dialog {
+.company-profile-dialog, .payment-settings-dialog {
   width: min(760px, 96vw);
   max-width: none;
   max-height: 92dvh;
@@ -292,7 +292,7 @@
     font-size: 19px;
   }
 
-  .company-profile-fields {
+  .company-profile-fields, .payment-settings-fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -387,7 +387,7 @@
     form {
       height: 100%;
     }
-    .company-profile-fields {
+    .company-profile-fields, .payment-settings-fields {
       padding: 0 12px 12px;
       flex: 1;
       --inset: 12px;

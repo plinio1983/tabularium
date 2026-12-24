@@ -43,7 +43,7 @@ const expenseSchema = z.object({
     receivedDate: optionalDate, dueDate: optionalDate, billingPeriod: period,
     payrollNetAmount: optionalMoney, payrollExtraCompensation: optionalMoney, payrollGrossAmount: optionalMoney, payrollEmployerCost: optionalMoney,
     payrollPeriodStart: optionalDate, payrollPeriodEnd: optionalDate,
-    isDeclared: bool, hasElectronicInvoice: bool, affectsFiscalProfit: bool,
+    isDeclared: bool, hasElectronicInvoice: bool, affectsFiscalProfit: bool.optional(),
     invoicedAmount: optionalMoney,
     invoiceStatus: z.enum(['NON_PREVISTA', 'IN_ATTESA', 'INVIATA_SDI', 'CONTESTAZIONE', 'PARZIALE', 'RICEVUTA']).default('NON_PREVISTA')
 });
@@ -87,7 +87,7 @@ async function expenseData(tx: Tx, source: ConversionExpense, raw: Record<string
         vatRate: declared ? input.vatRate : 0, isDeclared: declared, hasElectronicInvoice: declared && input.hasElectronicInvoice,
         invoicedAmount,
         invoiceStatus: declared ? input.invoiceStatus === 'INVIATA_SDI' ? 'RICEVUTA' as const : input.invoiceStatus : 'NON_PREVISTA' as const,
-        affectsFiscalProfit: payroll || (tax && input.affectsFiscalProfit),
+        affectsFiscalProfit: (payroll || tax) && (input.affectsFiscalProfit ?? payroll),
         paidAmount: paid, isComplete: complete,
         paymentStatus: complete ? 'COMPLETATO' as const : paid > 0 ? 'PAGATO_PARZIALMENTE' as const : 'DA_PAGARE' as const
     };

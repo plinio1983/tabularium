@@ -3,8 +3,9 @@
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
-export default function IncomeChannelFilterModal({channels, selected, onApply, onClose, kind = 'income'}: {
+export default function IncomeChannelFilterModal({channels, selected, onApply, onClose, kind = 'income', shared = false}: {
   kind?: 'income' | 'expense';
+  shared?: boolean;
   channels: Array<{id: number; name: string; icon: string | null}>;
   selected: ReadonlySet<number> | null;
   onApply: (ids: Set<number> | null) => void;
@@ -36,7 +37,7 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
         <div>
           <span className="income-channel-filter-eyebrow">Filtro grafico</span>
           <h2 id={titleId}>{kind === 'expense' ? 'Categorie di spesa' : 'Canali di vendita'}</h2>
-          <p>{kind === 'expense' ? 'Mostra le spese delle categorie che ti interessano.' : 'Mostra gli incassi dei canali che ti interessano.'}</p>
+          <p>{kind === 'expense' ? 'Mostra le spese delle categorie che ti interessano.' : shared ? 'La selezione si applica ai grafici degli incassi e degli scontrini.' : 'Mostra gli incassi dei canali che ti interessano.'}</p>
         </div>
         <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={kind === 'expense' ? 'Chiudi filtro categorie' : 'Chiudi filtro canali'} onClick={onClose}>×</button>
       </header>

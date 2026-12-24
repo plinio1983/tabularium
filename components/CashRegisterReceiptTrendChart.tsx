@@ -10,11 +10,13 @@ function dayLabel(value: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat('it-IT', options).format(new Date(`${value}T12:00:00`)).replace('.', '');
 }
 
-export default function CashRegisterReceiptTrendChart({points, annual = false, quarterly = false, periodSelector, headerActions, activeFilters}: {points: DailyReceiptTrend[]; annual?: boolean; quarterly?: boolean; periodSelector?: ReactNode; headerActions?: ReactNode; activeFilters?: ReactNode}) {
+export default function CashRegisterReceiptTrendChart({points, annual = false, quarterly = false, periodSelector, headerActions, activeFilters, emptyMessage}: {points: DailyReceiptTrend[]; annual?: boolean; quarterly?: boolean; periodSelector?: ReactNode; headerActions?: ReactNode; activeFilters?: ReactNode; emptyMessage?: string}) {
   const scrollRef = useRecentChartScroll(`${annual}-${points[0]?.day ?? ''}-${points.at(-1)?.day ?? ''}-${points.length}`);
   const lastActiveIndex = points.reduce((last, point, index) => point.count ? index : last, 0);
-  const [selectedIndex, setSelectedIndex] = useState(lastActiveIndex);
-  const selected = points[selectedIndex] ?? points[0];
+  const [selection, setSelection] = useState<{points: DailyReceiptTrend[]; index: number} | null>(null);
+  const selectedIndex = selection?.points === points ? selection.index : lastActiveIndex;
+  const setSelectedIndex = (index: number) => setSelection({points, index});
+  const selected = points[selectedIndex];
   const totals = useMemo(() => {
     const total = points.reduce((sum, point) => sum + point.total, 0);
     const count = points.reduce((sum, point) => sum + point.count, 0);
@@ -115,7 +117,7 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
         <div><span>Scontrini</span><strong>{selected.count}</strong></div>
         <div><span>Ticket medio</span><strong>{selected.count ? euro(selected.average) : '—'}</strong></div>
       </div> : null}
-    </> : <div className="record-empty-state">Nessun dato disponibile per il periodo selezionato.</div>}
+    </> : <div className="record-empty-state">{emptyMessage ?? 'Nessun dato disponibile per il periodo selezionato.'}</div>}
     {activeFilters}
   </section>;
 }

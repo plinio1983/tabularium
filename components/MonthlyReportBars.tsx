@@ -2,6 +2,7 @@
 
 import {useState} from 'react';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
+import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
 import IncomeChannelFilterModal from './IncomeChannelFilterModal';
 import type {IncomeChannelTrendChannel} from '@/lib/income-channel-trend';
 
@@ -19,9 +20,11 @@ function compactChannelLabel(name: string) {
 }
 
 export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {}}: {data: IncomeChannelTrendChannel[]; kind: 'income' | 'expense'; labels?: Record<number, string>; colorMap?: Record<number, string>}) {
-  const [selected, setSelected] = useState<Set<number> | null>(null);
+  const filter = useChannelFilter(data);
+  const [categories, setCategories] = useState<Set<number> | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const expense = kind === 'expense';
+  const selected = expense ? categories : filter.selected;
   const visible = data.filter(item => selected === null || selected.has(item.id)).sort((a, b) => b.total - a.total);
   const scrollRef = useRecentChartScroll(`${kind}-${visible.length}`);
   const total = visible.reduce((sum, item) => sum + item.total, 0);
@@ -32,9 +35,9 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
       <div><h2>{expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}</h2>
         <p className="muted">{expense ? 'Importo complessivo per categoria del mese, incluse le spese ancora da saldare.' : 'Importo complessivo per canale del mese, inclusi gli incassi ancora da accreditare.'}</p>
       </div>
-      <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
-        {expense ? 'Filtra categorie' : 'Filtra canali'}
-      </button>
+      {expense ? <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
+        Filtra categorie
+      </button> : <ChannelFilterButton filter={filter}/>}
     </div>
     <div className="income-channel-trend-kpis">
       <div><span>{selected === null ? 'Totale mese' : 'Totale selezionato'}</span><strong aria-live="polite">{money.format(total)}</strong></div>
@@ -55,6 +58,6 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
         </div>)}
       </div>
     </div> : <p className="muted">{data.length ? 'Nessuna voce selezionata. Modifica i filtri per mostrare il grafico.' : 'Nessun movimento nel mese selezionato.'}</p>}
-    {filterOpen ? <IncomeChannelFilterModal kind={kind} channels={data} selected={selected} onApply={setSelected} onClose={() => setFilterOpen(false)}/> : null}
+    {filterOpen ? <IncomeChannelFilterModal kind={kind} channels={data} selected={selected} onApply={setCategories} onClose={() => setFilterOpen(false)}/> : null}
   </section>;
 }

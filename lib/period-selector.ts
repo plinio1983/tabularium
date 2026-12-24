@@ -29,3 +29,13 @@ export function quickPeriodLabel(value: string, now: Date) {
   if (value === 'previous_quarter') return `Tri ${quarter > 1 ? quarter - 1 : 4}`;
   return 'Anno';
 }
+
+// Use the same calendar year as the active search mode, before applying list filters.
+export function quickPeriodYears<T>(records: readonly T[], currentYear: number, yearOf: (record: T) => number | null | undefined) {
+  const years = new Set([String(currentYear)]);
+  for (const record of records) {
+    const year = yearOf(record);
+    if (year && year <= currentYear) years.add(String(year));
+  }
+  return [...years];
+}

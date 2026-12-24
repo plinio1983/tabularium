@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useState, type ReactNode} from 'react';
+import OptionPicker from '@/components/OptionPicker';
 import FilterIcon from '@/components/FilterIcon';
 import {defaultQuickPeriod, periodOptions, quickPeriodButtons, quickPeriodTarget, quickPeriodLabel, isRollingPeriod} from '@/lib/period-selector';
 
@@ -27,11 +28,14 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
   const currentQuickValue = filterOnly || inactivePeriodLabel ? '' : dateQuick || defaultQuickPeriod;
   const currentQuickYear = dateYear || String(companyNow.getFullYear());
   const years = Array.from(new Set([...(availableYears ?? Array.from({length: 8}, (_, index) => String(companyNow.getFullYear() - index))), currentQuickYear])).sort((a, b) => Number(b) - Number(a));
-  const yearControl = <select aria-label="Anno" value={currentQuickYear}
-                disabled={filterOnly || Boolean(inactivePeriodLabel) || currentQuickValue === 'custom' || currentQuickValue === 'all' || isRollingPeriod(currentQuickValue)}
-                onChange={(event) => onSelect(currentQuickValue, event.currentTarget.value)}>
-          {years.map(year => <option key={year} value={year}>{year}</option>)}
-        </select>;
+  const periodIgnoresYear = filterOnly || Boolean(inactivePeriodLabel) || currentQuickValue === 'custom' || currentQuickValue === 'all' || isRollingPeriod(currentQuickValue);
+  const yearControl = availableYears
+    ? <OptionPicker title="Seleziona anno" label="Anno" columns={3} value={currentQuickYear} allowReselect={periodIgnoresYear}
+        options={years.map(value => ({value}))} onChange={year => onSelect(periodIgnoresYear ? 'year_to_date' : currentQuickValue, year)}/>
+    : <select aria-label="Anno" value={currentQuickYear} disabled={periodIgnoresYear}
+        onChange={event => onSelect(currentQuickValue, event.currentTarget.value)}>
+        {years.map(year => <option key={year} value={year}>{year}</option>)}
+      </select>;
   return <div className={`trend-selectors trend-selectors-switch${externalDesktopFilter ? ' trend-selectors-external-filter' : ''}`} aria-label={label}>
 
     <span className="w100">Periodo</span>

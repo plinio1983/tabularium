@@ -1,242 +1,41 @@
 'use client';
 
-import {useEffect, useState, type ReactNode} from 'react';
-import {createPortal} from 'react-dom';
+import {useState} from 'react';
+import PaymentCreditForm, {type Entry, type FormOptions} from './PaymentCreditForm';
+import PaymentCreditModal, {type Action} from './PaymentCreditModal';
 
-type Action = (formData: FormData) => void | Promise<void>;
-
-function EditSurface({heading, title, onClose, children}: {
-    heading: string;
-    title: string;
-    onClose: () => void;
-    children: ReactNode;
-}) {
-    useEffect(() => {
-        const closeOnEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') onClose();
-        };
-        document.addEventListener('keydown', closeOnEscape);
-        document.body.classList.add('payment-credit-edit-modal-open');
-        return () => {
-            document.removeEventListener('keydown', closeOnEscape);
-            document.body.classList.remove('payment-credit-edit-modal-open');
-        };
-    }, [onClose]);
-
-    return createPortal(
-        <div className="app-form-modal-backdrop payment-credit-edit-modal-backdrop" role="presentation" onMouseDown={event => {
-            if (event.target === event.currentTarget) onClose();
-        }}>
-            <div className="app-form-modal settings-form-modal payment-credit-edit-modal" role="dialog" aria-modal="true" aria-labelledby="payment-credit-edit-modal-title">
-                <div className="modal-toolbar-card toolbar-card">
-                    <div>
-                        <h2 id="payment-credit-edit-modal-title">{heading}</h2>
-                        <p className="muted">{title}</p>
-                    </div>
-                    <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi" onClick={onClose}><span className="btn-icon">×</span></button>
-                </div>
-                {children}
-            </div>
-        </div>,
-        document.body
-    );
-}
-
-type Props = {
-    id: number;
-    name: string;
-    icon: string | null;
-    kind?: string;
-    kindLabel: string;
-    usageCount: number;
-    protectedFromDelete: boolean;
-    isExpenseDefault?: boolean;
-    isIncomeDefault?: boolean;
-    primary?: boolean;
-    iban?: string | null;
-    canBePrimary?: boolean;
-    iconOptions: readonly string[];
-    updateAction: Action;
-    deleteAction: Action;
-    cashRegister?: {
-        enabled: boolean;
-        defaultBankId: number | null;
-        primary: boolean;
-        cash: boolean;
-        banks: Array<{ id: number; name: string; icon: string | null; isPrimary?: boolean }>;
-    };
+type Props = Entry & FormOptions & {
+  kindLabel:string; usageCount:number; protectedFromDelete:boolean; updateAction:Action; deleteAction:Action;
 };
 
-export default function PaymentCreditEditRow({
-                                                 id,
-                                                 name,
-                                                 icon,
-                                                 kind,
-                                                 kindLabel,
-                                                 usageCount,
-                                                 protectedFromDelete,
-                                                 isExpenseDefault = false,
-                                                 isIncomeDefault = false,
-                                                 primary = false,
-                                                 iban, canBePrimary = true,
-                                                 iconOptions,
-                                                 updateAction,
-                                                 deleteAction,
-                                                 cashRegister
-                                             }: Props) {
-    const [editing, setEditing] = useState(false);
-    const [cashRegisterEnabled, setCashRegisterEnabled] = useState(cashRegister?.enabled ?? false);
-    const [cashRegisterPrimary, setCashRegisterPrimary] = useState(cashRegister?.primary ?? false);
-
-    function setRegisterAvailability(enabled: boolean) {
-        setCashRegisterEnabled(enabled);
-        if (!enabled) setCashRegisterPrimary(false);
-    }
-
-    return <div className={`payment-credit-row-shell ${kind ? 'payment-credit-method-row-shell' : 'payment-credit-bank-row-shell'}`}>
-        <div className={`payment-credit-display-row settings-entity-item ${kind ? 'payment-credit-method-display-row' : 'payment-credit-bank-display-row'}`}>
-            <div className="payment-credit-display-name-wrap settings-entity-copy">
-                <strong className="payment-credit-display-name">
-                    {name}&nbsp;&nbsp;
-                    {protectedFromDelete ? <span className="badge tone-neutral">Sistema</span> : null}
-                </strong>
-                {kind ? <div className="payment-credit-method-meta">
-                    <span>{kindLabel}</span>
-                    <span><strong>{usageCount}</strong> {usageCount === 1 ? 'movimento' : 'movimenti'}</span>
-                    {isExpenseDefault ? <span className="badge">Predefinito spese</span> : null}
-                    {isIncomeDefault ? <span className="badge">Predefinito incassi</span> : null}
-                    {/*{protectedFromDelete ? <span className="badge tone-neutral">Sistema</span> : null}*/}
-                </div> : null}
-                {!kind ? <div className="payment-credit-bank-meta">
-                    <span>{kindLabel}</span>
-                    <span><strong>{usageCount}</strong> {usageCount === 1 ? 'movimento' : 'movimenti'}</span>
-                    {primary ? <span className="badge">Principale</span> : null}
-                </div> : null}
-            </div>
-            <span className="payment-credit-display-icon settings-entity-icon" aria-label={icon ? `Icona ${icon}` : 'Nessuna icona'}>{icon ?? '  •  '}</span>
-            {kind ? null : <form action={updateAction} className="payment-credit-primary-switch-form switch-toggle-field switch-clean switch-inline">
-                <input type="hidden" name="id" value={id}/>
-                <input type="hidden" name="name" value={name}/>
-                <input type="hidden" name="icon" value={icon ?? ''}/>
-                <span className="payment-credit-mobile-field-label">Principale</span>
-                <label className="switch" aria-label={`Imposta ${name} come banca principale`}>
-                    <input
-                        type="checkbox"
-                        name="primary"
-                        defaultChecked={primary}
-                        disabled={!canBePrimary}
-                        onChange={event => event.currentTarget.form?.requestSubmit()}
-                    />
-                    <span className="slider"/>
-                </label>
-            </form>}
-            <span className="payment-credit-display-usage"><strong>{usageCount}</strong> {usageCount === 1 ? '' : ''}</span>
-            <div className="payment-credit-display-actions settings-entity-actions">
-                {protectedFromDelete
-                    ? null
-                    : <form action={deleteAction}>
-                        <input type="hidden" name="id" value={id}/>
-                        <button type="submit" className="btn btn-lg btn-danger">Rimuovi</button>
-                    </form>}
-                <button type="button" className="btn btn-lg btn-primary" aria-expanded={editing} onClick={() => setEditing(value => !value)}>
-                    <span className="btn-icon">✎</span> {editing ? 'Chiudi' : 'Modifica'}
-                </button>
-            </div>
-        </div>
-
-        {editing ? <EditSurface heading={kind ? 'Modifica metodo di pagamento' : 'Modifica banca o canale'} title={name} onClose={() => setEditing(false)}>
-          <form action={updateAction} className="form app-record-form payment-credit-expanded-form payment-credit-modal-form">
-            <input type="hidden" name="id" value={id}/>
-            {cashRegister ? <input type="hidden" name="cashRegisterManaged" value="1"/> : null}
-            {!kind && <label>IBAN<input name="iban" defaultValue={iban ?? ''} maxLength={64}/></label>}
-            <label><span>Label</span><input name="name" defaultValue={name} maxLength={80} required/></label>
-            <label><span>Icona</span><select name="icon" defaultValue={icon ?? ''}>
-                <option value="">Nessuna</option>
-                {iconOptions.map(option => <option key={option} value={option}>{option}</option>)}
-            </select></label>
-            {!kind ? <div className="payment-credit-primary-field switch-toggle-field">
-                <span>Principale</span>
-                <label className="switch" aria-label={`Imposta ${name} come banca principale`}>
-                    <input type="checkbox" name="primary" defaultChecked={primary} disabled={!canBePrimary}/>
-                    <span className="slider"/>
-                </label>
-            </div> : null}
-            {kind ? <label><span>Uso</span><select name="kind" defaultValue={kind}>
-                <option value="BOTH">Entrambi</option>
-                <option value="INCOME">Incassi</option>
-                <option value="EXPENSE">Spese</option>
-            </select></label> : null}
-          {kind ? <fieldset className="payment-credit-default-fields">
-                <legend>Predefinito nei form</legend>
-                <div className="payment-credit-default-switch-row switch-toggle-field switch-inline wide">
-                    <div><strong>Spese</strong><span>Preseleziona questo metodo nei nuovi pagamenti.</span></div>
-                    <label className="switch" aria-label="Metodo predefinito per le spese">
-                        <input type="checkbox" name="isExpenseDefault" defaultChecked={isExpenseDefault}/>
-                        <span className="slider"/>
-                    </label>
-                </div>
-                <div className="payment-credit-default-switch-row switch-toggle-field switch-inline wide">
-                    <div><strong>Incassi</strong><span>Preseleziona questo metodo nei nuovi accrediti.</span></div>
-                    <label className="switch" aria-label="Metodo predefinito per gli incassi">
-                        <input type="checkbox" name="isIncomeDefault" defaultChecked={isIncomeDefault}/>
-                        <span className="slider"/>
-                    </label>
-                </div>
-            </fieldset> : null}
-            {cashRegister ? <fieldset className="payment-credit-cash-register-fields">
-                <legend>Uso nel registratore di cassa</legend>
-                <div className="cash-register-setting-intro">
-                    <small>{cashRegister.cash ? 'Pagamento Cash' : 'Disponibilità del metodo'}</small>
-                    <span>{cashRegister.cash
-                        ? 'Questo metodo è sempre associato al canale di accredito Cassa.'
-                        : 'Decidi se questo metodo può essere scelto durante una vendita da banco.'}</span>
-                </div>
-                <div className="cash-register-setting-row switch-toggle-field switch-inline wide">
-                    <div>
-                        <strong>Disponibile nel registratore</strong>
-                        <span>{cashRegisterEnabled ? 'Il metodo compare tra le opzioni di pagamento.' : 'Il metodo non compare nel registratore.'}</span>
-                    </div>
-                    <label className="switch" aria-label="Disponibile nel registratore">
-                        {/*<span>{cashRegisterEnabled ? 'Attivo' : 'Non attivo'}</span>*/}
-                        <input type="checkbox" name="cashRegisterEnabled" checked={cashRegisterEnabled}
-                               onChange={event => setRegisterAvailability(event.currentTarget.checked)}/>
-                        <span className="slider"/>
-                    </label>
-                </div>
-                {cashRegisterEnabled && !cashRegister.cash ? <>
-                    <label className="cash-register-bank-setting">
-                        <span>Banca di accredito automatica</span>
-                        <small>Verrà assegnata senza richiederla durante la registrazione.</small>
-                        <select name="cashRegisterDefaultBankId" defaultValue={cashRegister.defaultBankId ?? cashRegister.banks.find(bank => bank.isPrimary)?.id ?? ''} required>
-                            <option value="">Seleziona banca</option>
-                            {cashRegister.banks.map(bank =>
-                                <option value={bank.id} key={bank.id}>{bank.icon ?? ''} {bank.name}</option>)}
-                        </select>
-                    </label>
-                    <div className="cash-register-setting-row switch-toggle-field switch-inline wide">
-                        <div>
-                            <strong>Pagamento rapido</strong>
-                            <span>Mostra questo metodo come pulsante diretto insieme a Cash.</span>
-                        </div>
-                        <label className="switch" aria-label="Mostra come pagamento rapido">
-                            <small>{cashRegisterPrimary ? 'Visibile' : 'Nel menu'}</small>
-                            <input type="checkbox" name="cashRegisterPrimary" checked={cashRegisterPrimary}
-                                   onChange={event => setCashRegisterPrimary(event.currentTarget.checked)}/>
-                            <span className="slider"/>
-                        </label>
-                    </div>
-                </> : null}
-                {cashRegisterEnabled && cashRegister.cash
-                    ?
-                    <div className="cash-register-fixed-channel"><span>Canale automatico</span><strong>💶 Cassa</strong>
-                    </div>
-                    : null}
-            </fieldset> : null}
-            <div className="payment-credit-expanded-actions">
-                <button type="button" className="btn btn-lg btn-default" onClick={() => setEditing(false)}>Annulla</button>
-                <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> Salva modifiche</button>
-            </div>
-          </form>
-        </EditSurface> : null}
-    </div>;
+export default function PaymentCreditEditRow({kindLabel,usageCount,protectedFromDelete,iconOptions,banks,updateAction,deleteAction,...entry}:Props) {
+  const [modal,setModal] = useState<'edit'|'delete'|null>(null);
+  const close = () => setModal(null);
+  return <div className="settings-entity-item">
+    <span className="settings-entity-icon" aria-hidden="true">{entry.icon ?? '•'}</span>
+    <div className="settings-entity-copy">
+      <strong>{entry.name}</strong>
+      <span>{kindLabel} · {usageCount} {usageCount === 1 ? 'movimento' : 'movimenti'}</span>
+      <div className="payment-settings-badges">
+        {protectedFromDelete && <span className="badge tone-neutral">Sistema</span>}
+        {entry.primary && <span className="badge">Principale</span>}
+        {entry.isExpenseDefault && <span className="badge">Predefinito spese</span>}
+        {entry.isIncomeDefault && <span className="badge">Predefinito incassi</span>}
+        {entry.cashRegister?.enabled && <span className="badge">Registratore</span>}
+      </div>
+    </div>
+    <div className="settings-entity-actions">
+      {!protectedFromDelete && <button type="button" className="btn btn-lg btn-danger" aria-haspopup="dialog" onClick={()=>setModal('delete')}>Rimuovi</button>}
+      <button type="button" className="btn btn-lg btn-primary" aria-haspopup="dialog" onClick={()=>setModal('edit')}>
+        <span className="btn-icon" aria-hidden="true">✎</span> Modifica
+      </button>
+    </div>
+    {modal === 'edit' && <PaymentCreditForm type={entry.kind ? 'method' : 'bank'} entry={entry} iconOptions={iconOptions}
+      banks={banks} action={updateAction} onClose={close}/>}
+    {modal === 'delete' && !protectedFromDelete && <PaymentCreditModal title={entry.kind ? 'Rimuovi metodo' : 'Rimuovi banca o canale'}
+      action={deleteAction} onClose={close} submitLabel="Rimuovi" danger>
+      <input type="hidden" name="id" value={entry.id}/>
+      <p>Vuoi rimuovere <strong>{entry.name}</strong> dalle impostazioni?</p>
+    </PaymentCreditModal>}
+  </div>;
 }

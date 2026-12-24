@@ -2,7 +2,7 @@ import {incomeFiscalAmount} from './cash-register-lines';
 import type {getPeriodReport} from './reports';
 import {aggregateIncomeChannelTrend} from './income-channel-trend';
 import {aggregateExpenseCategoryTrend} from './expense-category-trend';
-import {buildDailyReceiptTrendRange, buildMonthlyReceiptTrend, trimReceiptTrendAfterLastMovement, type ReceiptTrendAggregate} from './cash-register-trend';
+import {buildDailyReceiptTrendRange, buildMonthlyReceiptTrend, trimReceiptTrendAfterLastMovement, type ReceiptTrendAggregate, type DailyReceiptTrend} from './cash-register-trend';
 import {dateInputInTimeZone, zonedMidnightUtc} from './company-time';
 
 export type PeriodAnalysisReport = Awaited<ReturnType<typeof getPeriodReport>>;
@@ -29,10 +29,13 @@ export function reportChartMonthHref(from: string, period: ReportChartPeriod) {
   return `/months/${year}/${month}?mode=${period.mode}&returnTo=${encodeURIComponent(period.returnTo)}`;
 }
 
-export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: string, annual: boolean) {
+type ChannelTotal = {id: number; count: number; total: number};
+export type ReportReceiptPoint = DailyReceiptTrend & {channels: ChannelTotal[]};
+
+export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: string, annual: boolean): ReportReceiptPoint[] {
   const first = report.periods[0], last = report.periods.at(-1);
   if (!first || !last) return [];
-  const aggregates = new Map<string, ReceiptTrendAggregate>();
+  const aggregates = new Map<string, ReceiptTrendAggregate & {channels: Map<number, ChannelTotal>}>();
   const fiscal = report.mode === 'fiscal';
   for (const income of report.incomes) {
     if (income.incomeType !== 'CASH_REGISTER' || !income.creditDate) continue;
@@ -40,15 +43,38 @@ export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: 
     const billingMonth = `${income.billingYear}-${String(income.billingMonth).padStart(2, '0')}`;
     // Keep out-of-month credits in the fiscal period used by the report.
     const day = fiscal && creditDay.slice(0, 7) !== billingMonth ? `${billingMonth}-01` : creditDay;
-    const point = aggregates.get(day) ?? {day, count: 0, total: 0};
+    const key = annual ? `${report.year}-${day.slice(5, 7)}-01` : day;
+    const point = aggregates.get(key) ?? {day: key, count: 0, total: 0, channels: new Map<number, ChannelTotal>()};
+    const id = income.salesChannelId;
+    const channel = point.channels.get(id) ?? {id, count: 0, total: 0};
+    const amount = fiscal ? incomeFiscalAmount(income) : Number(income.amount);
     point.count++;
-    point.total += fiscal ? incomeFiscalAmount(income) : Number(income.amount);
-    aggregates.set(day, point);
+    point.total += amount;
+    channel.count++;
+    channel.total += amount;
+    point.channels.set(id, channel);
+    aggregates.set(key, point);
   }
   const points = [...aggregates.values()];
-  return trimReceiptTrendAfterLastMovement(annual
+  const trend = trimReceiptTrendAfterLastMovement(annual
     ? buildMonthlyReceiptTrend(report.year, points)
     : buildDailyReceiptTrendRange(
       `${first.year}-${String(first.month).padStart(2, '0')}-01`,
       new Date(Date.UTC(last.year, last.month, 0)).toISOString().slice(0, 10), points));
+  return trend.map(point => ({
+    ...point, channels: Array.from(aggregates.get(point.day)?.channels.values() ?? [])
+  }));
+}
+
+export function filterReportReceiptTrend(points: ReportReceiptPoint[], selected: ReadonlySet<number> | null): DailyReceiptTrend[] {
+  if (selected === null) return points;
+  return trimReceiptTrendAfterLastMovement(points.map(({day, channels}) => {
+    let count = 0, total = 0;
+    for (const channel of channels) {
+      if (!selected.has(channel.id)) continue;
+      count += channel.count;
+      total += channel.total;
+    }
+    return {day, count, total, average: count ? total / count : 0};
+  }));
 }

@@ -8,13 +8,13 @@ import {civilDateInTimeZone} from '@/lib/company-time';
 import {quickPeriodButtons} from '@/lib/period-selector';
 import {expensePeriodHref, expensePeriodForMode} from '@/lib/expense-period-selector';
 
-type Props = {dateQuick: string; dateYear: string; useFiscalPeriodFilter: boolean; billingPeriodQuick: string; billingPeriodYear: string};
+type Props = {years: string[]; dateQuick: string; dateYear: string; useFiscalPeriodFilter: boolean; billingPeriodQuick: string; billingPeriodYear: string};
 
 function openFiltersDrawer() {
   document.querySelector<HTMLButtonElement>('[data-period-filter-source="expense"]')?.click();
 }
 
-export default function ExpenseTrendSelectors({dateQuick, dateYear, useFiscalPeriodFilter: accounting, billingPeriodQuick, billingPeriodYear}: Props) {
+export default function ExpenseTrendSelectors({years, dateQuick, dateYear, useFiscalPeriodFilter: accounting, billingPeriodQuick, billingPeriodYear}: Props) {
   const search = useSearchParams().toString();
   const companyNow = civilDateInTimeZone(useCompanyTimeZone());
   const value = accounting ? (billingPeriodQuick ? expensePeriodForMode(billingPeriodQuick, true) : 'custom') : dateQuick;
@@ -22,7 +22,7 @@ export default function ExpenseTrendSelectors({dateQuick, dateYear, useFiscalPer
   const go = (value: string, year: string, mode = accounting) => {
     window.location.href = expensePeriodHref(window.location.search, value, year, mode);
   };
-  return <PeriodSelectorBox dateQuick={value} dateYear={year}
+  return <PeriodSelectorBox years={years} dateQuick={value} dateYear={year}
     companyNow={companyNow} label="Periodo spese"
     headingControl={<div className="expense-period-mode">
       <ReportPeriodTypeSwitch value={accounting ? 'accounting' : 'order'} options={[

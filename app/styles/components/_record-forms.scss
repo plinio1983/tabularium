@@ -1,20 +1,29 @@
-.form .expense-profit-control {
-  @media (max-width: 900px) {
-    grid-column: 1 / -1;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    min-height: 54px;
-    max-height: none;
-    flex-direction: row;
-    align-items: center !important;
+.form .expense-profit-control,
+.form .pf-fiscal {
+  cursor: pointer;
+  min-height: 54px;
+  max-height: none;
 
-    > .switch {
-      flex-shrink: 0;
+  .switch {
+    position: relative;
+    flex-shrink: 0;
+
+    input {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+      opacity: 0;
+      z-index: 1;
+      cursor: pointer;
     }
 
-    > .switch > small {
-      order: -1;
+    input:focus-visible + .slider {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
     }
   }
 }
@@ -1939,6 +1948,49 @@
     transform: none !important;
     box-sizing: border-box;
     z-index: 9999999 !important;
+  }
+
+  .edit-expense-client-modal.app-wizard-modal:has(> .expense-wizard-footer) {
+    top: var(--expense-visible-top, 0px);
+    bottom: auto;
+    height: min(100dvh, var(--expense-visible-height, 100dvh));
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    background: white;
+
+    > .modal-card.app-wizard-modal-card {
+      height: 100%;
+      max-height: 100%;
+      width: 100%;
+      min-height: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overscroll-behavior: contain;
+
+      > .app-record-form.app-form-wizard {
+        padding-bottom: 0;
+        scroll-padding-bottom: 14px;
+      }
+    }
+
+    > .expense-wizard-footer {
+      display: block;
+      padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mobile-form-sticky-actions {
+      max-height: calc(var(--expense-visible-height, 100dvh) * .45);
+      overflow-y: auto;
+    }
+  }
+
+  body > .mobile-form-sticky-actions,
+  .expense-wizard-footer > .mobile-form-sticky-actions {
     display: flex !important;
     flex-direction: column;
     gap: 8px;
@@ -1950,6 +2002,7 @@
   }
 }
 
+.expense-wizard-footer,
 .mobile-form-sticky-actions {
   display: none;
 }

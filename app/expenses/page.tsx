@@ -14,6 +14,7 @@ import ExpensesList from '@/components/ExpensesList';
 import {expenseResidualAmount, isExpensePastDue} from '@/lib/expense-calculations';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import ExpenseFiltersDrawer from '@/components/ExpenseFiltersDrawer';
+import {quickPeriodYears} from '@/lib/period-selector';
 import ExpenseTrendSelectors from '@/components/ExpenseTrendSelectors';
 import {requireWorkspace} from '@/lib/auth';
 import {calendarDateInput, civilDateInTimeZone} from '@/lib/company-time';
@@ -745,6 +746,7 @@ export default async function ExpensesPage({searchParams}: {
                 />
             </div>
             <ExpenseTrendSelectors
+                years={quickPeriodYears(expenses, companyNow.getFullYear(), item => useFiscalPeriodFilter ? item.year : item.receivedDate?.getUTCFullYear())}
                 dateQuick={dateQuickSelectorValue}
                 dateYear={dateYearFilter}
                 useFiscalPeriodFilter={useFiscalPeriodFilter}

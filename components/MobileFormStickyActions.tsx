@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 type Props = {
@@ -36,11 +36,38 @@ export default function MobileFormStickyActions({
                                                     error,
                                                 }: Props) {
     const anchorRef = useRef<HTMLSpanElement>(null);
-    const [mounted, setMounted] = useState(false);
+    const [host, setHost] = useState<HTMLElement | null>(null);
     const showBack = currentStep > 1;
     const showSubmit = currentStep >= submitStep;
 
-    useEffect(() => setMounted(true), []);
+    useLayoutEffect(() => {
+        const modal = anchorRef.current?.closest<HTMLElement>(".edit-expense-client-modal.app-wizard-modal");
+        setHost(modal ?? document.body);
+        if (!modal) return;
+
+        // Android can settle the visible area after opening, before any input is focused.
+        const viewport = window.visualViewport;
+        const measure = () => {
+            const height = viewport?.height || window.innerHeight;
+            modal.style.setProperty("--expense-visible-height", height + "px");
+            modal.style.setProperty("--expense-visible-top", (viewport?.offsetTop ?? 0) + "px");
+        };
+        measure();
+        const frame = window.requestAnimationFrame(measure);
+        modal.addEventListener("animationend", measure);
+        viewport?.addEventListener("resize", measure);
+        viewport?.addEventListener("scroll", measure);
+        window.addEventListener("resize", measure);
+        return () => {
+            window.cancelAnimationFrame(frame);
+            modal.removeEventListener("animationend", measure);
+            viewport?.removeEventListener("resize", measure);
+            viewport?.removeEventListener("scroll", measure);
+            window.removeEventListener("resize", measure);
+            modal.style.removeProperty("--expense-visible-height");
+            modal.style.removeProperty("--expense-visible-top");
+        };
+    }, []);
 
     useEffect(() => {
         const form = anchorRef.current?.closest("form");
@@ -113,6 +140,10 @@ export default function MobileFormStickyActions({
 
     return <>
         <span ref={anchorRef} className="mobile-form-sticky-actions-anchor" aria-hidden="true"/>
-        {mounted ? createPortal(actions, document.body) : null}
+        {host && createPortal(host === document.body ? actions : (
+            <div className="expense-wizard-footer" onMouseDown={event => event.stopPropagation()}>
+                {actions}
+            </div>
+        ), host)}
     </>;
 }

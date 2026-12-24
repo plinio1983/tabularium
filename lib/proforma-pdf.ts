@@ -68,11 +68,33 @@ export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summ
     row(['Descrizione','Quantità','Prezzo unit.','IVA','Imposta','Totale'],true);
   }
   table();
+  const descriptionHeight = (value:string) =>
+    doc.font('400').fontSize(9).heightOfString(value,{width:columns[0]-6});
   for (const item of summary.rows) {
-    const name = item.description.replace(/\s+/g,' ');
-    const height = doc.font('400').fontSize(9).heightOfString(name,{width:158});
-    if (y + Math.max(50,height) + 18 > 765) {header(); y=90; table();}
-    row([name,item.quantity.replace('.',',')+' '+item.unit,item.price.replace('.',','),item.rate+'%',money(item.vat),money(item.gross)]);
+    const name = item.description.replace(/\r\n?/g,'\n').replace(/[^\S\n]+/g,' ');
+    let amounts = [item.quantity.replace('.',',')+' '+item.unit,item.price.replace('.',','),item.rate+'%',money(item.vat),money(item.gross)];
+    const height = descriptionHeight(name);
+    if (height <= 600) {
+      if (y + Math.max(50,height) + 18 > 765) {header(); y=90; table();}
+      row([name,...amounts]);
+      continue;
+    }
+
+    // Only explicit line breaks can make a 240-character item taller than a page.
+    // Split at those breaks, printing the amounts just once.
+    let chunk = '';
+    for (const paragraph of name.split('\n')) {
+      const line = paragraph || '\u00a0';
+      const next = chunk ? chunk+'\n'+line : line;
+      if (y + Math.max(50,descriptionHeight(next)) + 18 > 765) {
+        if (chunk) {row([chunk,...amounts]); amounts = [];}
+        header();
+        y=90;
+        table();
+        chunk = line;
+      } else chunk = next;
+    }
+    row([chunk,...amounts]);
   }
   // The two columns start on the same baseline and flow independently.
   const paymentWidth = 245;

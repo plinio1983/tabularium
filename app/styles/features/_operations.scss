@@ -1337,8 +1337,8 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   background: #eef2ff;
   color: var(--accent);
   cursor: pointer;
-  font: inherit;
-  font-weight: 750;
+  //font: inherit;
+  //font-weight: 750;
   white-space: nowrap;
 
   &.btn-active {

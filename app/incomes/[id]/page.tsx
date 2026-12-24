@@ -220,7 +220,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                             <div className="record-detail-meta-line income-detail-category">
                                 <span>{income.incomeCategory.icon} {income.incomeCategory.name}</span>
                             </div>
-                            {!proforma && <div className="income-detail-description">{income.description?.trim()}</div>}
+                            {!proforma && <div className="income-detail-description income-description-text">{income.description?.trim()}</div>}
                         </div>
                     </div>
 
@@ -240,7 +240,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 </section>
 
                 <div className="income-detail-primary-actions" role="group" aria-label="Azioni incasso">
-                    <button className="btn btn-lg btn-primary" type="button" data-income-edit-id={income.id}
+                    <button className="btn btn-lg btn-default" type="button" data-income-edit-id={income.id}
                             aria-label="Modifica incasso" title="Modifica incasso">
                         <span className="btn-icon" aria-hidden="true">✎</span>
                         <span className="income-detail-edit-label">Modifica</span>
@@ -292,7 +292,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     </div>
                     {!proforma && <div className="record-detail-item record-detail-item-wide">
                         <span>Descrizione</span>
-                        <strong>{income.description ?? 'Nessuna descrizione inserita.'}</strong>
+                        <strong className="income-description-text">{income.description ?? 'Nessuna descrizione inserita.'}</strong>
                     </div>}
                     <div className="record-detail-status-strip income-detail-data-strip income-detail-order-data">
                         <div className="income-detail-total">

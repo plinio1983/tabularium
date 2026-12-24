@@ -335,8 +335,8 @@
     --plot-bottom: var(--month-label-gap);
     // Keep grid lines within the bars, clear of the space reserved for losses.
     background: repeating-linear-gradient(to bottom,
-      transparent 0 calc(100% / 3 - 1px),
-      color-mix(in srgb, var(--line) 32%, transparent) calc(100% / 3 - 1px) calc(100% / 3)
+    transparent 0 calc(100% / 3 - 1px),
+    color-mix(in srgb, var(--line) 32%, transparent) calc(100% / 3 - 1px) calc(100% / 3)
     ) 0 var(--plot-padding) / 100% calc(var(--bar-height) * .75) no-repeat;
 
   }
@@ -375,13 +375,19 @@
 // Each segment spans two adjacent month centres, never two rows.
 .year-report-trend {
   @media (width > 1024px) {
-    .quarter-report-month:nth-child(6n) .dashboard-chart-profit-line { display: none; }
+    .quarter-report-month:nth-child(6n) .dashboard-chart-profit-line {
+      display: none;
+    }
   }
   @media (576px < width <= 1024px) {
-    .quarter-report-month:nth-child(4n) .dashboard-chart-profit-line { display: none; }
+    .quarter-report-month:nth-child(4n) .dashboard-chart-profit-line {
+      display: none;
+    }
   }
   @media (max-width: 576px) {
-    .quarter-report-month:nth-child(3n) .dashboard-chart-profit-line { display: none; }
+    .quarter-report-month:nth-child(3n) .dashboard-chart-profit-line {
+      display: none;
+    }
   }
 }
 
@@ -3225,8 +3231,13 @@ html, body {
   justify-content: space-between;
   gap: 12px;
 
-  h2 { margin: 0; }
-  .quarter-report-result-toggle { margin-top: 0; }
+  h2 {
+    margin: 0;
+  }
+
+  .quarter-report-result-toggle {
+    margin-top: 0;
+  }
 }
 
 .monthly-economic-mobile-charts {
@@ -4633,24 +4644,43 @@ html, body {
 }
 
 .dashboard-year-selector {
+  width: 100%;
+  min-width: 0;
   grid-column: 1 / -1;
-  justify-self: start;
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  //flex-wrap: wrap;
   flex-grow: 1;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fff;
+
+  @media(max-width: 369px) {
+    flex-wrap: wrap;
+
+    .report-mobile-year-label {
+      display: block;
+    }
+  }
+}
+
+.dashboard-year-selector .report-mobile-year-label {
+
+  @media(min-width: 370px) and (max-width: 480px) {
+    display: none;
+  }
+  @media(max-width: 369px) {
+    display: block;
+  }
 }
 
 .dashboard-year-selector .dashboard-selector-wrapper {
   display: flex;
-  gap: 12px;
+  min-width: 0;
   align-items: center;
-  flex-grow: 1;
+  flex: 1 1 310px;
   justify-content: end;
 }
 
@@ -4662,14 +4692,46 @@ html, body {
   }
 }
 
-.dashboard-year-selector select {
-  width: auto;
-  min-width: 230px;
-}
+.dashboard-year-selector {
+  .report-mobile-year-controls {
+    justify-content: flex-end;
+    width: 100%;
+  }
 
-.dashboard-year-selector button {
-  width: auto;
-  white-space: nowrap;
+  .report-mobile-year-label {
+    font-size: 13px;
+  }
+
+  .report-mobile-year-menu > .detail-actions-menu-panel {
+    min-width: 128px;
+    max-height: min(45dvh, 360px);
+    overscroll-behavior: contain;
+  }
+
+  .report-mobile-year-menu > summary {
+    &.is-active {
+      color: #fff;
+      background: #08708b;
+    }
+
+    @media (max-width: 380px) {
+      &.is-active-narrow {
+        color: #fff;
+        background: #08708b;
+      }
+    }
+
+    @media (min-width: 381px) {
+      &.is-active-narrow {
+        background: transparent;
+        border-color: transparent;
+
+        .selected-year {
+          display: none;
+        }
+      }
+    }
+  }
 }
 
 .fiscal-summary-metrics-ordered {
@@ -5231,29 +5293,6 @@ html, body {
     }
   }
 
-  //.dashboard-year-selector {
-  //display: grid;
-  //grid-template-columns: 1fr auto;
-  //}
-
-  .dashboard-year-selector .selector-label {
-    grid-column: 1 / -1;
-  }
-
-  .dashboard-year-selector select {
-    min-width: 0;
-    flex-grow: 1;
-  }
-}
-
-@media (max-width: 520px) {
-  .dashboard-year-selector {
-    grid-template-columns: 1fr;
-  }
-
-  .dashboard-year-selector button {
-    width: 100%;
-  }
 }
 
 @media (max-width: 760px) {
@@ -6178,6 +6217,14 @@ html, body {
   }
 }
 
+.period-report-analysis .cash-register-trend-heading {
+  > .income-channel-filter-trigger { flex: none; }
+  @media (max-width: 760px) {
+    justify-content: stretch;
+    gap: 12px;
+  }
+}
+
 .income-channel-filter-trigger {
   display: inline-flex;
   align-items: center;
@@ -6465,9 +6512,19 @@ html, body {
 
   &.income-channel-period-toggle {
     --switch-count: 5;
-    &:has(> :nth-child(4).is-active) { --switch-position: 3; }
-    &:has(> :nth-child(5).is-active) { --switch-position: 4; }
-    > .trend-mode-button { padding-inline: 0; font-size: 12px; }
+
+    &:has(> :nth-child(4).is-active) {
+      --switch-position: 3;
+    }
+
+    &:has(> :nth-child(5).is-active) {
+      --switch-position: 4;
+    }
+
+    > .trend-mode-button {
+      padding-inline: 0;
+      font-size: 12px;
+    }
   }
 }
 
@@ -6500,7 +6557,7 @@ html, body {
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .04em;
-  white-space: nowrap;income-channel-trend-legend
+  white-space: nowrap;
 
   &.is-hidden {
     position: absolute;

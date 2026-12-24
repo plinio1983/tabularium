@@ -11,7 +11,7 @@ function load(file: string) {
   const exports: any = {};
   runInNewContext(ts.transpileModule(readFileSync(new URL(`../components/${file}.tsx`, import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
     exports, window: {requestAnimationFrame() {}, matchMedia: () => ({matches: true})}, require: (name: string) => {
-      if (name === 'react') return {useId: () => 'notes', useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => {state[i] = typeof value === 'function' ? value(state[i]) : value;}];}, useRef: (initial: any) => ({current: initial}), useEffect() {}, useMemo: (fn: Function) => fn(), useCallback: (fn: Function) => fn};
+      if (name === 'react') return {useSyncExternalStore: (_subscribe: unknown, snapshot: () => boolean) => snapshot(), useId: () => 'notes', useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => {state[i] = typeof value === 'function' ? value(state[i]) : value;}];}, useRef: (initial: any) => ({current: initial}), useEffect() {}, useMemo: (fn: Function) => fn(), useCallback: (fn: Function) => fn};
       if (name === 'next/navigation') return {useRouter: () => ({refresh() {}})};
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
       if (name.endsWith('FormControls')) return {DateField: 'DateField', FormField: 'FormField', MonthField: 'MonthField', SelectField: 'SelectField'};
@@ -127,3 +127,35 @@ for (const shortcut of [{openNewPayment: true, initialMobileStep: 4}, {focusAtta
     assert.equal(accounting().partialAmount.props.value, '600,00');
   });
 }
+
+for (const form of ['ExpenseForm', 'RecurringExpenseForm']) {
+  test(`${form}: payroll fiscal switch precedes additional amounts and respects the saved choice`, () => {
+    const render = load(form);
+    const props = {...options, initialExpense: {expenseType: 'PAYROLL', affectsFiscalProfit: false}};
+    const content = nodes(render(props));
+    const amount = content.find(node => node.props.className?.includes('amount-vat-row'));
+    const fields = nodes(amount);
+    const controls = fields.filter(node => node.type === '@/components/ExpenseProfitControl');
+    assert.equal(controls.length, 1);
+    assert.ok(fields.indexOf(controls[0]) < fields.findIndex(node => node.props.name === 'payrollExtraCompensation'));
+    const control = load('ExpenseProfitControl');
+    const inputs = nodes(control(controls[0].props));
+    assert.equal(inputs.find(node => node.props.name === 'affectsFiscalProfit').props.value, 'false');
+    inputs.find(node => node.props.role === 'switch').props.onChange({currentTarget: {checked: true}});
+    const updated = nodes(render(props)).find(node => node.type === '@/components/ExpenseProfitControl');
+    assert.equal(nodes(control(updated.props)).find(node => node.props.name === 'affectsFiscalProfit').props.value, 'true');
+  });
+}
+
+test('mobile income creation shows order mode only on the first step, before both dates', () => {
+  const renderStep = (initialMobileStep: number) => nodes(load('IncomeForm')({
+    ...options, salesChannels: [], customers: [], initialMobileStep
+  }));
+  const first = renderStep(1);
+  const mode = first.findIndex(node => node.props?.className === 'pf-mode');
+  assert.ok(mode >= 0);
+  for (const name of ['orderDate', 'dueDate']) {
+    assert.ok(first.findIndex(node => node.props?.name === name) > mode);
+  }
+  assert.equal(renderStep(2).some(node => node.props?.className === 'pf-mode'), false);
+});

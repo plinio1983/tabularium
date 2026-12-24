@@ -1,4 +1,4 @@
-import CashRegisterReceiptTrendChart from '@/components/CashRegisterReceiptTrendChart';
+import ReportReceiptTrendChart from '@/components/ReportReceiptTrendChart';
 import {getReportDataYears} from '@/lib/report-data-years';
 import {buildReportReceiptTrend} from '@/lib/report-analysis';
 import InfoHint from '@/components/InfoHint';
@@ -112,7 +112,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const expensePaymentMethods = orderPaymentMethods(paymentMethods, 'EXPENSE');
     const periodQuery = periodType === 'month' ? '' : `&period=${periodType}`;
     const receiptTrend = view === 'vat' ? [] : buildReportReceiptTrend(report, current.company.timeZone, periodType === 'year');
-    const receiptChart = <CashRegisterReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'} quarterly={periodType === 'quarter'}/>;
+    const receiptChart = <ReportReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'} quarterly={periodType === 'quarter'}/>;
     const currentReportHref = `/months/${year}/${month}?mode=${view}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`;
     const periodLabel = periodType === 'month' ? 'mese' : periodType === 'quarter' ? 'trimestre' : 'anno';
     const periodTitle = periodType === 'year' ? 'dell’anno' : `del ${periodLabel}`;

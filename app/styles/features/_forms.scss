@@ -650,8 +650,9 @@
 
 .form-fiscal-control-wrap {
   grid-column: 1 / -1;
+  width: 100%;
 
-  @media (min-width: 760px) {
+  @media (min-width: 901px) {
     width: 50%;
   }
 }

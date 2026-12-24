@@ -1,8 +1,8 @@
 "use client";
 
 import InfoHint from '@/components/InfoHint';
-import IncomeChannelFilterModal from '@/components/IncomeChannelFilterModal';
-import {useMemo, useState} from 'react';
+import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
+import {useEffect, useMemo, useState} from 'react';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 import Link from 'next/link';
 import {reportChartMonthHref, type ReportChartPeriod} from '@/lib/report-analysis';
@@ -115,8 +115,8 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
   reportPeriod?: ReportChartPeriod;
 }) {
   const [data, setData] = useState(initialData);
-  const [filteredChannelIds, setFilteredChannelIds] = useState<Set<number> | null>(null);
-  const [filterOpen, setFilterOpen] = useState(false);
+  const filter = useChannelFilter(data.channels);
+  const filteredChannelIds = filter.selected;
   const [view, setView] = useState<View>('total');
   const [comparisonMode, setComparisonMode] = useState<ComparisonMode>('index');
   const [localPeriod, setPeriod] = useState<Period>('year');
@@ -126,6 +126,10 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
   const scrollRef = useRecentChartScroll(`${data.year}-${period}-${view}`);
   const [selectedBucketIndex, setSelectedBucketIndex] = useState<number | null>(null);
   const [pinnedBucketIndex, setPinnedBucketIndex] = useState<number | null>(null);
+  useEffect(() => {
+    setSelectedBucketIndex(null);
+    setPinnedBucketIndex(null);
+  }, [filteredChannelIds]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -201,11 +205,7 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
           <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>Totale</button>
           <button type="button" className={`trend-mode-button ${view === 'channels' ? 'is-active' : ''}`} aria-pressed={view === 'channels'} onClick={() => setView('channels')}>Per canale</button>
         </div>
-        <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${filteredChannelIds !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)} disabled={loading}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
-          <span>Filtra canali</span>
-          <span className="income-channel-filter-badge">{filteredChannelIds === null ? 'Tutti' : `${data.channels.filter(channel => filteredChannelIds.has(channel.id)).length}/${data.channels.length}`}</span>
-        </button>
+        <ChannelFilterButton filter={filter} disabled={loading}/>
         {!reportPeriod ? <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle income-channel-period-toggle" role="group" aria-label="Periodo grafico">
           {([['year', 'Anno'], ['q1', 'Tri 1'], ['q2', 'Tri 2'], ['q3', 'Tri 3'], ['q4', 'Tri 4']] as const).map(([value, label]) =>
             <button type="button" key={value} className={`trend-mode-button ${period === value ? 'is-active' : ''}`} aria-pressed={period === value} onClick={() => {setPeriod(value); setSelectedBucketIndex(null); setPinnedBucketIndex(null);}}>{label}</button>)}
@@ -215,12 +215,6 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
         </select> : null}
       </div>
     </div>
-
-    {filterOpen ? <IncomeChannelFilterModal channels={data.channels} selected={filteredChannelIds} onClose={() => setFilterOpen(false)} onApply={ids => {
-      setFilteredChannelIds(ids);
-      setSelectedBucketIndex(null);
-      setPinnedBucketIndex(null);
-    }}/> : null}
 
     <div className="income-channel-trend-kpis">
       <div><span>Totale periodo</span><strong>{money.format(periodTotal)}</strong></div>

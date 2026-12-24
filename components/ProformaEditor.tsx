@@ -1,5 +1,7 @@
 'use client';
 
+import OptionPicker from './OptionPicker';
+import AutoGrowTextarea from './AutoGrowTextarea';
 import ProformaPayments from './ProformaPayments';
 import {useEffect, useId, useRef, useState} from 'react';
 import {euroCents, fiscalDocument, lineError, lineTotals, newLine, rates, stepQuantity, units, type Line, type Proforma, type summarizeProforma} from '@/lib/proforma';
@@ -34,6 +36,10 @@ function ProformaSwitch({label, options, selected, disabled, onSelect}: SwitchPr
   </div>;
 }
 
+const unitNames: Record<string, string> = {
+  pz: 'Pezzi', g: 'Grammi', kg: 'Chilogrammi', ml: 'Millilitri', l: 'Litri', cc: 'Centimetri cubi', cm: 'Centimetri', mt: 'Metri'
+};
+const unitOptions = units.map(value => ({value, description: unitNames[value]}));
 const rateLabels = rates.map(rate => rate + '%');
 
 export default function ProformaEditor({value, onChange, summary, fiscal, onFiscal, validationRequest}: Props) {
@@ -79,12 +85,16 @@ export default function ProformaEditor({value, onChange, summary, fiscal, onFisc
     <input type="hidden" name="isFiscal" value={String(fiscal)}/>
     <input type="hidden" name="vatRate" value={summary?.rate ?? 0}/>
     <div className="pf-settings">
+      <label className="pf-fiscal switch-toggle-field switch-inline wide">
+        <span>Fiscale</span>
+        <span className="switch">
+          <input type="checkbox" role="switch" checked={fiscal} onChange={event => onFiscal(event.currentTarget.checked)}/>
+          <span className="slider" aria-hidden="true"/>
+        </span>
+      </label>
       <ProformaSwitch label="Prezzi unitari" options={['IVA esclusa', 'IVA inclusa']}
         selected={included ? 1 : 0} onSelect={index => onChange({...value, included:index === 1})}/>
-      <ProformaSwitch label="Fiscalità" options={['Fiscale', 'Non fiscale']}
-        selected={fiscal ? 0 : 1} onSelect={index => onFiscal(index === 0)}/>
     </div>
-    <datalist id={list}>{units.map(unit => <option key={unit} value={unit}/>)}</datalist>
     {lines.map((line,i) => {
       const total = summary?.rows[i] ?? lineTotals(effective.lines[i],included);
       const error = validationRequest ? errors[i] : null;
@@ -101,7 +111,7 @@ export default function ProformaEditor({value, onChange, summary, fiscal, onFisc
           <strong>{total && !errors[i] ? euroCents(total.gross) : 'Da completare'} {i === active ? '−':'+'}</strong>
         </button>
         <div className="pf-fields">
-          <label>Nome / Descrizione<input id={list + '-' + i} maxLength={240} {...validation('description')} value={line.description} onChange={e => patch({description:e.target.value})}/></label>
+          <label>Nome / Descrizione<AutoGrowTextarea id={list + '-' + i} maxLength={240} {...validation('description')} value={line.description} onChange={e => patch({description:e.target.value})}/></label>
           <div className="pf-quantity">
             <label htmlFor={quantityId}>Quantità</label>
             <div className="pf-stepper">
@@ -113,7 +123,13 @@ export default function ProformaEditor({value, onChange, summary, fiscal, onFisc
                 disabled={more === null} onClick={() => more !== null && patch({quantity:more})}>+</button>
             </div>
           </div>
-          <label>Unità<input list={list} maxLength={16} {...validation('unit')} value={line.unit} onFocus={e => e.target.select()} onChange={e => patch({unit:e.target.value})}/></label>
+          <div className="pf-unit">
+            <span>Unità</span>
+            <OptionPicker title="Unità di misura" label={`Unità voce ${i+1}`} columns={2} {...validation('unit')}
+              value={line.unit} onChange={unit => patch({unit})}
+              options={line.unit && !units.includes(line.unit)
+                ? [...unitOptions, {value: line.unit, description: 'Personalizzata'}] : unitOptions}/>
+          </div>
           <label className="pf-price">Prezzo unit. €<input inputMode="decimal" placeholder="0,00" {...validation('price')} value={line.price} onChange={e => patch({price:e.target.value})} onKeyDown={e => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing && i === lines.length-1 && total && lines.length < 200) {
               e.preventDefault();

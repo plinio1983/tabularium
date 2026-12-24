@@ -3,7 +3,8 @@ import DashboardSearch from '@/components/DashboardSearch';
 import type {ReactNode} from 'react';
 import Link from 'next/link';
 import {prisma} from '@/lib/prisma';
-import {AutoSubmitSelect} from '@/components/AutoSubmitSelect';
+import YearNavigation from '@/components/YearNavigation';
+import {getReportDataYears} from '@/lib/report-data-years';
 import {euro, moneyTone, monthName} from '@/lib/money';
 import {
     fiscalQuarterMonthsByIndex,
@@ -1439,7 +1440,7 @@ export default async function Dashboard({searchParams}: {
     const trendQuarterPeriods = fiscalQuarterMonthsByIndex(selectedTrendQuarter.year, selectedTrendQuarter.quarterIndex);
     const scheduleFrom = new Date(Date.UTC(annualYear, 0, 1));
     const scheduleTo = new Date(Date.UTC(annualYear + 1, 0, 1));
-    const [report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses, salesChannels, customers] = await Promise.all([
+    const [report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses, salesChannels, customers, dataYears] = await Promise.all([
         getAccountingDashboardReport(reportYear, now, selectedMonth, selectedQuarter, annualYear, current.workspace.id, current.company.id, current.company.timeZone),
         getDashboardCashMonthSummary(selectedTrendMonth.year, selectedTrendMonth.month, current.workspace.id, current.company.id, current.company.timeZone),
         getDashboardCashPeriodSummary(trendQuarterPeriods, current.workspace.id, current.company.id, current.company.timeZone),
@@ -1474,7 +1475,8 @@ export default async function Dashboard({searchParams}: {
             }
         }),
         prisma.incomeSalesChannel.findMany({where: {workspaceId: current.workspace.id}, orderBy: [{sortOrder: 'asc'}, {name: 'asc'}]}),
-        prisma.customer.findMany({where: {workspaceId: current.workspace.id}, orderBy: {businessName: 'asc'}})
+        prisma.customer.findMany({where: {workspaceId: current.workspace.id}, orderBy: {businessName: 'asc'}}),
+        getReportDataYears(current.workspace.id, current.company.id, currentYear, current.company.timeZone)
     ]);
     const orderedExpenseCategories = orderExpenseCategories(expenseCategories);
     const orderedBanks = orderBanks(banks);
@@ -1522,7 +1524,8 @@ export default async function Dashboard({searchParams}: {
     });
     const monthOptionYear = selectedMonth.year || currentYear;
     const quarterOptionYear = selectedQuarter.year || currentYear;
-    const yearOptions = Array.from(new Set([currentYear + 1, currentYear, currentYear - 1, currentYear - 2, reportYear, annualYear, selectedTrendMonth.year, selectedTrendQuarter.year, monthOptionYear, quarterOptionYear])).sort((a, b) => b - a);
+    const yearOptions = [currentYear, ...dataYears.filter(year => year >= 2000 && year < currentYear)]
+        .map(year => ({year, href: `/?annualYear=${year}`}));
     const monthOptions = Array.from({length: 12}, (_, index) => ({year: monthOptionYear, month: index + 1}));
     const quarterOptions = Array.from({length: 4}, (_, index) => ({year: quarterOptionYear, quarterIndex: index}));
     const annualPeriods = Array.from({length: report.annualCompletedThroughMonth}, (_, index) => ({
@@ -1645,22 +1648,17 @@ export default async function Dashboard({searchParams}: {
         <div className="dashboard-body-wrapper">
             <DashboardTasks workspaceId={current.workspace.id} companyId={current.company.id} timeZone={current.company.timeZone} now={now}/>
 
-            <div className="flex">
-                <form className="period-selector dashboard-year-selector" method="get">
-                    <div className="dashboard-title-block mb-6">
-                        <div className="info-title-row">
-                            <h2 className="hidden-sm-down">Riepilogo</h2>
-                            <h2 className="hidden-sm-up">Dashboard</h2>
-                            <InfoHint compactOnly title="Dashboard">I riepiloghi fanno riferimento al periodo consolidato indicato. Liquidità e scadenze sono aggiornate a oggi.</InfoHint></div>
-                        <p className="muted hidden-sm-down">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
-                    </div>
-                    <div className="dashboard-selector-wrapper">
-                    <span className="selector-label">Anno fiscale</span>
-                    <AutoSubmitSelect name="annualYear" defaultValue={String(report.annualYear)} aria-label="Anno fiscale dashboard">
-                        {yearOptions.map(year => <option key={`top-annual-${year}`} value={year}>{year}</option>)}
-                    </AutoSubmitSelect>
-                    </div>
-                </form>
+            <div className="dashboard-year-selector">
+                <div className="dashboard-title-block mb-6">
+                    <div className="info-title-row">
+                        <h2 className="hidden-sm-down">Riepilogo</h2>
+                        <h2 className="hidden-sm-up">Dashboard</h2>
+                        <InfoHint compactOnly title="Dashboard">I riepiloghi fanno riferimento al periodo consolidato indicato. Liquidità e scadenze sono aggiornate a oggi.</InfoHint></div>
+                    <p className="muted hidden-sm-down">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
+                </div>
+                <div className="dashboard-selector-wrapper">
+                    <YearNavigation currentYear={currentYear} year={report.annualYear} options={yearOptions}/>
+                </div>
             </div>
 
             <div id="sintesi" className="dashboard-report-charts dashboard-anchor-section">

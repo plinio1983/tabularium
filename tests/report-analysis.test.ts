@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildPeriodReport} from '../lib/reports';
-import {buildReportAnalysis, buildReportReceiptTrend, reportChartMonthHref} from '../lib/report-analysis';
+import {buildReportAnalysis, buildReportReceiptTrend, filterReportReceiptTrend, reportChartMonthHref} from '../lib/report-analysis';
 
 const periods = [7, 8, 9].map(month => ({year: 2026, month}));
 const incomes = [{id: 1, amount: 300, isFiscal: true, vatRate: 0, billingYear: 2026, billingMonth: 7,
@@ -47,3 +47,34 @@ test('Andamento scontrini fiscale: solo quota fiscale, nel mese di competenza', 
     assert.equal(charts.expenseTrend.total, period.some(p => p.month === 8) ? 120 : 0);
   }
 });
+
+for (const mode of ['overall', 'fiscal'] as const) {
+  test(`scontrini per canale nei report mensili, trimestrali e annuali (${mode})`, () => {
+    const receipt = (id: number, salesChannelId: number, day: number, amount: number) => ({
+      ...incomes[0], id, incomeType: 'CASH_REGISTER', amount, receiptFiscalAmount: amount / 2,
+      salesChannelId, salesChannelRef: {name: 'Canale ' + salesChannelId},
+      creditDate: new Date(Date.UTC(2026, 6, day, 10))
+    });
+    const records = [receipt(2, 1, 2, 10), receipt(3, 1, 2, 20), receipt(4, 2, 2, 40),
+      receipt(5, 2, 7, 80), {...incomes[0], salesChannelId: 3}];
+    const factor = mode === 'fiscal' ? 0.5 : 1;
+    for (const range of [periods.slice(0, 1), periods, Array.from({length: 12}, (_, i) => ({year: 2026, month: i + 1}))]) {
+      const report = buildPeriodReport(range, records, expenses, mode, 'Europe/Rome');
+      const annual = range.length === 12;
+      const all = buildReportReceiptTrend(report, 'Europe/Rome', annual);
+      const first = filterReportReceiptTrend(all, new Set([1]));
+      assert.equal(first.length, annual ? 7 : 2);
+      assert.equal(first[0].count, 0);
+      assert.equal(first.at(-1)?.count, 2);
+      assert.equal(first.at(-1)?.total, 30 * factor);
+      assert.equal(first.at(-1)?.average, 15 * factor);
+      assert.deepEqual(filterReportReceiptTrend(all, new Set([3])), []);
+      assert.deepEqual(filterReportReceiptTrend(all, new Set()), []);
+      for (const ids of [null, new Set([1, 2])]) {
+        const points = filterReportReceiptTrend(all, ids);
+        assert.equal(points.reduce((sum, point) => sum + point.count, 0), 4);
+        assert.equal(points.reduce((sum, point) => sum + point.total, 0), 150 * factor);
+      }
+    }
+  });
+}

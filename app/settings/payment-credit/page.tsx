@@ -1,5 +1,5 @@
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
-import InfoHint from '@/components/InfoHint';
+import PaymentCreditRouting from './PaymentCreditRouting';
 import { requireWorkspaceRole, workspaceManagementRoles } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { ensureWorkspaceDefaults, orderBanks, orderPaymentMethods, paymentCreditIconOptions } from '@/lib/workspace-defaults';
@@ -19,12 +19,12 @@ import DetailBackButton from '@/components/DetailBackButton';
 
 const errorMessages: Record<string, string> = {
   invalid: 'Compila correttamente i campi richiesti.',
-  name_length: 'La label deve essere lunga al massimo 80 caratteri.',
+  name_length: 'Il nome deve essere lungo al massimo 80 caratteri.',
   kind_invalid: 'Seleziona un uso valido.',
   icon_invalid: 'Seleziona un’icona valida.',
-  bank_exists: 'Esiste già una banca/canale accredito con questa label.',
+  bank_exists: 'Esiste già una banca/canale accredito con questo nome.',
   bank_not_found: 'Banca/canale accredito non trovato.',
-  method_exists: 'Esiste già un metodo con questa label.',
+  method_exists: 'Esiste già un metodo con questo nome.',
   method_not_found: 'Metodo non trovato.',
   cash_register_invalid: 'Abilita almeno un metodo e seleziona il metodo principale.',
   cash_register_bank: 'Imposta una banca valida per ogni metodo del registratore.',
@@ -32,8 +32,8 @@ const errorMessages: Record<string, string> = {
   cash_register_method_delete: 'Disabilita o sostituisci il metodo nel registratore prima di eliminarlo.',
   cash_bank_delete: 'Il canale di sistema Cassa non può essere eliminato.',
   cash_bank_primary: 'Il canale di sistema Cassa non può essere impostato come banca principale.',
-  fallback_delete: 'Il valore generico non può essere eliminato, ma puoi modificarne la label.',
-  system_delete: 'Il metodo di pagamento di sistema non può essere eliminato, ma puoi modificarne la label.',
+  fallback_delete: 'Il valore generico non può essere eliminato, ma puoi modificarne il nome.',
+  system_delete: 'Il metodo di pagamento di sistema non può essere eliminato, ma puoi modificarne il nome.',
   method_linked: 'Metodo utilizzato nei dati aziendali. Rimuovi prima le coordinate associate.',
   in_use: 'Valore usato da movimenti esistenti: riassegnali prima di rimuoverlo.'
 };
@@ -80,12 +80,12 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
   const [banks, paymentMethods, workspaceSettings, salesChannels, bankRules] = await Promise.all([
     prisma.bank.findMany({
       where: { workspaceId: current.workspace.id },
-      include: { _count: { select: { payments: true, recurringExpenses: true, incomeLegacyCredits: true, incomeCredits: true, cashRegisterBankRules: true } } },
+      include: { _count: { select: { payments: true, recurringExpenses: true, incomeLegacyCredits: true, incomeCredits: true } } },
       orderBy: { id: 'asc' }
     }),
     prisma.paymentMethod.findMany({
       where: { workspaceId: current.workspace.id },
-      include: { _count: { select: { incomePayments: true, expensePayments: true, recurringExpenses: true } } },
+      include: { _count: { select: { incomePayments: true, incomeCredits: true, expensePayments: true, recurringExpenses: true } } },
       orderBy: { id: 'asc' }
     }),
     prisma.workspace.findUnique({
@@ -102,6 +102,7 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
   ]);
 
   const orderedBanks = orderBanks(banks);
+  const bankOptions = orderedBanks.map(({id,name,icon}) => ({id,name,icon,isPrimary:current.company.primaryBankId === id}));
   const orderedMethods = orderPaymentMethods(paymentMethods);
   const routedMethods = orderedMethods.filter(method =>
     method.cashRegisterEnabled
@@ -110,7 +111,7 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
   );
   const ruleBank = new Map(bankRules.map(rule => [`${rule.paymentMethodId}_${rule.salesChannelId}`, rule.bankId]));
 
-  return <div className="grid admin-page settings-admin-page categories-settings-page">
+  return <div className="grid admin-page settings-admin-page categories-settings-page payment-settings-page">
     <div className="toolbar-card">
       <div>
         <h2>{section ? sectionTitles[section] : 'Pagamento e Accredito'}</h2>
@@ -140,17 +141,17 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
     </nav> : null}
 
     {section === 'banks' ? <>
-    <PaymentCreditCreatePanel action={createBankAction} type="bank" iconOptions={paymentCreditIconOptions} />
     <section className="card settings-entity-list-card payment-credit-settings-card payment-banks-list-card">
       <div className="settings-entity-list-heading">
         <div>
           <h3>Banche e canali configurati</h3>
           <p className="muted">{orderedBanks.length} {orderedBanks.length === 1 ? 'elemento' : 'elementi'}</p>
         </div>
+        <PaymentCreditCreatePanel action={createBankAction} type="bank" iconOptions={paymentCreditIconOptions} />
       </div>
       <div className="settings-entity-list payment-banks-settings-list">
       {orderedBanks.length ? orderedBanks.map(bank => {
-        const usageCount = bank._count.payments + bank._count.recurringExpenses + bank._count.incomeLegacyCredits + bank._count.incomeCredits + bank._count.cashRegisterBankRules;
+        const usageCount = bank._count.payments + bank._count.recurringExpenses + bank._count.incomeLegacyCredits + bank._count.incomeCredits;
         return <PaymentCreditEditRow key={bank.id} iban={bank.iban} id={bank.id} name={bank.name} icon={bank.icon} kindLabel={bank.isFallback ? 'Canale' : 'Banca'} primary={!bank.isFallback && current.company.primaryBankId === bank.id} canBePrimary={!bank.isFallback} usageCount={usageCount} protectedFromDelete={bank.isFallback} iconOptions={paymentCreditIconOptions} updateAction={updateBankAction} deleteAction={deleteBankAction} />;
       }) : <p className="muted">Nessuna banca configurata.</p>}
       </div>
@@ -158,78 +159,40 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
     </> : null}
 
     {section === 'methods' ? <>
-    <PaymentCreditCreatePanel action={createPaymentMethodAction} type="method" iconOptions={paymentCreditIconOptions} />
     <section className="card settings-entity-list-card payment-credit-settings-card payment-methods-list-card">
       <div className="settings-entity-list-heading">
         <div>
           <h3>Metodi configurati</h3>
           <p className="muted">{orderedMethods.length} {orderedMethods.length === 1 ? 'metodo' : 'metodi'}</p>
         </div>
+        <PaymentCreditCreatePanel action={createPaymentMethodAction} type="method" banks={bankOptions} iconOptions={paymentCreditIconOptions} />
       </div>
       <div className="settings-entity-list payment-methods-settings-list">
       {orderedMethods.length ? orderedMethods.map(method => {
-        const usageCount = method._count.incomePayments + method._count.expensePayments + method._count.recurringExpenses;
-        const eligibleForCashRegister = method.kind === 'INCOME' || method.kind === 'BOTH';
+        const usageCount = method._count.incomePayments + method._count.incomeCredits + method._count.expensePayments + method._count.recurringExpenses;
         return <PaymentCreditEditRow key={method.id} id={method.id} name={method.name} icon={method.icon} kind={method.kind} kindLabel={method.isFallback ? 'Generico' : kindLabels[method.kind] ?? method.kind} usageCount={usageCount} protectedFromDelete={method.isFallback || Boolean(method.systemRole)} iconOptions={paymentCreditIconOptions} updateAction={updatePaymentMethodAction} deleteAction={deletePaymentMethodAction}
           isExpenseDefault={method.isExpenseDefault}
           isIncomeDefault={method.isIncomeDefault}
-          cashRegister={eligibleForCashRegister ? {
+          banks={bankOptions}
+          cashRegister={{
             enabled: method.cashRegisterEnabled,
             defaultBankId: method.cashRegisterDefaultBankId,
             primary: workspaceSettings?.cashRegisterPrimaryPaymentMethodId === method.id,
-            cash: method.systemRole === 'CASH',
-            banks: orderedBanks.map(bank => ({id: bank.id, name: bank.name, icon: bank.icon, isPrimary: current.company.primaryBankId === bank.id}))
-          } : undefined}/>;
+            cash: method.systemRole === 'CASH'
+          }}/>;
       }) : <p className="muted">Nessun metodo configurato.</p>}
       </div>
     </section>
     </> : null}
 
-    {section === 'routing' ?
-    <details className="card categories-settings-card payment-credit-settings-card payment-credit-collapsible cash-register-routing-card" open>
-      <summary className="category-create-toggle">
-        <span className="info-label-row"><span>Instradamento accrediti registratore</span><InfoHint compactOnly title="Banche di accredito automatico">Scegli la banca di accredito per ogni combinazione tra metodo di pagamento e canale di vendita. Cash resta sempre associato a Cassa.</InfoHint></span>
-        <span aria-hidden="true">＋</span>
-      </summary>
-      <div className="cash-register-routing-content">
-        <p className="muted info-hint-desktop-text">Scegli la banca di accredito per ogni combinazione tra metodo di pagamento e canale di vendita. Cash resta sempre associato a Cassa.</p>
-        {routedMethods.length && salesChannels.length ? <form action={updateCashRegisterBankRulesAction}>
-          <div className="table-scroll">
-            <table className="cash-register-routing-table">
-              <thead>
-                <tr>
-                  <th>Metodo</th>
-                  {salesChannels.map(channel => <th key={channel.id}>{channel.icon ?? ''} {channel.name}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {routedMethods.map(method => <tr key={method.id}>
-                  <th>{method.icon ?? ''} {method.name}</th>
-                  {salesChannels.map(channel => {
-                    const selectedBankId = ruleBank.get(`${method.id}_${channel.id}`)
-                      ?? method.cashRegisterDefaultBankId
-                      ?? current.company.primaryBankId
-                      ?? '';
-                    return <td key={channel.id} data-channel={`${channel.icon ?? ''} ${channel.name}`.trim()}>
-                      <label>
-                        <span className="sr-only">{method.name} · {channel.name}</span>
-                        <select name={`rule_${method.id}_${channel.id}`} defaultValue={selectedBankId} required>
-                          <option value="">Seleziona banca</option>
-                          {orderedBanks.map(bank => <option key={bank.id} value={bank.id}>{bank.icon ?? ''} {bank.name}</option>)}
-                        </select>
-                      </label>
-                    </td>;
-                  })}
-                </tr>)}
-              </tbody>
-            </table>
-          </div>
-          <div className="cash-register-routing-actions">
-            <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva instradamento</button>
-          </div>
-        </form> : <p className="muted">Abilita almeno un metodo non Cash nel registratore e configura un canale di vendita.</p>}
-      </div>
-    </details>
-    : null}
+    {section === 'routing' && <PaymentCreditRouting banks={bankOptions} action={updateCashRegisterBankRulesAction}
+      routes={routedMethods.map(method=>({
+        id:method.id, name:[method.icon,method.name].filter(Boolean).join(' '),
+        channels:salesChannels.map(channel=>({
+          name:channel.name, icon:channel.icon,
+          field:`rule_${method.id}_${channel.id}`,
+          bankId:String(ruleBank.get(`${method.id}_${channel.id}`) ?? method.cashRegisterDefaultBankId ?? current.company.primaryBankId ?? '')
+        }))
+      }))}/>}
   </div>;
 }

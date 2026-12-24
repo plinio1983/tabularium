@@ -1,0 +1,91 @@
+.payment-settings-page {
+  .settings-entity-list-heading {
+    gap: 12px;
+    .btn { flex: none; }
+  }
+  .settings-entity-copy > strong { white-space: normal; overflow-wrap: anywhere; }
+  .payment-settings-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    &:empty { display: none; }
+  }
+  .payment-routing-summary {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    overflow-wrap: anywhere;
+    h4, dl, dd { margin: 0; }
+    h4 { font-size: 15px; }
+    dl > div {
+      display: grid;
+      grid-template-columns: repeat(2,minmax(0,1fr));
+      gap: 10px;
+      padding-top: 10px;
+      font-size: 14px;
+    }
+    dt { color: var(--muted); }
+    dd { text-align: right; font-weight: 650; }
+  }
+  @media (max-width:760px) {
+    .settings-entity-actions > .btn:only-child { grid-column: 1 / -1; }
+    .settings-entity-list-heading h3 { font-size: 16px; }
+    .settings-entity-list-heading .btn { padding-inline: 10px; }
+  }
+}
+
+.payment-settings-dialog {
+  overflow: hidden;
+  @media (min-width:761px) {
+    top: var(--visible-top,0px);
+    bottom: max(0px,100dvh - var(--visible-top,0px) - var(--visible-height,100dvh));
+    max-height: min(92dvh,var(--visible-height,100dvh));
+  }
+  @media (max-height:480px) {
+    .modal-title, footer { padding-block: 8px; }
+  }
+  .modal-title { align-items: center; }
+  .modal-title, footer { flex: none; }
+  .payment-settings-fields {
+    p { margin: 0; overflow-wrap: anywhere; }
+    summary, .app-form-field-label { overflow-wrap: anywhere; }
+    .app-form-field-icon { flex-shrink: 0; }
+    input[readonly] { background: #f8fafc; color: var(--muted); }
+    select { min-width: 0; width: 100%; text-overflow: ellipsis; }
+    .payment-settings-switch {
+      grid-column: 1 / -1;
+      min-height: 54px;
+      max-height: none;
+      gap: 10px;
+      cursor: pointer;
+      > span:first-child { font-size: 14px; font-weight: 650; color: var(--text); }
+      .switch { position: relative; }
+      input[role=switch] {
+        display: block;
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        min-height: 0;
+        height: 100%;
+        margin: 0;
+        z-index: 1;
+        cursor: pointer;
+      }
+      input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+    }
+  }
+  @media (max-width:760px) {
+    margin: 0;
+    top: var(--visible-top,0px);
+    height: min(100dvh,var(--visible-height,100dvh));
+    .modal-title { padding-top: max(12px,env(safe-area-inset-top)); }
+    .payment-settings-fields.app-record-form .app-select-control select {
+      height: 44px;
+      min-height: 44px;
+      font-size: 16px;
+      border-radius: 10px;
+    }
+    footer .btn { min-width: 0; flex: 1; }
+  }
+}

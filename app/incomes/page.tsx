@@ -13,6 +13,7 @@ import {prisma} from '@/lib/prisma';
 import {euro, moneyTone} from '@/lib/money';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import IncomeFiltersDrawer from '@/components/IncomeFiltersDrawer';
+import {quickPeriodYears} from '@/lib/period-selector';
 import IncomeTrendSelectors from '@/components/IncomeTrendSelectors';
 import IncomeListViews from '@/components/IncomeListViews';
 import {incomeCashRegisterGroupKey, prepareIncomeList} from '@/lib/income-list';
@@ -683,6 +684,7 @@ export default async function IncomesPage({searchParams}: {
                 />
             </div>
             <IncomeTrendSelectors
+                years={quickPeriodYears(incomes, companyNow.getFullYear(), item => useFiscalPeriodFilter ? item.billingYear : item.orderDate?.getUTCFullYear())}
                 dateQuick={dateQuickSelectorValue}
                 dateYear={dateYearFilter}
                 useFiscalPeriodFilter={useFiscalPeriodFilter}
