@@ -36,19 +36,30 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
     const errorMessage = useRef<HTMLParagraphElement>(null);
     const reviewHeading = useRef<HTMLHeadingElement>(null);
 
-    async function submit(data: FormData, confirmed = false) {
+    async function submit(data: FormData, mode: 'verify' | 'confirm' | 'saveMobileExpense' = 'verify') {
         if (busyRef.current) return;
         busyRef.current = true;
         setBusy(true);
         setError('');
         data.set('targetType', target);
         data.set('snapshot', props.snapshot);
-        data.set('confirmed', String(confirmed));
-        if (confirmed && review) data.set('reviewToken', review.reviewToken);
-        try {
+        async function send(token?: string) {
+            data.set('confirmed', String(Boolean(token)));
+            if (token) data.set('reviewToken', token);
+            else data.delete('reviewToken');
             const response = await fetch(`/api/${props.kind}/${props.id}/convert`, {method: 'POST', body: data});
             const payload = await response.json();
             if (!response.ok) throw new Error(payload.error || 'Impossibile verificare la conversione.');
+            return payload;
+        }
+        try {
+            // The expense wizard already shows a summary. Verify and save the same form snapshot.
+            let payload = await send(mode === 'confirm' ? review?.reviewToken : undefined);
+            if (mode === 'saveMobileExpense' && !payload.saved) {
+                if (!payload.reviewToken) throw new Error('Impossibile verificare la conversione.');
+                payload = await send(payload.reviewToken);
+            }
+            if (mode !== 'verify' && !payload.saved) throw new Error('Conversione non salvata. Riprova.');
             if (payload.saved) {
                 if (props.onSaved) props.onSaved();
                 else if (props.kind === 'expenses') router.replace(props.returnHref, {scroll: false});
@@ -99,12 +110,16 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
                         {target === 'PAYROLL' ? <p className="field-note record-conversion-note">{payrollNote}</p> : null}
                         {target === 'COUNTER' ? <CounterExpenseForm key={target} categories={props.formProps.categories} banks={props.formProps.banks} paymentMethods={props.formProps.paymentMethods}
                             initialExpense={{...props.formProps.initialExpense, amount: props.formProps.initialExpense?.amount?.toString(), vatRate: [0, 4, 10, 22].includes(Number(props.formProps.initialExpense?.vatRate)) ? Number(props.formProps.initialExpense?.vatRate) : 22, payments: props.formProps.initialExpense?.payments?.slice(0, 1)}}
-                            lockPayment={Boolean(props.formProps.initialExpense?.payments?.length)} mobileStepOffset={1} onBackToType={() => setTypeConfirmed(false)} onCancel={close}
+                            lockPayment={Boolean(props.formProps.initialExpense?.payments?.length)}
+                            lockPaymentDate={Boolean(props.generatedFromRecurrence && props.formProps.initialExpense?.payments?.length)}
+                            mobileStepOffset={1} onBackToType={() => setTypeConfirmed(false)} onCancel={close}
                             hideMobileActions={!typeConfirmed || Boolean(review) || busy} onSubmitData={data => void submit(data)} submitLabel="Verifica conversione"/>
                         : <ExpenseForm key={target} {...props.formProps}
                             initialExpense={expenseConversionDefaults(props.formProps.initialExpense!, target as ExpenseConversionType)}
                             action={`/api/${props.kind}/${props.id}/convert`} preserveLinkedRecords mobileStepOffset={1} onBackToType={() => setTypeConfirmed(false)} onCancel={close}
-                            hideMobileActions={!typeConfirmed || Boolean(review) || busy} onSubmitData={data => void submit(data)} submitLabel="Verifica conversione" cancelHref={props.returnHref}/>}
+                            mobileConversion={{target: typeLabel(target), busy, generated: props.generatedFromRecurrence,
+                                onSave: data => void submit(data, 'saveMobileExpense')}}
+                            hideMobileActions={!typeConfirmed || Boolean(review)} onSubmitData={data => void submit(data)} submitLabel="Verifica conversione" cancelHref={props.returnHref}/>}
                     </> : target === 'STANDARD' ? <IncomeForm key={target} {...props.formProps}
                         initialIncome={{...props.formProps.initialIncome, customerId: null}}
                         action={`/api/${props.kind}/${props.id}/convert`} preserveLinkedRecords onCancel={close} hideMobileActions={Boolean(review) || busy} onSubmitData={data => void submit(data)} submitLabel="Verifica conversione" cancelHref={props.returnHref}/>
@@ -113,7 +128,7 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
             </div>
             {review ? <form className={`card record-conversion-review${inModal ? ' app-record-form app-form-wizard' : ''}`} onSubmit={event => {
                 event.preventDefault();
-                if (pending.current) void submit(pending.current, true);
+                if (pending.current) void submit(pending.current, 'confirm');
             }}>
                 <h3 tabIndex={-1} ref={reviewHeading}>Conferma conversione in {typeLabel(target)}</h3>
                 <p>Verifica i dati che cambieranno. I campi specifici del tipo precedente saranno rimossi; gli allegati conserveranno la classificazione attuale.</p>

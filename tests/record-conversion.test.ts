@@ -316,3 +316,22 @@ test('incasso generato: scontrino e conversione inversa mantengono origine e acc
     assert.equal((await h.send(cashInput, 'incomes')).status, 400);
     assert.equal(h.updates.length, 0);
 });
+
+test('da banco: la data scelta aggiorna il periodo, la spesa e il pagamento già registrato', async () => {
+    const h = setup();
+    const input = {...counterInput, paymentDate: '2027-01-01T00:00:00.000Z'};
+    const preview = await h.send(input);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.changes.find((change: RecordData) => change.label === 'Data pagamento')?.after,
+        new Date(input.paymentDate).toLocaleDateString('it-IT', {timeZone: 'UTC'}));
+    assert.equal((await h.send({...counterInput, confirmed: true, reviewToken: preview.body.reviewToken})).status, 409);
+    assert.equal(h.updates.length, 0);
+    assert.equal((await h.send({...input, confirmed: true, reviewToken: preview.body.reviewToken})).status, 200);
+    const data = h.updates[0].data;
+    assert.equal(data.year, 2027);
+    assert.equal(data.month, 1);
+    assert.equal(data.payments.update.where.id, 31);
+    for (const date of [data.receivedDate, data.dueDate, data.paymentDate, data.payments.update.data.paymentDate]) {
+        assert.equal(date.toISOString(), input.paymentDate);
+    }
+});

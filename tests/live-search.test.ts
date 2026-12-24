@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {liveSearchParams, employeeNameSearch, filteredListHref} from '../lib/live-search';
+import {liveSearchParams, employeeNameSearch, filteredListHref, prepareRecordFilterReset, recordFilterResetEvent} from '../lib/live-search';
 import {matchesExpenseQuickSearch} from '../lib/expense-list-filters';
 
 test('live search preserves combined filters and sorting and removes transient parameters', () => {
@@ -40,4 +40,27 @@ test('return URLs preserve search and repeated filters without action feedback',
   assert.deepEqual(url.searchParams.getAll('categoryId'), ['1', '2']);
   assert.equal(url.searchParams.has('saved'), false);
   assert.equal(url.searchParams.has('new'), false);
+});
+
+test('Reset elimina solo i filtri della pagina prima del ripristino della ricerca, anche dalla lista mobile', () => {
+  const view = new EventTarget();
+  const removed: string[] = [];
+  let resets = 0;
+  view.addEventListener(recordFilterResetEvent, () => resets++);
+  const localStorage = {removeItem: (key: string) => {removed.push(key);}};
+  Object.assign(globalThis, {window: Object.assign(view, {localStorage})});
+  try {
+    prepareRecordFilterReset('/expenses');
+    assert.deepEqual(removed, ['dmsAccounting.expenses.filters']);
+    prepareRecordFilterReset('/incomes?mobileList=1');
+    assert.deepEqual(removed, ['dmsAccounting.expenses.filters', 'dmsAccounting.incomes.filters']);
+    prepareRecordFilterReset('/expenses?supplierId=7&listReturnTo=%2Fsuppliers%2F7');
+    prepareRecordFilterReset('/incomes?incomeType=receipts&listReturnTo=%2Fincomes%2Fcash-register');
+    assert.equal(removed.length, 2);
+    assert.equal(resets, 4);
+    localStorage.removeItem = () => { throw new Error('Storage disabled'); };
+    assert.doesNotThrow(() => prepareRecordFilterReset('/expenses'));
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window');
+  }
 });

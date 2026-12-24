@@ -23,7 +23,7 @@
   &[aria-invalid=true] { border-color: #b42318; }
 }
 
-.trend-selectors .trend-selectors-heading > .option-picker-trigger {
+.trend-selectors .trend-selectors-heading .option-picker-trigger {
   flex: none;
   width: 111px;
   > .option-picker-value { font: inherit; letter-spacing: normal; color: inherit; }
@@ -75,4 +75,29 @@
 
 @keyframes option-picker-enter {
   from { opacity: 0; transform: translateY(6px); }
+}
+
+.quick-year-menu {
+  position: relative;
+  width: 111px;
+
+  > summary {
+    height: 100%;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &:hover { border-color: var(--accent); }
+    > svg { transition: transform .16s ease; }
+  }
+  &[open] > summary > svg { transform: rotate(180deg); }
+  > .detail-actions-menu-panel {
+    min-width: 0;
+    width: 100%;
+    max-height: min(348px, 50dvh);
+    overscroll-behavior: contain;
+    button.btn {
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      &[aria-pressed=true] { color: var(--accent); background: #eaf0ff; font-weight: 700; }
+    }
+  }
 }

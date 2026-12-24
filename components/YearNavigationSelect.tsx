@@ -1,5 +1,7 @@
 'use client';
 
+import {useRef} from 'react';
+import YearDropdown from '@/components/YearDropdown';
 import {useRouter} from 'next/navigation';
 
 type YearOption = {
@@ -9,20 +11,16 @@ type YearOption = {
 
 export default function YearNavigationSelect({options, year, scroll = true}: { options: YearOption[]; year: number; scroll?: boolean }) {
     const router = useRouter();
+    const control = useRef<HTMLDivElement>(null);
 
-    return <label className="year-navigation-select">
+    return <div ref={control} className="year-navigation-select">
         <small className="ml-12 text-muted">ANNO FISCALE</small>
-        <select
-            aria-label="Seleziona anno"
-            value={year}
-            onChange={event => {
-                const option = options.find(item => item.year === Number(event.currentTarget.value));
+        <YearDropdown years={options.map(option => String(option.year))} value={String(year)}
+            onChange={value => {
+                const option = options.find(item => item.year === Number(value));
                 if (!option) return;
-                event.currentTarget.dispatchEvent(new Event('tabularium:navigation-start', {bubbles: true}));
+                control.current?.dispatchEvent(new Event('tabularium:navigation-start', {bubbles: true}));
                 router.push(option.href, {scroll});
-            }}
-        >
-            {options.map(option => <option key={option.year} value={option.year}>{option.year}</option>)}
-        </select>
-    </label>;
+            }}/>
+    </div>;
 }

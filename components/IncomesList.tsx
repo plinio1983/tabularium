@@ -21,7 +21,7 @@ import BulkEditFieldsModal from '@/components/BulkEditFieldsModal';
 import {euro, moneyTone} from '@/lib/money';
 import {formatMonthPeriod, formatPeriod, invoiceStatusStyles, vatStyles, yesNoStyles} from '@/lib/expense-ui';
 import {badgeClass, fiscalStyles, incomeCreditStatusStyles, incomeInvoiceStatusStyles} from '@/lib/income-ui';
-import {prepareReceiptGroups, type IncomeCashRegisterGroup} from '@/lib/income-list';
+import {receiptListDate, prepareReceiptGroups, type IncomeCashRegisterGroup} from '@/lib/income-list';
 import {incomeCreditedAmount, incomeCreditState} from '@/lib/income-status';
 import {dueStatusLabel} from '@/lib/due-status-label';
 import {DEFAULT_COMPANY_TIME_ZONE} from '@/lib/company-time';
@@ -328,14 +328,15 @@ export default function IncomesList({
 
         <div className="income-mobile-list mobile-record-list" aria-label="Lista incassi mobile">
             <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...cashRegisterGroups.map(group => {
+                const listDate = receiptListDate(group.latestCreditDate, timeZone);
                 const fiscalStyle = group.isFiscal ? fiscalStyles.yes : fiscalStyles.no;
                 const vatStyle = vatStyles[String(Number(group.vatRates))] ?? vatStyles['0'];
                 return {
                     key: `cash-${group.key}`,
                     value: listDateValue({
                         ...group,
-                        creditDate: group.latestCreditDate,
-                        orderDate: group.latestCreditDate
+                        creditDate: listDate,
+                        orderDate: listDate
                     }, dateSort),
                     content: <div className="income-mobile-item mobile-record-item cash-register-aggregate-mobile-item"
                                   key={`mobile-cash-${group.key}`}>
@@ -359,7 +360,7 @@ export default function IncomesList({
                                     <div className="right-side">
                                         <span className="list-payment-icon">{group.paymentMethodIcon ?? '  •  '}</span>
                                         <strong
-                                            className="ml-12 mobile-record-date text-pre">{mobileDateLabel(group.latestCreditDate)}</strong>
+                                            className="ml-12 mobile-record-date text-pre">{mobileDateLabel(listDate)}</strong>
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row">
@@ -500,12 +501,13 @@ export default function IncomesList({
                 <tbody>
                 {desktopReceiptGroups.map(({group, members: groupReceipts}) => {
                     const credited = incomeCreditStatusStyles.ACCREDITATO;
+                    const listDate = receiptListDate(group.latestCreditDate, timeZone);
                     const summary = <tr className="clickable-desktop-row cash-register-aggregate-table-row"
                                data-row-href={cashRegisterGroupHref(group)}
                                data-sort-row
                                data-sort-billing-period={String(group.billingYear * 12 + group.billingMonth)}
-                               data-sort-order-date={dateSortValue(group.latestCreditDate)}
-                               data-sort-credit-date={dateSortValue(group.latestCreditDate)}
+                               data-sort-order-date={dateSortValue(listDate)}
+                               data-sort-credit-date={dateSortValue(listDate)}
                                data-sort-sales-channel={group.salesChannel}
                                data-sort-customer="Registratore di cassa"
                                data-sort-fiscal={group.isFiscal ? '1' : '0'}
@@ -522,7 +524,7 @@ export default function IncomesList({
                                    aria-label={groupReceipts?.length ? `Seleziona i ${group.count} scontrini del gruppo` : 'I cumulativi degli scontrini non sono selezionabili'}/>
                         </td>
                         <td className="cell-billing-period">{formatPeriod(group.billingMonth, group.billingYear)}</td>
-                        <td className="cell-order-date">{compactDateTableLabel(group.latestCreditDate)}</td>
+                        <td className="cell-order-date">{compactDateTableLabel(listDate)}</td>
                         <td className="cell-category"><span className="text-secondary strong">{group.salesChannelIcon ?? '  •  '} {group.salesChannel}</span></td>
                         {!hideCustomer ? <td className="cell-supplier">Registratore di cassa</td> : null}
                         {/*<td>{fiscalBadgeLabel(group)}</td>*/}
@@ -537,14 +539,16 @@ export default function IncomesList({
                             <span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span>
                         </td>
                         <td className="cell-invoice-state"><span className="badge badge-color tone-muted">✕</span></td>
-                        <td className="cell-order-date">{compactDateTableLabel(group.latestCreditDate)}</td>
+                        <td className="cell-order-date">{compactDateTableLabel(listDate)}</td>
                     </tr>;
                     if (!groupReceipts?.length) return summary;
-                    const receiptRows = groupReceipts.map(receipt => <tr key={receipt.id} className="clickable-desktop-row"
+                    const receiptRows = groupReceipts.map(receipt => {
+                        const receiptDate = receiptListDate(new Date(receipt.creditDate), timeZone);
+                        return <tr key={receipt.id} className="clickable-desktop-row"
                             data-sort-row={groupReceipts.length === 1 ? true : undefined}
                             data-sort-billing-period={String(group.billingYear * 12 + group.billingMonth)}
-                            data-sort-order-date={dateSortValue(new Date(receipt.creditDate))}
-                            data-sort-credit-date={dateSortValue(new Date(receipt.creditDate))}
+                            data-sort-order-date={dateSortValue(receiptDate)}
+                            data-sort-credit-date={dateSortValue(receiptDate)}
                             data-sort-sales-channel={receipt.salesChannel}
                             data-sort-customer="Registratore di cassa"
                             data-sort-fiscal={receipt.isFiscal ? '1' : '0'}
@@ -556,7 +560,7 @@ export default function IncomesList({
                             data-income-receipt-id={receipt.id} tabIndex={0} aria-haspopup="dialog" aria-label={`Apri dettaglio scontrino ${receipt.id}`}>
                             <td className="cell-option"><input type="checkbox" name="ids" form="cashRegisterReceiptBulkForm" value={receipt.id} aria-label={`Seleziona scontrino ${receipt.id}`}/></td>
                             <td className="cell-billing-period">{formatPeriod(group.billingMonth, group.billingYear)}</td>
-                            <td className="cell-order-date">{compactDateTableLabel(new Date(receipt.creditDate))}</td>
+                            <td className="cell-order-date">{compactDateTableLabel(receiptDate)}</td>
                             <td className="cell-category"><span className="text-secondary strong">{receipt.salesChannelIcon ?? '  •  '} {receipt.salesChannel}</span></td>
                             {!hideCustomer && <td className="cell-supplier">Registratore di cassa</td>}
                             <td className="cell-fiscal">{vatBadgeLabel({...group, isFiscal: receipt.isFiscal, mixedFiscal: receipt.mixed, vatRates: receipt.vatLabel.split(' / ').map(rate => Number(rate.replace('%', '')))})}</td>
@@ -565,8 +569,9 @@ export default function IncomesList({
                             <td className="cell-description">{groupReceipts.length > 1 ? <DesktopReceiptDescription>{receipt.description?.trim() || `Scontrino #${receipt.id}`}</DesktopReceiptDescription> : receipt.description?.trim() || `Scontrino #${receipt.id}`}</td>
                             <td className="cell-credit-state"><span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span></td>
                             <td className="cell-invoice-state"><span className="badge badge-color tone-muted">✕</span></td>
-                            <td className="cell-order-date">{compactDateTableLabel(new Date(receipt.creditDate))}</td>
-                        </tr>);
+                            <td className="cell-order-date">{compactDateTableLabel(receiptDate)}</td>
+                        </tr>;
+                    });
                     if (groupReceipts.length === 1) return receiptRows[0];
                     return <DesktopReceiptGroup key={group.key} groupKey={group.key} storageKey={receiptStorageKey} summary={summary}>
                         {receiptRows}

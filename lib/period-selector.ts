@@ -32,7 +32,7 @@ export function quickPeriodLabel(value: string, now: Date) {
 
 // Use the same calendar year as the active search mode, before applying list filters.
 export function quickPeriodYears<T>(records: readonly T[], currentYear: number, yearOf: (record: T) => number | null | undefined) {
-  const years = new Set([String(currentYear)]);
+  const years = new Set([String(currentYear), String(currentYear - 1)]);
   for (const record of records) {
     const year = yearOf(record);
     if (year && year <= currentYear) years.add(String(year));

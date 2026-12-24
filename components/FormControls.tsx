@@ -92,6 +92,7 @@ export function SelectField({
 }
 
 type DateFieldProps = {
+  openOnClick?: boolean;
   label: string;
   name: string;
   value: string;
@@ -115,7 +116,7 @@ function datePresentation(value: string) {
   };
 }
 
-export function DateField({ label, name, value, onChange, hint, className = '', required, min, max, children }: DateFieldProps) {
+export function DateField({ openOnClick, label, name, value, onChange, hint, className = '', required, min, max, children }: DateFieldProps) {
   const generatedId = useId();
   const id = `${name}-${generatedId.replaceAll(':', '')}`;
   const inputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +128,16 @@ export function DateField({ label, name, value, onChange, hint, className = '', 
         ref={inputRef}
         id={id}
         type="date"
+        onClick={openOnClick ? event => {
+          const input = event.currentTarget;
+          if (!input.showPicker || input.matches(':disabled')) return;
+          try {
+            input.showPicker();
+            event.preventDefault();
+          } catch {
+            // Keep the native click behaviour if this browser cannot open the picker here.
+          }
+        } : undefined}
         name={name}
         value={value}
         onChange={event => onChange(event.currentTarget.value)}

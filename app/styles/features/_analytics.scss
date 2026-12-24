@@ -134,20 +134,6 @@
   }
 }
 
-.income-list-mobile-count {
-  display: none;
-}
-
-@media (max-width: 760px) {
-  .income-list-desktop-count {
-    display: none;
-  }
-
-  .income-list-mobile-count {
-    display: inline;
-  }
-}
-
 .income-type-switch.switch-toggle-field {
   width: fit-content;
 
@@ -6537,6 +6523,9 @@ html, body {
 
 .report-desktop-year-control {
   justify-self: end;
+  align-self: stretch;
+
+  .year-navigation-select, .quick-year-menu { height: 100%; }
 }
 
 .report-mobile-year-controls {

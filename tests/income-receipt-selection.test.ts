@@ -42,6 +42,7 @@ function setup(receiptsOnly = false, rows: 'both' | 'orders' | 'receipts' | 'emp
   });
   exports.default({returnTo: '/incomes?mobileList=1', receiptsOnly});
   return {header, incomes, receipts, group, mirror, incomeForm, receiptForm, selectIncome, selectReceipts,
+    editMany(formId: string) {listeners.get("bulk-edit-request")!({detail: {formId}}); return exports.default({returnTo: "/incomes"});},
     openDetail(id: number) {listeners.get('income-receipts:detail')!({detail: id}); return exports.default({returnTo: '/incomes'});},
     render() {return exports.default({returnTo: '/incomes'});},
     change(input: Input, checked: boolean) {input.checked = checked; listeners.get('change')!({target: input});}};
@@ -170,4 +171,16 @@ test('the actual results determine select-all even without the receipts-only fil
   }
   const empty = setup(false, 'empty');
   assert.ok(empty.header.disabled && empty.selectIncome.disabled && empty.selectReceipts.disabled);
+});
+
+test('bulk editor snapshots distinct receipt ids and ignores single selections and other forms', () => {
+  const app = setup();
+  app.change(app.receipts[0], true);
+  assert.equal(app.editMany(app.receiptForm.id), null);
+  app.change(app.group, true);
+  assert.equal(app.editMany(app.incomeForm.id), null);
+  const editor = app.editMany(app.receiptForm.id);
+  assert.equal(editor.type, '@/components/ReceiptBulkEditModal');
+  app.change(app.group, false);
+  assert.deepEqual(Array.from(editor.props.ids), [20, 21]);
 });

@@ -22,11 +22,11 @@ function nodes(tree: any): any[] {
     if (Array.isArray(tree)) return tree.flatMap(nodes);
     return [tree, ...nodes(tree.props?.children)];
 }
-function setup(kind: 'expenses' | 'incomes' = 'expenses', overrides: Record<string, unknown> = {}) {
+function setup(kind: 'expenses' | 'incomes' = 'expenses', overrides: Record<string, unknown> = {}, respond?: (data: FormData) => Promise<{ok: boolean; json: () => Promise<unknown>}>) {
     const state: any[] = [], refs: any[] = [], navigation: any[] = [];
     let stateIndex = 0, refIndex = 0;
     const exports: any = {};
-    runInNewContext(source, {exports, FormData, requestAnimationFrame: (callback: () => void) => callback(), fetch: async () => ({ok: true, json: async () => ({saved: true})}), require: (name: string) => {
+    runInNewContext(source, {exports, FormData, requestAnimationFrame: (callback: () => void) => callback(), fetch: async (_url: string, {body}: {body: FormData}) => respond ? respond(body) : {ok: true, json: async () => ({saved: true})}, require: (name: string) => {
         if (name === 'react') return {
             useState: (initial: unknown) => {
                 const index = stateIndex++;
@@ -112,6 +112,7 @@ test('da banco usa il form dedicato e conserva soltanto il primo pagamento nel p
     assert.equal(form.props.initialExpense.payments.length, 1);
     assert.equal(form.props.initialExpense.payments[0].id, 5);
     assert.equal(form.props.lockPayment, true);
+    assert.equal(form.props.lockPaymentDate, false);
     assert.equal(form.props.submitLabel, 'Verifica conversione');
     assert.equal(all.some(node => node.type === '@/components/ExpenseForm'), false);
 });
@@ -146,8 +147,63 @@ test('movimento generato: mostra ambito della conversione e condizioni da banco 
     all.find(node => node.type === './ExpenseTypeChoice').props.onSelectCounter();
     all = nodes(app.render());
     assert.ok(all.some(node => typeof node.props?.children === 'string' && node.props.children.includes('unico pagamento già registrato')));
+    assert.equal(all.find(node => node.type === './CounterExpenseForm').props.lockPaymentDate, true);
     all.find(node => node.type === './ExpenseTypeChoice').props.onSelect('payroll');
     const form = nodes(app.render()).find(node => node.type === '@/components/ExpenseForm');
     assert.equal(form.props.initialExpense.isRecurring, false);
     assert.equal(form.props.preserveLinkedRecords, true);
+});
+
+test('mobile payroll summary saves once with the verified form, without opening a second review', async () => {
+    const requests: Record<string, FormDataEntryValue>[] = [];
+    let saved = 0;
+    const app = setup('expenses', {onSaved: () => saved++}, async data => {
+        requests.push(Object.fromEntries(data));
+        return {ok: true, json: async () => requests.length === 1
+            ? {saved: false, reviewToken: 'validated', changes: []}
+            : {saved: true}};
+    });
+    nodes(app.render()).find(node => node.type === './ExpenseTypeChoice').props.onSelect('payroll');
+    nodes(app.render()).find(node => node.type === './MobileFormStickyActions').props.onNext();
+    const form = nodes(app.render()).find(node => node.type === '@/components/ExpenseForm');
+    const data = new FormData();
+    data.set('employeeId', '7');
+    form.props.mobileConversion.onSave(data);
+    form.props.mobileConversion.onSave(data);
+    await new Promise(resolve => setImmediate(resolve));
+    const common = {employeeId: '7', targetType: 'PAYROLL', snapshot: 'snapshot'};
+    assert.deepEqual(requests, [{...common, confirmed: 'false'}, {...common, confirmed: 'true', reviewToken: 'validated'}]);
+    assert.equal(saved, 1);
+    assert.ok(!nodes(app.render()).some(node => node.props?.className?.includes('record-conversion-review')));
+});
+
+test('failed mobile confirmation stays on the expense form and retries with a fresh verification', async () => {
+    let calls = 0, saved = 0;
+    const app = setup('expenses', {onSaved: () => saved++}, async data => {
+        calls++;
+        if (calls === 2) return {ok: false, json: async () => ({error: 'Dati modificati'})};
+        if (calls === 4) assert.equal(data.get('reviewToken'), 'token-3');
+        return {ok: true, json: async () => ({saved: calls === 4, reviewToken: 'token-' + calls, changes: []})};
+    });
+    nodes(app.render()).find(node => node.type === './ExpenseTypeChoice').props.onSelect('payroll');
+    nodes(app.render()).find(node => node.type === './MobileFormStickyActions').props.onNext();
+    const currentForm = () => nodes(app.render()).find(node => node.type === '@/components/ExpenseForm');
+    currentForm().props.mobileConversion.onSave(new FormData());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(saved, 0);
+    assert.equal(nodes(app.render()).find(node => node.props?.role === 'alert').props.children, 'Dati modificati');
+    assert.equal(currentForm().props.hideMobileActions, false);
+    assert.equal(currentForm().props.mobileConversion.busy, false);
+    currentForm().props.mobileConversion.onSave(new FormData());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(saved, 1);
+});
+
+test('desktop verification still waits for explicit confirmation', async () => {
+    const app = setup('expenses', {}, async () => ({ok: true, json: async () => ({saved: false, reviewToken: 'verified', changes: []})}));
+    nodes(app.render()).find(node => node.type === './ExpenseTypeChoice').props.onSelect('payroll');
+    const form = nodes(app.render()).find(node => node.type === '@/components/ExpenseForm');
+    form.props.onSubmitData(new FormData());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(nodes(app.render()).some(node => node.props?.className?.includes('record-conversion-review')));
 });

@@ -1,3 +1,4 @@
+import RecordFiltersReset from '@/components/RecordFiltersReset';
 import {linkedListContextEntries, resetRecordListHref} from '@/lib/linked-record-list';
 import {resolveExpenseSearch, matchesExpenseSearch, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/expenses-search';
 import InfoHint from '@/components/InfoHint';
@@ -193,15 +194,6 @@ function periodTotalsLabel({
     return value ? `Riepilogo ${formatDateTextInputLabel(value)}` : 'Riepilogo date selezionate';
 }
 
-function ActiveFilterSummary({items}: { items: Array<{ label: string; value: string }> }) {
-    return <div className="active-filter-summary">
-        <span className="active-filter-summary-title">Filtri attivi:</span>
-        {items.length ? items.map(item =>
-                <span className="active-filter-chip" key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>) :
-            <span className="active-filter-empty">nessun filtro impostato</span>}
-        <Link className="btn btn-lg btn-default reset-btn" href="/expenses"><span className="btn-icon">↺</span> Reset</Link>
-    </div>;
-}
 
 function optionLabel(options: Array<string[]>, value: string) {
     return options.find(option => option[0] === value)?.[1] ?? value;
@@ -601,7 +593,7 @@ export default async function ExpensesPage({searchParams}: {
             case 'invoiceStatus_asc':
                 return compareText(a.invoiceStatus, b.invoiceStatus, 'asc');
             case 'declared_desc':
-                return compareNumber(Number(a.isDeclared), Number(b.isDeclared), 'desc');
+                return compareNumber(Number(expenseAffectsFiscalProfit(a)), Number(expenseAffectsFiscalProfit(b)), 'desc');
             case 'electronicInvoice_desc':
                 return compareNumber(Number(a.hasElectronicInvoice), Number(b.hasElectronicInvoice), 'desc');
             case 'complete_desc':
@@ -805,7 +797,7 @@ export default async function ExpensesPage({searchParams}: {
             {activeFilterItems.length ? <div className="recurring-active-filters">
                 <div>
                     <div className="flex justify-start align-start">
-                        <span className="flex-grow recurring-active-filters-title">Filtri attivi</span><Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/expenses', filters, false)}><span className="btn-icon">×</span> Reset</Link>
+                        <span className="flex-grow recurring-active-filters-title">Filtri attivi</span><RecordFiltersReset href={resetRecordListHref('/expenses', filters, false)}/>
                     </div>
                     <div className="flex justify-end align-start">
                         <div className="recurring-active-filter-tags">{activeFilterItems.map(item =>

@@ -142,6 +142,7 @@ type Props = {
     submitLabel?: string;
     onCancel?: () => void;
     onSubmitData?: (data: FormData) => void;
+    mobileConversion?: {target: string; busy: boolean; generated?: boolean; onSave: (data: FormData) => void};
     preserveLinkedRecords?: boolean;
     onSaved?: () => void;
     onDeletePayment?: (paymentId: number) => Promise<void>;
@@ -485,6 +486,7 @@ export default function ExpenseForm({
                                         submitLabel = "Salva spesa",
                                         onCancel,
                                         onSubmitData,
+                                        mobileConversion,
                                         preserveLinkedRecords = false,
                                         onSaved,
                                         onDeletePayment,
@@ -946,7 +948,8 @@ export default function ExpenseForm({
             setSubmitError("Seleziona un periodo contabile valido.");
             return;
         }
-        if (window.matchMedia("(max-width: 900px)").matches) {
+        const mobile = window.matchMedia("(max-width: 900px)").matches;
+        if (mobile) {
             if (isPaymentOnlyMode || accountingOnly) {
                 if (accountingOnly ? !/^\d{4}-(0[1-9]|1[0-2])$/.test(billingPeriod) : !validateMobileStep()) {
                     event.preventDefault();
@@ -968,9 +971,10 @@ export default function ExpenseForm({
             setSubmitError(`I pagamenti registrati (${formatEuro(paidAmountValue)}) superano il totale da corrispondere (${formatEuro(amountValue)}, netto più compensi extra). Controlla gli importi prima di salvare.`);
             return;
         }
-        if (onSubmitData) {
+        const submitData = mobile && mobileStep === 6 && mobileConversion ? mobileConversion.onSave : onSubmitData;
+        if (submitData) {
             event.preventDefault();
-            onSubmitData(new FormData(event.currentTarget));
+            submitData(new FormData(event.currentTarget));
             return;
         }
         if (!onSaved) return;
@@ -1715,8 +1719,8 @@ export default function ExpenseForm({
                      aria-label="Riepilogo spesa">
                 <div className="record-review-heading">
                     <div>
-                        <span className="record-review-kicker">Controlla prima di salvare</span>
-                        <h3>Riepilogo della spesa</h3>
+                        <span className="record-review-kicker">{mobileConversion ? "Conversione in" : "Controlla prima di salvare"}</span>
+                        <h3>{mobileConversion?.target ?? "Riepilogo della spesa"}</h3>
                     </div>
                     <strong>{formatEuro(amountValue)}</strong>
                 </div>
@@ -1791,12 +1795,20 @@ export default function ExpenseForm({
                         className={residual > 0 ? "text-critical" : "text-ok"}>{formatEuro(residual)}</strong></span>
                     </div>
                 </div>}
-                <button className="btn btn-lg btn-default expense-review-attachments-button" type="button"
+                {mobileConversion ? <div className="record-review-grid">
+                    <div className="record-review-item wide">
+                        <i aria-hidden="true">ⓘ</i>
+                        <span>Effetti della conversione<strong>
+                            I campi specifici del tipo precedente verranno rimossi. Pagamenti e allegati resteranno collegati.
+                            {mobileConversion.generated && " La ricorrenza e le prossime occorrenze resteranno invariate."}
+                        </strong></span>
+                    </div>
+                </div> : <button className="btn btn-lg btn-default expense-review-attachments-button" type="button"
                         onClick={() => goToMobileStep(7)}>
                     <span className="btn-icon btn-icon-add">＋</span>
                     <span><strong>Allegati</strong><small>{attachmentCount ? `${attachmentCount} allegati selezionati` : "Aggiungi allegati opzionali"}</small></span>
                     <span className="btn-icon" aria-hidden="true">→</span>
-                </button>
+                </button>}
                 <label className="card full expense-review-notes expense-review-notes-mobile">
                     Note
                     <textarea
@@ -1894,13 +1906,13 @@ export default function ExpenseForm({
             {!hideMobileActions ? <MobileFormStickyActions
                 currentStep={accountingOnly || isPaymentOnlyMode ? 1 : mobileStep + (onBackToType ? mobileStepOffset : 0)}
                 submitStep={accountingOnly || isPaymentOnlyMode ? 1 : 6 + (onBackToType ? mobileStepOffset : 0)}
-                onBack={previousMobileStep}
+                onBack={() => {if (!mobileConversion?.busy) previousMobileStep();}}
                 onNext={nextMobileStep}
                 onCancel={onCancel}
                 cancelHref={cancelHref ?? "/expenses"}
                 backLabel={mobileStep === 7 ? "Riepilogo" : "Indietro"}
-                submitLabel={isPaymentOnlyMode ? "Salva pagamento" : submitLabel}
-                isSubmitting={isSubmitting}
+                submitLabel={isPaymentOnlyMode ? "Salva pagamento" : mobileConversion ? "Salva" : submitLabel}
+                isSubmitting={isSubmitting || mobileConversion?.busy}
                 nextDisabled={(mobileStep === 2 && (!Number.isFinite(amountValue) || amountValue <= 0)) ||
                     (mobileStep === 5 && partialInvoice && invoiced === null)}
                 submitDisabled={Boolean(attachmentError)}

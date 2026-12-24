@@ -1,11 +1,13 @@
 'use client';
 
 import {useLayoutEffect, useState} from 'react';
+import FloatingFeedback from '@/components/FloatingFeedback';
+import ReceiptBulkEditModal from '@/components/ReceiptBulkEditModal';
 import CashRegisterReceiptDetailModal from '@/components/CashRegisterReceiptDetailModal';
 import CashRegisterReceiptEditModal from '@/components/CashRegisterReceiptEditModal';
 
 export default function IncomeReceiptSelectionController({returnTo, receiptsOnly = false}: {returnTo: string; receiptsOnly?: boolean}) {
-  const [view, setView] = useState<{id: number; mode: 'detail' | 'edit'} | null>(null);
+  const [view, setView] = useState<{id: number; mode: 'detail' | 'edit'} | {mode: 'bulk'; ids: number[]} | {mode: 'saved'; count: number} | null>(null);
   useLayoutEffect(() => {
     const inputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ids"][form="incomeBulkForm"], input[name="ids"][form="cashRegisterReceiptBulkForm"]'));
     function sync() {
@@ -55,6 +57,13 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
     }
     const detail = (event: Event) => {const id = Number((event as CustomEvent<number>).detail); if (Number.isInteger(id) && id > 0) setView({id, mode: 'detail'});};
     const edit = (event: Event) => {const id = Number((event as CustomEvent<number>).detail); if (Number.isInteger(id) && id > 0) setView({id, mode: 'edit'});};
+    const bulkEdit = (event: Event) => {
+      const {formId} = (event as CustomEvent<{formId: string}>).detail;
+      if (formId !== 'cashRegisterReceiptBulkForm') return;
+      const ids = [...new Set(inputs().filter(input => input.form?.id === formId && input.checked && !input.disabled)
+        .map(input => Number(input.value)))];
+      if (ids.length > 1) setView({mode: 'bulk', ids});
+    };
     const clickEdit = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       const trigger = target?.closest<HTMLElement>('[data-receipt-edit-id]');
@@ -76,6 +85,7 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
       event.preventDefault();
       setView({id: Number(target.dataset.incomeReceiptId), mode: 'detail'});
     };
+    document.addEventListener('bulk-edit-request', bulkEdit);
     document.addEventListener('change', change, true);
     document.addEventListener('income-receipts:detail', detail);
     document.addEventListener('cash-register-receipt:edit', edit);
@@ -83,9 +93,17 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
     document.addEventListener('click', clickReceipt);
     document.addEventListener('keydown', keyReceipt);
     sync();
-    return () => {document.removeEventListener('change', change, true); document.removeEventListener('income-receipts:detail', detail); document.removeEventListener('cash-register-receipt:edit', edit); document.removeEventListener('click', clickEdit, true); document.removeEventListener('click', clickReceipt); document.removeEventListener('keydown', keyReceipt);};
+    return () => {document.removeEventListener('bulk-edit-request', bulkEdit); document.removeEventListener('change', change, true); document.removeEventListener('income-receipts:detail', detail); document.removeEventListener('cash-register-receipt:edit', edit); document.removeEventListener('click', clickEdit, true); document.removeEventListener('click', clickReceipt); document.removeEventListener('keydown', keyReceipt);};
   }, [returnTo, receiptsOnly]);
+  useLayoutEffect(() => {
+    if (view?.mode !== 'saved') return;
+    const timeout = window.setTimeout(() => setView(null), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [view]);
   if (!view) return null;
+  if (view.mode === 'saved') return <FloatingFeedback onClose={() => setView(null)}>{view.count === 1 ? '1 scontrino aggiornato.' : view.count + ' scontrini aggiornati.'}</FloatingFeedback>;
+  if (view.mode === 'bulk') return <ReceiptBulkEditModal ids={view.ids} onClose={() => setView(null)}
+    onSaved={count => setView({mode: 'saved', count})}/>;
   return view.mode === 'edit'
     ? <CashRegisterReceiptEditModal receiptId={view.id} onClose={() => setView(null)}/>
     : <CashRegisterReceiptDetailModal receiptId={view.id} returnTo={returnTo} onClose={() => setView(null)} onEdit={() => setView({id: view.id, mode: 'edit'})}/>;

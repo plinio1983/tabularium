@@ -23,7 +23,7 @@ function formSetup(edit = false, customOptions: Record<string, unknown> = {}) {
   let si = 0, ri = 0, saved = 0;
   let keyListener: ((event: any) => void) | undefined;
   const exports: any = {};
-  runInNewContext(formCode, {exports, crypto: {randomUUID: () => '00000000-0000-4000-8000-000000000000'}, Element: class {}, window: {matchMedia: () => ({matches: true}), addEventListener: (_name: string, callback: any) => {keyListener = callback;}, removeEventListener() {}}, fetch: async (url: string, options: any) => {
+  runInNewContext(formCode, {exports, FormData, crypto: {randomUUID: () => '00000000-0000-4000-8000-000000000000'}, Element: class {}, window: {matchMedia: () => ({matches: true}), addEventListener: (_name: string, callback: any) => {keyListener = callback;}, removeEventListener() {}}, fetch: async (url: string, options: any) => {
     requests.push({url, method: options.method, body: JSON.parse(options.body)}); return {ok: true, json: async () => ({saved: true})};
   }, require: (name: string) => {
     if (name === 'react') return {
@@ -217,4 +217,21 @@ test('counter mobile category is in final step; physical number keys enter amoun
   nodes(tree).find(node => node.type === './MobileFormStickyActions').props.onNext();
   tree = app.render();
   assert.equal(app.press('3'), false);
+});
+
+test('conversione da banco: data modificabile anche con metodo e conto bloccati', async () => {
+  const submitted: FormData[] = [];
+  const app = formSetup(true, {lockPayment: true, lockPaymentDate: false, onSubmitData: (data: FormData) => submitted.push(data)});
+  const tree = app.render();
+  const fieldset = nodes(tree).find(n => n.type === 'fieldset' && n.props.children[0]?.props?.name === 'counterDate');
+  assert.equal(fieldset.props.disabled, false);
+  const field = fieldset.props.children[0];
+  assert.equal(field.props.value, '2026-10-01');
+  assert.equal(field.props.openOnClick, true);
+  field.props.onChange('2027-01-01');
+  const next = app.render();
+  assert.equal(nodes(next).find(n => n.props?.name === 'counterMethod0').props.disabled, true);
+  nodes(next).find(n => n.type === './MobileFormStickyActions').props.onNext();
+  await app.render().props.onSubmit({preventDefault() {}});
+  assert.equal(submitted[0].get('paymentDate'), '2027-01-01T00:00:00.000Z');
 });

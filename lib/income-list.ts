@@ -1,3 +1,4 @@
+import {zonedCalendarParts} from './company-time';
 import {incomeFiscalAmount} from './cash-register-lines';
 export type IncomeCashRegisterGroup = {
   key: string;
@@ -98,4 +99,11 @@ export function prepareIncomeList<T extends IncomeListRecord>(incomes: T[]) {
       || a.paymentMethod.localeCompare(b.paymentMethod, 'it'));
 
   return {standardIncomes, cashRegisterGroups};
+}
+
+// Receipt timestamps are instants. List sorting and month headings use UTC calendar fields.
+export function receiptListDate(value: Date | null, timeZone: string) {
+  if (!value) return null;
+  const local = zonedCalendarParts(value, timeZone);
+  return local && new Date(Date.UTC(local.year, local.month - 1, local.day, local.hour, local.minute, local.second, value.getUTCMilliseconds()));
 }

@@ -7,6 +7,7 @@ import MonthlyReportIcon from '@/components/MonthlyReportIcon';
 import CashRegisterIcon from '@/components/CashRegisterIcon';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {lastCompletedMonthInTimeZone} from '@/lib/company-time';
+import {hasLinkedListContext} from '@/lib/live-search';
 import {isDocumentNavigationActive} from '@/lib/navigation';
 
 const persistedFilterKeys: Record<string, string> = {
@@ -81,7 +82,7 @@ function MainNavContent() {
     });
 
     const storageKey = persistedFilterKeys[pathname];
-    if (storageKey) {
+    if (storageKey && !hasLinkedListContext(searchParams)) {
       const search = searchParams.toString();
       const filteredSearch = filterSearch(search ? `?${search}` : '');
 

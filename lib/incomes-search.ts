@@ -218,6 +218,7 @@ export function matchesBillingPeriod(month: number, year: number, fromKey: numbe
 }
 
 export function matchesIsoDate(value: Date | null | undefined, from: string, to: string, timeZone: string, civilDate = false) {
+    if (!from && !to) return true;
     const formatted = value ? (civilDate ? calendarDateInput(value) : dateInputInTimeZone(timeZone, value)) : '';
     if (from && (!formatted || formatted < from)) return false;
     if (to && (!formatted || formatted > to)) return false;
@@ -290,10 +291,10 @@ export function resolveIncomeSearch(filters: SearchParams, timeZone: string, now
     };
 }
 
-export function matchesIncomeSearchPeriod(income: Pick<IncomeSearchRecord, 'orderDate' | 'creditDate' | 'billingMonth' | 'billingYear'>, search: ReturnType<typeof resolveIncomeSearch>) {
+export function matchesIncomeSearchPeriod(income: Pick<IncomeSearchRecord, 'incomeType' | 'orderDate' | 'creditDate' | 'billingMonth' | 'billingYear'>, search: ReturnType<typeof resolveIncomeSearch>) {
     // Quick periods describe orders; explicitly entered credit dates still describe credits.
     const date = search.quickDateFilter ? income.orderDate : income.creditDate;
-    return matchesIsoDate(date, search.creditDateFromFilter, search.creditDateToFilter, search.timeZone, true)
+    return matchesIsoDate(date, search.creditDateFromFilter, search.creditDateToFilter, search.timeZone, income.incomeType !== 'CASH_REGISTER')
         && matchesBillingPeriod(income.billingMonth, income.billingYear, search.billingPeriodFromKey, search.billingPeriodToKey);
 }
 
@@ -310,7 +311,7 @@ export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnTy
     if (search.customerIdFilter !== null && income.customerId !== search.customerIdFilter) return false;
     if (search.receiptsOnly && income.incomeType !== 'CASH_REGISTER') return false;
     if (!matchesIncomeSearchPeriod(income, search)) return false;
-    if (!matchesIsoDate(income.orderDate, orderDateFromFilter, orderDateToFilter, search.timeZone, true)) return false;
+    if (!matchesIsoDate(income.orderDate, orderDateFromFilter, orderDateToFilter, search.timeZone, income.incomeType !== 'CASH_REGISTER')) return false;
     if (useFiscalPeriodFilter && !income.isFiscal) return false;
     if (salesChannelFilter && income.salesChannelRef.name !== salesChannelFilter) return false;
     if (!amountMatchesFilter(Number(income.amount.toString()), amountFilterValue)) return false;
@@ -322,7 +323,14 @@ export function matchesIncomeSearch(income: IncomeSearchRecord, search: ReturnTy
     if (invoiceStatusModeFilter === 'not_emitted' && !matchesIncomeTask(income, 'missing_invoice')) return false;
     if (invoiceStatusFilter === 'not_emitted' && !matchesIncomeTask(income, 'missing_invoice')) return false;
     if (invoiceStatusFilter && invoiceStatusFilter !== 'not_emitted' && income.invoiceStatus !== invoiceStatusFilter) return false;
-    if (vatRateFilter && !(income.proforma ? proformaRates(income.proforma).includes(Number(vatRateFilter)) : income.receiptLines?.length ? income.receiptLines.some(line => line.isFiscal && Number(line.vatRate) === Number(vatRateFilter)) : Number(income.vatRate.toString()) === Number(vatRateFilter))) return false;
+    if (vatRateFilter) {
+        const rate = Number(vatRateFilter);
+        if (income.incomeType === 'CASH_REGISTER' && !income.isFiscal) return false;
+        const matchesRate = income.proforma ? proformaRates(income.proforma).includes(rate)
+            : income.receiptLines?.length ? income.receiptLines.some(line => line.isFiscal && Number(line.vatRate) === rate)
+            : Number(income.vatRate) === rate;
+        if (!matchesRate) return false;
+    }
     if (!matchesIsoDate(income.dueDate, dueDateFromFilter, dueDateToFilter, search.timeZone, true)) return false;
     if (creditStatusFilter === 'not_complete' && !matchesIncomeTask(income, 'uncredited')) return false;
     if (creditStatusFilter && creditStatusFilter !== 'not_complete' && incomeCreditState(income, search.now, search.timeZone) !== creditStatusFilter) return false;

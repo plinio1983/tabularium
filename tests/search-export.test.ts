@@ -260,3 +260,32 @@ test('il CSV degli incassi esporta totale accreditato e residuo con virgola e du
   assert.match(settled, /;"0,30";"0,00";/);
   assert.match(outstanding, /;"0,00";"1,00";/);
 });
+
+test('receipt dates use the company day for quick, order and credit filters across midnight', () => {
+  const instant = new Date('2026-09-30T22:15:00Z');
+  const receipt = income({incomeType: 'CASH_REGISTER', orderDate: instant, creditDate: instant});
+  const ordinary = income({orderDate: instant, creditDate: instant});
+  for (const filters of [
+    {creditDateFrom: '2026-10-01', creditDateTo: '2026-10-01'},
+    {orderDateFrom: '2026-10-01', orderDateTo: '2026-10-01'},
+  ]) {
+    const search = resolveIncomeSearch(filters, 'Europe/Rome', now, [], []);
+    assert.equal(matchesIncomeSearch(receipt, search), true);
+    assert.equal(matchesIncomeSearch(ordinary, search), false);
+  }
+  const quick = resolveIncomeSearch({dateQuick: 'month_10'}, 'Europe/Rome', new Date('2026-10-01T10:00Z'), [], []);
+  assert.equal(matchesIncomeSearch(receipt, quick), true);
+  assert.equal(matchesIncomeSearch(ordinary, quick), false);
+});
+
+test('zero VAT only matches fiscal receipt items, including receipts without stored lines', () => {
+  const search = incomeSearch({dateQuick: 'all', vatRate: '0'});
+  for (const isFiscal of [true, false]) {
+    const receipt = income({incomeType: 'CASH_REGISTER', isFiscal, vatRate: '0', receiptLines: []});
+    assert.equal(matchesIncomeSearch(receipt, search), isFiscal);
+    assert.equal(matchesIncomeSearch({...receipt, receiptLines: [{isFiscal, vatRate: 0}]}, search), isFiscal);
+  }
+  const mixed = income({incomeType: 'CASH_REGISTER', isFiscal: true, vatRate: 22,
+    receiptLines: [{isFiscal: false, vatRate: 0}, {isFiscal: true, vatRate: 22}]});
+  assert.equal(matchesIncomeSearch(mixed, search), false);
+});

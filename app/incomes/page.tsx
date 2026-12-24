@@ -1,3 +1,4 @@
+import RecordFiltersReset from '@/components/RecordFiltersReset';
 import {linkedListContextEntries, resetRecordListHref} from '@/lib/linked-record-list';
 import {incomeFiscalAmount, incomeVatAmount} from '@/lib/cash-register-lines';
 import {resolveIncomeSearch, matchesIncomeSearch, matchesIncomeSearchPeriod, inputDefault, fiscalQuarterRange, matchesBillingPeriod, matchesIsoDate} from '@/lib/incomes-search';
@@ -229,15 +230,6 @@ function fiscalBadge(value: boolean) {
     return <span className={`${badgeClass(item.className)} income-badge-compact`}>{label}</span>;
 }
 
-function ActiveFilterSummary({items}: { items: Array<{ label: string; value: string }> }) {
-    return <div className="active-filter-summary">
-        <span className="active-filter-summary-title">Filtri attivi:</span>
-        {items.length ? items.map(item =>
-                <span className="active-filter-chip" key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>) :
-            <span className="active-filter-empty">nessun filtro impostato</span>}
-        <Link className="btn btn-lg btn-default reset-btn" href="/incomes"><span className="btn-icon">↺</span> Reset</Link>
-    </div>;
-}
 
 function optionLabel(options: Array<string[]>, value: string) {
     return options.find(option => option[0] === value)?.[1] ?? value;
@@ -573,6 +565,7 @@ export default async function IncomesPage({searchParams}: {
     ].filter(Boolean) as Array<{ label: string; value: string }>;
 
     const mobileSort = inputDefault(filters, 'mobileSort') || incomeMobileSortOptions[0].value;
+    const listResultCount = receiptSummary?.count ?? standardFilteredIncomes.length + cashRegisterGroups.length;
     const mobileSortedIncomes = [...standardFilteredIncomes].sort((a, b) => {
         const billingA = ((a.billingYear ?? 0) * 100) + (a.billingMonth ?? 0);
         const billingB = ((b.billingYear ?? 0) * 100) + (b.billingMonth ?? 0);
@@ -658,7 +651,7 @@ export default async function IncomesPage({searchParams}: {
             defaultErrorMessage="Impossibile completare l’operazione."
         />
 
-        <MobileRecordViews kind="income" title="Lista incassi" count={receiptSummary?.count ?? standardFilteredIncomes.length + cashRegisterGroups.length} summary={<>
+        <MobileRecordViews kind="income" title="Lista incassi" count={listResultCount} summary={<>
 
         <div className="card record-list-card">
             <div className="mobile-page-title income-mobile-page-title">
@@ -753,7 +746,7 @@ export default async function IncomesPage({searchParams}: {
                             <span className="badge" key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>)}
                     </div>
                 </div>
-                <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href={resetRecordListHref('/incomes', filters, false)}><span className="btn-icon">×</span> Reset</Link>
+                <RecordFiltersReset href={resetRecordListHref('/incomes', filters, false)}/>
             </div> : null}
 
             <button type="button" className="btn btn-lg btn-primary income-mobile-summary-add" data-income-new>
@@ -770,8 +763,7 @@ export default async function IncomesPage({searchParams}: {
                 <div>
                     <h2>Lista incassi</h2>
                     <p className="muted record-list-results-summary">
-                        <span className={receiptSummary ? 'income-list-desktop-count' : undefined}>Risultati mostrati: {standardFilteredIncomes.length + cashRegisterGroups.length}</span>
-                        {receiptSummary && <span className="income-list-mobile-count">Risultati mostrati: {receiptSummary.count}</span>}
+                        <span>Risultati mostrati: {listResultCount}</span>
                     </p>
                 </div>
                 <MobileRecordCloseButton/>
@@ -874,7 +866,7 @@ export default async function IncomesPage({searchParams}: {
                     id: income.id, groupKey: incomeCashRegisterGroupKey(income), recurringIncomeId: income.recurringIncomeId,
                     description: income.description, amount: Number(income.amount), creditDate: income.creditDate!.toISOString(),
                     isFiscal: income.isFiscal, mixed: income.isFiscal && Number(income.receiptFiscalAmount ?? income.amount) < Number(income.amount),
-                    vatLabel: income.receiptLines.filter(line => line.isFiscal).map(line => `${line.vatRate}%`).join(' / ') || `${income.vatRate}%`,
+                    vatLabel: [...new Set(income.receiptLines.filter(line => line.isFiscal).map(line => `${line.vatRate}%`))].join(' / ') || `${income.vatRate}%`,
                     salesChannel: income.salesChannelRef.name, salesChannelIcon: income.salesChannelRef.icon, paymentMethod: income.paymentMethodRef.name, paymentMethodIcon: income.paymentMethodRef.icon,
                 }))}
                 cashRegisterGroups={cashRegisterGroups}

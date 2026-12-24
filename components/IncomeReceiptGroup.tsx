@@ -15,8 +15,8 @@ export type IncomeReceiptItem = {
   salesChannel: string; salesChannelIcon?: string | null; paymentMethod: string; paymentMethodIcon: string | null;
 };
 
-function mobileDateLabel(value: Date | string | null) {
-  return value ? new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'short', timeZone: 'UTC'}).format(new Date(value)).replace('.', '') : '-';
+function mobileDateLabel(value: Date | string | null, timeZone: string) {
+  return value ? new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'short', timeZone}).format(new Date(value)).replace('.', '') : '-';
 }
 function aggregateVatLabel(group: IncomeCashRegisterGroup) {
   return !group.isFiscal ? '—' : group.mixedFiscal ? 'Mista' : group.vatRates.length === 1 ? `${group.vatRates[0]}%` : 'Mista';
@@ -75,7 +75,7 @@ export default function IncomeReceiptGroup({group, receipts, mobile = false, hid
                 <span className="text-muted">&nbsp; • &nbsp;{formatMonthPeriod(group.billingMonth)}</span>
               </div>
               <div className="right-side"><span className="list-payment-icon">{receipt.paymentMethodIcon ?? '  •  '}</span>
-                <span className="ml-12 mobile-record-date text-pre">{mobileDateLabel(receipt.creditDate)}</span></div>
+                <span className="ml-12 mobile-record-date text-pre">{mobileDateLabel(receipt.creditDate, timeZone)}</span></div>
             </div>
             <div className="mobile-record-title-row">
               <MobileIncomeBadge income="receipt"/>
@@ -119,7 +119,7 @@ export default function IncomeReceiptGroup({group, receipts, mobile = false, hid
                                     <div className="right-side">
                                         <span className="list-payment-icon">{group.paymentMethodIcon ?? '  •  '}</span>
                                         <strong
-                                            className="ml-12 mobile-record-date text-pre">{mobileDateLabel(group.latestCreditDate)}</strong>
+                                            className="ml-12 mobile-record-date text-pre">{mobileDateLabel(group.latestCreditDate, timeZone)}</strong>
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row">

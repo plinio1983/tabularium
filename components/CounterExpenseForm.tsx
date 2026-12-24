@@ -8,7 +8,7 @@ import {DateField, FormField, SelectField} from './FormControls';
 import {CurrencyInput} from './CurrencyInput';
 import MobileFormStickyActions from './MobileFormStickyActions';
 import {useCompanyTimeZone} from './CompanyTimeZoneProvider';
-import {dateInputInTimeZone, zonedMidnightUtc} from '@/lib/company-time';
+import {calendarDateInput, dateInputInTimeZone, zonedMidnightUtc} from '@/lib/company-time';
 import {applyCurrencyInputKeyWithState, formatCurrencyInput, currencyInputToNumber} from '@/lib/currency-input';
 
 type Option = {id: number; name: string; code?: string; icon?: string | null; systemRole?: string | null; isFallback?: boolean | null; kind?: string; isPrimary?: boolean; isExpenseDefault?: boolean; cashRegisterDefaultBankId?: number | null};
@@ -18,15 +18,19 @@ type Props = {
   categories: Option[]; banks: Option[]; paymentMethods: Option[];
   initialExpense?: InitialExpense; initialDate?: string; mobileStepOffset?: number;
   hideMobileActions?: boolean; onBackToType?: () => void; onCancel?: () => void;
-  onSubmitData?: (data: FormData) => void; submitLabel?: string; lockPayment?: boolean;
+  onSubmitData?: (data: FormData) => void; submitLabel?: string; lockPayment?: boolean; lockPaymentDate?: boolean;
   onSaved?: () => void; cancelHref?: string; typeChoice?: ReactNode;
 };
 
-export default function CounterExpenseForm({categories, banks, paymentMethods, initialExpense, initialDate, mobileStepOffset = 0, hideMobileActions, onBackToType, onCancel, onSaved, onSubmitData, submitLabel, lockPayment, cancelHref = '/expenses', typeChoice}: Props) {
+export default function CounterExpenseForm({categories, banks, paymentMethods, initialExpense, initialDate, mobileStepOffset = 0, hideMobileActions, onBackToType, onCancel, onSaved, onSubmitData, submitLabel, lockPayment, lockPaymentDate, cancelHref = '/expenses', typeChoice}: Props) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const timeZone = useCompanyTimeZone();
-  const asDate = (value?: string | Date | null) => value ? dateInputInTimeZone(timeZone, new Date(value)) : initialDate ?? dateInputInTimeZone(timeZone);
+  const asDate = (value?: string | Date | null) => {
+    if (!value) return initialDate ?? dateInputInTimeZone(timeZone);
+    // Conversion uses the same civil dates as the original expense and its payments.
+    return onSubmitData ? calendarDateInput(value) : dateInputInTimeZone(timeZone, new Date(value));
+  };
   const [step, setStep] = useState(1);
   const [date, setDate] = useState(asDate(lockPayment ? initialExpense?.payments?.[0]?.paymentDate : initialExpense?.receivedDate));
   const [category, setCategory] = useState(String(initialExpense?.categoryId ?? categories.find(item => item.code === 'DEFAULT')?.id ?? categories[0]?.id ?? ''));
@@ -92,7 +96,7 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
     if (payments.some(row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date))) { setError('Inserisci una data valida per ogni pagamento.'); return; }
     const rows = payments.map(row => ({
       id: row.id, amount: payments.length === 1 ? numericAmount : Number(row.amount.replace(',', '.')),
-      paymentDate: zonedMidnightUtc(row.date, timeZone).toISOString(),
+      paymentDate: (onSubmitData ? new Date(date) : zonedMidnightUtc(row.date, timeZone)).toISOString(),
       paymentMethodId: Number(row.method), bankId: methods.find(method => method.id === Number(row.method))?.systemRole === 'CASH' ? null : Number(row.bank) || null
     }));
     if (rows.some(row => !row.paymentMethodId || !Number.isFinite(row.amount) || row.amount <= 0 || (methods.find(method => method.id === row.paymentMethodId)?.systemRole !== 'CASH' && !row.bankId))) {
@@ -141,7 +145,11 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
     <details className="form-section full app-form-wizard-split-section app-form-wizard-step app-form-wizard-step-1" open>
       <summary><span>Dati della spesa</span></summary>
       <div className="form-section-grid">
-        <fieldset disabled={lockPayment} style={{border: 0, padding: 0, margin: 0}}><DateField label="Data" name="counterDate" value={date} onChange={value => {setDate(value); if (payments.length === 1) updatePayment(0, {date: value});}} required/></fieldset>
+        <fieldset disabled={busy || lockPaymentDate} style={{border: 0, padding: 0, margin: 0}}>
+          <DateField label="Data" name="counterDate" value={date} openOnClick={Boolean(onSubmitData)} required
+            onChange={value => {setDate(value); if (payments.length === 1) updatePayment(0, {date: value});}}/>
+          {lockPaymentDate && <small className="muted">La conversione di una spesa ricorrente conserva la data del pagamento.</small>}
+        </fieldset>
         <SelectField label="Categoria" icon="▦" name="counterCategory" className="hidden-md-down" value={category} onChange={setCategory} disabled={busy} options={categories.map(item => ({value: item.id, label: `${item.icon ?? ''} ${item.name}`}))}/>
         <div className="full hidden-md-up amount-fiscal-layout">
           <div className="expense-wizard-amount-entry amount-fiscal-entry">

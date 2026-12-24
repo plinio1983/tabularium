@@ -7,7 +7,7 @@ import type {Prisma} from '@/generated/prisma/client';
 import {getWorkspaceApiAccess, workspaceOperationalRoles} from '@/lib/auth';
 import {resolveExpenseAmounts, resolvePayrollPeriod} from '@/lib/payroll-expense';
 import {assertCoveredAmount, canConvertExpense, canConvertIncome, conversionLabels} from '@/lib/record-conversion';
-import {yearMonthInTimeZone} from '@/lib/company-time';
+import {calendarDateInput, yearMonthInTimeZone} from '@/lib/company-time';
 
 export const conversionExpenseInclude = {payments: {orderBy: {id: 'asc' as const}}, attachments: {orderBy: {id: 'asc' as const}}};
 export const conversionIncomeInclude = {receiptLines: {orderBy: {position: 'asc' as const}}, credits: {orderBy: {id: 'asc' as const}}, attachments: {orderBy: {id: 'asc' as const}}};
@@ -110,7 +110,9 @@ async function counterExpenseData(tx: Tx, source: ConversionExpense, raw: Record
         || Math.abs(Number(source.amount) - input.amount) > 0.005)) {
         throw new ConversionError('Per convertire una spesa generata da una ricorrenza in una spesa da banco serve un unico pagamento già registrato per l’intero importo. La conversione non crea o modifica pagamenti.');
     }
-    const paymentDate = first ? first.paymentDate : new Date(input.paymentDate);
+    const selectedDate = new Date(input.paymentDate);
+    const keepDate = generated || (first && calendarDateInput(first.paymentDate) === calendarDateInput(selectedDate));
+    const paymentDate = keepDate ? first.paymentDate : selectedDate;
     if (!paymentDate) throw new ConversionError('Il primo pagamento non ha una data. Completa il pagamento prima della conversione.');
     const method = await tx.paymentMethod.findFirst({where: {id: first ? first.paymentMethodId : input.paymentMethodId, workspaceId, kind: {in: ['EXPENSE', 'BOTH']}}});
     if (!method) throw new ConversionError('Metodo di pagamento non valido.');
@@ -122,7 +124,7 @@ async function counterExpenseData(tx: Tx, source: ConversionExpense, raw: Record
     if (input.isDeclared && ![0, 4, 10, 22].includes(input.vatRate)) throw new ConversionError('Aliquota IVA non valida.');
     const company = await tx.company.findFirst({where: {id: companyId, workspaceId}});
     if (!company) throw new ConversionError('Società non disponibile.');
-    const period = yearMonthInTimeZone(company.timeZone, paymentDate);
+    const period = yearMonthInTimeZone(generated ? company.timeZone : 'UTC', paymentDate);
     return {expenseType: 'COUNTER' as const, amount: input.amount, merchant: supplier.businessName, supplierId: supplier.id,
         employeeId: null, taxAuthorityId: null, categoryId: input.categoryId, description: input.description || 'Spesa da banco',
         payrollNetAmount: null, payrollExtraCompensation: null, payrollGrossAmount: null, payrollEmployerCost: null,
@@ -130,7 +132,7 @@ async function counterExpenseData(tx: Tx, source: ConversionExpense, raw: Record
         ...period, isDeclared: input.isDeclared, vatRate: input.isDeclared ? input.vatRate : 0,
         hasElectronicInvoice: false, invoiceStatus: 'NON_PREVISTA' as const, invoicedAmount: null, affectsFiscalProfit: false,
         paidAmount: input.amount, isComplete: true, paymentStatus: 'COMPLETATO' as const,
-        ...(generated ? {} : {payments: first ? {update: {where: {id: first.id}, data: {amount: input.amount, bankId}},
+        ...(generated ? {} : {payments: first ? {update: {where: {id: first.id}, data: {amount: input.amount, paymentDate, bankId}},
             deleteMany: {id: {in: source.payments.slice(1).map(payment => payment.id)}}}
             : {create: {amount: input.amount, paymentDate, paymentMethodId: method.id, bankId}}})
     };

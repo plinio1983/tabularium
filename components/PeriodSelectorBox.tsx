@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useState, type ReactNode} from 'react';
+import YearDropdown from '@/components/YearDropdown';
 import OptionPicker from '@/components/OptionPicker';
 import FilterIcon from '@/components/FilterIcon';
 import {defaultQuickPeriod, periodOptions, quickPeriodButtons, quickPeriodTarget, quickPeriodLabel, isRollingPeriod} from '@/lib/period-selector';
@@ -21,6 +22,24 @@ type Props = {
   onOpenFilters: () => void;
 };
 
+function QuickYearPicker({years, value, allowReselect, onChange}: {
+  years: string[]; value: string; allowReselect: boolean; onChange: (year: string) => void;
+}) {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 761px)');
+    const sync = () => setDesktop(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  if (!desktop) return <OptionPicker title="Seleziona anno" label="Anno" columns={3} value={value}
+    allowReselect={allowReselect} options={years.map(value => ({value}))} onChange={onChange}/>;
+
+  return <YearDropdown years={years} value={value} allowReselect={allowReselect} onChange={onChange}/>;
+}
+
 export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodFilter = false, inactivePeriodLabel, companyNow, label, years: availableYears, headingControl, footerControl, externalDesktopFilter = false, quickButtons = quickPeriodButtons, onSelect, onOpenFilters}: Props) {
   const [pendingQuickButton, setPendingQuickButton] = useState<string | null>(null);
   useEffect(() => setPendingQuickButton(null), [dateQuick, dateYear, inactivePeriodLabel]);
@@ -30,8 +49,8 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
   const years = Array.from(new Set([...(availableYears ?? Array.from({length: 8}, (_, index) => String(companyNow.getFullYear() - index))), currentQuickYear])).sort((a, b) => Number(b) - Number(a));
   const periodIgnoresYear = filterOnly || Boolean(inactivePeriodLabel) || currentQuickValue === 'custom' || currentQuickValue === 'all' || isRollingPeriod(currentQuickValue);
   const yearControl = availableYears
-    ? <OptionPicker title="Seleziona anno" label="Anno" columns={3} value={currentQuickYear} allowReselect={periodIgnoresYear}
-        options={years.map(value => ({value}))} onChange={year => onSelect(periodIgnoresYear ? 'year_to_date' : currentQuickValue, year)}/>
+    ? <QuickYearPicker years={years} value={currentQuickYear} allowReselect={periodIgnoresYear}
+        onChange={year => onSelect(periodIgnoresYear ? 'year_to_date' : currentQuickValue, year)}/>
     : <select aria-label="Anno" value={currentQuickYear} disabled={periodIgnoresYear}
         onChange={event => onSelect(currentQuickValue, event.currentTarget.value)}>
         {years.map(year => <option key={year} value={year}>{year}</option>)}

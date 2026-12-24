@@ -1,6 +1,7 @@
 'use client';
 
 import LinkedListContextFields from '@/components/LinkedListContextFields';
+import {prepareRecordFilterReset} from '@/lib/live-search';
 import {resetRecordListHref} from '@/lib/linked-record-list';
 
 import { useId, useState, type ReactNode } from "react";
@@ -269,7 +270,12 @@ export default function IncomeFiltersDrawer({
   }
 
   const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri incassi" panelClassName="record-filter-drawer-panel transaction-filter-drawer-panel income-filter-drawer-panel"
-    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push(resetRecordListHref('/incomes', filters, listAction));}}/>}>
+    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {
+      const href = resetRecordListHref('/incomes', filters, listAction);
+      prepareRecordFilterReset(href);
+      setOpen(false);
+      router.push(href);
+    }}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters income-drawer-filters" action="/incomes" method="get" onSubmit={handleFiltersSubmit} onChange={handleFiltersChange}>
         <LinkedListContextFields filters={filters}/>
         {inputDefault(filters, "accountingYear") && <FilterField label="Anno contabile" icon="▦">

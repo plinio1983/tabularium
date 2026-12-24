@@ -2,7 +2,7 @@ import MobileIncomeBadge from '@/components/MobileIncomeBadge';
 import {proformaRates} from '@/lib/proforma';
 import IncomeSelectAllMenu from '@/components/IncomeSelectAllMenu';
 import IncomeReceiptGroup, {type IncomeReceiptItem} from '@/components/IncomeReceiptGroup';
-import {prepareMobileReceiptGroups} from '@/lib/income-list';
+import {receiptListDate, prepareMobileReceiptGroups} from '@/lib/income-list';
 import IncomeReceiptSelectionController from '@/components/IncomeReceiptSelectionController';
 import ReceiptBulkActions from '@/components/ReceiptBulkActions';
 import SearchExportButton from '@/components/SearchExportButton';
@@ -328,14 +328,15 @@ export default function MobileIncomesList({
 
         <div className="income-mobile-list mobile-record-list" aria-label="Lista incassi mobile">
             <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...mobileReceiptGroups.map(({group, members}) => {
+                const listDate = receiptListDate(group.latestCreditDate, timeZone);
                 const fiscalStyle = group.isFiscal ? fiscalStyles.yes : fiscalStyles.no;
                 const vatStyle = vatStyles[String(Number(group.vatRates))] ?? vatStyles['0'];
                 return {
                     key: `cash-${group.key}`,
                     value: listDateValue({
                         ...group,
-                        creditDate: group.latestCreditDate,
-                        orderDate: group.latestCreditDate
+                        creditDate: listDate,
+                        orderDate: listDate
                     }, dateSort),
                     content: members ? <IncomeReceiptGroup mobile group={group} receipts={members} timeZone={timeZone} storageKey={receiptStorageKey}/> : <div className="income-mobile-item mobile-record-item cash-register-aggregate-mobile-item"
                                   key={`mobile-cash-${group.key}`}>
@@ -359,7 +360,7 @@ export default function MobileIncomesList({
                                     <div className="right-side">
                                         <span className="list-payment-icon">{group.paymentMethodIcon ?? '  •  '}</span>
                                         <strong
-                                            className="ml-12 mobile-record-date text-pre">{mobileDateLabel(group.latestCreditDate)}</strong>
+                                            className="ml-12 mobile-record-date text-pre">{mobileDateLabel(listDate)}</strong>
                                     </div>
                                 </div>
                                 <div className="mobile-record-title-row">
@@ -499,13 +500,14 @@ export default function MobileIncomesList({
                 </thead>
                 <tbody>
                 {cashRegisterGroups.map(group => {
+                    const listDate = receiptListDate(group.latestCreditDate, timeZone);
                     const credited = incomeCreditStatusStyles.ACCREDITATO;
                     return <tr className="clickable-desktop-row cash-register-aggregate-table-row"
                                data-row-href={cashRegisterGroupHref(group)}
                                data-sort-row
                                data-sort-billing-period={String(group.billingYear * 12 + group.billingMonth)}
-                               data-sort-order-date={dateSortValue(group.latestCreditDate)}
-                               data-sort-credit-date={dateSortValue(group.latestCreditDate)}
+                               data-sort-order-date={dateSortValue(listDate)}
+                               data-sort-credit-date={dateSortValue(listDate)}
                                data-sort-sales-channel={group.salesChannel}
                                data-sort-customer="Registratore di cassa"
                                data-sort-fiscal={group.isFiscal ? '1' : '0'}
@@ -521,7 +523,7 @@ export default function MobileIncomesList({
                                    aria-label="I cumulativi degli scontrini non sono selezionabili"/>
                         </td>
                         <td>{formatPeriod(group.billingMonth, group.billingYear)}</td>
-                        <td>{compactDateTableLabel(group.latestCreditDate)}</td>
+                        <td>{compactDateTableLabel(listDate)}</td>
                         <td>{group.salesChannelIcon ?? '  •  '} {group.salesChannel}</td>
                         {!hideCustomer ? <td>🧾 Registratore di cassa</td> : null}
                         {/*<td>{fiscalBadgeLabel(group)}</td>*/}
@@ -536,7 +538,7 @@ export default function MobileIncomesList({
                             <span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span>
                         </td>
                         <td className="text-center"><span className="badge badge-color tone-muted">✕</span></td>
-                        <td className="text-center">{compactDateTableLabel(group.latestCreditDate)}</td>
+                        <td className="text-center">{compactDateTableLabel(listDate)}</td>
                     </tr>;
                 })}
                 {incomes.map(income => {

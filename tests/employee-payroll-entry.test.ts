@@ -15,6 +15,7 @@ function render(name: string, props: Record<string, unknown>) {
     if (name === 'react') return {useState: (initial: any) => [typeof initial === 'function' ? initial() : initial, () => undefined], useEffect() {}, useId: () => 'payroll'};
     if (name === 'next/navigation') return {useRouter: () => ({refresh() {}})};
     if (name === 'react/jsx-runtime') return require(name);
+    if (name.startsWith('@/lib/')) return require(name);
     return {__esModule: true, default: name};
   }});
   return exports.default(props);
@@ -61,4 +62,19 @@ test('supplier creation starts with a single expense and prefilled supplier with
   assert.equal(form.props.mobileStepOffset, 0);
   assert.equal(form.props.hideTypeChoice, true);
   assert.ok(form.props.recurrenceControl);
+});
+
+test('mobile expense list uses the payroll fiscal impact flag for both badge text and colour', () => {
+  const expenses = [true, false].map((affectsFiscalProfit, index) => ({
+    id: index + 1, expenseType: 'PAYROLL', isDeclared: false, affectsFiscalProfit,
+    amount: 1500, vatRate: 0, month: 12, year: 2026, paymentStatus: 'DA_PAGARE', invoiceStatus: 'NON_PREVISTA'
+  }));
+  const tree = render('ExpensesList', {expenses, mobileExpenses: expenses, returnTo: '/expenses'});
+  const {records} = nodes(tree).find(node => node.type === '@/components/MonthGroupedRecords').props;
+  for (const [index, expense] of expenses.entries()) {
+    const meta = nodes(records[index].content).find(node => node.props?.className?.includes('mobile-record-meta-left'));
+    const badge = nodes(meta).find(node => node.type === 'span');
+    assert.equal(badge.props.children, expense.affectsFiscalProfit ? '✓ Fisc.' : '✕ Non Fisc');
+    assert.equal(badge.props.className, expense.affectsFiscalProfit ? 'text-primary strong' : 'text-muted strong');
+  }
 });

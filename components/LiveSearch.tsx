@@ -3,7 +3,7 @@
 import {useEffect, useId, useRef, useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import SearchIcon from '@/components/SearchIcon';
-import {liveSearchParams} from '@/lib/live-search';
+import {hasLinkedListContext, liveSearchParams, recordFilterResetEvent} from '@/lib/live-search';
 
 type Props = {name: string; label: string; placeholder: string};
 const storagePaths = new Set(['/expenses', '/incomes', '/suppliers', '/product-trackings']);
@@ -46,7 +46,19 @@ export default function LiveSearch({name, label, placeholder}: Props) {
     setValue(new URLSearchParams(query).get(name) ?? '');
   }, [query, name]);
 
-  useEffect(() => () => cancelTimer(), []);
+  useEffect(() => {
+    function reset() {
+      cancelTimer();
+      requested.current.clear();
+      setWaiting(false);
+      setValue('');
+    }
+    window.addEventListener(recordFilterResetEvent, reset);
+    return () => {
+      window.removeEventListener(recordFilterResetEvent, reset);
+      cancelTimer();
+    };
+  }, []);
 
   useEffect(() => {
     if (!pending) requested.current.clear();
@@ -56,7 +68,7 @@ export default function LiveSearch({name, label, placeholder}: Props) {
     if (!storagePaths.has(pathname)) return;
     // Entity-linked navigation must not overwrite or restore global saved filters.
     const context = new URLSearchParams(query);
-    if (['supplierId', 'employeeId', 'customerId', 'listReturnTo'].some(key => context.has(key))) return;
+    if (hasLinkedListContext(context)) return;
     const storageKey = `dmsAccounting.${pathname.slice(1)}.filters`;
     const params = liveSearchParams(query, name, new URLSearchParams(query).get(name) ?? '');
     params.delete('mobileList');
