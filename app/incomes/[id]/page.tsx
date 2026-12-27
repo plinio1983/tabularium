@@ -14,6 +14,7 @@ import DetailActionsBar from '@/components/DetailActionsBar';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {prisma} from '@/lib/prisma';
+import RecurringIncomeEditModal from '@/components/RecurringIncomeEditModal';
 import IncomeEditModalController from '@/components/IncomeEditModalController';
 import DetailBackButton from '@/components/DetailBackButton';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
@@ -98,6 +99,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
         prisma.income.findFirst({
             where: {id: Number(id), workspaceId: current.workspace.id, companyId: current.company.id},
             include: {
+                recurringIncome: hasWorkspaceRole(current.membership.role, workspaceOperationalRoles),
                 paymentMethodRef: true,
                 creditBank: true,
                 salesChannelRef: true,
@@ -113,7 +115,10 @@ export default async function IncomeDetailPage({params, searchParams}: {
         prisma.customer.findMany({where: {workspaceId: current.workspace.id}, orderBy: {businessName: 'asc'}})
     ]);
     if (!income) notFound();
-    const orderedBanks = orderBanks(banks);
+    const rule = income.recurringIncome;
+    const recurringIncome = rule && rule.workspaceId === current.workspace.id && rule.companyId === current.company.id
+        ? {...rule, amount: rule.amount.toString(), vatRate: rule.vatRate.toString()} : null;
+    const orderedBanks = orderBanks(banks).map(bank => ({...bank, isPrimary: bank.id === current.company.primaryBankId}));
     const incomePaymentMethods = orderPaymentMethods(paymentMethods, 'INCOME');
 
     const amount = Number(income.amount.toString());
@@ -170,7 +175,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
     return <div className="grid record-detail-page income-detail-page">
         <IncomeEditModalController
             returnTo={currentDetailReturnTo}
-            banks={orderedBanks.map(bank => ({id: bank.id, name: bank.name, icon: bank.icon, isFallback: bank.isFallback, isPrimary: bank.id === current.company.primaryBankId}))}
+            banks={orderedBanks.map(bank => ({id: bank.id, name: bank.name, icon: bank.icon, isFallback: bank.isFallback, isPrimary: bank.isPrimary}))}
             paymentMethods={incomePaymentMethods.map(method => ({
                 id: method.id,
                 name: method.name,
@@ -200,6 +205,12 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     <DetailActionsBar
                         primary={null}
                         secondary={<>
+                            {recurringIncome ? <RecurringIncomeEditModal items={[recurringIncome]} channels={salesChannels}
+                                customers={customers} methods={incomePaymentMethods} banks={orderedBanks}>
+                                <button className="btn btn-lg btn-option" type="button" data-recurring-income-edit-id={recurringIncome.id}>
+                                    <span className="btn-icon" aria-hidden="true">↻</span> Modifica ricorrenza
+                                </button>
+                            </RecurringIncomeEditModal> : null}
                             {proforma && income.proformaNumber && hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && <ProformaActions
                                 options={pdfPayments} id={income.id} number={income.proformaNumber} email={income.customer?.email ?? ''} company={current.company.name}/>}
                             <button className="btn btn-lg btn-option" type="button" data-income-copy-id={income.id}><span className="btn-icon">⧉</span> Copia</button>

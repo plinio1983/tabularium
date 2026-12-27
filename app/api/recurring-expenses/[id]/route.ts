@@ -178,5 +178,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     metadata: { amount: data.amount, cadence: data.cadence }, request
   });
 
-  return redirectToPath(appendFlash(redirectTarget(request, `/recurring-expenses/${recurringExpenseId}`), { saved: 'updated' }));
+  const target = redirectTarget(request, `/recurring-expenses/${recurringExpenseId}`);
+  return redirectToPath(appendFlash(target, { saved: target.startsWith('/expenses/') ? 'recurrence_updated' : 'updated' }));
 }

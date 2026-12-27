@@ -3,7 +3,7 @@ import {accountingMonthRange} from './period-selector';
 import type {Prisma} from '@/generated/prisma/client';
 import {calendarDateInput, civilDateInTimeZone, dateInputInTimeZone} from './company-time';
 import {isExpensePastDue} from './expense-calculations';
-import {expenseAffectsFiscalProfit} from './reports';
+import {expenseAffectsFiscalAccounting, expenseAffectsFiscalProfit} from './reports';
 import {isExpenseInvoiceNotReceived, isExpenseInvoiceReceived} from './expense-invoice';
 import {matchesExpenseMerchantSearch, matchesExpenseQuickSearch, matchesExpenseType} from './expense-list-filters';
 
@@ -331,7 +331,7 @@ export function matchesExpenseSearch(expense: ExpenseSearchRecord, search: Retur
 
     if (!matchesBillingPeriod(expense.month, expense.year, billingPeriodFromKey, billingPeriodToKey)) return false;
     if (!matchesIsoDate(expense.receivedDate, orderDateFromFilter, orderDateToFilter)) return false;
-    if (useFiscalPeriodFilter && !affectsFiscalResult) return false;
+    if (useFiscalPeriodFilter && !expenseAffectsFiscalAccounting(expense)) return false;
     if (categoryFilter && expense.category?.name !== categoryFilter) return false;
     if (!matchesExpenseType(expense, expenseTypeFilter)) return false;
     if (!matchesExpenseMerchantSearch(expense, merchantFilter)) return false;
@@ -350,6 +350,7 @@ export function matchesExpenseSearch(expense: ExpenseSearchRecord, search: Retur
     if (invoiceStatusFilter === 'not_received' && !isExpenseInvoiceNotReceived(expense)) return false;
     if (invoiceStatusFilter === 'received' && !isExpenseInvoiceReceived(expense)) return false;
     if (invoiceStatusFilter && !['received', 'not_received'].includes(invoiceStatusFilter) && expense.invoiceStatus !== invoiceStatusFilter) return false;
+    if (declaredFilter === 'undeclared' && expenseAffectsFiscalAccounting(expense)) return false;
     if (declaredFilter === 'yes' && !affectsFiscalResult) return false;
     if (declaredFilter === 'no' && affectsFiscalResult) return false;
     if (attachmentsFilter === 'with' && expense.attachments.length === 0) return false;

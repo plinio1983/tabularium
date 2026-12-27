@@ -56,6 +56,24 @@ test('shared expense search respects all filters and defaults used by the list',
   assert.equal(matchesExpenseSearch(expense({isDeclared: false}), fiscal), false);
 });
 
+test('Spese, periodo contabile annuale: il saldo IVA segue la competenza senza incidere sull’utile', () => {
+  const filters = {view: 'fiscale', billingPeriodQuick: 'year_to_date', billingPeriodYear: '2025'};
+  const search = resolveExpenseSearch(filters, 'Europe/Rome', now);
+  const settlement = expense({expenseType: 'VAT_SETTLEMENT', isDeclared: false, affectsFiscalProfit: false,
+    year: 2025, month: 12, receivedDate: date('2026-01-16')});
+  assert.equal(matchesExpenseSearch(settlement, search), true);
+  assert.equal(matchesExpenseSearch({...settlement, year: 2026}, search), false);
+  assert.equal(matchesExpenseSearch({...settlement, expenseType: 'STANDARD'}, search), false);
+  assert.equal(matchesExpenseSearch({...settlement, expenseType: 'TAX_CONTRIBUTION', affectsFiscalProfit: true}, search), true);
+  const undeclared = resolveExpenseSearch({dateQuick: 'all', declared: 'undeclared'}, 'Europe/Rome', now);
+  assert.equal(matchesExpenseSearch(settlement, undeclared), false);
+  assert.equal(matchesExpenseSearch({...settlement, expenseType: 'STANDARD'}, undeclared), true);
+  for (const declared of ['yes', 'no']) {
+    const filtered = resolveExpenseSearch({...filters, declared}, 'Europe/Rome', now);
+    assert.equal(matchesExpenseSearch(settlement, filtered), declared === 'no');
+  }
+});
+
 test('shared income search respects dates, fiscal status, amounts, credits and invoice filters', () => {
   const search = incomeSearch({creditDateFrom: '2026-09-01', creditDateTo: '2026-09-30', orderDateFrom: '2026-09-01', dueDateTo: '2026-10-01', salesChannel: 'Negozio', amount: '>= 200', paymentMethod: 'Bonifico', creditChannel: 'Banca', customerQuick: 'prodotti Alfa', fiscal: 'yes', invoiceStatus: 'not_emitted', vatRate: '22', creditStatus: 'SCADUTO'});
   assert.equal(matchesIncomeSearch(income(), search), true);

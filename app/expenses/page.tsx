@@ -24,7 +24,7 @@ import {stripFlashRecord, stripFlashSearchParams} from '@/lib/flash';
 import {isExpenseInvoiceNotReceived} from '@/lib/expense-invoice';
 import {compareDate, compareNumber, compareText} from '@/lib/mobile-sort';
 import LiveSearch from '@/components/LiveSearch';
-import {expenseAffectsFiscalProfit} from '@/lib/reports';
+import {expenseAffectsFiscalAccounting, expenseAffectsFiscalProfit} from '@/lib/reports';
 import {matchesExpenseMerchantSearch, matchesExpenseQuickSearch, matchesExpenseType} from '@/lib/expense-list-filters';
 
 const paymentStatusOptions = [
@@ -442,7 +442,7 @@ export default async function ExpensesPage({searchParams}: {
         const queryString = query.toString();
         return `/expenses${queryString ? `?${queryString}` : ''}`;
     };
-    const nonDeclaredTotalsHref = totalsFilterHref({declared: 'no'});
+    const nonDeclaredTotalsHref = totalsFilterHref({declared: 'undeclared'});
     const unpaidTotalsHref = totalsFilterHref({residual: 'open'});
     const invoicesNotReceivedHref = totalsFilterHref({declared: 'yes', invoiceStatus: 'not_received'});
     const overduePaymentsHref = totalsFilterHref({paymentStatus: 'overdue'});
@@ -503,7 +503,7 @@ export default async function ExpensesPage({searchParams}: {
         acc.toPay += residualAmount;
         acc.overdue += overdueResidualAmount;
         if (isExpensePastDue(expense, new Date(), current.company.timeZone)) acc.overdueCount += 1;
-        if (expense.isDeclared || expense.affectsFiscalProfit) {
+        if (expenseAffectsFiscalAccounting(expense)) {
             acc.declared += amount;
             if (isExpenseInvoiceNotReceived(expense)) acc.invoicesNotReceived += 1;
         } else {
@@ -661,7 +661,8 @@ export default async function ExpensesPage({searchParams}: {
             label: 'Stato fattura',
             value: optionLabel(invoiceStatusFilterLabels, invoiceStatusFilter || invoiceStatusModeFilter)
         },
-        declaredFilter && {label: 'Utile fiscale', value: declaredFilter === 'yes' ? 'Incide' : 'Non incide'},
+        declaredFilter === 'undeclared' ? {label: 'Spese', value: 'Non dichiarate'} :
+            declaredFilter && {label: 'Utile fiscale', value: declaredFilter === 'yes' ? 'Incide' : 'Non incide'},
         attachmentsFilter && {
             label: 'Allegati',
             value: attachmentsFilter === 'with' ? 'Con allegati' : 'Senza allegati'

@@ -633,12 +633,6 @@ export default function ExpenseForm({
                 ? ""
                 : addDaysToDateInput(initialOrderDate, 7, today),
     );
-    useEffect(() => {
-        if (!isVatSettlement || !billingPeriod) return;
-        const lastDay = lastDayOfMonthInput(billingPeriod);
-        if (!lastDay) return;
-        setDueDate(lastDay);
-    }, [isVatSettlement, billingPeriod]);
     const [invoicedAmount, setInvoicedAmount] = useState(formatCurrencyInput(initialExpense?.invoicedAmount));
     const [invoiceEdited, setInvoiceEdited] = useState(false);
     const [invoiceStatus, setInvoiceStatus] = useState(
@@ -1199,15 +1193,8 @@ export default function ExpenseForm({
                         label="Periodo contabile"
                         name="billingPeriod"
                         value={billingPeriod}
-                        onChange={(value) => {
-                            setBillingPeriod(value);
-                            const lastDay = lastDayOfMonthInput(value);
-                            if (lastDay) {
-                                setDueDate(lastDay);
-                            }
-                        }}
+                        onChange={setBillingPeriod}
                         required
-                        // hint="La scadenza viene impostata all’ultimo giorno del mese."
                     /> : null}
                 </div>
             </details>

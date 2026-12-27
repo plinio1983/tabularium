@@ -98,6 +98,7 @@ export default function RecurringExpenseDetailEditModalController({ categories, 
       event.preventDefault();
       event.stopPropagation();
       event.stopImmediatePropagation();
+      trigger.closest("details.detail-actions-menu")?.removeAttribute("open");
       openRecurringExpense(id);
     };
 

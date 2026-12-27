@@ -344,6 +344,7 @@ export default function ExpenseFiltersDrawer({
           <option value="">Tutte</option>
           <option value="yes">Incide</option>
           <option value="no">Non incide</option>
+          {inputDefault(filters, 'declared') === 'undeclared' && <option value="undeclared">Spese non dichiarate</option>}
         </select></FilterField>
 
         <FilterField label="Allegati" icon="⌕"><select name="attachments" defaultValue={inputDefault(filters, "attachments")}>

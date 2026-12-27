@@ -107,6 +107,7 @@
   gap: 8px;
 }
 
+.cash-register-description,
 .cash-register-controls input[type="date"],
 .cash-register-controls select,
 .cash-register-actions.is-edit-mode select {
@@ -165,6 +166,7 @@
   background-repeat: no-repeat;
 }
 
+.cash-register-description:focus-within,
 .cash-register-controls input[type="date"]:focus,
 .cash-register-controls select:focus,
 .cash-register-actions.is-edit-mode select:focus {
@@ -178,13 +180,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid #dbe3ee;
-  border-radius: 13px;
-  //background: #f8fafc;
   color: var(--accent);
-  box-shadow: 0 3px 10px rgba(15, 23, 42, .035);
 }
 
 .cash-register-description input {
@@ -198,19 +194,13 @@
   background: transparent;
   outline: 0;
   color: var(--text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 .cash-register-description input::placeholder {
   color: #94a3b8;
   font-weight: 650;
-}
-
-.cash-register-description:focus-within {
-  border-color: var(--accent);
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, .11);
 }
 
 .cash-register-description:has(input:disabled) {

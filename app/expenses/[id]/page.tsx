@@ -10,6 +10,7 @@ import DetailActionsBar from '@/components/DetailActionsBar';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {prisma} from '@/lib/prisma';
+import RecurringExpenseDetailEditModalController from '@/components/RecurringExpenseDetailEditModalController';
 import ExpenseDetailEditModalController from '@/components/ExpenseDetailEditModalController';
 import DetailBackButton from '@/components/DetailBackButton';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
@@ -139,6 +140,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
         savedMessages: {
             created: 'Spesa creata.',
             updated: 'Spesa aggiornata.',
+            recurrence_updated: 'Ricorrenza aggiornata.',
             invoice_emitted: 'Fattura impostata come emessa.',
             deleted: 'Spesa rimossa.'
         },
@@ -152,57 +154,62 @@ export default async function ExpenseDetailPage({params, searchParams}: {
         }
     };
 
+    const recurringExpenseId = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles)
+        ? expense.recurringExpenseId : null;
+    const editOptions = {
+        categories: orderedCategories.map(c => ({
+            id: c.id,
+            code: c.code,
+            name: c.name,
+            icon: c.icon,
+            isVatSettlementDefault: c.id === current.workspace.vatSettlementCategoryId
+        })),
+        banks: orderedBanks.map(b => ({
+            id: b.id,
+            name: b.name,
+            icon: b.icon,
+            isFallback: b.isFallback,
+            isPrimary: b.id === current.company.primaryBankId
+        })),
+        paymentMethods: expensePaymentMethods.map(method => ({
+            id: method.id,
+            name: method.name,
+            icon: method.icon,
+            kind: method.kind,
+            isFallback: method.isFallback,
+            systemRole: method.systemRole,
+            isExpenseDefault: method.isExpenseDefault,
+            cashRegisterDefaultBankId: method.cashRegisterDefaultBankId
+        })),
+        suppliers: suppliers.map(s => ({
+            id: s.id,
+            businessName: s.businessName,
+            alias: s.alias,
+            email: s.email,
+            vatNumber: s.vatNumber,
+            iban: s.iban,
+            pec: s.pec,
+            taxCodeSdi: s.taxCodeSdi,
+            internalNotes: s.internalNotes,
+            defaultExpenseCategoryId: s.defaultExpenseCategoryId,
+            defaultVatRate: s.defaultVatRate?.toString() ?? null,
+            systemRole: s.systemRole
+        })),
+        employees: employees.map(employee => ({
+            id: employee.id,
+            firstName: employee.firstName,
+            lastName: employee.lastName,
+            employeeCode: employee.employeeCode,
+            status: employee.status
+        })),
+        returnTo: currentDetailReturnTo,
+    };
+
     return <div className="grid record-detail-page expense-detail-page">
         {query.convert === '1' && !conversionUnavailableReason ?
             <RecordConversionPage kind="expenses" id={expense.id} returnHref={currentDetailReturnTo}/> : null}
-        <ExpenseDetailEditModalController
-            categories={orderedCategories.map(c => ({
-                id: c.id,
-                code: c.code,
-                name: c.name,
-                icon: c.icon,
-                isVatSettlementDefault: c.id === current.workspace.vatSettlementCategoryId
-            }))}
-            banks={orderedBanks.map(b => ({
-                id: b.id,
-                name: b.name,
-                icon: b.icon,
-                isFallback: b.isFallback,
-                isPrimary: b.id === current.company.primaryBankId
-            }))}
-            paymentMethods={expensePaymentMethods.map(method => ({
-                id: method.id,
-                name: method.name,
-                icon: method.icon,
-                kind: method.kind,
-                isFallback: method.isFallback,
-                systemRole: method.systemRole,
-                isExpenseDefault: method.isExpenseDefault,
-                cashRegisterDefaultBankId: method.cashRegisterDefaultBankId
-            }))}
-            suppliers={suppliers.map(s => ({
-                id: s.id,
-                businessName: s.businessName,
-                alias: s.alias,
-                email: s.email,
-                vatNumber: s.vatNumber,
-                iban: s.iban,
-                pec: s.pec,
-                taxCodeSdi: s.taxCodeSdi,
-                internalNotes: s.internalNotes,
-                defaultExpenseCategoryId: s.defaultExpenseCategoryId,
-                defaultVatRate: s.defaultVatRate?.toString() ?? null,
-                systemRole: s.systemRole
-            }))}
-            employees={employees.map(employee => ({
-                id: employee.id,
-                firstName: employee.firstName,
-                lastName: employee.lastName,
-                employeeCode: employee.employeeCode,
-                status: employee.status
-            }))}
-            returnTo={currentDetailReturnTo}
-        />
+        <ExpenseDetailEditModalController {...editOptions}/>
+        {recurringExpenseId ? <RecurringExpenseDetailEditModalController {...editOptions}/> : null}
         <ActionFeedbackBanner
             searchParams={query}
             savedMessages={flashMessages.savedMessages}
@@ -251,6 +258,10 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                </button>
                                                                                                            </>}
                                                                                                            secondary={<>
+                                                                                                               {recurringExpenseId ? <button className="btn btn-lg btn-option" type="button"
+                                                                                                                   data-recurring-expense-detail-edit-id={recurringExpenseId}>
+                                                                                                                   <span className="btn-icon" aria-hidden="true">↻</span> Modifica ricorrenza
+                                                                                                               </button> : null}
                                                                                                                {conversionUnavailableReason ?
                                                                                                                    <div>
                                                                                                                        <button
