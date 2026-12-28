@@ -10,7 +10,7 @@ import * as time from '../lib/company-time';
 import {euro} from '../lib/money';
 const require = createRequire(import.meta.url);
 const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : tree?.props ? [tree, ...nodes(tree.props.children)] : [];
-function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes') {
+function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes', overrides = {}) {
   const states: any[] = [], refs: any[] = [], posts: any[] = [];
   const listeners = new Map<string, Function>();
   let index = 0, refIndex = 0, fail = false;
@@ -30,7 +30,7 @@ function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes
     if (name.endsWith('money')) return {euro};
     return require(name);
   }});
-  const props = {methods: [{id: 1, name: 'Cash', systemRole: 'CASH', icon: '€', defaultBankId: 1, bankRules: []}, {id: 2, name: 'Carta', systemRole: null, icon: '▣', defaultBankId: 2, bankRules: []}], banks: [{id: 1, name: 'Cassa'}], channels: [{id: 1, name: 'Negozio'}], categories: [{id: 1, name: 'Vendite'}], defaultCategoryId: 1, defaultChannelId: 1, primaryMethodId: 2, initialDate: '2026-10-14', mode, initialReceipt, returnTo};
+  const props = {methods: [{id: 1, name: 'Cash', systemRole: 'CASH', icon: '€', defaultBankId: 1, bankRules: []}, {id: 2, name: 'Carta', systemRole: null, icon: '▣', defaultBankId: 2, bankRules: []}], banks: [{id: 1, name: 'Cassa'}], channels: [{id: 1, name: 'Negozio'}], categories: [{id: 1, name: 'Vendite'}], defaultCategoryId: 1, defaultChannelId: 1, primaryMethodId: 2, initialDate: '2026-10-14', mode, initialReceipt, returnTo, ...overrides};
   const render = () => {index = 0; refIndex = 0; return nodes(exports.default(props));};
   const button = (label: string) => render().find(node => node.type === 'button' && (node.props.children === label || node.props['aria-label'] === label || Array.isArray(node.props.children) && (node.props.children.includes(label) || node.props.children.filter((part: any) => typeof part === 'string' || typeof part === 'number').join('').trim() === label)));
   return {render, button, posts, key(key: string, modifiers: Record<string, boolean> = {}) {const target = {matches: () => false, closest: () => null, focus() {}}; render().find(node => node.props['aria-label'] === 'Importo da aggiungere').props.ref.current = target; listeners.get('keydown')!({key, target, ...modifiers, preventDefault() {}});}, setFail() {fail = true;}, type(value: string) {for (const digit of value) button(digit).props.onClick();}};
@@ -286,4 +286,56 @@ test('closing a new receipt returns to the originating receipt view with its fil
     const close = app.render().find(node => node.props['aria-label'] === 'Chiudi');
     assert.equal(close.props.href, returnTo);
   }
+});
+
+function multiRegister() {
+  const app = setup('create', null, '/incomes', {
+    primaryMethodId: 3,
+    methods: [
+      {id: 2, name:'Carta', defaultBankId:2, bankRules:[{salesChannelId:1, bankId:3}]},
+      {id: 1, name:'Cash', systemRole:'CASH', defaultBankId:1, bankRules:[]},
+      {id: 3, name:'POS', defaultBankId:2, bankRules:[]}
+    ],
+    banks:[{id:1,name:'Cassa'}, {id:2,name:'Banca'}, {id:3,name:'Banca negozio'}]
+  });
+  app.type('1234');
+  return app;
+}
+
+test('la freccia mostra tutti i metodi, rispetta il canale e torna al pannello dopo annullamento', async () => {
+  const app = multiRegister();
+  const more = () => app.button('Tutti i metodi di pagamento');
+  app.button('Aggiungi').props.onClick();
+  assert.ok(app.button('Cash') && app.button('POS'));
+  assert.equal(app.button('Carta'), undefined);
+  more().props.onClick();
+  assert.equal(more().props['aria-expanded'], true);
+  assert.ok(app.render().some(node => node.props.children === 'Banca negozio'));
+  app.key('ArrowLeft'); app.key('ArrowDown'); app.key('Enter');
+  assert.ok(app.button('INCASSA'));
+  assert.ok(app.render().some(node => node.type === 'dd' && node.props.children === 'Banca negozio'));
+  app.button('Torna ai metodi di pagamento').props.onClick();
+  assert.equal(more().props['aria-expanded'], true);
+  app.key('Escape');
+  assert.equal(more().props['aria-expanded'], false);
+  assert.equal(more().props.disabled, false);
+  more().props.onClick();
+  app.key('ArrowRight'); app.key('Enter');
+  app.button('INCASSA').props.onClick();
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(app.posts.length, 1);
+  assert.equal(app.posts[0].paymentMethodId, 2);
+  assert.equal(app.posts[0].lines.length, 1);
+  assert.equal(app.render().some(node => node.props.role === 'dialog'), false);
+});
+
+test('la freccia non serve con due metodi e i non fiscali restano limitati a Cash', () => {
+  assert.equal(setup().button('Tutti i metodi di pagamento'), undefined);
+  const app = multiRegister();
+  app.button('Non Fisc.').props.onClick();
+  app.button('Aggiungi').props.onClick();
+  app.button('Tutti i metodi di pagamento').props.onClick();
+  assert.equal(app.button('POS').props.disabled, true);
+  app.key('ArrowRight'); app.key('Enter');
+  assert.ok(app.render().some(node => node.type === 'dd' && node.props.children === 'Cash'));
 });

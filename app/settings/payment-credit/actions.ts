@@ -17,7 +17,7 @@ function formChecked(formData: FormData, key: string) {
   return formData.get(key) === 'on';
 }
 
-function settingsError(code: string, origin?: 'methods' | 'banks'): never {
+function settingsError(code: string, origin?: 'methods' | 'banks' | 'register'): never {
   const section = origin ?? (code === 'cash_register_rule_bank'
     ? 'routing'
     : code.startsWith('method_')
@@ -190,7 +190,8 @@ export async function updatePaymentMethodAction(formData: FormData) {
   if (duplicate) settingsError('method_exists');
 
   const cashRegisterManaged = formData.get('cashRegisterManaged') === '1';
-  const cashRegisterEnabled = formData.get('cashRegisterEnabled') === 'on' && (kind === 'INCOME' || kind === 'BOTH');
+  if (method.systemRole === 'CASH' && kind === 'EXPENSE') settingsError('kind_invalid');
+  const cashRegisterEnabled = method.systemRole === 'CASH' || formData.get('cashRegisterEnabled') === 'on' && (kind === 'INCOME' || kind === 'BOTH');
   const makePrimary = formData.get('cashRegisterPrimary') === 'on' && cashRegisterEnabled && method.systemRole !== 'CASH';
   const cashRegisterDefaultBankId = cashRegisterManaged && cashRegisterEnabled
     ? await registerBankId(formData,current.workspace.id,method.systemRole === 'CASH') : null;
@@ -281,28 +282,54 @@ export async function updateCashRegisterBankRulesAction(formData: FormData) {
   ]);
   const bankIds = new Set(banks.map(bank => bank.id));
   const rules = methods.flatMap(method => channels.map(channel => {
-    const bankId = Number(formValue(formData, `rule_${method.id}_${channel.id}`));
-    if (!bankIds.has(bankId)) settingsError('cash_register_rule_bank');
-    return { methodId: method.id, channelId: channel.id, bankId };
+    const value = formValue(formData, `rule_${method.id}_${channel.id}`);
+    const bankId = value === 'default' ? null : Number(value);
+    if (bankId !== null && !bankIds.has(bankId)) settingsError('cash_register_rule_bank');
+    return { paymentMethodId: method.id, salesChannelId: channel.id, bankId };
   }));
 
-  await prisma.$transaction(rules.map(rule => prisma.cashRegisterBankRule.upsert({
-    where: {
-      workspaceId_paymentMethodId_salesChannelId: {
-        workspaceId: current.workspace.id,
-        paymentMethodId: rule.methodId,
-        salesChannelId: rule.channelId
-      }
-    },
-    update: { bankId: rule.bankId },
-    create: {
-      workspaceId: current.workspace.id,
-      paymentMethodId: rule.methodId,
-      salesChannelId: rule.channelId,
-      bankId: rule.bankId
-    }
-  })));
+  await prisma.$transaction(rules.map(({bankId, ...pair}) => {
+    const key = {workspaceId:current.workspace.id, ...pair};
+    if (bankId === null) return prisma.cashRegisterBankRule.deleteMany({where:key});
+    return prisma.cashRegisterBankRule.upsert({
+      where: {workspaceId_paymentMethodId_salesChannelId:key},
+      update: {bankId}, create: {...key, bankId}
+    });
+  }));
 
   refreshPaymentCreditPages();
   redirect(`${settingsPath}?section=routing&saved=cash_register_rules_updated`);
+}
+
+export async function saveRegisterMethods(formData: FormData) {
+  const {workspace} = await requireWorkspaceRole(workspaceManagementRoles, settingsPath);
+  const workspaceId = workspace.id;
+  const ids = new Set(formData.getAll('enabled').map(Number));
+  const quick = Number(formData.get('quick'));
+  await prisma.$transaction(async tx => {
+    const methods = await tx.paymentMethod.findMany({
+      where: {workspaceId, kind: {in: ['INCOME', 'BOTH']}},
+      select: {id:true, systemRole:true, cashRegisterEnabled:true, cashRegisterDefaultBankId:true}
+    });
+    const banks = await tx.bank.findMany({where:{workspaceId}, select:{id:true, name:true}});
+    const cashBank = banks.find(bank => bank.name === cashCreditChannelName);
+    const selected = methods.filter(method => method.systemRole !== 'CASH' && ids.has(method.id));
+    if (!cashBank || !methods.some(method => method.systemRole === 'CASH') ||
+        selected.length !== ids.size || (ids.size ? !ids.has(quick) : formData.has('quick'))) {
+      settingsError('cash_register_invalid', 'register');
+    }
+    const bankIds = new Set(banks.map(bank => bank.id));
+    for (const method of methods) {
+      const cash = method.systemRole === 'CASH';
+      const enabled = cash || ids.has(method.id);
+      const bankId = cash ? cashBank.id : enabled ? Number(formData.get(`bank_${method.id}`)) : null;
+      if (enabled && (!bankId || !bankIds.has(bankId))) settingsError('cash_register_bank', 'register');
+      if (enabled === method.cashRegisterEnabled && bankId === method.cashRegisterDefaultBankId) continue;
+      await tx.paymentMethod.update({where:{workspaceId, id:method.id},
+        data:{cashRegisterEnabled:enabled, cashRegisterDefaultBankId:bankId}});
+    }
+    await tx.workspace.update({where:{id:workspaceId}, data:{cashRegisterPrimaryPaymentMethodId:quick || null}});
+  });
+  refreshPaymentCreditPages();
+  redirect(`${settingsPath}?section=register&saved=cash_register_updated`);
 }

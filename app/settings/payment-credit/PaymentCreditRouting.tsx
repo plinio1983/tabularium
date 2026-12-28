@@ -5,17 +5,17 @@ import {SelectField} from '@/components/FormControls';
 import type {BankOption} from './PaymentCreditForm';
 import PaymentCreditModal, {SettingsSection, type Action} from './PaymentCreditModal';
 
-type Route = {id:number; name:string; channels:{name:string; icon:string|null; field:string; bankId:string}[]};
+type Route = {id:number; name:string; defaultBank:string; channels:{name:string; icon:string|null; field:string; bankId:string}[]};
 type Props = {routes:Route[]; banks:BankOption[]; action:Action};
 
 function RoutingForm({routes,banks,action,onClose}:Props & {onClose:()=>void}) {
   const [values,setValues] = useState(()=>Object.fromEntries(routes.flatMap(route=>
     route.channels.map(channel=>[channel.field,channel.bankId]))));
-  const options = [{value:'',label:'Seleziona banca'},...banks.map(b=>({value:String(b.id),label:[b.icon,b.name].filter(Boolean).join(' ')}))];
+  const options = banks.map(b=>({value:String(b.id),label:[b.icon,b.name].filter(Boolean).join(' ')}));
   return <PaymentCreditModal title="Modifica instradamento" action={action} submitLabel="Salva modifiche" onClose={onClose}>
     {routes.map(route=><SettingsSection key={route.id} title={route.name}>
       {route.channels.map(channel=><SelectField key={channel.field} label={channel.name} icon={channel.icon || '⇄'} name={channel.field}
-        value={values[channel.field]} options={options} required onChange={value=>setValues(prev=>({...prev,[channel.field]:value}))}/>)}
+        value={values[channel.field]} options={[{value:'default',label:`Predefinita · ${route.defaultBank}`}, ...options]} required onChange={value=>setValues(prev=>({...prev,[channel.field]:value}))}/>)}
     </SettingsSection>)}
   </PaymentCreditModal>;
 }
@@ -36,7 +36,7 @@ export default function PaymentCreditRouting(props:Props) {
       {props.routes.map(route=><div key={route.id} className="payment-routing-summary">
         <h4>{route.name}</h4>
         <dl>{route.channels.map(channel=><div key={channel.field}>
-          <dt>{channel.icon && <span aria-hidden="true">{channel.icon} </span>}{channel.name}</dt><dd>{names.get(channel.bankId) ?? 'Da configurare'}</dd>
+          <dt>{channel.icon && <span aria-hidden="true">{channel.icon} </span>}{channel.name}</dt><dd>{channel.bankId === 'default' ? `${route.defaultBank} (predefinita)` : names.get(channel.bankId) ?? 'Da configurare'}</dd>
         </div>)}</dl>
       </div>)}
       {open && <RoutingForm {...props} onClose={()=>setOpen(false)}/>}

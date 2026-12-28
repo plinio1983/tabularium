@@ -14,7 +14,7 @@ export function shouldTransitionPage(from: string, to: string) {
 /** Settings sections are pages; other query parameters remain local updates. */
 export function pageTransitionKey(pathname: string, params: {get: (name: string) => string | null}) {
   const section = params.get('section');
-  return pathname === '/settings/payment-credit' && ['banks', 'methods', 'routing'].includes(section ?? '')
+  return pathname === '/settings/payment-credit' && ['banks', 'methods', 'register', 'routing'].includes(section ?? '')
     ? `${pathname}?section=${section}` : pathname;
 }
 

@@ -80,6 +80,7 @@ export default function CashRegister({
     const keyState = useRef<{ separatorDigits: 0 | 1 | null }>({separatorDigits: null});
     const sendingRef = useRef(false);
     const submitRef = useRef<HTMLButtonElement>(null);
+    const paymentSheet = useRef<HTMLElement>(null);
     const previousFocus = useRef<HTMLElement | null>(null);
     const [amount, setAmount] = useState('');
     const [lines, setLines] = useState<ReceiptLine[]>(() => initialReceipt ? existingReceiptLines(initialReceipt) : []);
@@ -118,6 +119,15 @@ export default function CashRegister({
         return rank(a) - rank(b);
     }), [methods, primaryMethodId]);
     const available = (method: Method) => !summary?.hasNonFiscal || method.systemRole === 'CASH';
+    const hasMore = orderedMethods.length > 2;
+    const expanded = hasMore && keyboardSheet === 'payment' && !selectedMethod;
+    const quickMethods = orderedMethods.slice(0, 2);
+    function bankFor(method: Method) {
+        const rule = method.systemRole === 'CASH' ? null :
+            method.bankRules.find(item => item.salesChannelId === Number(channelId));
+        return banks.find(bank => bank.id === (rule?.bankId ?? method.defaultBankId));
+    }
+
     const taxGroups = useMemo(() => lines.reduce((groups, line) => {
         const key = line.isFiscal ? `IVA ${line.vatRate}%` : 'Non fiscale';
         groups.set(key, Math.round(((groups.get(key) ?? 0) + line.amount) * 100) / 100);
@@ -133,6 +143,32 @@ export default function CashRegister({
         if (vatPanel.current) vatPanel.current.inert = showMethods || Boolean(selectedMethod);
         if (methodPanel.current) methodPanel.current.inert = !showMethods || Boolean(selectedMethod);
     }, [showMethods, selectedMethod]);
+    useEffect(() => {
+        const register = registerRef.current;
+        const sheet = paymentSheet.current;
+        if (!expanded || !register || !sheet) return;
+        const root = document.documentElement;
+        const overflow = root.style.overflow;
+        root.style.overflow = 'hidden';
+        // Shift only the part that would be covered, including after a viewport resize.
+        const moveRegister = () => {
+            const shift = parseFloat(getComputedStyle(register).translate.split(' ')[1]) || 0;
+            const bottom = register.getBoundingClientRect().bottom - shift;
+            const overlap = Math.max(0, bottom + sheet.offsetHeight - window.innerHeight);
+            register.style.setProperty('--payment-offset', `-${overlap}px`);
+        };
+        moveRegister();
+        const observer = new ResizeObserver(moveRegister);
+        observer.observe(sheet);
+        observer.observe(register);
+        window.addEventListener('resize', moveRegister);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', moveRegister);
+            register.style.removeProperty('--payment-offset');
+            root.style.overflow = overflow;
+        };
+    }, [expanded]);
     const dialogOpen = Boolean(selectedMethod || keyboardSheet);
     useEffect(() => {
         if (!notice || dialogOpen) return;
@@ -157,8 +193,12 @@ export default function CashRegister({
     useEffect(() => {
         if (selectedMethod) {
             (confirmationAction === 'submit' ? submitRef.current : cancelRef.current)?.focus({preventScroll: true});
-        } else if (keyboardSheet) keyboardButtons.current[keyboardIndex]?.focus({preventScroll: true});
-    }, [selectedMethod, keyboardSheet, keyboardIndex, confirmationAction, sending]);
+        } else if (keyboardSheet) {
+            const button = keyboardButtons.current[keyboardIndex];
+            button?.focus({preventScroll: true});
+            if (expanded) button?.scrollIntoView({block:'nearest'});
+        }
+    }, [selectedMethod, keyboardSheet, keyboardIndex, confirmationAction, sending, expanded]);
 
     function closeKeyboardSheet() {
         setKeyboardSheet(null);
@@ -186,7 +226,8 @@ export default function CashRegister({
         } else if (keyboardSheet === 'payment') {
             const method = keyboardMethods[index];
             if (!method) return;
-            closeKeyboardSheet();
+            setKeyboardIndex(index);
+            if (!expanded || mode === 'edit') closeKeyboardSheet();
             chooseMethod(method);
         }
     }
@@ -285,16 +326,22 @@ export default function CashRegister({
                 event.preventDefault();
                 return;
             }
-            if (keyboardSheet) {
+            if (keyboardSheet && !selectedMethod) {
                 if (event.key === 'Escape') {
                     event.preventDefault();
-                    if (keyboardSheet === 'payment') undoLastLine();
+                    if (keyboardSheet === 'payment' && !expanded) undoLastLine();
                     closeKeyboardSheet();
                 } else if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(event.key)) {
                     event.preventDefault();
                     const length = keyboardSheet === 'vat' ? keyboardVatOptions.length : keyboardMethods.length;
                     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
-                    setKeyboardIndex(index => (index + step + length) % length);
+                    setKeyboardIndex(index => {
+                        if (expanded && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                            const next = index + step * 2;
+                            return next < 0 || next >= length ? index : next;
+                        }
+                        return (index + step + length) % length;
+                    });
                 } else if (event.key === 'Enter' && !(event.target as HTMLElement | null)?.closest('button[aria-label="Chiudi selezione"]')) {
                     event.preventDefault();
                     acceptKeyboardChoice(keyboardIndex);
@@ -366,6 +413,7 @@ export default function CashRegister({
                 router.refresh();
                 return;
             }
+            closeKeyboardSheet();
             setLines([]);
             draftDescriptionRef.current = null;
             changeAmount(resetCurrencyInput(keyState.current));
@@ -467,7 +515,7 @@ export default function CashRegister({
                 <div className="cash-register-cancel-links">
                     <button type="button" className="btn btn-lg btn-link" disabled={sending || Boolean(selectedMethod)}
                             onClick={undoLastLine}>
-                        <span className="btn-icon">↩</span> Annulla ultimo
+                        <span className="btn-icon">↩</span> Indietro
                     </button>
                     <button type="button" className="btn btn-lg btn-link text-critical"
                             disabled={sending || Boolean(selectedMethod)}
@@ -476,14 +524,20 @@ export default function CashRegister({
                     </button>
                 </div>
                 <section className="cash-register-actions cash-register-method-buttons"
-                         aria-label="Metodi di incasso">{orderedMethods.map(method => <button type="button"
+                         aria-label="Metodi di incasso">{quickMethods.map(method => <button type="button"
                                                                                               key={method.id}
                                                                                               className={mode === 'edit' && editMethodId === method.id ? 'is-selected' : undefined}
                                                                                               aria-pressed={mode === 'edit' ? editMethodId === method.id : undefined}
                                                                                               disabled={!summary || !available(method)}
                                                                                               onClick={() => chooseMethod(method)}
                                                                                               title={!available(method) ? 'Gli importi non fiscali richiedono contanti' : undefined}>
-                    <span className="btn-icon">{method.icon ?? '•'}</span>{method.name}</button>)}</section>
+                    <span className="btn-icon">{method.icon ?? '•'}</span>{method.name}</button>)}
+                    {hasMore && <button className="cash-register-more" type="button" aria-label="Tutti i metodi di pagamento"
+                        aria-expanded={expanded} aria-haspopup="dialog" disabled={!showMethods || sending}
+                        onClick={openKeyboardSheet}>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+                    </button>}
+                </section>
                 {mode === 'edit' && <div className="cash-register-edit-confirm"><button type="button" className="btn btn-lg btn-success"
                     disabled={!showMethods || !orderedMethods.some(method => method.id === editMethodId && available(method)) || sending}
                     onClick={() => {
@@ -494,11 +548,11 @@ export default function CashRegister({
         </div>
         {mounted && notice && !dialogOpen && <FloatingFeedback tone={notice.tone === 'error' ? 'error' : 'success'}
             onClose={() => setNotice(null)}>{notice.text}</FloatingFeedback>}
-        {mounted && keyboardSheet && createPortal(<div
+        {mounted && keyboardSheet && !selectedMethod && createPortal(<div data-payment-expanded={expanded}
             className="cash-register-method-backdrop cash-register-keyboard-backdrop" onMouseDown={event => {
-            if (event.target === event.currentTarget) closeKeyboardSheet();
+            if (!expanded && event.target === event.currentTarget) closeKeyboardSheet();
         }}>
-            <section className="cash-register-method-modal cash-register-keyboard-choice-modal" role="dialog"
+            <section ref={paymentSheet} className="cash-register-method-modal cash-register-keyboard-choice-modal" role="dialog"
                      aria-modal="true" aria-labelledby="cash-register-keyboard-title" onKeyDown={event => {
                 if (event.key !== 'Tab') return;
                 const controls = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
@@ -515,7 +569,7 @@ export default function CashRegister({
                     id="cash-register-keyboard-title">{keyboardSheet === 'vat' ? 'Seleziona reparto IVA' : 'Seleziona metodo di pagamento'}</h2>
                     <button className="btn btn-neutral btn-icon-only modal-close-button" type="button"
                             aria-label="Chiudi selezione" onClick={closeKeyboardSheet}><span className="btn-icon"
-                                                                                             aria-hidden="true">×</span>
+                                                                                             aria-hidden="true">{expanded ? "⌄" : "×"}</span>
                     </button>
                 </header>
                 <div>
@@ -534,8 +588,15 @@ export default function CashRegister({
                                 aria-pressed={keyboardIndex === index} onFocus={() => setKeyboardIndex(index)}
                                 onClick={() => acceptKeyboardChoice(index)}><span className="btn-icon"
                                                                                   aria-hidden="true">{method.icon ?? '•'}</span>{method.name}
+                            {expanded && <small>{bankFor(method)?.name ?? 'Banca non configurata'}</small>}
+                        </button>)}
+                    {expanded && orderedMethods.filter(method => !available(method)).map(method =>
+                        <button key={method.id} type="button" disabled>
+                            <span aria-hidden="true">{method.icon ?? '•'}</span>{method.name}
+                            <small>{bankFor(method)?.name}</small>
                         </button>)}
                 </div>
+                {expanded && summary?.hasNonFiscal && <p className="muted">Gli importi non fiscali richiedono Cash.</p>}
                 {notice?.tone === 'error' && <p className="form-error" role="alert">{notice.text}</p>}
                 <p className="cash-register-keyboard-hint">Frecce per scegliere · Invio per confermare · Esc per
                     annullare</p>
@@ -582,6 +643,9 @@ export default function CashRegister({
                             <dt>Metodo di accredito</dt>
                             <dd>{selectedMethod.name}</dd>
                         </div>
+                        {mode !== 'edit' && <div>
+                            <dt>Accredito</dt><dd>{bankFor(selectedMethod)?.name ?? 'Banca non configurata'}</dd>
+                        </div>}
                     </dl>
                     {mode === 'edit' &&
                         <SelectField label="Banca di accredito" icon="▥" name="bankId" value={String(bankId ?? '')}
@@ -604,11 +668,13 @@ export default function CashRegister({
                         {/*<div><dt>Fiscale</dt><dd>{euro(summary.receiptFiscalAmount)}</dd></div>*/}
                         {/*<div><dt>Non fiscale</dt><dd>{euro(Math.round((summary.amount - summary.receiptFiscalAmount) * 100) / 100)}</dd></div>*/}
                     </dl>
+                </div>
+                <div className="cash-register-confirm-actions">
                     {notice?.tone === 'error' && <p className="form-error" role="alert">{notice.text}</p>}
                     <button ref={cancelRef} className="btn btn-lg btn-link text-critical" type="button"
                             disabled={sending}
                             onFocus={() => setConfirmationAction('cancel')}
-                            onClick={closeConfirmation}>Annulla e torna al registratore
+                            onClick={closeConfirmation}>{keyboardSheet === 'payment' ? 'Torna ai metodi di pagamento' : 'Annulla e torna al registratore'}
                     </button>
                     <button ref={submitRef} className="btn btn-lg btn-success cash-register-confirm-submit"
                             type="button" onFocus={() => setConfirmationAction('submit')}

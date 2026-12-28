@@ -22,6 +22,7 @@ const pages: Record<string, {title: string; back: string; help: string}> = {
 const sections: Record<string, string> = {
     banks: 'Banche e canali',
     methods: 'Metodi di pagamento',
+    register: 'Registratore di cassa',
     routing: 'Instradamento accrediti'
 };
 

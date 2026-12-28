@@ -23,7 +23,7 @@ test('local views, filters and download endpoints are not page transitions', () 
 });
 
 test('only valid payment settings sections become distinct transition destinations', () => {
-  for (const section of ['banks', 'methods', 'routing']) {
+  for (const section of ['banks', 'methods', 'register', 'routing']) {
     const destination = pageTransitionKey('/settings/payment-credit', new URLSearchParams({section}));
     assert.equal(destination, `/settings/payment-credit?section=${section}`);
     assert.equal(shouldTransitionPage('/settings/payment-credit', destination), true);

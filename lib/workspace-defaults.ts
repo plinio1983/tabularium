@@ -345,7 +345,7 @@ export async function ensureWorkspaceDefaults(workspaceId: number) {
     })),
     prisma.paymentMethod.findFirst({ where: { workspaceId, systemRole: 'CASH' } }),
     prisma.paymentMethod.findFirst({
-      where: { workspaceId, OR: [{name: 'Carta di Debito/Credit'}, {name: {startsWith: 'Carta', mode: 'insensitive'}}] },
+      where: { workspaceId, kind: {in:['INCOME','BOTH']}, OR: [{name: 'Carta di Debito/Credit'}, {name: {startsWith: 'Carta', mode: 'insensitive'}}] },
       orderBy: {id: 'asc'}
     }),
     prisma.bank.findFirst({ where: { workspaceId, name: cashCreditChannelName } }),
@@ -353,16 +353,12 @@ export async function ensureWorkspaceDefaults(workspaceId: number) {
   ]);
   const enabledRegisterMethods = await prisma.paymentMethod.count({where: {workspaceId, cashRegisterEnabled: true}});
   const initializeRegisterMethods = enabledRegisterMethods === 0 && !registerWorkspace?.cashRegisterPrimaryPaymentMethodId;
-  if (cashMethod && cashCreditChannel && cashMethod.cashRegisterDefaultBankId !== cashCreditChannel.id) {
+  if (cashMethod && cashCreditChannel && (!cashMethod.cashRegisterEnabled || cashMethod.kind === 'EXPENSE' ||
+      cashMethod.cashRegisterDefaultBankId !== cashCreditChannel.id)) {
     await prisma.paymentMethod.update({
       where: {id: cashMethod.id},
-      data: {cashRegisterDefaultBankId: cashCreditChannel.id}
-    });
-  }
-  if (initializeRegisterMethods && cashMethod) {
-    await prisma.paymentMethod.update({
-      where: { id: cashMethod.id },
-      data: { cashRegisterEnabled: true, cashRegisterDefaultBankId: cashCreditChannel?.id ?? firstBank?.id }
+      data: {cashRegisterEnabled:true, cashRegisterDefaultBankId:cashCreditChannel.id,
+        ...(cashMethod.kind === 'EXPENSE' ? {kind:'BOTH'} : {})}
     });
   }
   if (initializeRegisterMethods && cardMethod) {
@@ -376,7 +372,7 @@ export async function ensureWorkspaceDefaults(workspaceId: number) {
     data: {
       ...(!registerWorkspace?.cashRegisterIncomeCategoryId && registerCategory ? { cashRegisterIncomeCategoryId: registerCategory.id } : {}),
       ...(!registerWorkspace?.cashRegisterSalesChannelId && registerChannel ? { cashRegisterSalesChannelId: registerChannel.id } : {}),
-      ...(!registerWorkspace?.cashRegisterPrimaryPaymentMethodId && cardMethod ? { cashRegisterPrimaryPaymentMethodId: cardMethod.id } : {})
+      ...(initializeRegisterMethods && cardMethod ? { cashRegisterPrimaryPaymentMethodId: cardMethod.id } : {})
     }
   });
 }

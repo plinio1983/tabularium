@@ -57,7 +57,7 @@ export default function PaymentCreditForm({type,entry,iconOptions,banks=[],actio
         </FormField>
         {entry?.canBePrimary !== false && <Toggle name="primary" label="Banca principale" checked={primary} onChange={setPrimary}/>}
       </> : <SelectField name="kind" label="Utilizzo" icon="⇄" className="full" value={kind} onChange={setKind}
-        options={[{value:'BOTH',label:'Spese e incassi'},{value:'EXPENSE',label:'Solo spese'},{value:'INCOME',label:'Solo incassi'}]}/>}
+        options={[{value:'BOTH',label:'Spese e incassi'},...(register?.cash ? [] : [{value:'EXPENSE',label:'Solo spese'}]),{value:'INCOME',label:'Solo incassi'}]}/>}
     </SettingsSection>
     {!bank && <>
       <input type="hidden" name="cashRegisterManaged" value="1"/>
@@ -66,7 +66,7 @@ export default function PaymentCreditForm({type,entry,iconOptions,banks=[],actio
         {kind !== 'EXPENSE' && <Toggle name="isIncomeDefault" label="Nuovi accrediti" checked={incomes} onChange={setIncomes}/>}
       </SettingsSection>
       {kind !== 'EXPENSE' && <SettingsSection title="Registratore di cassa">
-        <Toggle name="cashRegisterEnabled" label="Disponibile nel registratore" checked={enabled} onChange={setEnabled}/>
+        {!register?.cash && <Toggle name="cashRegisterEnabled" label="Disponibile nel registratore" checked={enabled} onChange={setEnabled}/>}
         {enabled && (register?.cash ? <p className="muted full">Gli accrediti Cash sono associati al canale Cassa.</p> : <>
           <SelectField name="cashRegisterDefaultBankId" label="Banca di accredito automatica" icon="▥" className="full"
             value={bankId} onChange={setBankId} required options={[{value:'',label:'Seleziona banca'},

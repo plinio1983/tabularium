@@ -2209,8 +2209,15 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     align-items: center;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--line);
-    h3 { min-width: 0; margin: 0; }
-    .modal-close-button { flex: 0 0 auto; }
+
+    h3 {
+      min-width: 0;
+      margin: 0;
+    }
+
+    .modal-close-button {
+      flex: 0 0 auto;
+    }
   }
 }
 
@@ -2225,7 +2232,11 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   padding: 0;
   display: grid;
   gap: 16px;
-  > p { margin: 0; line-height: 1.5; }
+
+  > p {
+    margin: 0;
+    line-height: 1.5;
+  }
 }
 
 .cash-register-confirm-total {
@@ -2304,16 +2315,43 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     justify-content: space-between;
     gap: 12px;
     padding: 8px 0;
-    + div { border-top: 1px solid var(--line); }
+
+    + div {
+      border-top: 1px solid var(--line);
+    }
   }
 
-  dt { color: var(--muted); font-size: 14px; }
+  dt {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
   dd {
     margin: 0;
     color: var(--text);
     font-weight: 750;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+}
+
+.cash-register-confirm-actions {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+
+  > .form-error {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  > .btn {
+    white-space: normal;
+  }
+
+  @media (max-height: 500px) and (min-width: 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2397,22 +2435,153 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     border-color: #2563eb;
     color: #fff;
   }
-  > div button.is-non-fiscal { background: #fff1e6; color: #9a3412; border-color: #fdba74; }
-  > div button.is-non-fiscal.is-selected { background: #9a3412; border-color: #9a3412; color: #fff; }
-  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  > div button.is-non-fiscal {
+    background: #fff1e6;
+    color: #9a3412;
+    border-color: #fdba74;
+  }
+
+  > div button.is-non-fiscal.is-selected {
+    background: #9a3412;
+    border-color: #9a3412;
+    color: #fff;
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
-.cash-register-confirm-modal .cash-register-confirm-content > button:focus-visible {
+.cash-register-confirm-modal .cash-register-confirm-actions > button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.cash-register-confirm-modal .cash-register-confirm-content > .cash-register-confirm-submit:focus {
+.cash-register-confirm-modal .cash-register-confirm-actions > .cash-register-confirm-submit:focus {
   outline: 3px solid #0f172a;
   outline-offset: -6px;
   box-shadow: inset 0 0 0 3px #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cash-register-method-modal.cash-register-keyboard-choice-modal { animation: none; }
+  .cash-register-method-modal.cash-register-keyboard-choice-modal {
+    animation: none;
+  }
+}
+
+.cash-register-shell.cash-register-multiple {
+  translate: 0 var(--payment-offset, 0px);
+  transition: translate 250ms ease;
+
+  &[inert] {
+    overflow-y: hidden;
+  }
+
+  .cash-register-method-buttons {
+    &:has(.cash-register-more) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) 48px;
+    }
+
+    > button:only-child {
+      grid-column: 1 / -1;
+    }
+
+    > button {
+      overflow-wrap: anywhere;
+      min-width: 0;
+      height: auto;
+      min-height: 52px;
+    }
+
+    @media (max-width: 370px) {
+      &:has(.cash-register-more) {
+        grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr) 44px;
+      }
+      > button {
+        padding-inline: 3px;
+        font-size: 14px;
+      }
+    }
+
+    .cash-register-more {
+      padding: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    svg {
+      transition: transform 250ms ease;
+    }
+
+    [aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+@keyframes register-payment-expand {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.cash-register-keyboard-backdrop[data-payment-expanded="true"] {
+  background: rgba(15, 23, 42, .16);
+  backdrop-filter: none;
+  overscroll-behavior: none;
+
+  .cash-register-keyboard-choice-modal {
+    width: min(100%, 760px);
+    max-height: 75dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+    overscroll-behavior: contain;
+    animation: register-payment-expand 250ms ease both;
+
+    > div {
+      min-height: 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 5px;
+
+      button {
+        display: block;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        min-height: 68px;
+        font-size: 15px;
+
+        span {
+          margin-right: 6px;
+        }
+
+        &:disabled {
+          opacity: .5;
+          cursor: not-allowed;
+        }
+
+        small {
+          display: block;
+          font-weight: 500;
+          margin-top: 4px;
+          margin-left: 25px;
+        }
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cash-register-shell.cash-register-multiple,
+  .cash-register-shell.cash-register-multiple .cash-register-method-buttons svg {
+    transition: none;
+  }
+  .cash-register-keyboard-backdrop[data-payment-expanded="true"] .cash-register-keyboard-choice-modal {
+    animation: none;
+  }
 }

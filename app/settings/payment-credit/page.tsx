@@ -1,3 +1,4 @@
+import RegisterMethods from './RegisterMethods';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import PaymentCreditRouting from './PaymentCreditRouting';
 import { requireWorkspaceRole, workspaceManagementRoles } from '@/lib/auth';
@@ -68,12 +69,13 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
 
   const params = (await searchParams) ?? {};
   const requestedSection = paramValue(params, 'section');
-  const section = requestedSection === 'banks' || requestedSection === 'methods' || requestedSection === 'routing'
+  const section = requestedSection === 'banks' || requestedSection === 'methods' || requestedSection === 'routing' || requestedSection === 'register'
     ? requestedSection
     : null;
   const sectionTitles = {
     banks: 'Banche e canali di accredito',
     methods: 'Metodi di pagamento e accredito',
+    register: 'Registratore di cassa',
     routing: 'Instradamento registratore di cassa'
   } as const;
 
@@ -134,6 +136,10 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
         <span className="settings-category-link-icon" aria-hidden="true">▣</span>
         <span><strong>Metodi di pagamento e accredito</strong><small>Configura i metodi disponibili nei movimenti e nel registratore.</small></span>
       </Link>
+      <Link className="card settings-category-link" href="/settings/payment-credit?section=register">
+        <span className="settings-category-link-icon" aria-hidden="true">▦</span>
+        <span><strong>Registratore di cassa</strong><small>Abilita i metodi, associa le banche e scegli il pagamento rapido.</small></span>
+      </Link>
       <Link className="card settings-category-link" href="/settings/payment-credit?section=routing">
         <span className="settings-category-link-icon" aria-hidden="true">⇄</span>
         <span><strong>Instradamento registratore di cassa</strong><small>Associa una banca a ogni coppia metodo e canale di vendita.</small></span>
@@ -185,13 +191,21 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
     </section>
     </> : null}
 
+    {section === 'register' && <RegisterMethods banks={bankOptions}
+      primaryId={workspaceSettings?.cashRegisterPrimaryPaymentMethodId ?? null}
+      methods={orderPaymentMethods(paymentMethods, 'INCOME').map(method => ({
+        id:method.id, name:method.name, icon:method.icon, cash:method.systemRole === 'CASH',
+        enabled:method.cashRegisterEnabled, bankId:method.cashRegisterDefaultBankId ?? current.company.primaryBankId
+      }))}/>}
+
     {section === 'routing' && <PaymentCreditRouting banks={bankOptions} action={updateCashRegisterBankRulesAction}
       routes={routedMethods.map(method=>({
         id:method.id, name:[method.icon,method.name].filter(Boolean).join(' '),
+        defaultBank:bankOptions.find(bank => bank.id === method.cashRegisterDefaultBankId)?.name ?? 'Da configurare',
         channels:salesChannels.map(channel=>({
           name:channel.name, icon:channel.icon,
           field:`rule_${method.id}_${channel.id}`,
-          bankId:String(ruleBank.get(`${method.id}_${channel.id}`) ?? method.cashRegisterDefaultBankId ?? current.company.primaryBankId ?? '')
+          bankId:String(ruleBank.get(`${method.id}_${channel.id}`) ?? 'default')
         }))
       }))}/>}
   </div>;
