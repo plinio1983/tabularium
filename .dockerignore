@@ -14,3 +14,17 @@ data
 !prisma/migrations/**/migration.sql
 public/uploads/invoices/*
 !public/uploads/invoices/.gitkeep
+
+# Configurazione locale, chiavi e dati operativi
+resources/
+.devops/
+deploy.conf
+backup.conf
+backups/
+storage/
+tmp/
+.aws/
+.agents/
+.codex/
+.junie/
+.idea/

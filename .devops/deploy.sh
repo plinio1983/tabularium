@@ -171,6 +171,11 @@ if [[ -z "${SERVER_HOST}" || -z "${SERVER_USER}" || -z "${SSH_KEY}" || -z "${REM
   exit 1
 fi
 
+if [[ ! -f "${SSH_KEY}" || ! -r "${SSH_KEY}" ]]; then
+  echo "Chiave SSH mancante o non leggibile: ${SSH_KEY}" >&2
+  exit 1
+fi
+
 if [[ ! -f "${COMPOSE_FILE}" ]]; then
   echo "File Compose non trovato: ${COMPOSE_FILE}" >&2
   exit 1
@@ -180,6 +185,13 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   echo "File env produzione non trovato: ${ENV_FILE}" >&2
   exit 1
 fi
+
+for variable in SMTP_HOST SMTP_USER SMTP_PASSWORD; do
+  if ! grep -Eq "^[[:space:]]*${variable}[[:space:]]*=[[:space:]]*['\"]?[^[:space:]'\"#]" "${ENV_FILE}"; then
+    echo "Attenzione, configurazione SMTP incompleta in ${ENV_FILE}. Inviti e verifiche via email non saranno inviati." >&2
+    break
+  fi
+done
 
 if [[ "${INSTALL_BACKUP_AUTOMATION}" == "1" && ! -f "${BACKUP_CONFIG_FILE}" ]]; then
   echo "Configurazione backup non trovata: ${BACKUP_CONFIG_FILE}" >&2
