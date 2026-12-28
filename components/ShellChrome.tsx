@@ -16,6 +16,7 @@ import logoHorizontal from '../public/img/tabularium-logo-horiz.png';
 
 type Props = {
     slot: 'header' | 'footer';
+    workspaceName?: string;
     userName?: string | null;
 };
 
@@ -60,7 +61,7 @@ function DesktopHeader({
                            recurringExpensePage = false,
                            recurringIncomePage = false,
                            notificationsPage = false,
-                           userName
+                           workspaceName, userName
                        }: {
     compactOnMobile?: boolean;
     ledgerKind?: 'credits' | 'payments' | null;
@@ -78,6 +79,7 @@ function DesktopHeader({
     recurringExpensePage?: boolean;
     recurringIncomePage?: boolean;
     notificationsPage?: boolean;
+    workspaceName?: string;
     userName?: string | null
 }) {
     const className = `${compactOnMobile ? "nav compact-mobile-header-path fixed" : "nav fixed"}${ledgerKind ? " ledger-page-header" : ""}${reportPage ? " report-page-header" : ""}${employeePage ? " employee-page-header" : ""}${clientPage ? " client-page-header" : ""}${supplierPage ? " supplier-page-header" : ""}${productTrackingPage ? " product-tracking-page-header" : ""}${companyPage ? " company-page-header" : ""}${importPage ? " import-page-header" : ""}${settingsPage ? " settings-page-header" : ""}${dashboardPage ? " dashboard-page-header" : ""}${incomePage ? " income-page-header" : ""}${expensePage ? " expense-page-header" : ""}${recurringExpensePage ? " recurring-expense-page-header" : ""}${recurringIncomePage ? " recurring-income-page-header" : ""}`;
@@ -179,21 +181,21 @@ function DesktopHeader({
             <Suspense fallback={null}>
                 <MainNav/>
                 <NotificationBell/>
-                <UserMenu userName={userName}/>
+                <UserMenu workspaceName={workspaceName} userName={userName}/>
                 <SettingsMenu/>
             </Suspense>
         </div>
     </div>;
 }
 
-export default function ShellChrome({slot, userName}: Props) {
+export default function ShellChrome({slot, userName, workspaceName}: Props) {
     const pathname = usePathname() || '/';
     if (isChromeHiddenPath(pathname)) return null;
 
     if (slot === 'header') {
         if (isCompactMobileHeaderPath(pathname)) {
             return <>
-                <DesktopHeader compactOnMobile userName={userName}/>
+                <DesktopHeader compactOnMobile workspaceName={workspaceName} userName={userName}/>
                 <div className="expense-detail-mobile-nav-only">
                     <div className="nav-actions">
                         <Suspense fallback={null}>
@@ -213,7 +215,7 @@ export default function ShellChrome({slot, userName}: Props) {
             dashboardPage={pathname === '/'} incomePage={pathname === '/incomes'} expensePage={pathname === '/expenses'}
             recurringExpensePage={pathname === '/recurring-expenses'}
             notificationsPage={pathname === '/notifications'}
-            recurringIncomePage={pathname === '/recurring-incomes'} userName={userName}/>;
+            recurringIncomePage={pathname === '/recurring-incomes'} workspaceName={workspaceName} userName={userName}/>;
     }
 
     if (isFooterHiddenPath(pathname)) return null;

@@ -8,7 +8,7 @@ import {writeAuditLog} from '@/lib/audit';
 
 export async function mutateTrackingAttachment(request: Request, trackingId: number, invoiceId?: number, remove = false, kind: 'INVOICE' | 'TRACKING' = 'INVOICE') {
   const isInvoice = kind === 'INVOICE';
-  const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
+  const access = await getWorkspaceApiAccess(workspaceOperationalRoles, 'trackingEdit');
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
   if (!Number.isInteger(trackingId) || trackingId <= 0 || (invoiceId !== undefined && (!Number.isInteger(invoiceId) || invoiceId <= 0)) || (remove && !invoiceId)) {
     return NextResponse.json({error: isInvoice ? 'Fattura non valida.' : 'Documento di tracciamento non valido.'}, {status: 400});

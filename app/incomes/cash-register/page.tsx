@@ -1,3 +1,4 @@
+import {allows} from '@/lib/access-profile';
 import {resolveDefaultIncomeCategory} from '@/lib/income-category';
 import {existingReceiptLines} from '@/lib/cash-register-lines';
 import {redirect} from 'next/navigation';
@@ -25,6 +26,8 @@ export default async function CashRegisterPage({searchParams}: {
     const editId = Number(paramValue(params, 'editId')) || null;
     const copyId = Number(paramValue(params, 'copyId')) || null;
     const returnTo = pathFromUrl(paramValue(params, 'returnTo'), editId || copyId ? '/incomes?incomeType=receipts' : '/incomes');
+    const restricted = current.membership.accessProfileId != null;
+    if (restricted && (editId || copyId)) redirect('/area');
     if (editId) return <CashRegisterReceiptEditEntry receiptId={editId} returnTo={returnTo}/>;
     const sourceId = editId ?? copyId;
     const [workspace, methods, banks, channels, sourceReceipt, bankRules, categories, defaultCategory] = await Promise.all([
@@ -82,7 +85,8 @@ export default async function CashRegisterPage({searchParams}: {
         primaryMethodId={workspace.cashRegisterPrimaryPaymentMethodId}
         initialDate={dateInputInTimeZone(current.company.timeZone, sourceReceipt?.creditDate ?? new Date())}
         mode={editId ? 'edit' : copyId ? 'copy' : 'create'}
-        returnTo={returnTo}
+        returnTo={restricted ? '/area' : returnTo}
+        reportHref={restricted ? allows(current.membership, 'receipts') ? '/area/receipts' : null : undefined}
         initialReceipt={sourceReceipt ? {
             id: sourceReceipt.id,
             amount: Number(sourceReceipt.amount),

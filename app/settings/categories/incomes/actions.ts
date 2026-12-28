@@ -51,7 +51,7 @@ async function availableCode(workspaceId: number, name: string) {
 }
 
 export async function createIncomeEntityAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, path);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, path, 'channelsCreate');
   const input = parse(formData);
   const code = await availableCode(current.workspace.id, input.name);
   const lastChannel = await prisma.incomeSalesChannel.findFirst({
@@ -73,7 +73,7 @@ export async function createIncomeEntityAction(formData: FormData) {
 }
 
 export async function updateIncomeEntityAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, path);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, path, 'channelsEdit');
   const id = Number(value(formData, 'id'));
   const input = parse(formData);
   if (!Number.isInteger(id) || id <= 0) fail('invalid', input.kind);
@@ -99,7 +99,7 @@ export async function updateIncomeEntityAction(formData: FormData) {
 }
 
 export async function deleteIncomeEntityAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, path);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, path, 'channelsDelete');
   const id = Number(value(formData, 'id'));
   const kind = value(formData, 'kind') as Kind;
   if (!Number.isInteger(id) || id <= 0 || kind !== 'channel') fail('invalid', kind);
@@ -115,7 +115,7 @@ export async function deleteIncomeEntityAction(formData: FormData) {
 }
 
 export async function updateCashRegisterIncomeDefaultsAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, path);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, path, 'channelsEdit');
   const salesChannelId = Number(value(formData, 'cashRegisterSalesChannelId'));
   if (!Number.isInteger(salesChannelId)) fail('invalid');
   const [category, channel] = await Promise.all([

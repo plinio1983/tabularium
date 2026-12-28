@@ -1,3 +1,5 @@
+import {workspaceLanding} from '@/lib/workspace-access';
+import {prisma} from '@/lib/prisma';
 import { consumeGoogleState, exchangeGoogleCode, fetchGoogleUserInfo, signInWithGoogleProfile } from '@/lib/google-auth';
 import { pathFromUrl, redirectToPath } from '@/lib/redirect';
 
@@ -12,8 +14,8 @@ export async function GET(request: Request) {
   try {
     const token = await exchangeGoogleCode(code);
     const profile = await fetchGoogleUserInfo(token.access_token);
-    await signInWithGoogleProfile(profile);
-    return redirectToPath(pathFromUrl(next, '/'), 307);
+    const user=await signInWithGoogleProfile(profile);
+    return redirectToPath(await workspaceLanding(prisma,user,pathFromUrl(next, '/')), 307);
   } catch (error) {
     console.error(error);
     return redirectToPath('/login?error=google', 307);

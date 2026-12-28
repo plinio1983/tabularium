@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     if (mode === 'preview') return NextResponse.json((await prepareReceiptImport(prisma, text, context)).preview);
     if (mode !== 'commit' || !form.get('token')) return NextResponse.json({error: 'Analizza il file prima di importare.'}, {status: 400});
     const result = await prisma.$transaction(async db => {
-      const result = await commitReceiptImport(db, text, context, String(form.get('token')));
+      const result = await commitReceiptImport(db, text, context, String(form.get('token')), access.current.user.id);
       await db.auditLog.create({data: {workspaceId: context.workspaceId, userId: access.current.user.id, action: 'IMPORT', entityType: 'CashRegisterReceipt', metadata: {...result, companyId: context.companyId, filename: file.name.slice(0, 200)}}});
       return result;
     }, {isolationLevel: 'Serializable', timeout: 60000});

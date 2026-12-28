@@ -9,7 +9,7 @@ function contentDisposition(name: string, download: boolean) {
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const current = await getWorkspaceContext();
+  const current = await getWorkspaceContext('tracking');
   if (!current) return NextResponse.json({ error: 'Autenticazione richiesta' }, { status: 401 });
 
   const attachmentId = Number((await params).id);

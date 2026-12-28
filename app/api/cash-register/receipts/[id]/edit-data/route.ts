@@ -1,3 +1,4 @@
+import {receiptScope} from '@/lib/access-profile';
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {getWorkspaceApiAccess, workspaceOperationalRoles} from '@/lib/auth';
@@ -5,12 +6,12 @@ import {existingReceiptLines} from '@/lib/cash-register-lines';
 import {orderBanks, orderPaymentMethods} from '@/lib/workspace-defaults';
 
 export async function GET(_request: Request, {params}: {params: Promise<{id: string}>}) {
-  const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
+  const access = await getWorkspaceApiAccess(workspaceOperationalRoles, 'receiptEdit');
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
   const {workspace, company} = access.current;
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({error: 'ID non valido'}, {status: 400});
-  const receipt = await prisma.income.findFirst({where: {id, workspaceId: workspace.id, companyId: company.id, incomeType: 'CASH_REGISTER'},
+  const receipt = await prisma.income.findFirst({where: {id, workspaceId: workspace.id, companyId: company.id, incomeType: 'CASH_REGISTER', ...receiptScope(access.current,'receiptEdit')},
     include: {receiptLines: {orderBy: {position: 'asc'}}}});
   if (!receipt) return NextResponse.json({error: 'Scontrino non trovato'}, {status: 404});
   const [methods, banks, channels, rules] = await Promise.all([

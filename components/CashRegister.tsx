@@ -59,6 +59,7 @@ export default function CashRegister({
                                          initialDate,
                                          mode,
                                          initialReceipt,
+                                         reportHref = cashRegisterReceiptsHref(),
                                          returnTo
                                      }: {
     methods: Method[];
@@ -71,6 +72,7 @@ export default function CashRegister({
     initialDate: string;
     mode: 'create' | 'edit' | 'copy';
     initialReceipt: InitialReceipt | null;
+    reportHref?: string | null;
     returnTo: string;
 }) {
     const router = useRouter();
@@ -435,7 +437,7 @@ export default function CashRegister({
         <header className="cash-register-header">
             <div>
                 <h1>{mode === 'edit' ? `Modifica scontrino #${initialReceipt?.id}` : mode === 'copy' ? 'Copia scontrino' : 'Registratore di cassa'}</h1>
-                <a className="btn btn-lg btn-link" href={cashRegisterReceiptsHref()}>Report scontrini</a></div>
+                {reportHref && <a className="btn btn-lg btn-link" href={reportHref}>Report scontrini</a>}</div>
             <Link data-page-transition="backward" aria-label="Chiudi"
                   className="btn btn-neutral btn-icon-only modal-close-button"
                   href={returnTo}><span className="btn-icon">×</span></Link>

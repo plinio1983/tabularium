@@ -9,7 +9,7 @@ const target = '/settings/tax-authorities';
 const clean = (value: FormDataEntryValue | null) => String(value ?? '').trim();
 
 export async function saveTaxAuthorityAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, target);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, target, Number(formData.get('id')) ? 'authoritiesEdit' : 'authoritiesCreate');
   const id = Number(formData.get('id'));
   const name = clean(formData.get('name'));
   const kind = clean(formData.get('kind')) || 'OTHER';
@@ -27,7 +27,7 @@ export async function saveTaxAuthorityAction(formData: FormData) {
     if (id) {
       const existing = await prisma.taxAuthority.findFirst({where: {id, workspaceId: current.workspace.id}});
       if (!existing) redirect(`${target}?error=not_found`);
-      await prisma.taxAuthority.update({where: {id}, data});
+      await prisma.taxAuthority.update({where: {id}, data: {...data, isActive:existing.isActive}});
     } else await prisma.taxAuthority.create({data: {...data, workspaceId: current.workspace.id, isActive: true}});
   } catch {
     redirect(`${target}?error=duplicate`);
@@ -37,7 +37,7 @@ export async function saveTaxAuthorityAction(formData: FormData) {
 }
 
 export async function toggleTaxAuthorityAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, target);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, target, 'authoritiesArchive');
   const id = Number(formData.get('id'));
   const record = await prisma.taxAuthority.findFirst({where: {id, workspaceId: current.workspace.id}});
   if (!record) redirect(`${target}?error=not_found`);

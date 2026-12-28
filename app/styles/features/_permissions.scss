@@ -1,0 +1,98 @@
+.access-area {
+  max-width: 1080px;
+  margin-inline: auto;
+  width: 100%;
+  overflow-wrap: anywhere;
+  h2, h3, p { margin: 0; }
+  section.card { display: grid; gap: 14px; min-width: 0; }
+  small { display: block; font-size: 13px; font-weight: 450; color: var(--muted); line-height: 1.45; margin-top: 4px; }
+  .permissions-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  }
+}
+.access-nav, .access-line {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.access-line {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  strong { white-space: nowrap; }
+}
+.access-nav {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto 14px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: white;
+  font-size: 14px;
+  font-weight: 700;
+  > a:first-child { margin-right: auto; }
+  button { background: transparent; color: var(--accent); border: none; padding: 8px 0; cursor: pointer; }
+}
+.shell:has(.cash-register-shell) .access-nav { display: none; }
+
+.permissions-page {
+  .settings-entity-list-heading {
+    gap: 12px;
+    .btn { flex: none; }
+  }
+  .settings-entity-list > p { margin: 0; }
+  .settings-entity-copy strong { white-space: normal; overflow-wrap: anywhere; }
+  @media (max-width:760px) {
+    .settings-entity-list-heading h3 { font-size: 16px; }
+    .settings-entity-list-heading .btn { padding-inline: 10px; }
+  }
+}
+.payment-settings-dialog .payment-settings-fields .permission-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  > span:first-child { display: block; min-width: 0; overflow-wrap: anywhere; }
+  .switch { flex-shrink: 0; }
+  .info-hint-desktop-text { display: block; color: var(--muted); font-weight: 400; font-size: 13px; margin-top: 4px; }
+  @media (max-width:760px) {
+    .info-hint-desktop-text { display: none; }
+    > span:first-child { display: flex; align-items: center; gap: 6px; }
+    .info-hint-trigger { flex: none; }
+  }
+}
+
+.access-area .access-receipt {
+  grid-template-columns: minmax(0,1fr) auto auto;
+  @media (max-width:760px) {
+    grid-template-columns: minmax(0,1fr) auto;
+    .settings-entity-actions { grid-column: 1 / -1; }
+    .btn { flex: 1; }
+  }
+}
+.payment-settings-dialog .receipt-scope-title {
+  margin: 8px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.workspace-access {
+  .workspace-open-link { display: inline-block; margin-top: 8px; color: var(--accent); font-size: 14px; font-weight: 700; }
+  .workspace-profile-copy h3 { overflow-wrap: anywhere; }
+  .settings-entity-copy strong, .workspace-role-badge { white-space: normal; overflow-wrap: anywhere; }
+  .settings-entity-actions { margin: 0; }
+  @media (max-width:760px) {
+    .settings-entity-actions .btn:only-of-type { grid-column: 1 / -1; }
+  }
+}
+.user-menu-links .user-workspace-name {
+  display: block;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}

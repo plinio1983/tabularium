@@ -41,8 +41,12 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
           </div>
         </div>
 
-        {error === 'forbidden' ? <div className="inline-modal-error admin-login-error"><strong>Accesso negato.</strong> L’utente corrente non dispone dei privilegi amministrativi.</div> : null}
-        {error && error !== 'forbidden' ? <div className="inline-modal-error admin-login-error"><strong>Accesso non riuscito.</strong> Controlla email e password.</div> : null}
+        {error && <div role="alert" className="inline-modal-error admin-login-error">
+          {error === 'forbidden' ? <><strong>Accesso negato.</strong> L’utente corrente non dispone dei privilegi amministrativi.</>
+            : error === 'rate_limited' ? <><strong>Troppi tentativi.</strong> Riprova 15 minuti dopo il quinto tentativo fallito.</>
+            : error === 'email_unverified' ? <><strong>Email non verificata.</strong> Verifica il tuo indirizzo prima di accedere.</>
+            : <><strong>Accesso non riuscito.</strong> Controlla email e password.</>}
+        </div>}
 
         <input type="hidden" name="next" value={safeNext} />
         <input type="hidden" name="failurePath" value="/admin/login" />

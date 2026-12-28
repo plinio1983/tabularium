@@ -46,7 +46,7 @@ test('Creazione e modifica aprono lo stesso componente modale', () => {
   assert.equal(nodes(create.render()).some(node => node.type === 'SharedCategoryModal'), false);
   const edit = setup('../app/settings/categories/expenses/ExpenseCategoryList.tsx');
   const category = {id: 1, name: 'Servizi', code: 'SERV', icon: '🧾', protected: false, usageCount: 0};
-  const props = {categories: [category], updateAction: () => {}, deleteAction: () => {}};
+  const props = {rights:{create:true,edit:true,remove:true},categories: [category], updateAction: () => {}, deleteAction: () => {}};
   nodes(edit.render(props)).find(node => node.type === 'button').props.onClick();
   assert.equal(nodes(edit.render(props)).find(node => node.type === 'SharedCategoryModal').props.category, category);
 });

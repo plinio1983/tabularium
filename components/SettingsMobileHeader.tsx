@@ -6,9 +6,12 @@ import InfoHint from '@/components/InfoHint';
 
 const pages: Record<string, {title: string; back: string; help: string}> = {
     '/settings': {title: 'Impostazioni', back: '/', help: 'Gestisci account, workspace e configurazioni contabili.'},
+    '/settings/permissions': {title:'Utenti e permessi', back:'/settings', help:'Scegli se configurare i permessi o gestire gli utenti del workspace.'},
+    '/settings/permissions/profiles': {title:'Profili', back:'/settings/permissions', help:'Le modifiche a un profilo si applicano a tutti gli utenti a cui è assegnato.'},
+    '/settings/permissions/users': {title:'Utenti', back:'/settings/permissions', help:'Invita utenti e gestisci il profilo e le società autorizzate per ciascun account.'},
     '/settings/account': {title: 'Account', back: '/settings', help: 'Gestisci profilo, credenziali e sessioni attive.'},
     '/settings/account/password': {title: 'Password', back: '/settings/account', help: 'Modifica la password del tuo account.'},
-    '/account/workspace': {title: 'Workspace', back: '/settings', help: 'Configura la tua area di lavoro.'},
+    '/account/workspace': {title: 'Workspace', back: '/settings', help: 'Cambia workspace e gestisci gli inviti ricevuti.'},
     '/account/workspace/audit': {title: 'Registro attività', back: '/account/workspace', help: 'Ultime 200 operazioni sensibili eseguite nel workspace.'},
     '/settings/company': {title: 'Dati azienda', back: '/', help: 'Anagrafica, dati fiscali, sedi e contatti della società in uso.'},
     '/settings/company-settings': {title: 'Società', back: '/settings', help: 'Gestisci le entità contabili del workspace. La società in uso determina movimenti e report visualizzati.'},

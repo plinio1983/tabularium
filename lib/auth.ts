@@ -1,3 +1,4 @@
+import {allowedPage, allows, type Grant, type ReceiptOperation} from './access-profile';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createHash, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -44,8 +45,12 @@ export async function createSession(userId: number, workspaceId?: number | null)
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + sessionTtlDays);
 
+  const currentMembership = workspaceId ? await prisma.workspaceMember.findUnique({
+    where:{workspaceId_userId:{workspaceId,userId}},select:{accessProfileId:true,allowedCompanyIds:true}
+  }) : null;
   const activeCompany = workspaceId ? await prisma.company.findFirst({
-    where: {workspaceId, isActive: true},
+    where: {workspaceId, isActive: true, ...(currentMembership?.accessProfileId != null
+      ? {id:{in:currentMembership.allowedCompanyIds}} : {})},
     orderBy: [{isDefault: 'desc'}, {id: 'asc'}]
   }) : null;
   await prisma.authSession.create({
@@ -114,24 +119,27 @@ export async function getCurrentSession() {
 
   const memberships = await prisma.workspaceMember.findMany({
     where: { userId: session.userId },
-    include: { workspace: true },
+    include: { workspace: true, accessProfile: true },
     orderBy: { id: 'asc' }
   });
   const currentMembership = memberships.find(membership => membership.workspaceId === session.workspaceId) ?? memberships[0] ?? null;
-  const workspaceId = currentMembership?.workspaceId ?? session.workspaceId;
+  const workspaceId = currentMembership?.workspaceId ?? null;
   const companies = workspaceId ? await prisma.company.findMany({
-    where: {workspaceId, isActive: true},
+    where: {workspaceId, isActive: true, ...(currentMembership?.accessProfileId != null
+      ? {id:{in:currentMembership.allowedCompanyIds}} : {})},
     orderBy: [{isDefault: 'desc'}, {name: 'asc'}, {id: 'asc'}]
   }) : [];
   const activeCompany = companies.find(company => company.id === session.activeCompanyId) ?? companies[0] ?? null;
-  if (activeCompany && session.activeCompanyId !== activeCompany.id) {
-    await prisma.authSession.update({where: {id: session.id}, data: {activeCompanyId: activeCompany.id}});
+  if (session.activeCompanyId !== (activeCompany?.id ?? null) || workspaceId!==session.workspaceId) {
+    // A concurrent workspace switch must win over the old page resolving its company.
+    await prisma.authSession.updateMany({where:{id:session.id,workspaceId:session.workspaceId,activeCompanyId:session.activeCompanyId},
+      data:{workspaceId,activeCompanyId:activeCompany?.id ?? null}});
   }
 
   return {
     session,
     user: session.user,
-    workspace: currentMembership?.workspace ?? session.workspace,
+    workspace: currentMembership?.workspace ?? null,
     membership: currentMembership,
     memberships,
     company: activeCompany,
@@ -147,7 +155,11 @@ export async function requireSession(nextPath = '/') {
 
 export async function requireWorkspace(nextPath = '/') {
   const current = await requireSession(nextPath);
-  if (!current.workspace || !current.membership) redirect('/admin');
+  if (!current.workspace || !current.membership) redirect('/account/workspace');
+  if (current.membership.accessProfileId != null) {
+    if (!current.company) redirect('/area/unavailable');
+    if (!allowedPage(current.membership, nextPath)) redirect('/area');
+  }
   if (!current.company) redirect('/settings/company-settings');
   return {
     ...current,
@@ -157,7 +169,7 @@ export async function requireWorkspace(nextPath = '/') {
   };
 }
 
-export async function getWorkspaceContext() {
+async function workspaceContext() {
   const current = await getCurrentSession();
   if (!current?.workspace || !current.membership || !current.company) return null;
   return {
@@ -168,8 +180,14 @@ export async function getWorkspaceContext() {
   };
 }
 
-export async function getWorkspaceApiAccess(roles: WorkspaceRoleName[]) {
-  const current = await getWorkspaceContext();
+export async function getWorkspaceContext(grant?: Grant | ReceiptOperation | 'trackingManage' | 'trackingSupplierLookup' | 'switchCompany') {
+  const current = await workspaceContext();
+  if (current && current.membership.accessProfileId != null && grant !== 'switchCompany' && !allows(current.membership, grant)) return null;
+  return current;
+}
+
+export async function getWorkspaceApiAccess(roles: WorkspaceRoleName[], grant?: Grant | ReceiptOperation | 'trackingManage') {
+  const current = await workspaceContext();
   if (!current) {
     return {
       ok: false as const,
@@ -177,7 +195,7 @@ export async function getWorkspaceApiAccess(roles: WorkspaceRoleName[]) {
       error: 'Autenticazione richiesta'
     };
   }
-  if (!hasWorkspaceRole(current.membership.role, roles)) {
+  if (current.membership.accessProfileId != null ? !allows(current.membership, grant) : !hasWorkspaceRole(current.membership.role, roles)) {
     return {
       ok: false as const,
       status: 403 as const,
@@ -190,9 +208,14 @@ export async function getWorkspaceApiAccess(roles: WorkspaceRoleName[]) {
   };
 }
 
-export async function requireWorkspaceRole(roles: WorkspaceRoleName[], nextPath = '/admin') {
+export async function requireWorkspaceRole(roles: WorkspaceRoleName[], nextPath = '/admin', operation?: Grant) {
   const current = await requireWorkspace(nextPath);
-  if (!hasWorkspaceRole(current.membership.role, roles)) redirect('/account/workspace');
+  if (current.membership.accessProfileId != null) {
+    if (operation && !allows(current.membership, operation)) redirect('/area');
+    // requireWorkspace already checked the exact settings page. Tracking editors need a write grant.
+    if (!nextPath.startsWith('/settings/') && nextPath !== '/product-trackings/new' &&
+      !(nextPath === '/product-trackings' && allows(current.membership, 'trackingEdit'))) redirect('/area');
+  } else if (!hasWorkspaceRole(current.membership.role, roles)) redirect('/account/workspace');
   return current;
 }
 

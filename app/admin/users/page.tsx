@@ -11,7 +11,7 @@ export default async function SystemUsersPage() {
   const users = await prisma.user.findMany({
     include: {
       ownedWorkspaces: true,
-      memberships: { include: { workspace: true } }
+      memberships: { include: { workspace: true, accessProfile: true } }
     },
     orderBy: { email: 'asc' }
   });
@@ -60,7 +60,7 @@ export default async function SystemUsersPage() {
           <td>{user.isActive ? 'Attivo' : 'Disattivato'}</td>
           <td>{user.isSystemAdmin ? 'Si' : 'No'}</td>
           <td>{user.ownedWorkspaces.length ? user.ownedWorkspaces.map(workspace => <div key={workspace.id}><Link href={`/admin/workspaces/${workspace.id}`}>{workspace.name}</Link></div>) : '-'}</td>
-          <td>{user.memberships.length ? user.memberships.map(membership => <div key={membership.id}><Link href={`/admin/workspaces/${membership.workspaceId}`}>{membership.workspace.name}</Link> · {membership.role}</div>) : '-'}</td>
+          <td>{user.memberships.length ? user.memberships.map(membership => <div key={membership.id}><Link href={`/admin/workspaces/${membership.workspaceId}`}>{membership.workspace.name}</Link> · {membership.accessProfile?.name ?? membership.role}</div>) : '-'}</td>
           <td className="actions-row">
             <form action={systemToggleUserAction}>
               <input type="hidden" name="userId" value={user.id} />

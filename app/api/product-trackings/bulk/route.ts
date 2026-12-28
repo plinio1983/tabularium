@@ -8,7 +8,7 @@ import {createZip} from '@/lib/zip';
 
 const maxBytes = 50 * 1024 * 1024;
 export async function POST(request: Request) {
-  const current = await getWorkspaceContext();
+  const current = await getWorkspaceContext('tracking');
   if (!current) return NextResponse.json({error: 'Autenticazione richiesta'}, {status: 401});
   const data = await request.formData();
   const values = data.getAll('ids').map(Number);
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   }
   const where = {id: {in: ids}, workspaceId: current.workspace.id, companyId: current.company.id};
   if (action === 'delete') {
-    const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
+    const access = await getWorkspaceApiAccess(workspaceOperationalRoles, 'trackingDelete');
     if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
     try {
       const paths = await prisma.$transaction(async tx => {

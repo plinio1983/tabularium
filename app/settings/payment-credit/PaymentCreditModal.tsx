@@ -5,8 +5,8 @@ import {createPortal} from 'react-dom';
 
 export type Action = (data: FormData) => void | Promise<void>;
 
-export default function PaymentCreditModal({title, submitLabel, action, onClose, danger, children}: {
-  title: string; submitLabel: string; action: Action; onClose: () => void; danger?: boolean; children: ReactNode;
+export default function PaymentCreditModal({title, submitLabel, action, onClose, danger, submitDisabled, children}: {
+  title: string; submitLabel: ReactNode; submitDisabled?: boolean; action: Action; onClose: () => void; danger?: boolean; children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -66,7 +66,7 @@ export default function PaymentCreditModal({title, submitLabel, action, onClose,
       </div>
       <footer>
         <button type="button" className="btn btn-lg btn-default" disabled={busy} onClick={close}>Annulla</button>
-        <button type="submit" className={'btn btn-lg '+(danger ? 'btn-danger' : 'btn-primary')} disabled={busy}>
+        <button type="submit" className={'btn btn-lg '+(danger ? 'btn-danger' : 'btn-primary')} disabled={busy || submitDisabled}>
           {busy ? (danger ? 'Rimozione…' : 'Salvataggio…') : submitLabel}
         </button>
       </footer>
@@ -74,8 +74,8 @@ export default function PaymentCreditModal({title, submitLabel, action, onClose,
   </dialog>,document.body);
 }
 
-export function SettingsSection({title,children}: {title:string; children:ReactNode}) {
-  return <details className="form-section full entity-form-section" open>
+export function SettingsSection({title,children,initiallyOpen=true}: {title:string; children:ReactNode; initiallyOpen?:boolean}) {
+  return <details className="form-section full entity-form-section" open={initiallyOpen}>
     <summary>{title}</summary>
     <div className="form-section-grid entity-form-section-grid">{children}</div>
   </details>;

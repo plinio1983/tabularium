@@ -147,6 +147,7 @@ export async function signInWithGoogleProfile(profile: { googleId: string; email
   }
 
   let membership = await prisma.workspaceMember.findFirst({
+    select: {workspaceId:true},
     where: { userId: user.id },
     orderBy: { id: 'asc' }
   });
@@ -165,8 +166,9 @@ export async function signInWithGoogleProfile(profile: { googleId: string; email
       }
     });
     await ensureWorkspaceDefaults(workspace.id);
-    membership = { id: 0, userId: user.id, workspaceId: workspace.id, role: 'OWNER', createdAt: new Date(), updatedAt: new Date() };
+    membership = {workspaceId: workspace.id};
   }
 
   await createSession(user.id, membership.workspaceId);
+  return {id:user.id,email:user.email};
 }

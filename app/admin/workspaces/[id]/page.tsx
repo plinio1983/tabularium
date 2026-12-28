@@ -22,7 +22,7 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
       where: { id: workspaceId },
       include: {
         owner: true,
-        members: { include: { user: true }, orderBy: { role: 'asc' } }
+        members: { include: { user: true, accessProfile: true }, orderBy: { role: 'asc' } }
       }
     }),
     prisma.user.findMany({ where: { isActive: true }, orderBy: { email: 'asc' } })
@@ -74,13 +74,13 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
             <form id={`system-member-${member.id}`} action={systemAssignWorkspacePermissionAction}>
               <input type="hidden" name="workspaceId" value={workspace.id} />
               <input type="hidden" name="userId" value={member.userId} />
-              <select name="role" defaultValue={member.role}>
+              {member.accessProfile ? <span>Profilo · {member.accessProfile.name}</span> : <select name="role" defaultValue={member.role}>
                 {roles.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
-              </select>
+              </select>}
             </form>
           </td>
           <td className="actions-row">
-            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="assign" type="submit">Salva</button>
+            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="assign" type="submit" disabled={!!member.accessProfile}>Salva</button>
             <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="remove" type="submit">Rimuovi</button>
           </td>
         </tr>)}

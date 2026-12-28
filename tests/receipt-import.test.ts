@@ -38,9 +38,10 @@ test('PostgreSQL: receipt import is atomic, repeatable, scoped and preserves exp
     const plan = await prepareReceiptImport(db, text, context);
     assert.equal(plan.preview.counts.new, 1);
     assert.equal(await db.income.count(), 0, 'preview does not write');
-    const commit = (csv: string, token: string, ctx = context) => db.$transaction(tx => commitReceiptImport(tx, csv, ctx, token), {isolationLevel: 'Serializable'});
+    const commit = (csv: string, token: string, ctx = context) => db.$transaction(tx => commitReceiptImport(tx, csv, ctx, token, 17), {isolationLevel: 'Serializable'});
     assert.deepEqual(await commit(text, plan.preview.token), {imported: 1, duplicates: 0});
     const stored = await db.income.findFirstOrThrow({include: receiptInclude});
+    assert.equal(stored.receiptCreatorId,17);
     assert.equal(stored.incomeType, 'CASH_REGISTER');
     assert.equal(stored.credits.length, 1);
     assert.equal(stored.credits[0].amount.toString(), '12.5');

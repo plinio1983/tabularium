@@ -1,3 +1,4 @@
+import {settingsRights} from '@/lib/access-profile';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import { requireWorkspaceRole, workspaceManagementRoles } from '@/lib/auth';
@@ -31,6 +32,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function ExpenseCategoriesSettingsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/categories/expenses');
+  const rights=settingsRights(current.membership,'categories');
   const params = (await searchParams) ?? {};
   const [categoryRecords, workspace] = await Promise.all([
     prisma.expenseCategory.findMany({
@@ -49,8 +51,8 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
     </div>
     <ActionFeedbackBanner searchParams={params} savedMessages={savedMessages} errorMessages={errorMessages} usageLabel="Movimenti collegati"
       defaultSavedMessage="Categorie aggiornate." defaultErrorMessage="Impossibile aggiornare le categorie."/>
-    <CategoryCreatePanel action={createCategoryAction} iconOptions={categoryIconOptions} />
-    <ExpenseCategoryList
+    {rights.create && <CategoryCreatePanel action={createCategoryAction} iconOptions={categoryIconOptions} />}
+    <ExpenseCategoryList rights={rights}
       categories={categories.map(category => ({
         id: category.id,
         name: category.name,
@@ -63,7 +65,7 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
       updateAction={updateCategoryAction}
       deleteAction={deleteCategoryAction}
     />
-    <form action={setVatSettlementCategoryAction} className="card form vat-settlement-category-setting vat-settlement-category-card">
+    {rights.edit && <form action={setVatSettlementCategoryAction} className="card form vat-settlement-category-setting vat-settlement-category-card">
       <div className="vat-settlement-category-title">
         <span className="vat-settlement-category-icon" aria-hidden="true">%</span>
         <div>
@@ -87,6 +89,6 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
       <div className="actions-row vat-settlement-category-actions">
         <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva configurazione</button>
       </div>
-    </form>
+    </form>}
   </div>;
 }

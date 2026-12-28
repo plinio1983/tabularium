@@ -1,5 +1,7 @@
 'use client';
 
+import type {SettingsRights} from '@/lib/access-profile';
+
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -10,11 +12,11 @@ type Authority = {
   defaultExpenseCategoryId: number | null; iban: string | null; notes: string | null;
   isActive: boolean; isSystemDefault: boolean; usageCount: number;
 };
-type Props = {authorities: Authority[]; categories: Category[]; saveAction: Action; toggleAction: Action};
+type Props = {rights:SettingsRights; authorities: Authority[]; categories: Category[]; saveAction: Action; toggleAction: Action};
 
 const kinds = [['FISCAL','Fiscale'],['SOCIAL_SECURITY','Previdenziale'],['INSURANCE','Assicurativo'],['LOCAL','Ente locale'],['COLLECTION','Riscossione'],['OTHER','Altro']] as const;
 
-export default function TaxAuthorityManager({authorities, categories, saveAction, toggleAction}: Props) {
+export default function TaxAuthorityManager({rights,authorities, categories, saveAction, toggleAction}: Props) {
   const [editing, setEditing] = useState<Authority | 'new' | null>(null);
   useEffect(() => {
     if (!editing) return;
@@ -44,11 +46,11 @@ export default function TaxAuthorityManager({authorities, categories, saveAction
   </section></div>, document.body) : null;
 
   return <>
-    <section className="card category-create-panel tax-authority-create-panel"><button type="button" className="category-create-toggle" onClick={() => setEditing('new')}><span className="category-create-toggle-copy"><span className="category-create-toggle-icon btn-icon" aria-hidden="true">🏛</span><span><strong>Nuovo ente fiscale o previdenziale</strong><small>Aggiungi un beneficiario disponibile nel form Imposte.</small></span></span><span className="category-create-toggle-symbol btn-icon btn-icon-add" aria-hidden="true">＋</span></button></section>
+    {rights.create && <section className="card category-create-panel tax-authority-create-panel"><button type="button" className="category-create-toggle" onClick={() => setEditing('new')}><span className="category-create-toggle-copy"><span className="category-create-toggle-icon btn-icon" aria-hidden="true">🏛</span><span><strong>Nuovo ente fiscale o previdenziale</strong><small>Aggiungi un beneficiario disponibile nel form Imposte.</small></span></span><span className="category-create-toggle-symbol btn-icon btn-icon-add" aria-hidden="true">＋</span></button></section>}
     <section className="card settings-entity-list-card tax-authority-list-card"><div className="settings-entity-list-heading"><div><h3>Enti configurati</h3><p className="muted">{authorities.length} {authorities.length === 1 ? 'ente' : 'enti'}</p></div></div>
       <div className="settings-entity-list">{authorities.map(authority => <article className={`settings-entity-item tax-authority-item${authority.isActive ? '' : ' is-archived'}`} key={authority.id}>
         <span className="settings-entity-icon" aria-hidden="true">🏛</span><div className="settings-entity-copy"><strong>{authority.name}</strong><span>{kinds.find(([value]) => value === authority.kind)?.[1] ?? authority.kind} · {authority.usageCount} {authority.usageCount === 1 ? 'movimento' : 'movimenti'}{authority.isSystemDefault ? ' · Predefinito' : ''}{!authority.isActive ? ' · Archiviato' : ''}</span></div>
-        <div className="settings-entity-actions"><form action={toggleAction}><input type="hidden" name="id" value={authority.id}/><button className="btn btn-xs btn-default" type="submit"><span className="btn-icon" aria-hidden="true">{authority.isActive ? '▣' : '↥'}</span> {authority.isActive ? 'Archivia' : 'Ripristina'}</button></form><button className="btn btn-xs btn-primary" type="button" onClick={() => setEditing(authority)}><span className="btn-icon" aria-hidden="true">✎</span> Modifica</button></div>
+        <div className="settings-entity-actions">{rights.remove && <form action={toggleAction}><input type="hidden" name="id" value={authority.id}/><button className="btn btn-xs btn-default" type="submit"><span className="btn-icon" aria-hidden="true">{authority.isActive ? '▣' : '↥'}</span> {authority.isActive ? 'Archivia' : 'Ripristina'}</button></form>}{rights.edit && <button className="btn btn-xs btn-primary" type="button" onClick={() => setEditing(authority)}><span className="btn-icon" aria-hidden="true">✎</span> Modifica</button>}</div>
       </article>)}</div>
     </section>{modal}
   </>;

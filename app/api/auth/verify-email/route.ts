@@ -1,3 +1,4 @@
+import {workspaceLanding} from '@/lib/workspace-access';
 import { consumeEmailVerification } from '@/lib/account-email';
 import { createSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -19,5 +20,5 @@ export async function GET(request: Request) {
     request
   });
   await createSession(user.id, membership?.workspaceId ?? null);
-  return redirectToPath('/?emailVerified=1', 307);
+  return redirectToPath(await workspaceLanding(prisma,user,'/?emailVerified=1'), 307);
 }

@@ -1,3 +1,4 @@
+import {receiptScope} from '@/lib/access-profile';
 import {saveCashRegisterReceipt} from '@/lib/cash-register-save';
 import {existingReceiptLines, receiptLineSummary} from '@/lib/cash-register-lines';
 import {NextResponse} from 'next/server';
@@ -35,13 +36,13 @@ export async function PATCH(request: Request, {params}: {params: Promise<{id: st
 }
 
 export async function DELETE(request: Request, {params}: { params: Promise<{ id: string }> }) {
-    const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
+    const access = await getWorkspaceApiAccess(workspaceOperationalRoles, 'receiptDelete');
     if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
     const current = access.current;
     const id = Number((await params).id);
     if (!Number.isInteger(id)) return NextResponse.json({error: 'ID non valido'}, {status: 400});
     const result = await prisma.income.deleteMany({
-        where: {id, workspaceId: current.workspace.id, companyId: current.company.id, incomeType: 'CASH_REGISTER'}
+        where: {id, workspaceId: current.workspace.id, companyId: current.company.id, incomeType: 'CASH_REGISTER', ...receiptScope(access.current,'receiptDelete')}
     });
     if (!result.count) return NextResponse.json({error: 'Scontrino non trovato'}, {status: 404});
     await writeAuditLog({

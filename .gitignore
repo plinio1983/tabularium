@@ -107,3 +107,9 @@ data/Spese-Ricavi.xlsx
 /.codex/
 /.junie/
 !/storage/uploads/invoices/.gitkeep
+!prisma/migrations/20261228090000_workspace_access_profiles/
+!prisma/migrations/20261228090000_workspace_access_profiles/migration.sql
+!prisma/migrations/20261228110000_receipt_creator/
+!prisma/migrations/20261228110000_receipt_creator/migration.sql
+!prisma/migrations/20261228120000_workspace_invitations/
+!prisma/migrations/20261228120000_workspace_invitations/migration.sql

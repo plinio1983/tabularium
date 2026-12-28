@@ -1,5 +1,7 @@
 'use client';
 
+import type {SettingsRights} from '@/lib/access-profile';
+
 import {useState} from 'react';
 import ExpenseCategoryFormModal from '../ExpenseCategoryFormModal';
 import CategoryDeleteForm from '../CategoryDeleteForm';
@@ -16,13 +18,14 @@ type Category = {
 };
 
 type Props = {
+  rights:SettingsRights;
   categories: Category[];
   iconOptions: readonly string[];
   updateAction: Action;
   deleteAction: Action;
 };
 
-export default function ExpenseCategoryList({categories, iconOptions, updateAction, deleteAction}: Props) {
+export default function ExpenseCategoryList({rights,categories, iconOptions, updateAction, deleteAction}: Props) {
   const [editing, setEditing] = useState<Category | null>(null);
 
   return <>
@@ -41,10 +44,10 @@ export default function ExpenseCategoryList({categories, iconOptions, updateActi
             <span><b>{category.code}</b> · {category.usageCount} {category.usageCount === 1 ? 'movimento' : 'movimenti'} {category.protected ? '· Categoria protetta' : ''}</span>
           </div>
           <div className="settings-entity-actions">
-            {!category.protected ? <CategoryDeleteForm id={category.id} name={category.name} action={deleteAction}/> : null}
-            <button className="btn btn-xs btn-primary" type="button" onClick={() => setEditing(category)}>
+            {rights.remove && !category.protected ? <CategoryDeleteForm id={category.id} name={category.name} action={deleteAction}/> : null}
+            {rights.edit && <button className="btn btn-xs btn-primary" type="button" onClick={() => setEditing(category)}>
               <span className="btn-icon" aria-hidden="true">✎</span> Modifica
-            </button>
+            </button>}
           </div>
         </article>)}
       </div> : <p className="muted">Nessuna categoria configurata.</p>}

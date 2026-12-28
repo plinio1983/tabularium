@@ -11,7 +11,7 @@ export type Entry = {
   isExpenseDefault?:boolean; isIncomeDefault?:boolean;
   cashRegister?:{enabled:boolean; defaultBankId:number|null; primary:boolean; cash:boolean};
 };
-export type FormOptions = {iconOptions:readonly string[]; banks?:BankOption[]};
+export type FormOptions = {configure?:boolean; iconOptions:readonly string[]; banks?:BankOption[]};
 
 function Toggle({name,label,checked,onChange}: {
   name:string; label:string; checked:boolean; onChange:(value:boolean)=>void
@@ -25,7 +25,7 @@ function Toggle({name,label,checked,onChange}: {
   </label>;
 }
 
-export default function PaymentCreditForm({type,entry,iconOptions,banks=[],action,onClose}: FormOptions & {
+export default function PaymentCreditForm({configure=true,type,entry,iconOptions,banks=[],action,onClose}: FormOptions & {
   type:'bank'|'method'; entry?:Entry; action:Action; onClose:()=>void
 }) {
   const id = useId();
@@ -57,15 +57,15 @@ export default function PaymentCreditForm({type,entry,iconOptions,banks=[],actio
         </FormField>
         {entry?.canBePrimary !== false && <Toggle name="primary" label="Banca principale" checked={primary} onChange={setPrimary}/>}
       </> : <SelectField name="kind" label="Utilizzo" icon="⇄" className="full" value={kind} onChange={setKind}
-        options={[{value:'BOTH',label:'Spese e incassi'},...(register?.cash ? [] : [{value:'EXPENSE',label:'Solo spese'}]),{value:'INCOME',label:'Solo incassi'}]}/>}
+        options={[{value:'BOTH',label:'Spese e incassi'},...(register?.cash || (!configure && register?.enabled) ? [] : [{value:'EXPENSE',label:'Solo spese'}]),{value:'INCOME',label:'Solo incassi'}]}/>}
     </SettingsSection>
     {!bank && <>
-      <input type="hidden" name="cashRegisterManaged" value="1"/>
+      {configure && <input type="hidden" name="cashRegisterManaged" value="1"/>}
       <SettingsSection title="Metodo predefinito">
         {kind !== 'INCOME' && <Toggle name="isExpenseDefault" label="Nuovi pagamenti" checked={expenses} onChange={setExpenses}/>}
         {kind !== 'EXPENSE' && <Toggle name="isIncomeDefault" label="Nuovi accrediti" checked={incomes} onChange={setIncomes}/>}
       </SettingsSection>
-      {kind !== 'EXPENSE' && <SettingsSection title="Registratore di cassa">
+      {configure && kind !== 'EXPENSE' && <SettingsSection title="Registratore di cassa">
         {!register?.cash && <Toggle name="cashRegisterEnabled" label="Disponibile nel registratore" checked={enabled} onChange={setEnabled}/>}
         {enabled && (register?.cash ? <p className="muted full">Gli accrediti Cash sono associati al canale Cassa.</p> : <>
           <SelectField name="cashRegisterDefaultBankId" label="Banca di accredito automatica" icon="▥" className="full"

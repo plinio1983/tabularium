@@ -5,7 +5,7 @@ import {pathFromUrl} from '@/lib/redirect';
 import {writeAuditLog} from '@/lib/audit';
 
 export async function POST(request: Request) {
-    const current = await getWorkspaceContext();
+    const current = await getWorkspaceContext('switchCompany');
     if (!current) return NextResponse.json({error: 'Autenticazione richiesta'}, {status: 401});
     const formData = await request.formData();
     const companyId = Number(formData.get('companyId'));
@@ -13,11 +13,12 @@ export async function POST(request: Request) {
     const company = await prisma.company.findFirst({
         where: {id: companyId, workspaceId: current.workspace.id, isActive: true}
     });
-    if (!company) return NextResponse.json({error: 'Società non valida'}, {status: 400});
-    await prisma.authSession.update({
-        where: {id: current.session.id},
+    if (!company || !current.companies.some(item => item.id === companyId)) return NextResponse.json({error: 'Società non valida'}, {status: 400});
+    const changed=await prisma.authSession.updateMany({
+        where: {id: current.session.id,workspaceId:current.workspace.id},
         data: {activeCompanyId: company.id}
     });
+    if (!changed.count) return NextResponse.json({error:'Workspace cambiato. Ricarica la pagina.'},{status:409});
     await writeAuditLog({
         workspaceId: current.workspace.id,
         userId: current.user.id,

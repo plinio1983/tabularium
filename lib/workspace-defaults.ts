@@ -1,4 +1,5 @@
-import { prisma } from '@/lib/prisma';
+import { prisma as client } from '@/lib/prisma';
+import type {Prisma} from '@/generated/prisma/client';
 
 export const defaultExpenseCategoryCode = 'DEFAULT';
 export const defaultExpenseCategoryName = 'Predefinita';
@@ -161,7 +162,7 @@ export function orderPaymentMethods<T extends {
     : ordered;
 }
 
-export async function ensureWorkspaceDefaults(workspaceId: number) {
+export async function ensureWorkspaceDefaults(workspaceId: number, prisma: Prisma.TransactionClient = client) {
   const existingCompany = await prisma.company.findFirst({
     where: {workspaceId, isActive: true},
     orderBy: [{isDefault: 'desc'}, {id: 'asc'}]
@@ -251,7 +252,7 @@ export async function ensureWorkspaceDefaults(workspaceId: number) {
       .filter((channel): channel is NonNullable<typeof channel> => Boolean(channel && channel.id !== canonicalCashChannel.id))
       .filter((channel, index, channels) => channels.findIndex(item => item.id === channel.id) === index);
     for (const legacyChannel of duplicateChannels) {
-      await prisma.$transaction([
+      const changes = [
         prisma.expensePayment.updateMany({where: {bankId: legacyChannel.id}, data: {bankId: canonicalCashChannel.id}}),
         prisma.incomeCredit.updateMany({where: {bankId: legacyChannel.id}, data: {bankId: canonicalCashChannel.id}}),
         prisma.recurringExpense.updateMany({where: {bankId: legacyChannel.id}, data: {bankId: canonicalCashChannel.id}}),
@@ -261,7 +262,9 @@ export async function ensureWorkspaceDefaults(workspaceId: number) {
           data: {cashRegisterDefaultBankId: canonicalCashChannel.id}
         }),
         prisma.bank.delete({where: {id: legacyChannel.id}})
-      ]);
+      ];
+      if (prisma===client) await client.$transaction(changes);
+      else for (const change of changes) await change;
     }
     if (currentCashChannel.name !== cashCreditChannelName || !currentCashChannel.isFallback || !currentCashChannel.icon) {
       currentCashChannel = await prisma.bank.update({

@@ -37,10 +37,17 @@ function redirectAfterFormSave(request: Request, fallback: string) {
 }
 
 export async function GET(request: Request) {
-  const current = await getWorkspaceContext();
+  const current = await getWorkspaceContext('trackingSupplierLookup');
   if (!current) return NextResponse.json({ error: 'Autenticazione richiesta' }, { status: 401 });
   const { searchParams } = new URL(request.url);
   const search = searchParams.get('search')?.trim();
+  if (current.membership.accessProfileId != null) {
+    return NextResponse.json(await prisma.supplier.findMany({
+      where:{workspaceId:current.workspace.id, systemRole:null, ...(search ? {OR:[
+        {businessName:{contains:search, mode:'insensitive'}}, {alias:{contains:search, mode:'insensitive'}}
+      ]} : {})}, select:{id:true, businessName:true, alias:true}, orderBy:{businessName:'asc'}, take:50
+    }));
+  }
   const suppliers = await prisma.supplier.findMany({
     where: search ? {
       workspaceId: current.workspace.id,

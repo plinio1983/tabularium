@@ -100,3 +100,17 @@ export async function consumePasswordReset(token: string, passwordHash: string) 
     return reset.user;
   });
 }
+
+export async function notifyWorkspaceInvitation(email:string, workspaceName:string) {
+  // The link is only navigation. Acceptance requires a verified session for this address.
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return false;
+  const link = appUrl()+'/account/workspace';
+  const notice = 'Accedi con questo indirizzo email oppure registrati e verificalo. Puoi accettare o rifiutare entro 7 giorni nella sezione Workspace.';
+  await enqueueEmail({
+    recipient:email,
+    subject:'Invito a un workspace di Tabularium',
+    textBody:`Hai ricevuto un invito al workspace «${workspaceName}».\n\n${notice}\n${link}`,
+    htmlBody:`<p>Hai ricevuto un invito al workspace <strong>${escapeHtml(workspaceName)}</strong>.</p><p>${notice}</p><p><a href="${escapeHtml(link)}">Apri gli inviti</a></p>`
+  });
+  return true;
+}

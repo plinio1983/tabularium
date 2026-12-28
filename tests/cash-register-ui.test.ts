@@ -59,7 +59,7 @@ test('cash register adds multiple rates, returns from methods on typing, and ret
   app.type('100'); app.button('Azzera importo').props.onClick();
   assert.equal(app.render().find(node => node.props.className === 'cash-register-panel-slider').props['data-methods-open'], true);
   assert.equal(app.render().find(node => node.props['aria-label'] === 'Importo da aggiungere').props.value, '28,20');
-  app.button('Annulla ultimo').props.onClick();
+  app.button('Indietro').props.onClick();
   assert.equal(app.render().find(node => node.props['aria-label'] === 'Importo da aggiungere').props.value, '5,00');
   assert.equal(app.button('Non Fisc.').props['aria-pressed'], true);
 });
@@ -141,7 +141,7 @@ test('keyboard shortcuts do not enter amounts', () => {
 
 test('undoing an imported line preserves its description and a successful checkout permits a new basket', async () => {
   const app = setup('copy', {id: 9, amount: 12.2, isFiscal: true, vatRate: 22, incomeCategoryId: 1, salesChannelId: 1, bankId: 1, paymentMethodId: 1, receiptLines: [{amount: 12.2, isFiscal: true, vatRate: 22, description: 'Articolo originale'}]});
-  app.button('Annulla ultimo').props.onClick();
+  app.button('Indietro').props.onClick();
   app.button('Aggiungi').props.onClick();
   app.button('Cash').props.onClick();
   app.button('INCASSA').props.onClick();
@@ -236,7 +236,7 @@ test('main display shows the basket total during payment selection and the draft
   assert.equal(display(), '12,20');
   app.type('1100'); app.button('Aggiungi').props.onClick();
   assert.equal(display(), '23,20');
-  app.button('Annulla ultimo').props.onClick();
+  app.button('Indietro').props.onClick();
   assert.equal(display(), '11,00');
 });
 

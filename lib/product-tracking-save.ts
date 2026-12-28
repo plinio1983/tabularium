@@ -7,7 +7,7 @@ import {saveTrackingInvoiceFile} from '@/lib/product-tracking-invoice-file';
 import {writeAuditLog} from '@/lib/audit';
 
 export async function saveTracking(request: Request, id?: number) {
-  const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
+  const access = await getWorkspaceApiAccess(workspaceOperationalRoles, id === undefined ? 'trackingCreate' : 'trackingEdit');
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
   const {current} = access;
   if (id !== undefined && (!Number.isInteger(id) || id <= 0)) return NextResponse.json({error: 'Tracciatura non valida.'}, {status: 400});
@@ -90,7 +90,7 @@ export async function saveTracking(request: Request, id?: number) {
 }
 
 export async function deleteTracking(request: Request, id: number) {
-  const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
+  const access = await getWorkspaceApiAccess(workspaceOperationalRoles, 'trackingDelete');
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
   const {current} = access;
   if (!Number.isInteger(id) || id <= 0) return NextResponse.json({error: 'Tracciatura non valida.'}, {status: 400});

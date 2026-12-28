@@ -1,5 +1,7 @@
 'use client';
 
+import type {SettingsRights} from '@/lib/access-profile';
+
 import {useEffect, useState} from 'react';
 import IncomeEntityDeleteForm from './IncomeEntityDeleteForm';
 
@@ -14,13 +16,14 @@ type Channel = {
 };
 
 type Props = {
+  rights:SettingsRights;
   channels: Channel[];
   iconOptions: readonly string[];
   updateAction: (formData: FormData) => void;
   deleteAction: (formData: FormData) => void;
 };
 
-export default function IncomeSalesChannelGrid({channels, iconOptions, updateAction, deleteAction}: Props) {
+export default function IncomeSalesChannelGrid({rights,channels, iconOptions, updateAction, deleteAction}: Props) {
   const [editing, setEditing] = useState<Channel | null>(null);
 
   useEffect(() => {
@@ -48,12 +51,12 @@ export default function IncomeSalesChannelGrid({channels, iconOptions, updateAct
           <span>Ordine {channel.sortOrder} · {channel._count.incomes} {channel._count.incomes === 1 ? 'incasso' : 'incassi'}</span>
         </div>
         <div className="settings-entity-actions">
-          {!channel.isFallback
+          {rights.remove && (!channel.isFallback
             ? <IncomeEntityDeleteForm id={channel.id} kind="channel" name={channel.name} action={deleteAction}/>
-            : <button className="btn btn-lg btn-danger" type="button" disabled>Rimuovi</button>}
-          <button className="btn btn-lg btn-primary" type="button" onClick={() => setEditing(channel)}>
+            : <button className="btn btn-lg btn-danger" type="button" disabled>Rimuovi</button>)}
+          {rights.edit && <button className="btn btn-lg btn-primary" type="button" onClick={() => setEditing(channel)}>
             <span className="btn-icon">✎</span> Modifica
-          </button>
+          </button>}
         </div>
       </article>)}
       </div>

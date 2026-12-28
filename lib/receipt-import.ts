@@ -83,7 +83,7 @@ export async function prepareReceiptImport(db: Prisma.TransactionClient, text: s
   return {preview: {rows, counts, token} satisfies ReceiptPreview, pending: [...pending.values()]};
 }
 
-export async function commitReceiptImport(db: Prisma.TransactionClient, text: string, context: ReceiptImportContext, token: string) {
+export async function commitReceiptImport(db: Prisma.TransactionClient, text: string, context: ReceiptImportContext, token: string, receiptCreatorId: number) {
   const plan = await prepareReceiptImport(db, text, context);
   if (plan.preview.token !== token) throw new Error('Anteprima cambiata: analizza nuovamente il file prima di importare.');
   if (plan.preview.counts.invalid || plan.preview.counts.conflict) throw new Error('Correggi errori e conflitti nel file prima di importare.');
@@ -92,7 +92,7 @@ export async function commitReceiptImport(db: Prisma.TransactionClient, text: st
     const lines = row.lines ?? [{amount: Number(row.amount), isFiscal: row.fiscal, vatRate: Number(row.vat)}];
     const summary = receiptLineSummary(lines);
     await db.income.create({data: {
-      ...context, incomeType: 'CASH_REGISTER', cashRegisterRequestId: receiptImportKey(context.companyId, row.origin),
+      ...context, receiptCreatorId, incomeType: 'CASH_REGISTER', cashRegisterRequestId: receiptImportKey(context.companyId, row.origin),
       customerId: row.customerId, incomeCategoryId: row.categoryId, salesChannelId: row.channelId,
       paymentMethodId: row.methodId, creditBankId: row.bankId, description: row.description || null, notes: row.notes || null,
       amount: row.amount, vatRate: row.vat, isFiscal: row.fiscal, receiptFiscalAmount: summary.receiptFiscalAmount, receiptVatAmount: summary.receiptVatAmount, receiptLines: {create: receiptLinesData(lines)}, invoiceStatus: row.fiscal ? 'EMESSA' : null,

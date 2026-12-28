@@ -1,3 +1,4 @@
+import {settingsRights,type SettingsRights} from '@/lib/access-profile';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import {requireWorkspaceRole, workspaceManagementRoles} from '@/lib/auth';
@@ -22,7 +23,8 @@ const errors: Record<string, string> = {
     fallback_delete: 'Il canale di fallback Predefinito non può essere eliminato.'
 };
 
-function EntitySection({title, kind, entities}: {
+function EntitySection({title, kind, entities, rights}: {
+    rights: SettingsRights;
     title: string;
     kind: 'channel';
     entities: Array<{
@@ -37,8 +39,8 @@ function EntitySection({title, kind, entities}: {
     }>;
 }) {
     return <div className="income-entity-settings-section">
-        <IncomeEntityCreatePanel action={createIncomeEntityAction} kind={kind} iconOptions={incomeEntityIconOptions}/>
-        <IncomeSalesChannelGrid
+        {rights.create && <IncomeEntityCreatePanel action={createIncomeEntityAction} kind={kind} iconOptions={incomeEntityIconOptions}/>}
+        <IncomeSalesChannelGrid rights={rights}
             channels={entities.map(entity => ({...entity, sortOrder: entity.sortOrder ?? 0}))}
             iconOptions={incomeEntityIconOptions}
             updateAction={updateIncomeEntityAction}
@@ -53,6 +55,7 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
     const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/categories/incomes');
+  const rights=settingsRights(current.membership,'channels');
     await ensureWorkspaceDefaults(current.workspace.id);
     const params = (await searchParams) ?? {};
     const [channels, workspaceSettings] = await Promise.all([
@@ -73,8 +76,8 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
             <DetailBackButton href="/settings"/></div>
         <ActionFeedbackBanner searchParams={params} errorMessages={errors} usageLabel="Incassi collegati"
           defaultSavedMessage="Configurazione aggiornata." defaultErrorMessage="Impossibile aggiornare la configurazione."/>
-        <EntitySection title="Canali di vendita" kind="channel" entities={channels}/>
-        <form action={updateCashRegisterIncomeDefaultsAction} className="card form cash-register-settings-form sales-channel-register-card">
+        <EntitySection rights={rights} title="Canali di vendita" kind="channel" entities={channels}/>
+        {rights.edit && <form action={updateCashRegisterIncomeDefaultsAction} className="card form cash-register-settings-form sales-channel-register-card">
             <div className="sales-channel-register-title">
                 <span className="vat-settlement-category-icon" aria-hidden="true">▣</span>
                 <div>
@@ -89,6 +92,6 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
                 </select>
             </label>
             <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva configurazione</button>
-        </form>
+        </form>}
     </div>;
 }

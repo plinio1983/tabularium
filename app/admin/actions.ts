@@ -1,5 +1,6 @@
 'use server';
 
+import {workspaceLanding} from '@/lib/workspace-access';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { ensureWorkspaceDefaults } from '@/lib/workspace-defaults';
@@ -116,7 +117,7 @@ export async function loginAction(formData: FormData) {
     orderBy: { id: 'asc' }
   });
   await createSession(user.id, membership?.workspaceId ?? null);
-  redirect(next);
+  redirect(await workspaceLanding(prisma,user,next));
 }
 
 export async function registerAction(formData: FormData) {

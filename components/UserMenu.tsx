@@ -8,7 +8,7 @@ import {usePathname} from 'next/navigation';
 type Company = {id: number; name: string; isActive: boolean};
 type CompaniesResponse = {activeCompanyId: number; companies: Company[]};
 
-export default function UserMenu({userName}: {userName?: string | null}) {
+export default function UserMenu({userName, workspaceName}: {userName?: string | null; workspaceName?:string}) {
     const initial = Array.from(userName?.trim() || 'U')[0].toLocaleUpperCase('it-IT');
     const [open, setOpen] = useState(false);
     const [data, setData] = useState<CompaniesResponse | null>(null);
@@ -90,7 +90,7 @@ export default function UserMenu({userName}: {userName?: string | null}) {
                         <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
                         <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
                     </svg></span>
-                    <span>Workspace</span>
+                    <span>Workspace{workspaceName && <small className="user-workspace-name">{workspaceName}</small>}</span>
                 </Link>
                 <Link href="/settings/company-settings" onClick={() => setOpen(false)}>
                     <span className="btn-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

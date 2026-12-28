@@ -1,3 +1,4 @@
+import {allows} from '@/lib/access-profile';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {prisma} from '@/lib/prisma';
@@ -36,7 +37,8 @@ export default async function Page({params, searchParams}: {
     const candidate = detailBackHref(rawReturnTo, `/product-trackings/${id}`, '/product-trackings');
     const returnTo = candidate.split('?')[0] === '/product-trackings' ? candidate : '/product-trackings';
     const detailHref = `/product-trackings/${id}?returnTo=${encodeURIComponent(returnTo)}`;
-    const canEdit = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
+    const canEdit = current.membership.accessProfileId != null ? allows(current.membership, 'trackingEdit') : hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
+    const canDelete = current.membership.accessProfileId != null ? allows(current.membership, 'trackingDelete') : hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
     const editor = {
         ...record,
         entryDate: calendarDateInput(record.entryDate),
@@ -53,18 +55,18 @@ export default async function Page({params, searchParams}: {
             <article className="record-detail-document party-detail-document record-tracking">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                 <div className="left-side"><DetailBackButton href={returnTo}/></div>
-                {canEdit && <div className="right-side"><DetailActionsBar primary={<>
-                    <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-lg btn-option"/>
-                    <ProductTrackingDelete id={id} returnTo={returnTo}
-                                           className="btn btn-lg btn-option detail-actions-delete"/>
+                {(canEdit || canDelete) && <div className="right-side"><DetailActionsBar primary={<>
+                    {canEdit && <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-lg btn-option"/>}
+                    {canDelete && <ProductTrackingDelete id={id} returnTo={returnTo}
+                                           className="btn btn-lg btn-option detail-actions-delete"/>}
                 </>}/></div>}
             </div>
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={returnTo}/></div>
-                    {canEdit && <div className="right-side"><DetailActionsBar primary={<>
-                        <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-lg btn-option"/>
-                        <ProductTrackingDelete id={id} returnTo={returnTo}
-                                               className="btn btn-lg btn-option detail-actions-delete"/>
+                    {(canEdit || canDelete) && <div className="right-side"><DetailActionsBar primary={<>
+                        {canEdit && <ProductTrackingEditor record={editor} returnTo={detailHref} className="btn btn-lg btn-option"/>}
+                        {canDelete && <ProductTrackingDelete id={id} returnTo={returnTo}
+                                               className="btn btn-lg btn-option detail-actions-delete"/>}
                     </>}/></div>}
                 </div>
                 <section className="record-detail-hero">
@@ -104,14 +106,14 @@ export default async function Page({params, searchParams}: {
                         <div>
                             <span>Data ingresso</span><strong>{record.entryDate ? formatItalianCompactDate(calendarDateInput(record.entryDate)) : '—'}</strong>
                         </div>
-                        <div><span>Fornitore</span><strong>{record.supplier ? <Link href={`/suppliers/${record.supplier.id}?returnTo=${encodeURIComponent(detailHref)}`}>{record.supplier.businessName}</Link> : '—'}</strong></div>
+                        <div><span>Fornitore</span><strong>{record.supplier ? current.membership.accessProfileId != null ? record.supplier.businessName : <Link href={`/suppliers/${record.supplier.id}?returnTo=${encodeURIComponent(detailHref)}`}>{record.supplier.businessName}</Link> : '—'}</strong></div>
                         <div className="record-detail-availability"><span>Disponibilità</span>
                             <div><span className={`badge color-badge ${record.inStock ? 'tone-yes' : 'tone-muted'}`}>{record.inStock ? 'In stock' : 'Out of stock'}</span></div>
                         </div>
                     </div>
                 </section>
                 <ProductTrackingDocuments trackingId={id} readOnly={!canEdit}
-                                          addDocumentTrigger={<ProductTrackingEditor record={editor}
+                                          addDocumentTrigger={canEdit && <ProductTrackingEditor record={editor}
                                                                                      returnTo={detailHref}
                                                                                      initialMobileStep={2}
                                                                                      managementStep={2}
@@ -124,7 +126,7 @@ export default async function Page({params, searchParams}: {
                                               sizeBytes: a.sizeBytes
                                           }))}/>
                 <ProductTrackingInvoices trackingId={id}
-                                         addInvoiceTrigger={<ProductTrackingEditor record={editor} returnTo={detailHref}
+                                         addInvoiceTrigger={canEdit && <ProductTrackingEditor record={editor} returnTo={detailHref}
                                                                                    initialMobileStep={3}
                                                                                    managementStep={3}
                                                                                    triggerLabel="Gestisci fatture"

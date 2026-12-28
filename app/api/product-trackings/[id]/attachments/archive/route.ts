@@ -8,7 +8,7 @@ import {createZip} from '@/lib/zip';
 const maxArchiveBytes = 50 * 1024 * 1024;
 
 export async function GET(request: Request, {params}: {params: Promise<{id: string}>}) {
-  const current = await getWorkspaceContext();
+  const current = await getWorkspaceContext('tracking');
   if (!current) return NextResponse.json({error: 'Autenticazione richiesta'}, {status: 401});
   const id = Number((await params).id);
   const kind = new URL(request.url).searchParams.get('kind');

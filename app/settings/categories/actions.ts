@@ -34,7 +34,7 @@ function validateCategoryInput(formData: FormData) {
 }
 
 export async function createCategoryAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath, 'categoriesCreate');
   const { name, code, icon } = validateCategoryInput(formData);
 
   const existing = await prisma.expenseCategory.findFirst({
@@ -56,7 +56,7 @@ export async function createCategoryAction(formData: FormData) {
 }
 
 export async function updateCategoryAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath, 'categoriesEdit');
   const id = Number(formValue(formData, 'id'));
   const { name, code, icon } = validateCategoryInput(formData);
 
@@ -89,7 +89,7 @@ export async function updateCategoryAction(formData: FormData) {
 }
 
 export async function deleteCategoryAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath, 'categoriesDelete');
   const id = Number(formValue(formData, 'id'));
 
   if (!Number.isInteger(id) || id <= 0) categoriesError('invalid');
@@ -117,7 +117,7 @@ export async function deleteCategoryAction(formData: FormData) {
 }
 
 export async function setVatSettlementCategoryAction(formData: FormData) {
-  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath);
+  const current = await requireWorkspaceRole(workspaceManagementRoles, categoriesPath, 'categoriesEdit');
   const categoryId = Number(formValue(formData, 'categoryId'));
   if (!Number.isInteger(categoryId) || categoryId <= 0) categoriesError('invalid');
   const category = await prisma.expenseCategory.findFirst({ where: { id: categoryId, workspaceId: current.workspace.id } });

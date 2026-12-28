@@ -115,6 +115,7 @@ model User {
   updatedAt           DateTime  @updatedAt
 
   ownedWorkspaces         Workspace[]              @relation("WorkspaceOwner")
+  createdReceipts         Income[] @relation("ReceiptCreator")
   memberships             WorkspaceMember[]
   sessions                AuthSession[]
   auditLogs               AuditLog[]
@@ -124,6 +125,8 @@ model User {
 }
 
 model Workspace {
+  invitations WorkspaceInvitation[]
+  accessProfiles WorkspaceAccessProfile[]
   id        Int      @id @default(autoincrement())
   name      String
   ownerId   Int
@@ -168,7 +171,40 @@ model Workspace {
   @@index([cashRegisterPrimaryPaymentMethodId])
 }
 
+model WorkspaceInvitation {
+  id                Int @id @default(autoincrement())
+  workspaceId       Int
+  workspace         Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email             String
+  accessProfileId   Int
+  accessProfile     WorkspaceAccessProfile @relation(fields: [accessProfileId, workspaceId], references: [id, workspaceId], onDelete: Cascade)
+  allowedCompanyIds Int[]
+  createdAt         DateTime @default(now())
+  expiresAt         DateTime
+
+  @@unique([workspaceId, email])
+  @@index([email, expiresAt])
+}
+
+model WorkspaceAccessProfile {
+  invitations WorkspaceInvitation[]
+  @@unique([id, workspaceId])
+  id          Int @id @default(autoincrement())
+  workspaceId Int
+  name        String
+  permissions String[]
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  members     WorkspaceMember[]
+
+  @@unique([workspaceId, name])
+}
+
 model WorkspaceMember {
+  accessProfileId Int?
+  accessProfile WorkspaceAccessProfile? @relation(fields: [accessProfileId], references: [id], onDelete: Restrict)
+  allowedCompanyIds Int[] @default([])
+  @@index([accessProfileId])
+
   id          Int           @id @default(autoincrement())
   workspaceId Int
   userId      Int
@@ -889,6 +925,9 @@ model Income {
   receiptVatAmount         Decimal?           @db.Decimal(12, 2)
   receiptLines             IncomeReceiptLine[]
   cashRegisterRequestId    String?
+  receiptCreatorId         Int?
+  receiptCreator           User? @relation("ReceiptCreator", fields: [receiptCreatorId], references: [id], onDelete: SetNull)
+  @@index([companyId, receiptCreatorId, id])
   credits                  IncomeCredit[]
   attachments              IncomeAttachment[]
   recurringIncomeId        Int?

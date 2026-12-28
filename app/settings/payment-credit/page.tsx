@@ -1,3 +1,4 @@
+import {settingsRights,allows} from '@/lib/access-profile';
 import RegisterMethods from './RegisterMethods';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import PaymentCreditRouting from './PaymentCreditRouting';
@@ -65,11 +66,13 @@ export const dynamic = 'force-dynamic';
 
 export default async function PaymentCreditSettingsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/payment-credit');
+  const rights=settingsRights(current.membership,'payments');
   await ensureWorkspaceDefaults(current.workspace.id);
 
+  const configure=current.membership.accessProfileId==null || allows(current.membership,'registerSettings');
   const params = (await searchParams) ?? {};
   const requestedSection = paramValue(params, 'section');
-  const section = requestedSection === 'banks' || requestedSection === 'methods' || requestedSection === 'routing' || requestedSection === 'register'
+  const section = requestedSection === 'banks' || requestedSection === 'methods' || configure && (requestedSection === 'routing' || requestedSection === 'register')
     ? requestedSection
     : null;
   const sectionTitles = {
@@ -136,6 +139,7 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
         <span className="settings-category-link-icon" aria-hidden="true">▣</span>
         <span><strong>Metodi di pagamento e accredito</strong><small>Configura i metodi disponibili nei movimenti e nel registratore.</small></span>
       </Link>
+      {configure && <>
       <Link className="card settings-category-link" href="/settings/payment-credit?section=register">
         <span className="settings-category-link-icon" aria-hidden="true">▦</span>
         <span><strong>Registratore di cassa</strong><small>Abilita i metodi, associa le banche e scegli il pagamento rapido.</small></span>
@@ -144,6 +148,7 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
         <span className="settings-category-link-icon" aria-hidden="true">⇄</span>
         <span><strong>Instradamento registratore di cassa</strong><small>Associa una banca a ogni coppia metodo e canale di vendita.</small></span>
       </Link>
+      </>}
     </nav> : null}
 
     {section === 'banks' ? <>
@@ -153,12 +158,12 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
           <h3>Banche e canali configurati</h3>
           <p className="muted">{orderedBanks.length} {orderedBanks.length === 1 ? 'elemento' : 'elementi'}</p>
         </div>
-        <PaymentCreditCreatePanel action={createBankAction} type="bank" iconOptions={paymentCreditIconOptions} />
+        {rights.create && <PaymentCreditCreatePanel configure={configure} action={createBankAction} type="bank" iconOptions={paymentCreditIconOptions} />}
       </div>
       <div className="settings-entity-list payment-banks-settings-list">
       {orderedBanks.length ? orderedBanks.map(bank => {
         const usageCount = bank._count.payments + bank._count.recurringExpenses + bank._count.incomeLegacyCredits + bank._count.incomeCredits;
-        return <PaymentCreditEditRow key={bank.id} iban={bank.iban} id={bank.id} name={bank.name} icon={bank.icon} kindLabel={bank.isFallback ? 'Canale' : 'Banca'} primary={!bank.isFallback && current.company.primaryBankId === bank.id} canBePrimary={!bank.isFallback} usageCount={usageCount} protectedFromDelete={bank.isFallback} iconOptions={paymentCreditIconOptions} updateAction={updateBankAction} deleteAction={deleteBankAction} />;
+        return <PaymentCreditEditRow configure={configure} rights={rights} key={bank.id} iban={bank.iban} id={bank.id} name={bank.name} icon={bank.icon} kindLabel={bank.isFallback ? 'Canale' : 'Banca'} primary={!bank.isFallback && current.company.primaryBankId === bank.id} canBePrimary={!bank.isFallback} usageCount={usageCount} protectedFromDelete={bank.isFallback} iconOptions={paymentCreditIconOptions} updateAction={updateBankAction} deleteAction={deleteBankAction} />;
       }) : <p className="muted">Nessuna banca configurata.</p>}
       </div>
     </section>
@@ -171,12 +176,12 @@ export default async function PaymentCreditSettingsPage({ searchParams }: { sear
           <h3>Metodi configurati</h3>
           <p className="muted">{orderedMethods.length} {orderedMethods.length === 1 ? 'metodo' : 'metodi'}</p>
         </div>
-        <PaymentCreditCreatePanel action={createPaymentMethodAction} type="method" banks={bankOptions} iconOptions={paymentCreditIconOptions} />
+        {rights.create && <PaymentCreditCreatePanel configure={configure} action={createPaymentMethodAction} type="method" banks={bankOptions} iconOptions={paymentCreditIconOptions} />}
       </div>
       <div className="settings-entity-list payment-methods-settings-list">
       {orderedMethods.length ? orderedMethods.map(method => {
         const usageCount = method._count.incomePayments + method._count.incomeCredits + method._count.expensePayments + method._count.recurringExpenses;
-        return <PaymentCreditEditRow key={method.id} id={method.id} name={method.name} icon={method.icon} kind={method.kind} kindLabel={method.isFallback ? 'Generico' : kindLabels[method.kind] ?? method.kind} usageCount={usageCount} protectedFromDelete={method.isFallback || Boolean(method.systemRole)} iconOptions={paymentCreditIconOptions} updateAction={updatePaymentMethodAction} deleteAction={deletePaymentMethodAction}
+        return <PaymentCreditEditRow configure={configure} rights={rights} key={method.id} id={method.id} name={method.name} icon={method.icon} kind={method.kind} kindLabel={method.isFallback ? 'Generico' : kindLabels[method.kind] ?? method.kind} usageCount={usageCount} protectedFromDelete={method.isFallback || Boolean(method.systemRole)} iconOptions={paymentCreditIconOptions} updateAction={updatePaymentMethodAction} deleteAction={deletePaymentMethodAction}
           isExpenseDefault={method.isExpenseDefault}
           isIncomeDefault={method.isIncomeDefault}
           banks={bankOptions}

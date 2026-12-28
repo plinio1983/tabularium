@@ -1,3 +1,4 @@
+import {requireWorkspace} from '@/lib/auth';
 import FileDropField from '@/components/FileDropField';
 import BackTrigger from '@/components/BackTrigger';
 import { Suspense } from 'react';
@@ -11,6 +12,7 @@ function param(params: Record<string, string | string[] | undefined>, key: strin
 }
 
 async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireWorkspace('/expenses/import');
   const params = (await searchParams) ?? {};
   const imported = param(params, 'imported');
   const skipped = param(params, 'skipped');

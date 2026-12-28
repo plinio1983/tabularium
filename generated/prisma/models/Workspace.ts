@@ -268,6 +268,8 @@ export type WorkspaceWhereInput = {
   cashRegisterIncomeCategoryId?: Prisma.IntNullableFilter<"Workspace"> | number | null
   cashRegisterSalesChannelId?: Prisma.IntNullableFilter<"Workspace"> | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.IntNullableFilter<"Workspace"> | number | null
+  invitations?: Prisma.WorkspaceInvitationListRelationFilter
+  accessProfiles?: Prisma.WorkspaceAccessProfileListRelationFilter
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   productTrackings?: Prisma.ProductTrackingListRelationFilter
   members?: Prisma.WorkspaceMemberListRelationFilter
@@ -306,6 +308,8 @@ export type WorkspaceOrderByWithRelationInput = {
   cashRegisterIncomeCategoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   cashRegisterSalesChannelId?: Prisma.SortOrderInput | Prisma.SortOrder
   cashRegisterPrimaryPaymentMethodId?: Prisma.SortOrderInput | Prisma.SortOrder
+  invitations?: Prisma.WorkspaceInvitationOrderByRelationAggregateInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileOrderByRelationAggregateInput
   owner?: Prisma.UserOrderByWithRelationInput
   productTrackings?: Prisma.ProductTrackingOrderByRelationAggregateInput
   members?: Prisma.WorkspaceMemberOrderByRelationAggregateInput
@@ -347,6 +351,8 @@ export type WorkspaceWhereUniqueInput = Prisma.AtLeast<{
   cashRegisterIncomeCategoryId?: Prisma.IntNullableFilter<"Workspace"> | number | null
   cashRegisterSalesChannelId?: Prisma.IntNullableFilter<"Workspace"> | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.IntNullableFilter<"Workspace"> | number | null
+  invitations?: Prisma.WorkspaceInvitationListRelationFilter
+  accessProfiles?: Prisma.WorkspaceAccessProfileListRelationFilter
   owner?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   productTrackings?: Prisma.ProductTrackingListRelationFilter
   members?: Prisma.WorkspaceMemberListRelationFilter
@@ -411,6 +417,8 @@ export type WorkspaceCreateInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -449,6 +457,8 @@ export type WorkspaceUncheckedCreateInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -476,6 +486,8 @@ export type WorkspaceUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -514,6 +526,8 @@ export type WorkspaceUncheckedUpdateInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -689,6 +703,34 @@ export type NullableIntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type WorkspaceCreateNestedOneWithoutInvitationsInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutInvitationsInput, Prisma.WorkspaceUncheckedCreateWithoutInvitationsInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutInvitationsInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+}
+
+export type WorkspaceUpdateOneRequiredWithoutInvitationsNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutInvitationsInput, Prisma.WorkspaceUncheckedCreateWithoutInvitationsInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutInvitationsInput
+  upsert?: Prisma.WorkspaceUpsertWithoutInvitationsInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutInvitationsInput, Prisma.WorkspaceUpdateWithoutInvitationsInput>, Prisma.WorkspaceUncheckedUpdateWithoutInvitationsInput>
+}
+
+export type WorkspaceCreateNestedOneWithoutAccessProfilesInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutAccessProfilesInput, Prisma.WorkspaceUncheckedCreateWithoutAccessProfilesInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutAccessProfilesInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+}
+
+export type WorkspaceUpdateOneRequiredWithoutAccessProfilesNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkspaceCreateWithoutAccessProfilesInput, Prisma.WorkspaceUncheckedCreateWithoutAccessProfilesInput>
+  connectOrCreate?: Prisma.WorkspaceCreateOrConnectWithoutAccessProfilesInput
+  upsert?: Prisma.WorkspaceUpsertWithoutAccessProfilesInput
+  connect?: Prisma.WorkspaceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkspaceUpdateToOneWithWhereWithoutAccessProfilesInput, Prisma.WorkspaceUpdateWithoutAccessProfilesInput>, Prisma.WorkspaceUncheckedUpdateWithoutAccessProfilesInput>
 }
 
 export type WorkspaceCreateNestedOneWithoutMembersInput = {
@@ -1175,6 +1217,8 @@ export type WorkspaceCreateWithoutOwnerInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionCreateNestedManyWithoutWorkspaceInput
@@ -1211,6 +1255,8 @@ export type WorkspaceUncheckedCreateWithoutOwnerInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1275,10 +1321,312 @@ export type WorkspaceScalarWhereInput = {
   cashRegisterPrimaryPaymentMethodId?: Prisma.IntNullableFilter<"Workspace"> | number | null
 }
 
+export type WorkspaceCreateWithoutInvitationsInput = {
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
+  owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
+  productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
+  members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
+  sessions?: Prisma.AuthSessionCreateNestedManyWithoutWorkspaceInput
+  companies?: Prisma.CompanyCreateNestedManyWithoutWorkspaceInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutWorkspaceInput
+  incomeCategories?: Prisma.IncomeCategoryCreateNestedManyWithoutWorkspaceInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelCreateNestedManyWithoutWorkspaceInput
+  banks?: Prisma.BankCreateNestedManyWithoutWorkspaceInput
+  paymentMethods?: Prisma.PaymentMethodCreateNestedManyWithoutWorkspaceInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutWorkspaceInput
+  taxAuthorities?: Prisma.TaxAuthorityCreateNestedManyWithoutWorkspaceInput
+  employees?: Prisma.EmployeeCreateNestedManyWithoutWorkspaceInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutWorkspaceInput
+  recurringExpenses?: Prisma.RecurringExpenseCreateNestedManyWithoutWorkspaceInput
+  recurringIncomes?: Prisma.RecurringIncomeCreateNestedManyWithoutWorkspaceInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutWorkspaceInput
+  monthlyRevenues?: Prisma.MonthlyRevenueCreateNestedManyWithoutWorkspaceInput
+  incomes?: Prisma.IncomeCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutWorkspaceInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleCreateNestedManyWithoutWorkspaceInput
+  vatSettlementCategory?: Prisma.ExpenseCategoryCreateNestedOneWithoutVatSettlementForWorkspacesInput
+  cashRegisterIncomeCategory?: Prisma.IncomeCategoryCreateNestedOneWithoutCashRegisterForWorkspacesInput
+  cashRegisterSalesChannel?: Prisma.IncomeSalesChannelCreateNestedOneWithoutCashRegisterForWorkspacesInput
+  cashRegisterPrimaryPaymentMethod?: Prisma.PaymentMethodCreateNestedOneWithoutCashRegisterPrimaryForWorkspacesInput
+}
+
+export type WorkspaceUncheckedCreateWithoutInvitationsInput = {
+  id?: number
+  name: string
+  ownerId: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vatSettlementCategoryId?: number | null
+  cashRegisterIncomeCategoryId?: number | null
+  cashRegisterSalesChannelId?: number | null
+  cashRegisterPrimaryPaymentMethodId?: number | null
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+  productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
+  members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
+  sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
+  companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutWorkspaceInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  incomeCategories?: Prisma.IncomeCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelUncheckedCreateNestedManyWithoutWorkspaceInput
+  banks?: Prisma.BankUncheckedCreateNestedManyWithoutWorkspaceInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedCreateNestedManyWithoutWorkspaceInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutWorkspaceInput
+  taxAuthorities?: Prisma.TaxAuthorityUncheckedCreateNestedManyWithoutWorkspaceInput
+  employees?: Prisma.EmployeeUncheckedCreateNestedManyWithoutWorkspaceInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutWorkspaceInput
+  recurringExpenses?: Prisma.RecurringExpenseUncheckedCreateNestedManyWithoutWorkspaceInput
+  recurringIncomes?: Prisma.RecurringIncomeUncheckedCreateNestedManyWithoutWorkspaceInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutWorkspaceInput
+  monthlyRevenues?: Prisma.MonthlyRevenueUncheckedCreateNestedManyWithoutWorkspaceInput
+  incomes?: Prisma.IncomeUncheckedCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceCreateOrConnectWithoutInvitationsInput = {
+  where: Prisma.WorkspaceWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutInvitationsInput, Prisma.WorkspaceUncheckedCreateWithoutInvitationsInput>
+}
+
+export type WorkspaceUpsertWithoutInvitationsInput = {
+  update: Prisma.XOR<Prisma.WorkspaceUpdateWithoutInvitationsInput, Prisma.WorkspaceUncheckedUpdateWithoutInvitationsInput>
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutInvitationsInput, Prisma.WorkspaceUncheckedCreateWithoutInvitationsInput>
+  where?: Prisma.WorkspaceWhereInput
+}
+
+export type WorkspaceUpdateToOneWithWhereWithoutInvitationsInput = {
+  where?: Prisma.WorkspaceWhereInput
+  data: Prisma.XOR<Prisma.WorkspaceUpdateWithoutInvitationsInput, Prisma.WorkspaceUncheckedUpdateWithoutInvitationsInput>
+}
+
+export type WorkspaceUpdateWithoutInvitationsInput = {
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
+  productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
+  members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
+  sessions?: Prisma.AuthSessionUpdateManyWithoutWorkspaceNestedInput
+  companies?: Prisma.CompanyUpdateManyWithoutWorkspaceNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutWorkspaceNestedInput
+  incomeCategories?: Prisma.IncomeCategoryUpdateManyWithoutWorkspaceNestedInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelUpdateManyWithoutWorkspaceNestedInput
+  banks?: Prisma.BankUpdateManyWithoutWorkspaceNestedInput
+  paymentMethods?: Prisma.PaymentMethodUpdateManyWithoutWorkspaceNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutWorkspaceNestedInput
+  taxAuthorities?: Prisma.TaxAuthorityUpdateManyWithoutWorkspaceNestedInput
+  employees?: Prisma.EmployeeUpdateManyWithoutWorkspaceNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutWorkspaceNestedInput
+  recurringExpenses?: Prisma.RecurringExpenseUpdateManyWithoutWorkspaceNestedInput
+  recurringIncomes?: Prisma.RecurringIncomeUpdateManyWithoutWorkspaceNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutWorkspaceNestedInput
+  monthlyRevenues?: Prisma.MonthlyRevenueUpdateManyWithoutWorkspaceNestedInput
+  incomes?: Prisma.IncomeUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutWorkspaceNestedInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUpdateManyWithoutWorkspaceNestedInput
+  vatSettlementCategory?: Prisma.ExpenseCategoryUpdateOneWithoutVatSettlementForWorkspacesNestedInput
+  cashRegisterIncomeCategory?: Prisma.IncomeCategoryUpdateOneWithoutCashRegisterForWorkspacesNestedInput
+  cashRegisterSalesChannel?: Prisma.IncomeSalesChannelUpdateOneWithoutCashRegisterForWorkspacesNestedInput
+  cashRegisterPrimaryPaymentMethod?: Prisma.PaymentMethodUpdateOneWithoutCashRegisterPrimaryForWorkspacesNestedInput
+}
+
+export type WorkspaceUncheckedUpdateWithoutInvitationsInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vatSettlementCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+  productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
+  members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
+  sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
+  companies?: Prisma.CompanyUncheckedUpdateManyWithoutWorkspaceNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  incomeCategories?: Prisma.IncomeCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelUncheckedUpdateManyWithoutWorkspaceNestedInput
+  banks?: Prisma.BankUncheckedUpdateManyWithoutWorkspaceNestedInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedUpdateManyWithoutWorkspaceNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutWorkspaceNestedInput
+  taxAuthorities?: Prisma.TaxAuthorityUncheckedUpdateManyWithoutWorkspaceNestedInput
+  employees?: Prisma.EmployeeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutWorkspaceNestedInput
+  recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  recurringIncomes?: Prisma.RecurringIncomeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  monthlyRevenues?: Prisma.MonthlyRevenueUncheckedUpdateManyWithoutWorkspaceNestedInput
+  incomes?: Prisma.IncomeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedUpdateManyWithoutWorkspaceNestedInput
+}
+
+export type WorkspaceCreateWithoutAccessProfilesInput = {
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
+  productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
+  members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
+  sessions?: Prisma.AuthSessionCreateNestedManyWithoutWorkspaceInput
+  companies?: Prisma.CompanyCreateNestedManyWithoutWorkspaceInput
+  expenseCategories?: Prisma.ExpenseCategoryCreateNestedManyWithoutWorkspaceInput
+  incomeCategories?: Prisma.IncomeCategoryCreateNestedManyWithoutWorkspaceInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelCreateNestedManyWithoutWorkspaceInput
+  banks?: Prisma.BankCreateNestedManyWithoutWorkspaceInput
+  paymentMethods?: Prisma.PaymentMethodCreateNestedManyWithoutWorkspaceInput
+  suppliers?: Prisma.SupplierCreateNestedManyWithoutWorkspaceInput
+  taxAuthorities?: Prisma.TaxAuthorityCreateNestedManyWithoutWorkspaceInput
+  employees?: Prisma.EmployeeCreateNestedManyWithoutWorkspaceInput
+  customers?: Prisma.CustomerCreateNestedManyWithoutWorkspaceInput
+  recurringExpenses?: Prisma.RecurringExpenseCreateNestedManyWithoutWorkspaceInput
+  recurringIncomes?: Prisma.RecurringIncomeCreateNestedManyWithoutWorkspaceInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutWorkspaceInput
+  monthlyRevenues?: Prisma.MonthlyRevenueCreateNestedManyWithoutWorkspaceInput
+  incomes?: Prisma.IncomeCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutWorkspaceInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutWorkspaceInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleCreateNestedManyWithoutWorkspaceInput
+  vatSettlementCategory?: Prisma.ExpenseCategoryCreateNestedOneWithoutVatSettlementForWorkspacesInput
+  cashRegisterIncomeCategory?: Prisma.IncomeCategoryCreateNestedOneWithoutCashRegisterForWorkspacesInput
+  cashRegisterSalesChannel?: Prisma.IncomeSalesChannelCreateNestedOneWithoutCashRegisterForWorkspacesInput
+  cashRegisterPrimaryPaymentMethod?: Prisma.PaymentMethodCreateNestedOneWithoutCashRegisterPrimaryForWorkspacesInput
+}
+
+export type WorkspaceUncheckedCreateWithoutAccessProfilesInput = {
+  id?: number
+  name: string
+  ownerId: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  vatSettlementCategoryId?: number | null
+  cashRegisterIncomeCategoryId?: number | null
+  cashRegisterSalesChannelId?: number | null
+  cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
+  members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
+  sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
+  companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutWorkspaceInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  incomeCategories?: Prisma.IncomeCategoryUncheckedCreateNestedManyWithoutWorkspaceInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelUncheckedCreateNestedManyWithoutWorkspaceInput
+  banks?: Prisma.BankUncheckedCreateNestedManyWithoutWorkspaceInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedCreateNestedManyWithoutWorkspaceInput
+  suppliers?: Prisma.SupplierUncheckedCreateNestedManyWithoutWorkspaceInput
+  taxAuthorities?: Prisma.TaxAuthorityUncheckedCreateNestedManyWithoutWorkspaceInput
+  employees?: Prisma.EmployeeUncheckedCreateNestedManyWithoutWorkspaceInput
+  customers?: Prisma.CustomerUncheckedCreateNestedManyWithoutWorkspaceInput
+  recurringExpenses?: Prisma.RecurringExpenseUncheckedCreateNestedManyWithoutWorkspaceInput
+  recurringIncomes?: Prisma.RecurringIncomeUncheckedCreateNestedManyWithoutWorkspaceInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutWorkspaceInput
+  monthlyRevenues?: Prisma.MonthlyRevenueUncheckedCreateNestedManyWithoutWorkspaceInput
+  incomes?: Prisma.IncomeUncheckedCreateNestedManyWithoutWorkspaceInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutWorkspaceInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedCreateNestedManyWithoutWorkspaceInput
+}
+
+export type WorkspaceCreateOrConnectWithoutAccessProfilesInput = {
+  where: Prisma.WorkspaceWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutAccessProfilesInput, Prisma.WorkspaceUncheckedCreateWithoutAccessProfilesInput>
+}
+
+export type WorkspaceUpsertWithoutAccessProfilesInput = {
+  update: Prisma.XOR<Prisma.WorkspaceUpdateWithoutAccessProfilesInput, Prisma.WorkspaceUncheckedUpdateWithoutAccessProfilesInput>
+  create: Prisma.XOR<Prisma.WorkspaceCreateWithoutAccessProfilesInput, Prisma.WorkspaceUncheckedCreateWithoutAccessProfilesInput>
+  where?: Prisma.WorkspaceWhereInput
+}
+
+export type WorkspaceUpdateToOneWithWhereWithoutAccessProfilesInput = {
+  where?: Prisma.WorkspaceWhereInput
+  data: Prisma.XOR<Prisma.WorkspaceUpdateWithoutAccessProfilesInput, Prisma.WorkspaceUncheckedUpdateWithoutAccessProfilesInput>
+}
+
+export type WorkspaceUpdateWithoutAccessProfilesInput = {
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
+  productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
+  members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
+  sessions?: Prisma.AuthSessionUpdateManyWithoutWorkspaceNestedInput
+  companies?: Prisma.CompanyUpdateManyWithoutWorkspaceNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUpdateManyWithoutWorkspaceNestedInput
+  incomeCategories?: Prisma.IncomeCategoryUpdateManyWithoutWorkspaceNestedInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelUpdateManyWithoutWorkspaceNestedInput
+  banks?: Prisma.BankUpdateManyWithoutWorkspaceNestedInput
+  paymentMethods?: Prisma.PaymentMethodUpdateManyWithoutWorkspaceNestedInput
+  suppliers?: Prisma.SupplierUpdateManyWithoutWorkspaceNestedInput
+  taxAuthorities?: Prisma.TaxAuthorityUpdateManyWithoutWorkspaceNestedInput
+  employees?: Prisma.EmployeeUpdateManyWithoutWorkspaceNestedInput
+  customers?: Prisma.CustomerUpdateManyWithoutWorkspaceNestedInput
+  recurringExpenses?: Prisma.RecurringExpenseUpdateManyWithoutWorkspaceNestedInput
+  recurringIncomes?: Prisma.RecurringIncomeUpdateManyWithoutWorkspaceNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutWorkspaceNestedInput
+  monthlyRevenues?: Prisma.MonthlyRevenueUpdateManyWithoutWorkspaceNestedInput
+  incomes?: Prisma.IncomeUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutWorkspaceNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutWorkspaceNestedInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUpdateManyWithoutWorkspaceNestedInput
+  vatSettlementCategory?: Prisma.ExpenseCategoryUpdateOneWithoutVatSettlementForWorkspacesNestedInput
+  cashRegisterIncomeCategory?: Prisma.IncomeCategoryUpdateOneWithoutCashRegisterForWorkspacesNestedInput
+  cashRegisterSalesChannel?: Prisma.IncomeSalesChannelUpdateOneWithoutCashRegisterForWorkspacesNestedInput
+  cashRegisterPrimaryPaymentMethod?: Prisma.PaymentMethodUpdateOneWithoutCashRegisterPrimaryForWorkspacesNestedInput
+}
+
+export type WorkspaceUncheckedUpdateWithoutAccessProfilesInput = {
+  id?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  ownerId?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  vatSettlementCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
+  members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
+  sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
+  companies?: Prisma.CompanyUncheckedUpdateManyWithoutWorkspaceNestedInput
+  expenseCategories?: Prisma.ExpenseCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  incomeCategories?: Prisma.IncomeCategoryUncheckedUpdateManyWithoutWorkspaceNestedInput
+  incomeSalesChannels?: Prisma.IncomeSalesChannelUncheckedUpdateManyWithoutWorkspaceNestedInput
+  banks?: Prisma.BankUncheckedUpdateManyWithoutWorkspaceNestedInput
+  paymentMethods?: Prisma.PaymentMethodUncheckedUpdateManyWithoutWorkspaceNestedInput
+  suppliers?: Prisma.SupplierUncheckedUpdateManyWithoutWorkspaceNestedInput
+  taxAuthorities?: Prisma.TaxAuthorityUncheckedUpdateManyWithoutWorkspaceNestedInput
+  employees?: Prisma.EmployeeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  customers?: Prisma.CustomerUncheckedUpdateManyWithoutWorkspaceNestedInput
+  recurringExpenses?: Prisma.RecurringExpenseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  recurringIncomes?: Prisma.RecurringIncomeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutWorkspaceNestedInput
+  monthlyRevenues?: Prisma.MonthlyRevenueUncheckedUpdateManyWithoutWorkspaceNestedInput
+  incomes?: Prisma.IncomeUncheckedUpdateManyWithoutWorkspaceNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutWorkspaceNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  cashRegisterBankRules?: Prisma.CashRegisterBankRuleUncheckedUpdateManyWithoutWorkspaceNestedInput
+}
+
 export type WorkspaceCreateWithoutMembersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionCreateNestedManyWithoutWorkspaceInput
@@ -1316,6 +1664,8 @@ export type WorkspaceUncheckedCreateWithoutMembersInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1358,6 +1708,8 @@ export type WorkspaceUpdateWithoutMembersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUpdateManyWithoutWorkspaceNestedInput
@@ -1395,6 +1747,8 @@ export type WorkspaceUncheckedUpdateWithoutMembersInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1421,6 +1775,8 @@ export type WorkspaceCreateWithoutSessionsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -1458,6 +1814,8 @@ export type WorkspaceUncheckedCreateWithoutSessionsInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1500,6 +1858,8 @@ export type WorkspaceUpdateWithoutSessionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -1537,6 +1897,8 @@ export type WorkspaceUncheckedUpdateWithoutSessionsInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1563,6 +1925,8 @@ export type WorkspaceCreateWithoutAuditLogsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -1600,6 +1964,8 @@ export type WorkspaceUncheckedCreateWithoutAuditLogsInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1642,6 +2008,8 @@ export type WorkspaceUpdateWithoutAuditLogsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -1679,6 +2047,8 @@ export type WorkspaceUncheckedUpdateWithoutAuditLogsInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1705,6 +2075,8 @@ export type WorkspaceCreateWithoutCompaniesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -1742,6 +2114,8 @@ export type WorkspaceUncheckedCreateWithoutCompaniesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1784,6 +2158,8 @@ export type WorkspaceUpdateWithoutCompaniesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -1821,6 +2197,8 @@ export type WorkspaceUncheckedUpdateWithoutCompaniesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1847,6 +2225,8 @@ export type WorkspaceCreateWithoutNotificationsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -1884,6 +2264,8 @@ export type WorkspaceUncheckedCreateWithoutNotificationsInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -1926,6 +2308,8 @@ export type WorkspaceUpdateWithoutNotificationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -1963,6 +2347,8 @@ export type WorkspaceUncheckedUpdateWithoutNotificationsInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -1989,6 +2375,8 @@ export type WorkspaceCreateWithoutEmployeesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2026,6 +2414,8 @@ export type WorkspaceUncheckedCreateWithoutEmployeesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2068,6 +2458,8 @@ export type WorkspaceUpdateWithoutEmployeesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -2105,6 +2497,8 @@ export type WorkspaceUncheckedUpdateWithoutEmployeesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2131,6 +2525,8 @@ export type WorkspaceCreateWithoutExpenseCategoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2168,6 +2564,8 @@ export type WorkspaceUncheckedCreateWithoutExpenseCategoriesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2199,6 +2597,8 @@ export type WorkspaceCreateWithoutVatSettlementCategoryInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2235,6 +2635,8 @@ export type WorkspaceUncheckedCreateWithoutVatSettlementCategoryInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2283,6 +2685,8 @@ export type WorkspaceUpdateWithoutExpenseCategoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -2320,6 +2724,8 @@ export type WorkspaceUncheckedUpdateWithoutExpenseCategoriesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2362,6 +2768,8 @@ export type WorkspaceCreateWithoutIncomeCategoriesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2399,6 +2807,8 @@ export type WorkspaceUncheckedCreateWithoutIncomeCategoriesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2430,6 +2840,8 @@ export type WorkspaceCreateWithoutCashRegisterIncomeCategoryInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2466,6 +2878,8 @@ export type WorkspaceUncheckedCreateWithoutCashRegisterIncomeCategoryInput = {
   vatSettlementCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2514,6 +2928,8 @@ export type WorkspaceUpdateWithoutIncomeCategoriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -2551,6 +2967,8 @@ export type WorkspaceUncheckedUpdateWithoutIncomeCategoriesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2593,6 +3011,8 @@ export type WorkspaceCreateWithoutIncomeSalesChannelsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2630,6 +3050,8 @@ export type WorkspaceUncheckedCreateWithoutIncomeSalesChannelsInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2661,6 +3083,8 @@ export type WorkspaceCreateWithoutCashRegisterSalesChannelInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2697,6 +3121,8 @@ export type WorkspaceUncheckedCreateWithoutCashRegisterSalesChannelInput = {
   vatSettlementCategoryId?: number | null
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2745,6 +3171,8 @@ export type WorkspaceUpdateWithoutIncomeSalesChannelsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -2782,6 +3210,8 @@ export type WorkspaceUncheckedUpdateWithoutIncomeSalesChannelsInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2824,6 +3254,8 @@ export type WorkspaceCreateWithoutBanksInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -2861,6 +3293,8 @@ export type WorkspaceUncheckedCreateWithoutBanksInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -2903,6 +3337,8 @@ export type WorkspaceUpdateWithoutBanksInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -2940,6 +3376,8 @@ export type WorkspaceUncheckedUpdateWithoutBanksInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -2966,6 +3404,8 @@ export type WorkspaceCreateWithoutPaymentMethodsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3003,6 +3443,8 @@ export type WorkspaceUncheckedCreateWithoutPaymentMethodsInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3034,6 +3476,8 @@ export type WorkspaceCreateWithoutCashRegisterPrimaryPaymentMethodInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3070,6 +3514,8 @@ export type WorkspaceUncheckedCreateWithoutCashRegisterPrimaryPaymentMethodInput
   vatSettlementCategoryId?: number | null
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3118,6 +3564,8 @@ export type WorkspaceUpdateWithoutPaymentMethodsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -3155,6 +3603,8 @@ export type WorkspaceUncheckedUpdateWithoutPaymentMethodsInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -3197,6 +3647,8 @@ export type WorkspaceCreateWithoutCashRegisterBankRulesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3234,6 +3686,8 @@ export type WorkspaceUncheckedCreateWithoutCashRegisterBankRulesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3276,6 +3730,8 @@ export type WorkspaceUpdateWithoutCashRegisterBankRulesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -3313,6 +3769,8 @@ export type WorkspaceUncheckedUpdateWithoutCashRegisterBankRulesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -3339,6 +3797,8 @@ export type WorkspaceCreateWithoutSuppliersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3376,6 +3836,8 @@ export type WorkspaceUncheckedCreateWithoutSuppliersInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3418,6 +3880,8 @@ export type WorkspaceUpdateWithoutSuppliersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -3455,6 +3919,8 @@ export type WorkspaceUncheckedUpdateWithoutSuppliersInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -3481,6 +3947,8 @@ export type WorkspaceCreateWithoutTaxAuthoritiesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3518,6 +3986,8 @@ export type WorkspaceUncheckedCreateWithoutTaxAuthoritiesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3560,6 +4030,8 @@ export type WorkspaceUpdateWithoutTaxAuthoritiesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -3597,6 +4069,8 @@ export type WorkspaceUncheckedUpdateWithoutTaxAuthoritiesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -3623,6 +4097,8 @@ export type WorkspaceCreateWithoutCustomersInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3660,6 +4136,8 @@ export type WorkspaceUncheckedCreateWithoutCustomersInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3702,6 +4180,8 @@ export type WorkspaceUpdateWithoutCustomersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -3739,6 +4219,8 @@ export type WorkspaceUncheckedUpdateWithoutCustomersInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -3765,6 +4247,8 @@ export type WorkspaceCreateWithoutRecurringExpensesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3802,6 +4286,8 @@ export type WorkspaceUncheckedCreateWithoutRecurringExpensesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3844,6 +4330,8 @@ export type WorkspaceUpdateWithoutRecurringExpensesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -3881,6 +4369,8 @@ export type WorkspaceUncheckedUpdateWithoutRecurringExpensesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -3907,6 +4397,8 @@ export type WorkspaceCreateWithoutRecurringIncomesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -3944,6 +4436,8 @@ export type WorkspaceUncheckedCreateWithoutRecurringIncomesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -3986,6 +4480,8 @@ export type WorkspaceUpdateWithoutRecurringIncomesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4023,6 +4519,8 @@ export type WorkspaceUncheckedUpdateWithoutRecurringIncomesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4049,6 +4547,8 @@ export type WorkspaceCreateWithoutExpensesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -4086,6 +4586,8 @@ export type WorkspaceUncheckedCreateWithoutExpensesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -4128,6 +4630,8 @@ export type WorkspaceUpdateWithoutExpensesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4165,6 +4669,8 @@ export type WorkspaceUncheckedUpdateWithoutExpensesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4191,6 +4697,8 @@ export type WorkspaceCreateWithoutMonthlyRevenuesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -4228,6 +4736,8 @@ export type WorkspaceUncheckedCreateWithoutMonthlyRevenuesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -4270,6 +4780,8 @@ export type WorkspaceUpdateWithoutMonthlyRevenuesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4307,6 +4819,8 @@ export type WorkspaceUncheckedUpdateWithoutMonthlyRevenuesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4333,6 +4847,8 @@ export type WorkspaceCreateWithoutIncomesInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   productTrackings?: Prisma.ProductTrackingCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
@@ -4370,6 +4886,8 @@ export type WorkspaceUncheckedCreateWithoutIncomesInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   productTrackings?: Prisma.ProductTrackingUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -4412,6 +4930,8 @@ export type WorkspaceUpdateWithoutIncomesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4449,6 +4969,8 @@ export type WorkspaceUncheckedUpdateWithoutIncomesInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4475,6 +4997,8 @@ export type WorkspaceCreateWithoutProductTrackingsInput = {
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  invitations?: Prisma.WorkspaceInvitationCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileCreateNestedManyWithoutWorkspaceInput
   owner: Prisma.UserCreateNestedOneWithoutOwnedWorkspacesInput
   members?: Prisma.WorkspaceMemberCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionCreateNestedManyWithoutWorkspaceInput
@@ -4512,6 +5036,8 @@ export type WorkspaceUncheckedCreateWithoutProductTrackingsInput = {
   cashRegisterIncomeCategoryId?: number | null
   cashRegisterSalesChannelId?: number | null
   cashRegisterPrimaryPaymentMethodId?: number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedCreateNestedManyWithoutWorkspaceInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedCreateNestedManyWithoutWorkspaceInput
   members?: Prisma.WorkspaceMemberUncheckedCreateNestedManyWithoutWorkspaceInput
   sessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutWorkspaceInput
   companies?: Prisma.CompanyUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -4554,6 +5080,8 @@ export type WorkspaceUpdateWithoutProductTrackingsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUpdateManyWithoutWorkspaceNestedInput
@@ -4591,6 +5119,8 @@ export type WorkspaceUncheckedUpdateWithoutProductTrackingsInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
   companies?: Prisma.CompanyUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4628,6 +5158,8 @@ export type WorkspaceUpdateWithoutOwnerInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUpdateManyWithoutWorkspaceNestedInput
@@ -4664,6 +5196,8 @@ export type WorkspaceUncheckedUpdateWithoutOwnerInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4713,6 +5247,8 @@ export type WorkspaceUpdateWithoutVatSettlementCategoryInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4749,6 +5285,8 @@ export type WorkspaceUncheckedUpdateWithoutVatSettlementCategoryInput = {
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4798,6 +5336,8 @@ export type WorkspaceUpdateWithoutCashRegisterIncomeCategoryInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4834,6 +5374,8 @@ export type WorkspaceUncheckedUpdateWithoutCashRegisterIncomeCategoryInput = {
   vatSettlementCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4883,6 +5425,8 @@ export type WorkspaceUpdateWithoutCashRegisterSalesChannelInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -4919,6 +5463,8 @@ export type WorkspaceUncheckedUpdateWithoutCashRegisterSalesChannelInput = {
   vatSettlementCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterPrimaryPaymentMethodId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -4968,6 +5514,8 @@ export type WorkspaceUpdateWithoutCashRegisterPrimaryPaymentMethodInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  invitations?: Prisma.WorkspaceInvitationUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUpdateManyWithoutWorkspaceNestedInput
   owner?: Prisma.UserUpdateOneRequiredWithoutOwnedWorkspacesNestedInput
   productTrackings?: Prisma.ProductTrackingUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUpdateManyWithoutWorkspaceNestedInput
@@ -5004,6 +5552,8 @@ export type WorkspaceUncheckedUpdateWithoutCashRegisterPrimaryPaymentMethodInput
   vatSettlementCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterIncomeCategoryId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   cashRegisterSalesChannelId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  invitations?: Prisma.WorkspaceInvitationUncheckedUpdateManyWithoutWorkspaceNestedInput
+  accessProfiles?: Prisma.WorkspaceAccessProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
   productTrackings?: Prisma.ProductTrackingUncheckedUpdateManyWithoutWorkspaceNestedInput
   members?: Prisma.WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceNestedInput
   sessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -5044,6 +5594,8 @@ export type WorkspaceUncheckedUpdateManyWithoutCashRegisterPrimaryPaymentMethodI
  */
 
 export type WorkspaceCountOutputType = {
+  invitations: number
+  accessProfiles: number
   productTrackings: number
   members: number
   sessions: number
@@ -5068,6 +5620,8 @@ export type WorkspaceCountOutputType = {
 }
 
 export type WorkspaceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  invitations?: boolean | WorkspaceCountOutputTypeCountInvitationsArgs
+  accessProfiles?: boolean | WorkspaceCountOutputTypeCountAccessProfilesArgs
   productTrackings?: boolean | WorkspaceCountOutputTypeCountProductTrackingsArgs
   members?: boolean | WorkspaceCountOutputTypeCountMembersArgs
   sessions?: boolean | WorkspaceCountOutputTypeCountSessionsArgs
@@ -5099,6 +5653,20 @@ export type WorkspaceCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Ex
    * Select specific fields to fetch from the WorkspaceCountOutputType
    */
   select?: Prisma.WorkspaceCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * WorkspaceCountOutputType without action
+ */
+export type WorkspaceCountOutputTypeCountInvitationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WorkspaceInvitationWhereInput
+}
+
+/**
+ * WorkspaceCountOutputType without action
+ */
+export type WorkspaceCountOutputTypeCountAccessProfilesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WorkspaceAccessProfileWhereInput
 }
 
 /**
@@ -5259,6 +5827,8 @@ export type WorkspaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   cashRegisterIncomeCategoryId?: boolean
   cashRegisterSalesChannelId?: boolean
   cashRegisterPrimaryPaymentMethodId?: boolean
+  invitations?: boolean | Prisma.Workspace$invitationsArgs<ExtArgs>
+  accessProfiles?: boolean | Prisma.Workspace$accessProfilesArgs<ExtArgs>
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   productTrackings?: boolean | Prisma.Workspace$productTrackingsArgs<ExtArgs>
   members?: boolean | Prisma.Workspace$membersArgs<ExtArgs>
@@ -5336,6 +5906,8 @@ export type WorkspaceSelectScalar = {
 
 export type WorkspaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "ownerId" | "createdAt" | "updatedAt" | "vatSettlementCategoryId" | "cashRegisterIncomeCategoryId" | "cashRegisterSalesChannelId" | "cashRegisterPrimaryPaymentMethodId", ExtArgs["result"]["workspace"]>
 export type WorkspaceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  invitations?: boolean | Prisma.Workspace$invitationsArgs<ExtArgs>
+  accessProfiles?: boolean | Prisma.Workspace$accessProfilesArgs<ExtArgs>
   owner?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   productTrackings?: boolean | Prisma.Workspace$productTrackingsArgs<ExtArgs>
   members?: boolean | Prisma.Workspace$membersArgs<ExtArgs>
@@ -5382,6 +5954,8 @@ export type WorkspaceIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
 export type $WorkspacePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Workspace"
   objects: {
+    invitations: Prisma.$WorkspaceInvitationPayload<ExtArgs>[]
+    accessProfiles: Prisma.$WorkspaceAccessProfilePayload<ExtArgs>[]
     owner: Prisma.$UserPayload<ExtArgs>
     productTrackings: Prisma.$ProductTrackingPayload<ExtArgs>[]
     members: Prisma.$WorkspaceMemberPayload<ExtArgs>[]
@@ -5813,6 +6387,8 @@ readonly fields: WorkspaceFieldRefs;
  */
 export interface Prisma__WorkspaceClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  invitations<T extends Prisma.Workspace$invitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$invitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceInvitationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  accessProfiles<T extends Prisma.Workspace$accessProfilesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$accessProfilesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceAccessProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   owner<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   productTrackings<T extends Prisma.Workspace$productTrackingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$productTrackingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProductTrackingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   members<T extends Prisma.Workspace$membersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Workspace$membersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -6275,6 +6851,54 @@ export type WorkspaceDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Limit how many Workspaces to delete.
    */
   limit?: number
+}
+
+/**
+ * Workspace.invitations
+ */
+export type Workspace$invitationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WorkspaceInvitation
+   */
+  select?: Prisma.WorkspaceInvitationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WorkspaceInvitation
+   */
+  omit?: Prisma.WorkspaceInvitationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WorkspaceInvitationInclude<ExtArgs> | null
+  where?: Prisma.WorkspaceInvitationWhereInput
+  orderBy?: Prisma.WorkspaceInvitationOrderByWithRelationInput | Prisma.WorkspaceInvitationOrderByWithRelationInput[]
+  cursor?: Prisma.WorkspaceInvitationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WorkspaceInvitationScalarFieldEnum | Prisma.WorkspaceInvitationScalarFieldEnum[]
+}
+
+/**
+ * Workspace.accessProfiles
+ */
+export type Workspace$accessProfilesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WorkspaceAccessProfile
+   */
+  select?: Prisma.WorkspaceAccessProfileSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WorkspaceAccessProfile
+   */
+  omit?: Prisma.WorkspaceAccessProfileOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WorkspaceAccessProfileInclude<ExtArgs> | null
+  where?: Prisma.WorkspaceAccessProfileWhereInput
+  orderBy?: Prisma.WorkspaceAccessProfileOrderByWithRelationInput | Prisma.WorkspaceAccessProfileOrderByWithRelationInput[]
+  cursor?: Prisma.WorkspaceAccessProfileWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WorkspaceAccessProfileScalarFieldEnum | Prisma.WorkspaceAccessProfileScalarFieldEnum[]
 }
 
 /**

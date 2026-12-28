@@ -1,7 +1,7 @@
 import InfoHint from '@/components/InfoHint';
 import Link from 'next/link';
 import DetailBackButton from '@/components/DetailBackButton';
-import {requireWorkspace} from '@/lib/auth';
+import {requireWorkspace, canManageUsers} from '@/lib/auth';
 
 const settingsSections = [
     {
@@ -13,8 +13,14 @@ const settingsSections = [
     {
         href: '/account/workspace',
         label: 'Workspace',
-        description: 'Configura il workspace, i membri e i relativi accessi.',
+        description: 'Cambia workspace e gestisci gli inviti ricevuti.',
         icon: '▦'
+    },
+    {
+        href: '/settings/permissions',
+        label: 'Utenti e permessi',
+        description: 'Crea profili, abilita le funzioni e assegna le società.',
+        icon: '👥'
     },
     {
         href: '/account/workspace/audit',
@@ -49,7 +55,7 @@ const settingsSections = [
 ] as const;
 
 export default async function SettingsPage() {
-    await requireWorkspace('/settings');
+    const current = await requireWorkspace('/settings');
 
     return <div className="grid admin-page settings-admin-page settings-hub-page">
         <div className="toolbar-card">
@@ -62,7 +68,7 @@ export default async function SettingsPage() {
         </div>
 
         <nav className="settings-category-hub settings-main-hub" aria-label="Sezioni impostazioni">
-            {settingsSections.map(section =>
+            {settingsSections.filter(section => section.href !== '/settings/permissions' || canManageUsers(current.membership.role)).map(section =>
                 <Link className="card settings-category-link" href={section.href} key={section.href}>
                     <span className="settings-category-link-icon" aria-hidden="true">{section.icon}</span>
                     <span className="settings-main-link-copy">

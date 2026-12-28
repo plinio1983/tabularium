@@ -1,3 +1,4 @@
+import {allows} from '@/lib/access-profile';
 import {latestTrackingDocumentDate, trackingDocumentAge, trackingDocumentAgeClass} from '@/lib/tracking-document-age';
 import Link from 'next/link';
 import {badgeClass, yesNoStyles} from '@/lib/expense-ui';
@@ -85,7 +86,9 @@ export default async function Page({searchParams}: {
     });
     const query = new URLSearchParams(filters);
     const listHref = `/product-trackings${query.size ? `?${query}` : ''}`;
-    const canEdit = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
+    const canCreate = current.membership.accessProfileId != null ? allows(current.membership, 'trackingCreate') : hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
+    const canEdit = current.membership.accessProfileId != null ? allows(current.membership, 'trackingEdit') : hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
+    const canDelete = current.membership.accessProfileId != null ? allows(current.membership, 'trackingDelete') : hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
     const labels: Record<string, string> = {
         q: 'Ricerca',
         name: 'Riferimento',
@@ -103,7 +106,7 @@ export default async function Page({searchParams}: {
         <div className="toolbar-card toolbar-card-wrap">
             <div><h2>Tracciamento prodotti</h2><p className="muted">Prodotti, lotti e documenti
                 dell’azienda {current.company.name}.</p></div>
-            <div className="toolbar-actions">{canEdit &&
+            <div className="toolbar-actions">{canCreate &&
                 <ProductTrackingEditor returnTo={listHref} mobileSummaryAction/>}</div>
         </div>
         <ActionFeedbackBanner searchParams={raw} savedMessages={{
@@ -129,7 +132,7 @@ export default async function Page({searchParams}: {
                                  href={`/product-trackings?${params}`}><span>{item.label}</span><strong>{count}</strong></Link>;
                 })}</div>
             </section>
-            {canEdit && <div id="product-tracking-mobile-summary-actions" className="product-tracking-mobile-summary-actions"/>}
+            {canCreate && <div id="product-tracking-mobile-summary-actions" className="product-tracking-mobile-summary-actions"/>}
         </div>
         <div className="card record-list-card record-list-grid">
             <div className="list-heading recurring-list-heading">
@@ -169,7 +172,7 @@ export default async function Page({searchParams}: {
                         {canEdit && <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true">
                             <span className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span>
                         </a>}
-                        {canEdit && <button type="submit" className="bulk-direct-link is-disabled" name="bulkAction" value="delete"
+                        {canDelete && <button type="submit" className="bulk-direct-link is-disabled" name="bulkAction" value="delete"
                             data-bulk-shortcut data-floating-label="Elimina" data-floating-icon="🗑" disabled>
                             <span className="btn-icon">🗑</span><span className="hidden-sm-down">Elimina</span>
                         </button>}

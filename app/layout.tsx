@@ -30,17 +30,21 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const current = await getCurrentSession();
+  const restricted = current?.membership?.accessProfileId != null;
   let style = current?.user.name ? 'app-content fixed' : 'app-content ' ;
   return <html lang="it" suppressHydrationWarning><head>
     <script dangerouslySetInnerHTML={{__html: "document.documentElement.dataset.uiScripted = 'true';"}}/>
   </head><body><main className="shell">
     <CompanyTimeZoneProvider timeZone={current?.company?.timeZone}>
     <MenuDismissController/>
-    <ExportDataModal/>
+    {!restricted && <ExportDataModal/>}
     <UploadFeedback />
     <Suspense fallback={null}><NavigationProgress /></Suspense>
     <Suspense fallback={null}><MobilePageTransition /></Suspense>
-    <ShellChrome slot="header" userName={current?.user.name} />
+    {restricted ? <nav className="access-nav" aria-label="Area personale">
+      <a href="/area">▦ Area</a><a href="/account/workspace">Workspace</a><a href="/settings/account">Account</a>
+      <form method="post" action="/logout"><button type="submit">Esci</button></form>
+    </nav> : <ShellChrome slot="header" workspaceName={current?.workspace?.name} userName={current?.user.name} />}
     <ClickableDesktopRows />
 
     <script dangerouslySetInnerHTML={{ __html: `
@@ -68,7 +72,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       }
     ` }} />
       <div className={style}>{children}{/* dms-root-suspense-boundary */}</div>
-    <ShellChrome slot="footer" />
+    {!restricted && <ShellChrome slot="footer" />}
     </CompanyTimeZoneProvider>
   </main>
   <div id="feedback-stack"/>
