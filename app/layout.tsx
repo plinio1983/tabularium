@@ -1,3 +1,4 @@
+import {headers} from 'next/headers';
 import './globals.scss';
 import ExportDataModal from '@/components/ExportDataModal';
 import type { Metadata, Viewport } from 'next';
@@ -29,7 +30,8 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const current = await getCurrentSession();
+  const admin = (await headers()).get('x-tabularium-area') === 'admin';
+  const current = admin ? null : await getCurrentSession();
   const restricted = current?.membership?.accessProfileId != null;
   let style = current?.user.name ? 'app-content fixed' : 'app-content ' ;
   return <html lang="it" suppressHydrationWarning><head>

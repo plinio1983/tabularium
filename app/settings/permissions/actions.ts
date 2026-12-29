@@ -75,6 +75,7 @@ export async function assignProfile(data:FormData) {
         action:suspend ? 'SUSPEND' : 'UPDATE',metadata:assignment},tx);
       return;
     }
+    if (await tx.user.findUnique({where:{email,isSystemAdmin:true},select:{id:true}})) finish('invalid');
     const existing = await tx.workspaceMember.findFirst({where:{workspaceId,user:{email}},select:{id:true}});
     if (existing) finish('exists');
     // Replace expired invitations only. A second request must not silently change a pending offer.

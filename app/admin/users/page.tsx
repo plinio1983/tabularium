@@ -2,11 +2,13 @@ import BackTrigger from '@/components/BackTrigger';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { requireSystemAdmin } from '@/lib/auth';
+import UserTypeFields from './UserTypeFields';
 import { systemCreateUserAction, systemToggleUserAction } from '@/app/admin/actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function SystemUsersPage() {
+export default async function SystemUsersPage({searchParams}: {searchParams: Promise<{error?:string}>}) {
+  const {error} = await searchParams;
   const current = await requireSystemAdmin('/admin/users');
   const users = await prisma.user.findMany({
     include: {
@@ -25,20 +27,15 @@ export default async function SystemUsersPage() {
       </div>
     </div>
 
+    {error && <div role="alert" className="inline-modal-error">{error === 'workspace'
+      ? 'Per la console utilizza un account senza workspace.'
+      : error === 'exists' ? 'Email già registrata.' : 'Controlla i dati inseriti.'}</div>}
     <form action={systemCreateUserAction} className="card form">
       <h3>Crea utente</h3>
       <label>Nome<input name="name" /></label>
       <label>Email<input name="email" type="email" required /></label>
       <label>Password temporanea<input name="password" type="password" minLength={10} required /></label>
-      <label>Nome workspace<input name="workspaceName" placeholder="Workspace utente" /></label>
-      <label className="switch-toggle-field">
-        <span>System admin</span>
-        <span className="switch">
-          <input name="isSystemAdmin" type="checkbox" />
-          <span className="slider" />
-          <span>Si</span>
-        </span>
-      </label>
+      <UserTypeFields />
       <div className="actions-row right-actions full">
         <button type="submit" className="btn btn-lg btn-primary">Crea utente</button>
       </div>
@@ -66,10 +63,12 @@ export default async function SystemUsersPage() {
               <input type="hidden" name="userId" value={user.id} />
               <button className="btn btn-lg btn-default" name="action" value={user.isActive ? 'deactivate' : 'activate'} type="submit" disabled={user.id === current.user.id}>{user.isActive ? 'Disattiva' : 'Attiva'}</button>
             </form>
-            <form action={systemToggleUserAction}>
+            {!user.isSystemAdmin && (user.memberships.length > 0 || user.ownedWorkspaces.length > 0)
+              ? <span className="muted">Account operativo</span>
+              : <form action={systemToggleUserAction}>
               <input type="hidden" name="userId" value={user.id} />
               <button className="btn btn-lg btn-default" name="action" value={user.isSystemAdmin ? 'system_admin_off' : 'system_admin_on'} type="submit" disabled={user.id === current.user.id}>{user.isSystemAdmin ? 'Rimuovi admin' : 'Rendi admin'}</button>
-            </form>
+            </form>}
           </td>
         </tr>)}
       </tbody></table></div>

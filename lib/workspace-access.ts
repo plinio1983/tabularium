@@ -29,7 +29,7 @@ export async function activateWorkspace(tx:Db, actor:Actor, workspaceId:number) 
 export async function respondToInvitation(tx:Db, actor:Actor, id:number, accept:boolean) {
   const {userId}=actor;
   const recipient=await tx.user.findUnique({
-    where:{id:userId,isActive:true},select:{email:true,emailVerifiedAt:true,googleEmailVerified:true}
+    where:{id:userId,isActive:true,isSystemAdmin:false},select:{email:true,emailVerifiedAt:true,googleEmailVerified:true}
   });
   if (!recipient || !(recipient.emailVerifiedAt || recipient.googleEmailVerified)) return null;
   const where={id,email:recipient.email.toLowerCase(),expiresAt:{gt:new Date()}};

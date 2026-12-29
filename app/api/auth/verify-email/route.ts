@@ -10,6 +10,7 @@ export async function GET(request: Request) {
   if (!token) return redirectToPath('/login?error=verification_invalid', 307);
   const user = await consumeEmailVerification(token);
   if (!user) return redirectToPath('/login?error=verification_invalid', 307);
+  if (user.isSystemAdmin) return redirectToPath('/admin/login', 307);
   const membership = await prisma.workspaceMember.findFirst({ where: { userId: user.id }, orderBy: { id: 'asc' } });
   if (membership) await writeAuditLog({
     workspaceId: membership.workspaceId,

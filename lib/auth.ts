@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { createHash, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 
-export const sessionCookieName = 'tabularium_session';
+import {sessionCookies, type SessionArea} from './session-area';
 const sessionTtlDays = 14;
 const sessionTtlSeconds = sessionTtlDays * 24 * 60 * 60;
 const passwordIterations = 120000;
@@ -36,11 +36,15 @@ export function verifyPassword(password: string, storedHash?: string | null) {
   return expected.length === candidate.length && timingSafeEqual(candidate, expected);
 }
 
-function tokenHash(token: string) {
+function tokenHash(token: string, area: SessionArea) {
+  // Keep existing app sessions valid. Old shared sessions cannot become admin sessions.
+  if (area === 'admin') return createHash('sha256').update('admin:').update(token).digest('hex');
   return createHash('sha256').update(token).digest('hex');
 }
 
-export async function createSession(userId: number, workspaceId?: number | null) {
+export async function createSession(userId: number, workspaceId: number | null, area: SessionArea = 'app') {
+  const {name, path} = sessionCookies[area];
+  if (area === 'admin') workspaceId = null;
   const token = randomBytes(32).toString('hex');
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + sessionTtlDays);
@@ -55,7 +59,7 @@ export async function createSession(userId: number, workspaceId?: number | null)
   }) : null;
   await prisma.authSession.create({
     data: {
-      tokenHash: tokenHash(token),
+      tokenHash: tokenHash(token, area),
       userId,
       workspaceId: workspaceId ?? null,
       activeCompanyId: activeCompany?.id ?? null,
@@ -64,44 +68,43 @@ export async function createSession(userId: number, workspaceId?: number | null)
   });
 
   const cookieStore = await cookies();
-  cookieStore.set(sessionCookieName, token, {
+  cookieStore.set(name, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    path: '/',
+    path,
     maxAge: sessionTtlSeconds,
     expires: expiresAt
   });
 }
 
-export async function destroyCurrentSession() {
+export async function destroyCurrentSession(area: SessionArea = 'app') {
+  const {name, path} = sessionCookies[area];
   const cookieStore = await cookies();
-  const tokens = cookieStore.getAll(sessionCookieName).map(cookie => cookie.value).filter(Boolean);
+  const tokens = cookieStore.getAll(name).map(cookie => cookie.value).filter(Boolean);
   if (tokens.length) {
-    await prisma.authSession.deleteMany({ where: { tokenHash: { in: tokens.map(tokenHash) } } });
+    await prisma.authSession.deleteMany({ where: { tokenHash: { in: tokens.map(token => tokenHash(token, area)) } } });
   }
-  cookieStore.delete(sessionCookieName);
-  cookieStore.set(sessionCookieName, '', {
+  cookieStore.set(name, '', {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    path: '/',
+    path,
     maxAge: 0,
     expires: new Date(0)
   });
 }
 
-export async function getCurrentSession() {
+async function readSession(area: SessionArea) {
+  const {name} = sessionCookies[area];
   const cookieStore = await cookies();
-  const tokens = Array.from(new Set(cookieStore.getAll(sessionCookieName).map(cookie => cookie.value).filter(Boolean)));
+  const tokens = Array.from(new Set(cookieStore.getAll(name).map(cookie => cookie.value).filter(Boolean)));
   if (!tokens.length) return null;
 
   const sessions = await prisma.authSession.findMany({
-    where: { tokenHash: { in: tokens.map(tokenHash) } },
+    where: { tokenHash: { in: tokens.map(token => tokenHash(token, area)) } },
     include: {
-      user: true,
-      workspace: true,
-      activeCompany: true
+      user: true
     }
   });
   const now = new Date();
@@ -111,10 +114,20 @@ export async function getCurrentSession() {
   }
   const session = sessions.find(item =>
     item.expiresAt > now
+    && item.user.isSystemAdmin === (area === 'admin')
     && item.user.isActive
     && Boolean(item.user.emailVerifiedAt || item.user.googleEmailVerified)
   );
 
+  return session ?? null;
+}
+
+export function getAdminSession() {
+  return readSession('admin');
+}
+
+export async function getCurrentSession() {
+  const session = await readSession('app');
   if (!session) return null;
 
   const memberships = await prisma.workspaceMember.findMany({
@@ -220,12 +233,9 @@ export async function requireWorkspaceRole(roles: WorkspaceRoleName[], nextPath 
 }
 
 export async function requireSystemAdmin(nextPath = '/admin') {
-  const current = await getCurrentSession();
-  if (!current) redirect(`/admin/login?next=${encodeURIComponent(nextPath)}`);
-  if (!current.user.isSystemAdmin) {
-    redirect(`/admin/login?next=${encodeURIComponent(nextPath)}&error=forbidden`);
-  }
-  return current;
+  const session = await getAdminSession();
+  if (!session) redirect(`/admin/login?next=${encodeURIComponent(nextPath)}`);
+  return {session, user: session.user};
 }
 
 export function canManageUsers(role?: string | null) {

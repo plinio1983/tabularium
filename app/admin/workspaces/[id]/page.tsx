@@ -7,7 +7,6 @@ import { systemAssignWorkspacePermissionAction } from '@/app/admin/actions';
 export const dynamic = 'force-dynamic';
 
 const roles = [
-  ['OWNER', 'Proprietario'],
   ['ADMIN', 'Admin'],
   ['ACCOUNTANT', 'Contabile'],
   ['VIEWER', 'Lettore']
@@ -25,7 +24,7 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
         members: { include: { user: true, accessProfile: true }, orderBy: { role: 'asc' } }
       }
     }),
-    prisma.user.findMany({ where: { isActive: true }, orderBy: { email: 'asc' } })
+    prisma.user.findMany({ where: { isActive: true, isSystemAdmin:false }, orderBy: { email: 'asc' } })
   ]);
   if (!workspace) notFound();
 
@@ -74,14 +73,14 @@ export default async function SystemWorkspaceDetailPage({ params }: { params: Pr
             <form id={`system-member-${member.id}`} action={systemAssignWorkspacePermissionAction}>
               <input type="hidden" name="workspaceId" value={workspace.id} />
               <input type="hidden" name="userId" value={member.userId} />
-              {member.accessProfile ? <span>Profilo · {member.accessProfile.name}</span> : <select name="role" defaultValue={member.role}>
+              {member.userId === workspace.ownerId ? 'Proprietario' : member.accessProfile ? <span>Profilo · {member.accessProfile.name}</span> : <select name="role" defaultValue={member.role}>
                 {roles.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
               </select>}
             </form>
           </td>
           <td className="actions-row">
-            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="assign" type="submit" disabled={!!member.accessProfile}>Salva</button>
-            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="remove" type="submit">Rimuovi</button>
+            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="assign" type="submit" disabled={!!member.accessProfile || member.userId === workspace.ownerId || member.user.isSystemAdmin}>Salva</button>
+            <button form={`system-member-${member.id}`} className="btn btn-lg btn-default" name="action" value="remove" type="submit" disabled={member.userId === workspace.ownerId}>Rimuovi</button>
           </td>
         </tr>)}
       </tbody></table></div>

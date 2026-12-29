@@ -1,5 +1,6 @@
 'use server';
 
+import {loginDestination, type SessionArea} from '@/lib/session-area';
 import {workspaceLanding} from '@/lib/workspace-access';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -23,31 +24,8 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-function safeNextPath(next: string) {
-  if (!next.startsWith('/') || next.startsWith('//')) return '/';
-  const [pathWithQuery] = next.split('#');
-  const [pathname, query = ''] = pathWithQuery.split('?');
-  const params = new URLSearchParams(query);
-  params.delete('_rsc');
-  params.delete('__flight__');
-  const sanitizedQuery = params.toString();
-  return `${pathname}${sanitizedQuery ? `?${sanitizedQuery}` : ''}`;
-}
-
 function parseRole(role: string): WorkspaceRoleName {
   return ['OWNER', 'ADMIN', 'ACCOUNTANT', 'VIEWER'].includes(role) ? role as WorkspaceRoleName : 'VIEWER';
-}
-
-async function assignLegacyDataToWorkspace(workspaceId: number) {
-  await prisma.$transaction([
-    prisma.expenseCategory.updateMany({ where: { workspaceId: null }, data: { workspaceId } }),
-    prisma.bank.updateMany({ where: { workspaceId: null }, data: { workspaceId } }),
-    prisma.supplier.updateMany({ where: { workspaceId: null }, data: { workspaceId } }),
-    prisma.recurringExpense.updateMany({ where: { workspaceId: null }, data: { workspaceId } }),
-    prisma.expense.updateMany({ where: { workspaceId: null }, data: { workspaceId } }),
-    prisma.monthlyRevenue.updateMany({ where: { workspaceId: null }, data: { workspaceId } }),
-    prisma.income.updateMany({ where: { workspaceId: null }, data: { workspaceId } })
-  ]);
 }
 
 export async function setupFirstAdminAction(formData: FormData) {
@@ -57,7 +35,6 @@ export async function setupFirstAdminAction(formData: FormData) {
   const email = normalizeEmail(value(formData, 'email'));
   const password = value(formData, 'password');
   const name = value(formData, 'name') || null;
-  const workspaceName = value(formData, 'workspaceName') || 'Area principale';
 
   if (!email || !email.includes('@') || password.length < 10) {
     redirect('/admin/setup?error=invalid');
@@ -73,30 +50,16 @@ export async function setupFirstAdminAction(formData: FormData) {
     }
   });
 
-  const workspace = await prisma.workspace.create({
-    data: {
-      name: workspaceName,
-      ownerId: user.id,
-      members: {
-        create: {
-          userId: user.id,
-          role: 'OWNER'
-        }
-      }
-    }
-  });
-
-  await assignLegacyDataToWorkspace(workspace.id);
-  await ensureWorkspaceDefaults(workspace.id);
-  await createSession(user.id, workspace.id);
+  await createSession(user.id, null, 'admin');
   redirect('/admin');
 }
 
 export async function loginAction(formData: FormData) {
   const email = normalizeEmail(value(formData, 'email'));
   const password = value(formData, 'password');
-  const next = safeNextPath(value(formData, 'next') || '/');
-  const failurePath = safeNextPath(value(formData, 'failurePath') || '/login');
+  const area: SessionArea = value(formData, 'failurePath') === '/admin/login' ? 'admin' : 'app';
+  const next = loginDestination(value(formData, 'next'), area);
+  const failurePath = area === 'admin' ? '/admin/login' : '/login';
   const throttle = await checkAuthRateLimit(email);
   if (!throttle.allowed) {
     redirect(`${failurePath}?error=rate_limited&next=${encodeURIComponent(next)}`);
@@ -107,11 +70,18 @@ export async function loginAction(formData: FormData) {
     await recordAuthFailure(throttle.key);
     redirect(`${failurePath}?error=invalid&next=${encodeURIComponent(next)}`);
   }
+  if (user.isSystemAdmin !== (area === 'admin')) {
+    redirect(`${failurePath}?error=forbidden`);
+  }
   if (!user.emailVerifiedAt && !user.googleEmailVerified) {
     redirect(`${failurePath}?error=email_unverified&email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`);
   }
 
   await clearAuthFailures(throttle.key);
+  if (area === 'admin') {
+    await createSession(user.id, null, 'admin');
+    redirect(next);
+  }
   const membership = await prisma.workspaceMember.findFirst({
     where: { userId: user.id },
     orderBy: { id: 'asc' }
@@ -166,25 +136,33 @@ export async function registerAction(formData: FormData) {
   redirect(`/register/success?verification=required&email=${encodeURIComponent(user.email)}`);
 }
 
-export async function logoutAction() {
-  await destroyCurrentSession();
-  redirect('/login');
+export async function adminLogoutAction() {
+  await destroyCurrentSession('admin');
+  redirect('/admin/login');
 }
 
 export async function systemToggleUserAction(formData: FormData) {
-  await requireSystemAdmin('/admin/users');
+  const current = await requireSystemAdmin('/admin/users');
   const userId = Number(value(formData, 'userId'));
   const action = value(formData, 'action');
-  if (!Number.isInteger(userId) || userId <= 0) redirect('/admin/users?error=invalid');
-  if (action === 'system_admin_on') {
-    await prisma.user.update({ where: { id: userId }, data: { isSystemAdmin: true } });
-  } else if (action === 'system_admin_off') {
-    await prisma.user.update({ where: { id: userId }, data: { isSystemAdmin: false } });
-  } else if (action === 'activate') {
-    await prisma.user.update({ where: { id: userId }, data: { isActive: true } });
-  } else if (action === 'deactivate') {
-    await prisma.user.update({ where: { id: userId }, data: { isActive: false } });
-  }
+  if (!Number.isSafeInteger(userId) || userId <= 0 || current.user.id === userId)
+    redirect('/admin/users?error=invalid');
+  const change = {
+    system_admin_on: {isSystemAdmin: true},
+    system_admin_off: {isSystemAdmin: false},
+    activate: {isActive: true},
+    deactivate: {isActive: false}
+  };
+  if (!Object.hasOwn(change, action)) redirect('/admin/users?error=invalid');
+  await prisma.$transaction(async tx => {
+    const updated = await tx.user.updateMany({
+      where: {id: userId, ...(action === 'system_admin_on'
+        ? {ownedWorkspaces: {none: {}}, memberships: {none: {}}} : {})},
+      data: change[action as keyof typeof change]
+    });
+    if (!updated.count) redirect('/admin/users?error=workspace');
+    await tx.authSession.deleteMany({where: {userId}});
+  }, {isolationLevel: 'Serializable'});
   redirect('/admin/users');
 }
 
@@ -212,20 +190,22 @@ export async function systemCreateUserAction(formData: FormData) {
     }
   });
 
-  const workspace = await prisma.workspace.create({
-    data: {
-      name: workspaceName,
-      ownerId: user.id,
-      members: {
-        create: {
-          userId: user.id,
-          role: 'OWNER'
+  if (!isSystemAdmin) {
+    const workspace = await prisma.workspace.create({
+      data: {
+        name: workspaceName,
+        ownerId: user.id,
+        members: {
+          create: {
+            userId: user.id,
+            role: 'OWNER'
+          }
         }
       }
-    }
-  });
+    });
 
-  await ensureWorkspaceDefaults(workspace.id);
+    await ensureWorkspaceDefaults(workspace.id);
+  }
   await issueEmailVerification(user);
   redirect('/admin/users');
 }
@@ -238,14 +218,20 @@ export async function systemAssignWorkspacePermissionAction(formData: FormData) 
   const action = value(formData, 'action');
   if (!Number.isInteger(userId) || !Number.isInteger(workspaceId)) redirect('/admin/workspaces?error=invalid');
 
-  if (action === 'remove') {
-    await prisma.workspaceMember.deleteMany({ where: { userId, workspaceId } });
-  } else {
-    await prisma.workspaceMember.upsert({
+  await prisma.$transaction(async tx => {
+    const workspace = await tx.workspace.findUnique({where:{id:workspaceId},select:{ownerId:true}});
+    if (!workspace || workspace.ownerId === userId) redirect('/admin/workspaces?error=invalid');
+    if (action === 'remove') {
+      await tx.workspaceMember.deleteMany({ where: { userId, workspaceId } });
+      return;
+    }
+    const user = await tx.user.findUnique({where:{id:userId,isSystemAdmin:false,isActive:true}});
+    if (!user || role === 'OWNER' || action !== 'assign') redirect('/admin/workspaces?error=invalid');
+    await tx.workspaceMember.upsert({
       where: { workspaceId_userId: { workspaceId, userId } },
       update: { role },
       create: { workspaceId, userId, role }
     });
-  }
+  }, {isolationLevel:'Serializable'});
   redirect(`/admin/workspaces/${workspaceId}`);
 }

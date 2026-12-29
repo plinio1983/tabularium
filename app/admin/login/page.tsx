@@ -1,6 +1,7 @@
+import {loginDestination} from '@/lib/session-area';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getAdminSession } from '@/lib/auth';
 import { loginAction } from '@/app/admin/actions';
 
 export const dynamic = 'force-dynamic';
@@ -9,11 +10,11 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
   const users = await prisma.user.count();
   if (users === 0) redirect('/admin/setup');
 
-  const current = await getCurrentSession();
+  const current = await getAdminSession();
   const params = (await searchParams) ?? {};
   const next = Array.isArray(params.next) ? params.next[0] : params.next;
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
-  const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/admin';
+  const safeNext = loginDestination(next, 'admin');
   if (current?.user.isSystemAdmin) redirect(safeNext);
 
   return <div className="admin-auth-page admin-login-page">

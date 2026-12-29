@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const sessionCookieName = 'tabularium_session';
+import {isAdminPath, sessionCookies} from './lib/session-area';
 
 const publicPrefixes = [
   '/login',
@@ -49,6 +49,10 @@ function requestHost(request: NextRequest) {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const admin = isAdminPath(pathname);
+  const headers = new Headers(request.headers);
+  headers.set('x-tabularium-area', admin ? 'admin' : 'app');
+  const proceed = () => noStore(NextResponse.next({request: {headers}}));
   const isMutation = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
   const origin = request.headers.get('origin');
   if (isMutation && origin) {
@@ -63,18 +67,18 @@ export function middleware(request: NextRequest) {
     }
   }
   if (publicPaths.has(pathname) || publicPrefixes.some(prefix => pathname.startsWith(prefix))) {
-    return noStore(NextResponse.next());
+    return proceed();
   }
 
-  const hasSession = Boolean(request.cookies.get(sessionCookieName)?.value);
-  if (hasSession) return noStore(NextResponse.next());
+  const hasSession = Boolean(request.cookies.get(sessionCookies[admin ? 'admin' : 'app'].name)?.value);
+  if (hasSession) return proceed();
 
   if (pathname.startsWith('/api')) {
     return noStore(NextResponse.json({ error: 'Autenticazione richiesta' }, { status: 401 }));
   }
 
   const loginUrl = request.nextUrl.clone();
-  loginUrl.pathname = '/login';
+  loginUrl.pathname = admin ? '/admin/login' : '/login';
   loginUrl.search = '';
   loginUrl.searchParams.set('next', cleanNextPath(request));
   return noStore(NextResponse.redirect(loginUrl, 307));

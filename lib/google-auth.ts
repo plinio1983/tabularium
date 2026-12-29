@@ -123,6 +123,7 @@ export async function signInWithGoogleProfile(profile: { googleId: string; email
   });
 
   if (user) {
+    if (user.isSystemAdmin) throw new Error("Account riservato alla console amministrativa");
     if (!user.isActive) throw new Error('Utente disattivato');
     user = await prisma.user.update({
       where: { id: user.id },

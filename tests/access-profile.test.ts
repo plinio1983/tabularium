@@ -5,13 +5,14 @@ import {runInNewContext} from 'node:vm';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
 import * as policy from '../lib/access-profile';
+import * as sessionArea from '../lib/session-area';
 
 const require = createRequire(import.meta.url);
 function auth(permissions:string[], allowedCompanyIds=[2]) {
   const membership = {workspaceId:1,workspace:{id:1},role:'VIEWER',accessProfileId:9,
     allowedCompanyIds,accessProfile:{workspaceId:1,permissions}};
   const prisma = {
-    authSession:{findMany:async()=>[{id:1,workspaceId:1,userId:2,user:{isActive:true,emailVerifiedAt:new Date()},
+    authSession:{findMany:async()=>[{id:1,workspaceId:1,userId:2,user:{isSystemAdmin:false,isActive:true,emailVerifiedAt:new Date()},
       activeCompanyId:1,expiresAt:new Date(Date.now()+60000)}],updateMany:async()=>({count:1})},
     workspaceMember:{findMany:async()=>[membership]},
     company:{findMany:async({where}:any)=>[1,2].filter(id=>where.id.in.includes(id)).map(id=>({id}))}
@@ -19,7 +20,7 @@ function auth(permissions:string[], allowedCompanyIds=[2]) {
   const mocks: Record<string,unknown> = {
     'next/headers':{cookies:async()=>({getAll:()=>[{value:'test'}]})},
     'next/navigation':{redirect:(path:string)=>{throw Error(path);}},
-    './access-profile':policy,'@/lib/prisma':{prisma}
+    './session-area':sessionArea,'./access-profile':policy,'@/lib/prisma':{prisma}
   };
   const output = ts.transpileModule(readFileSync('lib/auth.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}});
   const exports = {} as typeof import('../lib/auth');
