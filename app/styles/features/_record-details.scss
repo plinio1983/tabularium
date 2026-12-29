@@ -841,8 +841,13 @@ body:has(.modal-backdrop, .app-form-modal-backdrop, .bulk-category-modal-backdro
   font-weight: 500;
 }
 
-.supplier-detail-page .record-detail-amount-panel > strong.text-warning {
+:is(.supplier-detail-page, .client-detail-page) .record-detail-amount-panel > strong.text-warning,
+.client-income-summary strong.text-warning {
   color: #a15c00;
+}
+
+.client-detail-page .record-detail-amount-panel > strong.text-ok {
+  color: #19733b;
 }
 
 .record-detail-badge-row {

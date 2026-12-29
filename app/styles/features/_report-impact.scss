@@ -1,0 +1,138 @@
+.report-impact {
+  min-width: 0;
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+
+  h2, h3, p { margin: 0; }
+  > p, small, .impact-note, .impact-excluded { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  button { font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+  .impact-period { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+  .impact-action { color: #1d4ed8; font-size: 13px; font-weight: 700; min-height: 40px; }
+  .impact-action:hover { text-decoration: underline; }
+}
+.impact-heading, .impact-pair, .impact-detail p, .impact-records a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.impact-heading { flex-wrap: wrap; }
+.impact-switch {
+  display: flex;
+  background: #e9eef6;
+  padding: 4px;
+  border-radius: 12px;
+  button {
+    flex: 1 0 auto;
+    min-height: 38px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 9px;
+    &[aria-pressed=true] { background: white; color: #1d4ed8; box-shadow: 0 1px 4px #0f172a20; }
+  }
+}
+.impact-tabs { display: none; }
+.impact-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@container (max-width: 880px) {
+  .impact-tabs { display: flex; }
+  .impact-switch { width: 100%; }
+  .impact-switch button { font-size: 12px; padding: 3px; min-height: 42px; }
+  .impact-grid > div:not(.is-active) { display: none; }
+}
+.impact-card {
+  --accent: #c2570c;
+  &.employees { --accent: #7642c5; }
+  &.customers { --accent: #087c61; }
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  h3 { font-size: 18px; }
+  > .impact-pair:first-child { margin-bottom: 8px; }
+  .impact-pair > :last-child { flex-shrink: 0; }
+  .impact-pair > b { color: var(--accent); }
+  .is-positive { color: #047857; }
+  .is-negative { color: #b91c1c; }
+  .impact-note, .impact-excluded { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .impact-excluded .impact-pair { margin-top: 5px; flex-wrap: wrap; }
+}
+.impact-summary {
+  display: grid;
+  gap: 4px;
+  border-left: 4px solid var(--accent);
+  padding: 9px 12px;
+  background: #f7f9fc;
+  border-radius: 0 10px 10px 0;
+  margin-bottom: 8px;
+  strong { font-size: 21px; }
+  span { font-size: 13px; }
+}
+.impact-track {
+  display: block;
+  background: #e8eef5;
+  height: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+  i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+}
+.report-impact .impact-entry > button, .report-impact .impact-other {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  width: 100%;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  .impact-pair:last-child { flex-wrap: wrap; font-size: 13px; font-weight: 600; }
+  &:hover, &[aria-expanded=true] { background: #f7f9fc; }
+}
+.impact-filter, .impact-detail {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  background: #f5f8fc;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.impact-filter {
+  input[type=search] { min-width: 0; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px; font-size: 16px; }
+  > div { max-height: 190px; overflow: auto; }
+  label { display: flex; align-items: center; gap: 8px; min-height: 42px; cursor: pointer; }
+  input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; }
+}
+.impact-records {
+  max-height: 230px;
+  overflow: auto;
+  a { min-height: 42px; color: #1d4ed8; border-top: 1px solid var(--line); flex-wrap: wrap; }
+}
+.impact-months > div {
+  display: grid;
+  grid-template-columns: 28px 1fr minmax(88px, 42%);
+  > :last-child { text-align: right; }
+  gap: 6px;
+  align-items: center;
+  min-height: 26px;
+  .impact-track { height: 6px; }
+}
+body:has(.impact-dialog[open]) { overflow: hidden; }
+.impact-dialog[open] {
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overscroll-behavior: contain;
+  border: none;
+  padding: 0 max(16px, (100% - 860px) / 2) 32px;
+  background: white;
+  > .impact-pair:first-child { position: sticky; top: 0; background: white; padding: 12px 0; z-index: 1; }
+}

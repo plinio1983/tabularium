@@ -386,14 +386,14 @@ export async function getAccountingDashboardReport(
   };
 }
 
-export async function getPeriodReport(periods: Array<{year: number; month: number}>, workspaceId?: number, mode: 'fiscal' | 'overall' = 'fiscal', companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE, emptyPeriod?: {year: number; month: number}) {
+export async function getPeriodReport(periods: Array<{year: number; month: number}>, workspaceId?: number, mode: 'fiscal' | 'overall' = 'fiscal', companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE, emptyPeriod?: {year: number; month: number}, includeEmployeeNames = false) {
   if (!periods.length) return buildPeriodReport([], [], [], mode, timeZone, emptyPeriod);
   const [expenses, incomes] = await Promise.all([
     prisma.expense.findMany({
       where: mode === 'fiscal'
         ? {...periodWhere(periods, workspaceId, companyId), AND: [{OR: [{isDeclared: true}, {affectsFiscalProfit: true}, {expenseType: 'VAT_SETTLEMENT'}]}]}
         : periodWhere(periods, workspaceId, companyId),
-      include: { category: true, company: true, supplier: true, payments: { include: { bank: true, paymentMethod: true }, orderBy: { id: 'asc' } } },
+      include: { category: true, company: true, supplier: true, employee: includeEmployeeNames && {select: {firstName: true, lastName: true}}, payments: { include: { bank: true, paymentMethod: true }, orderBy: { id: 'asc' } } },
       orderBy: [{ receivedDate: 'asc' }, { id: 'asc' }]
     }),
     prisma.income.findMany({

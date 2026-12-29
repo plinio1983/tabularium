@@ -9,9 +9,11 @@ import NewExpensePanel from '@/components/NewExpensePanel';
 import ReportYearControls from '@/components/ReportYearControls';
 import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import {prisma} from '@/lib/prisma';
-import {getMonthlyReport, getPeriodReport} from '@/lib/reports';
+import {getPeriodReport} from '@/lib/reports';
 import {moneyTone, monthName} from '@/lib/money';
-import {requireWorkspace} from '@/lib/auth';
+import ReportImpact from '@/components/ReportImpact';
+import {buildReportImpact, impactComparisonPeriods} from '@/lib/report-impact';
+import {hasWorkspaceRole, workspaceOperationalRoles, requireWorkspace} from '@/lib/auth';
 import {lastCompletedMonthInTimeZone, yearMonthInTimeZone} from '@/lib/company-time';
 import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/workspace-defaults';
 import MonthComparisonPanel from '@/components/MonthComparisonPanel';
@@ -78,9 +80,11 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const lastReportPeriod = reportPeriods.at(-1);
     const currentYear = currentPeriod.year;
     const currentMonth = currentPeriod.month;
+    const showEmployees = view !== 'vat' && current.membership.accessProfileId == null && hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
+    const comparisonPeriods = impactComparisonPeriods(reportPeriods, periodType, comparedPeriod);
     const [report, comparisonReport, categories, banks, paymentMethods, suppliers, expenseYearBounds, incomeYearBounds, paymentYearBounds, creditYearBounds, dataYears] = await Promise.all([
-        getPeriodReport(reportPeriods, current.workspace.id, mode, current.company.id, current.company.timeZone, {year, month}),
-        view !== 'vat' && periodType === 'month' ? getMonthlyReport(comparedPeriod.year, comparedPeriod.month, current.workspace.id, mode, current.company.id, current.company.timeZone) : Promise.resolve(null),
+        getPeriodReport(reportPeriods, current.workspace.id, mode, current.company.id, current.company.timeZone, {year, month}, showEmployees),
+        view !== 'vat' && comparisonPeriods.length ? getPeriodReport(comparisonPeriods, current.workspace.id, mode, current.company.id, current.company.timeZone) : Promise.resolve(null),
         prisma.expenseCategory.findMany({where: {workspaceId: current.workspace.id}, orderBy: {id: 'asc'}}),
         prisma.bank.findMany({where: {workspaceId: current.workspace.id}}),
         prisma.paymentMethod.findMany({where: {workspaceId: current.workspace.id}}),
@@ -372,6 +376,9 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             {periodType !== 'month' && reportPeriods.length > 0 ? <PeriodReportCharts report={report} timeZone={current.company.timeZone}
                 period={{type: periodType, quarter, mode, returnTo: currentReportHref}} receiptChart={receiptChart}/> : null}
             {periodType !== 'month' && reportPeriods.length === 0 ? receiptChart : null}
+            {comparisonReport && <ReportImpact key={currentReportHref + rawComparisonKind + rawComparisonMonth}
+                groups={buildReportImpact(report, comparisonReport, showEmployees)} periods={reportPeriods}
+                comparison={comparisonPeriods} returnTo={currentReportHref + (periodType === 'month' ? '&compare=' + comparisonKind + '&compareMonth=' + monthValue(comparedPeriod) : '')}/>}
         </>}
     </div>;
 

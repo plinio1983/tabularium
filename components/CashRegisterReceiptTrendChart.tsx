@@ -1,5 +1,6 @@
 "use client";
 
+import MobileReceiptTrend from './MobileReceiptTrend';
 import InfoHint from '@/components/InfoHint';
 import {useMemo, useState, type ReactNode} from 'react';
 import type {DailyReceiptTrend} from '@/lib/cash-register-trend';
@@ -26,6 +27,11 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
     );
     return {total, count, average: count ? total / count : 0, best};
   }, [points]);
+
+  // The desktop SVG stays mounted during mobile scrubbing.
+  const pointLabels = useMemo(() => points.map(point =>
+    `${dayLabel(point.day, annual ? {month: 'long', year: 'numeric'} : {day: 'numeric', month: 'long'})}: ${point.count ? `${euro(point.total)}, ${point.count} scontrini` : 'nessun movimento'}`,
+  ), [points, annual]);
 
   const maxValue = Math.max(...points.map(point => point.total), 1);
   const left = quarterly ? Math.max(88, euro(maxValue).length * 9 + 12) : 68;
@@ -66,6 +72,7 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
     </div>
 
     {points.length ? <>
+      <MobileReceiptTrend points={points} annual={annual} quarterly={quarterly} index={selectedIndex} onSelect={setSelectedIndex}/>
       <div ref={scrollRef} className="cash-register-trend-chart-scroll">
         <svg className={`cash-register-trend-chart${quarterly ? ' is-quarter' : ''}`} viewBox={`0 0 ${width} ${height}`} role="img"
              style={quarterly ? {minWidth: width} : undefined}
@@ -98,7 +105,7 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
               r={selectedIndex === index ? 6 : point.count ? 4 : 2.5}
               tabIndex={0}
               role="button"
-              aria-label={`${dayLabel(point.day, annual ? {month: 'long', year: 'numeric'} : {day: 'numeric', month: 'long'})}: ${point.count ? `${euro(point.total)}, ${point.count} scontrini` : 'nessun movimento'}`}
+              aria-label={pointLabels[index]}
               onFocus={() => setSelectedIndex(index)}
               onClick={() => setSelectedIndex(index)}
               onKeyDown={event => {
