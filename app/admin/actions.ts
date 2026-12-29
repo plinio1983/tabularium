@@ -55,9 +55,16 @@ export async function setupFirstAdminAction(formData: FormData) {
 }
 
 export async function loginAction(formData: FormData) {
+  return authenticate(formData, 'app');
+}
+
+export async function adminLoginAction(formData: FormData) {
+  return authenticate(formData, 'admin');
+}
+
+async function authenticate(formData: FormData, area: SessionArea) {
   const email = normalizeEmail(value(formData, 'email'));
   const password = value(formData, 'password');
-  const area: SessionArea = value(formData, 'failurePath') === '/admin/login' ? 'admin' : 'app';
   const next = loginDestination(value(formData, 'next'), area);
   const failurePath = area === 'admin' ? '/admin/login' : '/login';
   const throttle = await checkAuthRateLimit(email);

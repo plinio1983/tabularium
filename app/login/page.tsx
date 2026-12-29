@@ -41,7 +41,6 @@ export default async function LoginPage({ searchParams }: { searchParams?: Promi
         {passwordReset ? <div className="form-summary">Password aggiornata. Ora puoi accedere.</div> : null}
         {error && !['forbidden', 'rate_limited', 'email_unverified', 'verification_invalid'].includes(String(error)) && !String(error).startsWith('google') ? <div className="inline-modal-error">Credenziali non valide.</div> : null}
         <input type="hidden" name="next" value={loginDestination(next, 'app')} />
-        <input type="hidden" name="failurePath" value="/login" />
         <label>Email<input name="email" type="email" autoComplete="email" required /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
         <Link href="/forgot-password" className="muted">Password dimenticata?</Link>

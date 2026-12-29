@@ -1,3 +1,4 @@
+import {loginDestination} from '@/lib/session-area';
 import { cookies, headers } from 'next/headers';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
@@ -60,7 +61,7 @@ export async function createGoogleAuthorizationUrl(nextPath = '/') {
   url.searchParams.set('redirect_uri', await googleRedirectUri());
   url.searchParams.set('response_type', 'code');
   url.searchParams.set('scope', googleScopes.join(' '));
-  url.searchParams.set('state', `${state}:${encodeURIComponent(nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/')}`);
+  url.searchParams.set('state', `${state}:${encodeURIComponent(loginDestination(nextPath, 'app'))}`);
   url.searchParams.set('prompt', 'select_account');
   return url;
 }
@@ -73,8 +74,11 @@ export async function consumeGoogleState(state: string | null) {
   cookieStore.delete(googleStateCookie);
   if (!token || !expected || token !== expected) return null;
 
-  const next = decodeURIComponent(encodedNext);
-  return next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  try {
+    return loginDestination(decodeURIComponent(encodedNext), 'app');
+  } catch {
+    return null;
+  }
 }
 
 export async function exchangeGoogleCode(code: string): Promise<GoogleTokenResponse & { access_token: string }> {

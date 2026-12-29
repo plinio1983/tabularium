@@ -11,7 +11,7 @@ export function isAdminPath(path: string) {
 
 export function loginDestination(next: string | undefined, area: SessionArea) {
   const fallback = area === 'admin' ? '/admin' : '/';
-  if (!next?.startsWith('/') || next.startsWith('//') || next.includes('\\')) return fallback;
+  if (!next?.startsWith('/') || next.startsWith('//') || next.includes('\\') || /[\r\n\t]/.test(next)) return fallback;
   const url = new URL(next, 'https://local.invalid');
   if (url.origin !== 'https://local.invalid' || url.pathname.startsWith('//') ||
       isAdminPath(url.pathname) !== (area === 'admin') ||

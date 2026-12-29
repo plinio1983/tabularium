@@ -2,7 +2,7 @@ import {loginDestination} from '@/lib/session-area';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getAdminSession } from '@/lib/auth';
-import { loginAction } from '@/app/admin/actions';
+import { adminLoginAction } from '@/app/admin/actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +32,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
     </aside>
 
     <main className="admin-login-form-panel">
-      <form action={loginAction} className="form admin-login-card">
+      <form action={adminLoginAction} className="form admin-login-card">
         <div className="admin-login-card-heading">
           <span className="admin-login-lock" aria-hidden="true">⌁</span>
           <div>
@@ -42,6 +42,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
           </div>
         </div>
 
+        {params.passwordReset === '1' && <div role="status" className="form-summary">Password aggiornata. Ora puoi accedere alla console.</div>}
         {error && <div role="alert" className="inline-modal-error admin-login-error">
           {error === 'forbidden' ? <><strong>Accesso negato.</strong> L’utente corrente non dispone dei privilegi amministrativi.</>
             : error === 'rate_limited' ? <><strong>Troppi tentativi.</strong> Riprova 15 minuti dopo il quinto tentativo fallito.</>
@@ -50,7 +51,6 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
         </div>}
 
         <input type="hidden" name="next" value={safeNext} />
-        <input type="hidden" name="failurePath" value="/admin/login" />
 
         <div className="admin-login-fields">
           <label>
@@ -63,6 +63,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
           </label>
         </div>
 
+        <a href="/forgot-password?area=admin" className="muted">Password dimenticata?</a>
         <button type="submit" className="btn btn-lg btn-primary admin-login-submit">
           Accedi alla console <span className="btn-icon" aria-hidden="true">→</span>
         </button>

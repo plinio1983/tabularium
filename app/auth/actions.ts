@@ -17,8 +17,9 @@ function emailValue(formData: FormData) {
 
 export async function forgotPasswordAction(formData: FormData) {
   const email = emailValue(formData);
+  const sentPath = value(formData, 'area') === 'admin' ? '/forgot-password?area=admin&sent=1' : '/forgot-password?sent=1';
   const throttle = await checkAuthRateLimit(`password-reset:${email}`);
-  if (!throttle.allowed) redirect('/forgot-password?sent=1');
+  if (!throttle.allowed) redirect(sentPath);
 
   if (email) {
     const user = await prisma.user.findUnique({ where: { email } });
@@ -27,7 +28,7 @@ export async function forgotPasswordAction(formData: FormData) {
     }
   }
   await recordAuthFailure(throttle.key);
-  redirect('/forgot-password?sent=1');
+  redirect(sentPath);
 }
 
 export async function resendVerificationAction(formData: FormData) {
@@ -54,6 +55,7 @@ export async function resetPasswordAction(formData: FormData) {
   }
   const user = await consumePasswordReset(token, hashPassword(password));
   if (!user) redirect('/reset-password?error=expired');
+  if (user.isSystemAdmin) redirect('/admin/login?passwordReset=1');
   const membership = await prisma.workspaceMember.findFirst({ where: { userId: user.id }, orderBy: { id: 'asc' } });
   if (membership) await writeAuditLog({
     workspaceId: membership.workspaceId,
