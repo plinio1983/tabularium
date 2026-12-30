@@ -21,7 +21,7 @@ export default function PeriodMonthlyMarginChart({data, annual, mode, returnTo}:
         height: `calc(var(--bar-height) * ${amount ? Math.max(0.03, amount / barMaximum) : 0})`,
         minHeight: amount > 0 ? undefined : 0,
     });
-    return <ExpandableChart className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
+    return <ExpandableChart chart="margin" className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
             <div className="quarter-report-trend-heading">
                 <p className="muted">Andamento del periodo</p>
                 <ChartTitle><h3 id="quarter-report-trend-title">Entrate, spese e {net ? 'utile al netto IVA mensile' : 'margine mensile lordo'}</h3></ChartTitle>

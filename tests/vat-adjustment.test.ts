@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {allowedPage, allows} from '../lib/access-profile';
 import {buildPeriodReport, fiscalQuarterMonths} from '../lib/reports';
-import {parseVatReference, periodAdjustment, reconcileVat, vatBalance, vatCents, vatDrift, type VatQuarter} from '../lib/vat-adjustment';
+import {parseVatReference, periodAdjustment, reconcileVat, vatBalance, vatCents, vatDrift, vatQuarterSummary, type VatQuarter} from '../lib/vat-adjustment';
 
 const periods = fiscalQuarterMonths(2025, 3);
 const adjustment = {year: 2025, quarter: 1, adjustmentAmount: -14.45};
@@ -99,4 +99,13 @@ test('il segno della rettifica dipende dalla differenza tra importo F24 e residu
   assert.equal(reconcileVat(435033, 100000, 0).adjustment, -335033);
   assert.equal(reconcileVat(50000, 60000, 0).adjustment, 10000);
   assert.equal(reconcileVat(435033, 0, 300000).adjustment, -135033);
+});
+
+test('il prospetto trimestrale mantiene la rettifica F24 dopo versamenti e variazioni', () => {
+  const entry = {id: 1, version: 1, calculated: 335033, reference: 300000, cancelled: false, notes: '', history: [], attachmentName: null};
+  const quarter = {year: 2026, quarter: 2, companyId: 1, editable: false, calculated: 335033, settled: 0, entry};
+  assert.deepEqual(vatQuarterSummary(quarter), {active: true, drift: 0, residual: 335033, adjustment: -35033, balance: 300000});
+  assert.equal(vatQuarterSummary({...quarter, settled: 300000}).balance, 0);
+  assert.equal(vatQuarterSummary({...quarter, calculated: 335133, settled: 300000}).balance, 100);
+  assert.equal(vatQuarterSummary({...quarter, entry: {...entry, cancelled: true}}).balance, 335033);
 });

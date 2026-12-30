@@ -7,7 +7,7 @@
 
   h2, h3, p { margin: 0; }
   > p, small, .impact-note, .impact-excluded { font-size: 13px; color: var(--muted); line-height: 1.5; }
-  button { font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; }
+  button:where(:not(.trend-mode-button)) { font: inherit; color: inherit; border: 0; background: transparent; padding: 0; cursor: pointer; }
   button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
   .impact-action { display: inline-flex; align-items: center; gap: 6px; color: #1d4ed8; font-size: 13px; font-weight: 700; min-height: 40px; }
   .impact-action:hover { text-decoration: underline; }
@@ -19,7 +19,7 @@
   gap: 8px;
 }
 .impact-heading { flex-wrap: wrap; }
-.impact-heading .segmented-switch { width: auto; }
+.impact-heading .trend-mode-toggle { width: auto; }
 .report-impact .segmented-switch.impact-tabs { display: none; }
 .impact-grid {
   display: grid;
@@ -29,8 +29,8 @@
 }
 @container (max-width: 880px) {
   .report-impact .segmented-switch.impact-tabs { display: grid; }
-  .report-impact .segmented-switch { width: 100%; }
-  .report-impact .segmented-switch .trend-mode-button { font-size: 12px; padding: 3px; min-height: 42px; }
+  .report-impact .trend-mode-toggle { width: 100%; }
+  .report-impact .trend-mode-toggle .trend-mode-button { font-size: 12px; padding: 3px; min-height: 42px; }
   .impact-grid > div:not(.is-active) { display: none; }
 
   @media (prefers-reduced-motion: no-preference) {

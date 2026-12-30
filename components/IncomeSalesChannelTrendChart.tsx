@@ -221,7 +221,7 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
       ? 'Entrate fiscali per mese di fatturazione.'
       : 'Entrate per mese di fatturazione, comprese quelle ancora da accreditare.';
 
-  return <ExpandableChart enabled={!!reportPeriod} id="incassi" className="income-channel-trend-card sales-channel-report dashboard-anchor-section" aria-labelledby="income-channel-trend-title">
+  return <ExpandableChart chart="channels" enabled={!!reportPeriod} id="incassi" className="income-channel-trend-card sales-channel-report dashboard-anchor-section" aria-labelledby="income-channel-trend-title">
     <div className="income-channel-trend-heading">
       <div>
         <ChartTitle><div className="info-title-row">

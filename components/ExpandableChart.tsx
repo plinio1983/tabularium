@@ -1,15 +1,10 @@
 'use client';
 
-import {createContext, useContext, type ReactNode, useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef} from 'react';
+import {createContext, useContext, type ReactNode, useLayoutEffect, useRef, type ComponentPropsWithoutRef} from 'react';
+import {createPortal} from 'react-dom';
+import {ChartViewer, titles, type ChartKind} from './ReportChartViewer';
 
-export function ChartCloseButton() {
-  return <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi"
-    onClick={event => event.currentTarget.closest('dialog')?.close()}>
-    <span className="btn-icon" aria-hidden="true">×</span>
-  </button>;
-}
-
-export function ExpandIcon() {
+function ExpandIcon() {
   return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
     <path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/>
   </svg>;
@@ -18,59 +13,63 @@ export function ExpandIcon() {
 export const ChartExpanded = createContext(false);
 const ExpandAction = createContext<ReactNode>(null);
 
+export function ChartLabel({children, expanded}: {children: string; expanded: string}) {
+  return <span>{useContext(ChartExpanded) ? expanded : children}</span>;
+}
+
 export function ChartTitle({children}: {children: ReactNode}) {
   const action = useContext(ExpandAction);
   if (!action) return <>{children}</>;
   return <div className="chart-title-row">{children}{action}</div>;
 }
 
-type Props = ComponentPropsWithoutRef<'section'> & {enabled?: boolean};
+type Props = ComponentPropsWithoutRef<'section'> & {
+  enabled?: boolean;
+  chart: ChartKind | ChartKind[];
+  presentation?: ReactNode;
+  showTitle?: boolean;
+  slideClassName?: string;
+};
 
-export default function ExpandableChart({enabled = true, children, ...props}: Props) {
+export default function ExpandableChart({enabled = true, chart, children, presentation, showTitle, slideClassName, ...props}: Props) {
   const section = useRef<HTMLElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [height, setHeight] = useState<number | null>(null);
-  const snapshot = useRef<{scrollLeft?: number; details: boolean[]} | null>(null);
-  const scrollArea = () => section.current?.querySelector('.income-channel-trend-scroll');
-
+  const viewer = useContext(ChartViewer);
+  const current = viewer?.active;
+  const expanded = current && (Array.isArray(chart) ? chart.includes(current) : current === chart);
+  const register = viewer?.register;
+  // Keep the receipt filter available if all receipts disappear while viewing it.
+  const available = enabled || !!expanded;
   useLayoutEffect(() => {
-    if (height !== null) dialog.current?.showModal();
-    const previous = snapshot.current;
-    if (!previous) return;
-    if (height === null) trigger.current?.focus({preventScroll: true});
-    section.current?.querySelectorAll('details').forEach((detail, i) => {
-      detail.open = previous.details[i] ?? false;
-    });
-    const area = scrollArea();
-    if (area && previous.scrollLeft !== undefined) area.scrollLeft = previous.scrollLeft;
-    snapshot.current = null;
-  }, [height]);
+    const node = section.current;
+    if (!available || !register || !node) return;
+    const kinds = Array.isArray(chart) ? chart : [chart];
+    const remove = kinds.map(kind => register({kind, section: node}));
+    return () => remove.forEach(unregister => unregister());
+  }, [available, register, chart]);
 
-  function rememberView() {
-    snapshot.current = {
-      scrollLeft: scrollArea()?.scrollLeft,
-      details: Array.from(section.current!.querySelectorAll('details'), detail => detail.open),
-    };
-  }
+  const scroll = useRef<{inline?: number; expanded?: number}>({});
+  useLayoutEffect(() => {
+    const root = expanded ? viewer?.target : section.current;
+    const area = root?.querySelector('.income-channel-trend-scroll, .quarter-report-scroll');
+    if (!area) return;
+    const key = expanded ? 'expanded' : 'inline';
+    const offset = scroll.current[key];
+    if (offset !== undefined) area.scrollLeft = offset;
+    return () => {scroll.current[key] = area.scrollLeft;};
+  }, [expanded, viewer?.target]);
 
-  if (!enabled) return <section {...props}>{children}</section>;
+  const action = enabled && viewer ? <button className="chart-expand-action hidden-sm-up" type="button" aria-haspopup="dialog"
+    onClick={() => viewer.open(Array.isArray(chart) ? chart[0] : chart)}><ExpandIcon/>Ingrandisci</button> : null;
 
-  const action = <button ref={trigger} className="chart-expand-action hidden-sm-up" type="button" aria-haspopup="dialog" onClick={() => {
-    rememberView();
-    setHeight(section.current!.getBoundingClientRect().height);
-  }}><ExpandIcon/>Ingrandisci</button>;
-
-  return <section {...props} ref={section} style={height === null ? undefined : {height, alignContent: 'start'}}>
-    {height === null ? <ExpandAction.Provider value={action}>{children}</ExpandAction.Provider> : <dialog className="report-chart-dialog" ref={dialog}
-      aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']} onClose={() => {
-        rememberView();
-        setHeight(null);
-      }}>
-      <div className="chart-dialog-actions">
-        <ChartCloseButton/>
-      </div>
-      <ChartExpanded.Provider value={true}>{children}</ChartExpanded.Provider>
-    </dialog>}
+  return <section {...props} ref={section} tabIndex={-1}>
+    {(!expanded || presentation !== undefined) && <ExpandAction.Provider value={action}>{children}</ExpandAction.Provider>}
+    {expanded && viewer?.target && createPortal(
+      <ChartExpanded.Provider value={true}>
+        <div className={slideClassName ? 'report-chart-slide ' + slideClassName : 'report-chart-slide'} data-chart={current}>
+          {showTitle && <h2>{titles[current]}</h2>}
+          {presentation ?? children}
+        </div>
+      </ChartExpanded.Provider>, viewer.target
+    )}
   </section>;
 }

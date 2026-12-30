@@ -1,5 +1,6 @@
 "use client";
 
+import ExpandableChart, {ChartTitle} from './ExpandableChart';
 import ReceiptTrend from './ReceiptTrend';
 import InfoHint from '@/components/InfoHint';
 import {useMemo, useState, type ReactNode} from 'react';
@@ -25,10 +26,10 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
     return {total, count, average: count ? total / count : 0, best};
   }, [points]);
 
-  return <section className="card cash-register-trend-card fixed" aria-labelledby="cash-register-trend-title">
+  return <ExpandableChart chart="receipts" enabled={points.length > 0} className="card cash-register-trend-card fixed" aria-labelledby="cash-register-trend-title">
     <div className="cash-register-trend-heading">
       <div>
-        <div className="info-title-row"><h2 id="cash-register-trend-title">Andamento scontrini</h2><InfoHint compactOnly title="Lettura del grafico">Incasso {annual ? 'mensile' : 'giornaliero'} fino all’ultimo scontrino registrato. {annual ? 'I mesi' : 'I giorni'} precedenti senza movimenti restano visibili a zero.</InfoHint></div><p className="muted info-hint-desktop-text">Incasso {annual ? 'mensile' : 'giornaliero'} fino all’ultimo scontrino registrato. {annual ? 'I mesi' : 'I giorni'} precedenti senza movimenti restano visibili a zero.</p>
+        <ChartTitle><div className="info-title-row"><h2 id="cash-register-trend-title">Andamento scontrini</h2><InfoHint compactOnly title="Lettura del grafico">Incasso {annual ? 'mensile' : 'giornaliero'} fino all’ultimo scontrino registrato. {annual ? 'I mesi' : 'I giorni'} precedenti senza movimenti restano visibili a zero.</InfoHint></div></ChartTitle><p className="muted info-hint-desktop-text">Incasso {annual ? 'mensile' : 'giornaliero'} fino all’ultimo scontrino registrato. {annual ? 'I mesi' : 'I giorni'} precedenti senza movimenti restano visibili a zero.</p>
       </div>
       {headerActions}
     </div>
@@ -40,9 +41,9 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
         <div><span>{annual ? 'Mese migliore' : 'Giorno migliore'}</span><strong>{totals.best?.count ? dayLabel(totals.best.day, annual ? {month: 'short'} : {day: '2-digit', month: 'short'}) : '—'}</strong></div>
     </div>
 
-    <ReceiptTrend points={points} annual={annual} quarterly={quarterly} index={selectedIndex}
-      onSelect={setSelectedIndex} headerActions={headerActions} emptyMessage={emptyMessage}/>
+    {points.length > 0 && <ReceiptTrend points={points} annual={annual} quarterly={quarterly} index={selectedIndex}
+      onSelect={setSelectedIndex}/>}
     {!points.length && <div className="record-empty-state">{emptyMessage ?? 'Nessun dato disponibile per il periodo selezionato.'}</div>}
     {activeFilters}
-  </section>;
+  </ExpandableChart>;
 }

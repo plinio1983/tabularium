@@ -1,11 +1,14 @@
 'use client';
 
+import ExpandableChart, {ChartExpanded} from './ExpandableChart';
 import {impactLimit, impactRing} from '@/lib/impact-ring';
-import {useRef, useState} from 'react';
+import {ChartViewer, titles} from './ReportChartViewer';
+import {useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {percentageChange, type MonthPeriod} from '@/lib/month-comparison';
-import type {ImpactGroup, ImpactRow} from '@/lib/report-impact';
+import type {ImpactGroup, ImpactKind, ImpactRow} from '@/lib/report-impact';
 
 type Props = {groups: ImpactGroup[]; periods: MonthPeriod[]; comparison: MonthPeriod[]; returnTo: string};
+const slideOrder: ImpactKind[] = ['suppliers', 'customers', 'employees'];
 const names = {suppliers: 'Fornitori', employees: 'Dipendenti', customers: 'Clienti'};
 const singular = {suppliers: 'fornitore', employees: 'dipendente', customers: 'cliente'};
 const months = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -51,8 +54,8 @@ function Detail({row, periods, returnTo, group, comparison}: CardProps & {row: I
 
 const sliceColors = ['var(--accent)', '#3267c8', '#cf4777', '#e6a11b', '#159bb6', '#718096'];
 
-function ImpactRing({rows, denominator, remainingLabel, onSelect}: {
-  rows: ImpactRow[]; denominator: number; remainingLabel: string; onSelect: (index: number) => void;
+function ImpactRing({rows, denominator, remainingLabel, focused, onSelect}: {
+  rows: ImpactRow[]; denominator: number; remainingLabel: string; focused: number | null; onSelect: (index: number) => void;
 }) {
   const ring = impactRing(rows, denominator);
   if (!ring) return null;
@@ -65,6 +68,7 @@ function ImpactRing({rows, denominator, remainingLabel, onSelect}: {
         {ring.slices.map(({index, amount, offset}) => {
           const name = index === impactLimit ? 'Altri' : rows[index].name;
           return <circle key={index} cx="60" cy="60" r="49" pathLength="100"
+            className={focused === index ? 'is-active' : undefined}
             stroke={sliceColors[index]} strokeDasharray={amount / denominator * 100 + ' 100'}
             transform={`rotate(${offset / denominator * 360 - 90} 60 60)`}
             onClick={() => onSelect(index)}>
@@ -78,14 +82,17 @@ function ImpactRing({rows, denominator, remainingLabel, onSelect}: {
   </figure>;
 }
 
-function ImpactCard({group, periods, returnTo, category, comparison}: CardProps & {category: boolean}) {
+const initialCard = {all: false, filters: false, query: '', ids: [] as number[], detail: null as number | null};
+type CardState = typeof initialCard;
+
+function ImpactCard({group, periods, returnTo, category, comparison, state, update}: CardProps & {
+  category: boolean; state: CardState; update: (patch: Partial<CardState>) => void;
+}) {
   const {kind, rows, total, base, excluded} = group;
   const card = useRef<HTMLElement>(null);
-  const [all, setAll] = useState(false);
-  const [filters, setFilters] = useState(false);
-  const [query, setQuery] = useState('');
-  const [ids, setIds] = useState<number[]>([]);
-  const [detail, setDetail] = useState<number | null>(null);
+  const expanded = useContext(ChartExpanded);
+  const [focused, setFocused] = useState<number | null>(null);
+  const {all, filters, query, ids, detail} = state;
   const matches = rows.filter(row => row.name.toLowerCase().includes(query.trim().toLowerCase()));
   const selected = ids.length ? rows.filter(row => ids.includes(row.id)) : matches;
   const visible = all ? selected : selected.slice(0, impactLimit);
@@ -101,17 +108,34 @@ function ImpactCard({group, periods, returnTo, category, comparison}: CardProps 
   function selectSlice(index: number) {
     const button = card.current?.querySelectorAll<HTMLButtonElement>('.impact-entry > button, .impact-other')[index];
     button?.focus({preventScroll: true});
-    button?.scrollIntoView({block: 'center'});
+    button?.scrollIntoView({block: expanded ? 'nearest' : 'center'});
   }
 
-  function line(label: string, amount: number, previous: number, index: number) {
+  function focusSlice(index: number) {
+    if (!expanded) return;
+    return {
+      onFocus: () => setFocused(index),
+      onBlur: () => setFocused(null),
+      style: {outlineColor: sliceColors[index]},
+    };
+  }
+
+  function line(label: string, amount: number, previous: number, index: number, grouped = false) {
     const delta = percentageChange(amount, previous);
     const tone = !delta ? '' : (delta > 0) === income ? 'is-positive' : 'is-negative';
+    const quota = share(amount, denominator);
+    const change = delta === null ? (expanded ? 'n.d.' : '—') : (delta > 0 ? '+' : '') + percent.format(delta) + '%';
     return <>
-      <span className="impact-pair"><strong>{label}</strong><b>{share(amount, denominator)}</b></span>
+      <span className="impact-pair">
+        <strong>{expanded && !grouped && <span>{index + 1}. </span>}{label}</strong>
+        <b>{expanded ? money(amount) : quota}</b>
+      </span>
       <span className="impact-track"><i style={{background: sliceColors[Math.min(index, impactLimit)], width: denominator ? Math.max(0, Math.min(100, amount / denominator * 100)) + '%' : 0}}/></span>
-      <span className="impact-pair"><span>{money(amount)}</span>
-        <span className={tone} title={comparisonLabel + ' · ' + money(previous)}>{delta === null ? '—' : (delta > 0 ? '+' : '') + percent.format(delta) + '%'}</span>
+      <span className="impact-pair">
+        <span>{expanded ? <>Quota {category ? 'categoria' : subject} <b>{quota}</b></> : money(amount)}</span>
+        <span title={comparisonLabel + ' · ' + money(previous)}>
+          {expanded && 'Variazione '}<span className={tone}>{change}</span>
+        </span>
       </span>
     </>;
   }
@@ -122,50 +146,52 @@ function ImpactCard({group, periods, returnTo, category, comparison}: CardProps 
       <strong>{money(total)}</strong>
       <span>{base ? share(total, base) + ' delle ' + subject + ' · ' : ''}{rows.length} {countLabel}</span>
     </div>
-    <ImpactRing rows={selected} denominator={denominator} onSelect={selectSlice}
+    <ImpactRing rows={selected} denominator={denominator} onSelect={selectSlice} focused={focused}
       remainingLabel={category ? 'Resto della categoria' : 'Restanti ' + subject}/>
-    {kind === 'employees' && <small>Netto e compensi extra registrati in busta paga.</small>}
-    {rows.length > 0 ? <>
-      <div className="impact-pair">
-        <small>{category ? 'Quota della categoria' : 'Quota delle ' + subject}</small>
-        <button type="button" className="impact-action" aria-expanded={filters} onClick={() => {
-          if (filters && ids.length) setQuery('');
-          setFilters(!filters);
-        }}>
-          {filters ? 'Fine' : 'Filtra'}{ids.length ? ` (${ids.length})` : ''}
-        </button>
-      </div>
-      {filters && <div className="impact-filter">
-        <input type="search" aria-label={'Cerca ' + title} placeholder="Cerca per nome" value={query} onChange={event => setQuery(event.target.value)}/>
-        {!!ids.length && <small>La ricerca filtra i nomi disponibili. Il grafico mostra tutti i nomi selezionati.</small>}
-        {!matches.length && <small>Nessun nome trovato.</small>}
-        <div>{matches.map(row => <label key={row.id}>
-          <input type="checkbox" checked={ids.includes(row.id)} onChange={event =>
-            setIds(event.target.checked ? [...ids, row.id] : ids.filter(id => id !== row.id))}/>
-          {row.name}
-        </label>)}</div>
+    <div>
+      {kind === 'employees' && <small>Netto e compensi extra registrati in busta paga.</small>}
+      {rows.length > 0 ? <>
+        <div className="impact-pair">
+          <small>{expanded ? 'Classifica per importo' : category ? 'Quota della categoria' : 'Quota delle ' + subject}</small>
+          <button type="button" className="impact-action" aria-expanded={filters} onClick={() => {
+            if (filters && ids.length) update({query: ''});
+            update({filters: !filters});
+          }}>
+            {filters ? 'Fine' : 'Filtra'}{ids.length ? ` (${ids.length})` : ''}
+          </button>
+        </div>
+        {filters && <div className="impact-filter">
+          <input type="search" aria-label={'Cerca ' + title} placeholder="Cerca per nome" value={query} onChange={event => update({query: event.target.value})}/>
+          {!!ids.length && <small>La ricerca filtra i nomi disponibili. Il grafico mostra tutti i nomi selezionati.</small>}
+          {!matches.length && <small>Nessun nome trovato.</small>}
+          <div>{matches.map(row => <label key={row.id}>
+            <input type="checkbox" checked={ids.includes(row.id)} onChange={event =>
+              update({ids: event.target.checked ? [...ids, row.id] : ids.filter(id => id !== row.id)})}/>
+            {row.name}
+          </label>)}</div>
+        </div>}
+        {filtered && <div className="impact-pair">
+          <small>{query && !ids.length ? '“' + query + '” · ' : ''}{selected.length} {selected.length === 1 ? 'risultato' : 'risultati'} · {money(sum(selected))}</small>
+          <button className="impact-action" type="button" onClick={() => {update({query: '', ids: []});}}>Azzera</button>
+        </div>}
+        {visible.map((row, index) => <div className="impact-entry" key={row.id}>
+          <button type="button" {...focusSlice(Math.min(index, impactLimit))} aria-expanded={detail === row.id} onClick={() => update({detail: detail === row.id ? null : row.id})}>
+            {line(row.name, row.total, row.previous, index)}
+          </button>
+          {detail === row.id && <Detail {...{row, periods, returnTo, group, comparison}}/>}
+        </div>)}
+        {!all && others.length > 0 && <button className="impact-other" type="button" {...focusSlice(impactLimit)} onClick={() => update({all: true})}>
+          {line('Altri (' + others.length + ')', sum(others), others.reduce((s, row) => s + row.previous, 0), impactLimit, true)}
+        </button>}
+        {others.length > 0 && <button className="impact-action" type="button" onClick={() => update({all: !all})}>
+          {all ? 'Mostra meno' : `Mostra tutti (${selected.length})`}
+        </button>}
+      </> : <p className="impact-note">Nessun movimento associato nel periodo.</p>}
+      {excluded.length > 0 && <div className="impact-excluded">
+        <strong>Fuori classifica</strong>
+        {excluded.map(item => <div key={item.label} className="impact-pair"><span>{item.label}</span><b>{money(item.amount)}</b></div>)}
       </div>}
-      {filtered && <div className="impact-pair">
-        <small>{query && !ids.length ? '“' + query + '” · ' : ''}{selected.length} {selected.length === 1 ? 'risultato' : 'risultati'} · {money(sum(selected))}</small>
-        <button className="impact-action" type="button" onClick={() => {setQuery(''); setIds([]);}}>Azzera</button>
-      </div>}
-      {visible.map((row, index) => <div className="impact-entry" key={row.id}>
-        <button type="button" aria-expanded={detail === row.id} onClick={() => setDetail(detail === row.id ? null : row.id)}>
-          {line(row.name, row.total, row.previous, index)}
-        </button>
-        {detail === row.id && <Detail {...{row, periods, returnTo, group, comparison}}/>}
-      </div>)}
-      {!all && others.length > 0 && <button className="impact-other" type="button" onClick={() => setAll(true)}>
-        {line('Altri (' + others.length + ')', sum(others), others.reduce((s, row) => s + row.previous, 0), impactLimit)}
-      </button>}
-      {others.length > 0 && <button className="impact-action" type="button" onClick={() => setAll(!all)}>
-        {all ? 'Mostra meno' : `Mostra tutti (${selected.length})`}
-      </button>}
-    </> : <p className="impact-note">Nessun movimento associato nel periodo.</p>}
-    {excluded.length > 0 && <div className="impact-excluded">
-      <strong>Fuori classifica</strong>
-      {excluded.map(item => <div key={item.label} className="impact-pair"><span>{item.label}</span><b>{money(item.amount)}</b></div>)}
-    </div>}
+    </div>
   </article>;
 }
 
@@ -174,27 +200,40 @@ export default function ReportImpact({groups, periods, comparison, returnTo}: Pr
   const [direction, setDirection] = useState<'forward' | 'backward'>();
   const activeIndex = groups.findIndex(group => group.kind === active);
   const [category, setCategory] = useState(false);
-  return <section className="report-impact" aria-label="Incidenza economica">
+  const [cards, setCards] = useState<Partial<Record<ImpactGroup['kind'], CardState>>>({});
+  const slides = useMemo(() => slideOrder.filter(kind => groups.some(group => group.kind === kind)), [groups]);
+  const current = useContext(ChartViewer)?.active;
+  const expanded = groups.find(group => group.kind === current);
+  useEffect(() => {
+    if (expanded) setActive(expanded.kind);
+  }, [expanded]);
+
+  return <ExpandableChart chart={slides} className="report-impact" slideClassName="report-impact" aria-label="Incidenza economica">
     <div className="impact-heading">
-      <h2>Incidenza economica</h2>
-      <div className="trend-mode-toggle report-sliding-toggle segmented-switch" role="group" aria-label="Base percentuale">
+      <h2>{expanded ? titles[expanded.kind] : 'Incidenza economica'}
+        {expanded && <small>Variazione rispetto a {range(comparison)}</small>}
+      </h2>
+      <div className="trend-mode-toggle report-sliding-toggle" role="group" aria-label="Base percentuale">
         <button type="button" className={`trend-mode-button${!category ? ' is-active' : ''}`} aria-pressed={!category} onClick={() => setCategory(false)}>Sul totale</button>
         <button type="button" className={`trend-mode-button${category ? ' is-active' : ''}`} aria-pressed={category} onClick={() => setCategory(true)}>Sulla categoria</button>
       </div>
     </div>
-    <p>{range(periods)} · Variazione rispetto a {range(comparison)}. Il trattino indica che manca una base di confronto. Seleziona un nome per vedere i movimenti.</p>
-    <div className="trend-mode-toggle report-sliding-toggle segmented-switch impact-tabs" role="group" aria-label="Anagrafiche">
-      {groups.map(({kind}, index) => <button key={kind} type="button" className={`trend-mode-button${kind === active ? ' is-active' : ''}`} aria-pressed={kind === active} onClick={() => {
-        if (kind === active) return;
-        setDirection(index > activeIndex ? 'forward' : 'backward');
-        setActive(kind);
-      }}>{names[kind]}</button>)}
-    </div>
-    <div className="impact-grid" data-direction={direction}>
-      {groups.map(group => <div key={group.kind} className={active === group.kind ? 'is-active' : ''}
+    {!expanded && <>
+      <p>{range(periods)} · Variazione rispetto a {range(comparison)}. Il trattino indica che manca una base di confronto. Seleziona un nome per vedere i movimenti.</p>
+      <div className="trend-mode-toggle report-sliding-toggle segmented-switch impact-tabs" role="group" aria-label="Anagrafiche">
+        {groups.map(({kind}, index) => <button key={kind} type="button" className={`trend-mode-button${kind === active ? ' is-active' : ''}`} aria-pressed={kind === active} onClick={() => {
+          if (kind === active) return;
+          setDirection(index > activeIndex ? 'forward' : 'backward');
+          setActive(kind);
+        }}>{names[kind]}</button>)}
+      </div>
+    </>}
+    <div className="impact-grid" data-direction={expanded ? undefined : direction}>
+      {(expanded ? [expanded] : groups).map(group => <div key={group.kind} className={expanded || active === group.kind ? 'is-active' : ''}
         onClickCapture={() => setActive(group.kind)} onFocusCapture={() => setActive(group.kind)}>
-        <ImpactCard {...{group, periods, returnTo, category, comparison}}/>
+        <ImpactCard {...{group, periods, returnTo, category, comparison}} state={cards[group.kind] ?? initialCard}
+          update={patch => setCards(prev => ({...prev, [group.kind]: {...initialCard, ...prev[group.kind], ...patch}}))}/>
       </div>)}
     </div>
-  </section>;
+  </ExpandableChart>;
 }

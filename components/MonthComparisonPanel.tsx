@@ -1,3 +1,5 @@
+import ExpandableChart from './ExpandableChart';
+import Form from 'next/form';
 import Link from 'next/link';
 import {monthName} from '@/lib/money';
 import {percentageChange, type MonthComparisonKind, type MonthPeriod} from '@/lib/month-comparison';
@@ -65,26 +67,26 @@ export default function MonthComparisonPanel({
   ];
   const customValue = `${comparison.year}-${String(comparison.month).padStart(2, '0')}`;
 
-  return <section className="card month-comparison-panel" aria-labelledby="month-comparison-title">
+  return <ExpandableChart chart="comparison" className="card month-comparison-panel" aria-labelledby="month-comparison-title">
     <div className="month-comparison-heading">
       <div>
         <h3 id="month-comparison-title">Confronto mesi</h3>
         <p className="muted">{periodLabel(current)} rispetto a {periodLabel(comparison)}</p>
       </div>
       <nav className="month-comparison-tabs" aria-label="Periodo di confronto">
-        <Link className={kind === 'previous' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'previous')}>Mese precedente</Link>
-        <Link className={kind === 'year' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'year')}>Anno precedente</Link>
-        <Link className={kind === 'custom' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'custom')}>Scegli mese</Link>
+        <Link scroll={false} className={kind === 'previous' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'previous')}>Mese precedente</Link>
+        <Link scroll={false} className={kind === 'year' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'year')}>Anno precedente</Link>
+        <Link scroll={false} className={kind === 'custom' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'custom')}>Scegli mese</Link>
       </nav>
     </div>
 
-    {kind === 'custom' ? <form className="month-comparison-custom-form" method="get">
+    {kind === 'custom' ? <Form className="month-comparison-custom-form" action="" scroll={false}>
       <input type="hidden" name="mode" value={mode}/>
       <input type="hidden" name="returnTo" value={returnTo}/>
       <input type="hidden" name="compare" value="custom"/>
-      <MonthComparisonPeriodField initialValue={customValue}/>
+      <MonthComparisonPeriodField key={customValue} initialValue={customValue}/>
       <button className="btn btn-lg btn-primary" type="submit">Confronta</button>
-    </form> : null}
+    </Form> : null}
 
     {!comparison.hasMovements ? <div className="month-comparison-empty">
       Nessun movimento registrato in {periodLabel(comparison)}. Le differenze percentuali non sono disponibili.
@@ -124,5 +126,5 @@ export default function MonthComparisonPanel({
     {isCurrentMonth ? <p className="month-comparison-notice">
       Mese in corso: il confronto usa esclusivamente i movimenti registrati finora e non rappresenta una proiezione.
     </p> : null}
-  </section>;
+  </ExpandableChart>;
 }

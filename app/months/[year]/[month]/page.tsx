@@ -9,6 +9,8 @@ import {selectReportPeriods} from '@/lib/report-period-selection';
 import Link from 'next/link';
 import NewExpensePanel from '@/components/NewExpensePanel';
 import ReportYearControls from '@/components/ReportYearControls';
+import ExpandableChart from '@/components/ExpandableChart';
+import ReportChartViewer from '@/components/ReportChartViewer';
 import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import {prisma} from '@/lib/prisma';
 import {getPeriodReport} from '@/lib/reports';
@@ -310,7 +312,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     : 'Nessun mese concluso nel periodo.'}</span>
                 {canIncludeCurrentMonth ? <ReportCurrentMonthSwitch checked={includeCurrentMonth}/> : null}
             </div> : null}
-            {view !== 'vat' && <>
+            {view !== 'vat' && <ExpandableChart chart="summary" showTitle className="grid">
                 <div className={`month-report-metrics month-report-metrics-${mode}`}>
                     {metrics.map(metric => <article className={`profitability-summary-kpi ${metric.className}`} key={metric.label}>
                         <span>{metric.label}</span>
@@ -325,7 +327,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     <div><dt>Ancora da accreditare</dt><dd>{euroInt(fiscalTotals.nonAccreditato)}</dd></div>
                     <div><dt>Ancora da saldare</dt><dd>{euroInt(fiscalTotals.nonSaldato)}</dd></div>
                 </dl>
-            </>}
+            </ExpandableChart>}
         </section>
 
         {view === 'vat' ? (
@@ -346,14 +348,17 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 returnTo={currentReportHref}
             /> : null}
 
-            <div className={`grid month-report-panels${mode === 'overall' ? ' grid-2' : ''}`}>
+            <ExpandableChart chart={mode === 'overall' ? 'movements' : 'indicators'} className={`grid month-report-panels${mode === 'overall' ? ' grid-2' : ''}`}>
                 {mode === 'overall' && <section className="card month-report-section"><h3>IVA</h3>
                     <dl className="month-report-summary-grid">
                         <div><dt>IVA vendite</dt><dd>{euroInt(report.totals.vatToPay)}</dd></div>
                         <div><dt>IVA detraibile sulle spese</dt><dd>{euroInt(report.totals.totalVatOnExpenses)}</dd></div>
                         {report.summary.rettificaIva !== 0 && <div><dt>Rettifica IVA</dt><dd>{euroInt(report.summary.rettificaIva)}</dd></div>}
                         <div><dt>Versamenti IVA registrati</dt><dd>{euroInt(report.totals.paidVat)}</dd></div>
-                        <div><dt>{report.totals.remainingVat > 0 ? 'Saldo IVA a debito' : report.totals.remainingVat < 0 ? 'Saldo IVA a credito' : 'Saldo IVA'}</dt><dd>{euroInt(Math.abs(report.totals.remainingVat))}</dd></div>
+                        <div data-total="vat" className={report.totals.remainingVat > 0 ? 'is-debit' : report.totals.remainingVat < 0 ? 'is-credit' : undefined}>
+                            <dt>{report.totals.remainingVat > 0 ? 'Saldo IVA a debito' : report.totals.remainingVat < 0 ? 'Saldo IVA a credito' : 'Saldo IVA'}</dt>
+                            <dd>{euroInt(Math.abs(report.totals.remainingVat))}</dd>
+                        </div>
                     </dl>
                     <Link className="month-report-vat-detail-link"
                         href={`/months/${year}/${month}?mode=vat${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}#iva`}
@@ -367,14 +372,14 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                             <div><dt>Tot. in attesa di fattura</dt><dd className="month-report-warning">{euroInt(fiscalTotals.totaleInAttesaFattura)}</dd></div>
                             <div><dt>Fatture da inviare</dt><dd className="month-report-warning">{fiscalTotals.fattureNonInviate}</dd></div>
                         </> : <>
-                            <div><dt>Totale entrate</dt><dd>{euroInt(report.totals.totalRevenue)}</dd></div>
+                            <div data-total="revenue"><dt>Totale entrate</dt><dd>{euroInt(report.totals.totalRevenue)}</dd></div>
                             <div><dt>Entrate fiscali</dt><dd>{euroInt(fiscalTotals.incassoFiscale)}</dd></div>
                             <div><dt>Entrate non fiscali</dt><dd>{euroInt(fiscalTotals.incassoNonFiscale)}</dd></div>
                             <div><dt>Spese non fiscali</dt><dd>{euroInt(fiscalTotals.usciteNonFiscali)}</dd></div>
                         </>}
                     </dl>
                 </section>
-            </div>
+            </ExpandableChart>
             {periodType === 'month' && comparisonReport ? <MonthComparisonPanel
                 current={{
                     year,
@@ -404,7 +409,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     </div>;
 
     return <div className="grid">
-        {reportContent}
+        {view === 'vat' ? reportContent : <ReportChartViewer key={currentReportHref}
+            label={`${periodType === 'month' ? capitalize(monthName(month)) + ' ' : periodType === 'quarter' ? quarter + '° trimestre ' : ''}${year} · ${mode === 'fiscal' ? 'Fiscale' : 'Complessivo'}`}>
+            {reportContent}
+        </ReportChartViewer>}
         {view !== 'vat' && reportPeriods.length > 0 ? <nav className="month-report-record-links" aria-label={`Movimenti ${periodTitle}`}>
             <Link className="card month-report-record-link is-expense" href={`/expenses?${expenseListQuery}&mobileList=1`}>
                 <span>Spese {periodTitle}</span><strong aria-hidden="true">→</strong>

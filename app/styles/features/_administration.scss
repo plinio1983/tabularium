@@ -2818,10 +2818,14 @@ table {
   display: flex;
   align-items: flex-end;
   gap: 12px;
+
+  @media(max-width: 760px) {
+    display: grid;
+  }
 }
 
 .month-comparison-period-field {
-  width: min(100%, 320px);
+  width: min(100%, 576px);
 }
 
 .month-comparison-period-field .app-date-control input {

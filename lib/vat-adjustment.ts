@@ -42,3 +42,12 @@ export function vatBalance(generated: number, deductible: number, settled: numbe
 export function vatDrift({entry, calculated}: VatQuarter) {
   return entry && !entry.cancelled ? calculated - entry.calculated : 0;
 }
+
+export function vatQuarterSummary(quarter: VatQuarter) {
+  const {entry, calculated, settled} = quarter;
+  const active = entry !== null && !entry.cancelled;
+  const drift = vatDrift(quarter);
+  const residual = calculated - settled;
+  const adjustment = active ? entry.reference - entry.calculated : 0;
+  return {active, drift, residual, adjustment, balance: residual + adjustment};
+}

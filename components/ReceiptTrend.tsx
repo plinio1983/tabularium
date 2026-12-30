@@ -1,7 +1,6 @@
 'use client';
 
-import {ChartCloseButton, ExpandIcon} from './ExpandableChart';
-import {useRef, useState, useLayoutEffect, type PointerEvent, type ReactNode} from 'react';
+import {useRef, useState, useLayoutEffect, type PointerEvent} from 'react';
 import type {DailyReceiptTrend} from '@/lib/cash-register-trend';
 import {euro} from '@/lib/money';
 
@@ -123,14 +122,14 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
   </svg>;
 }
 
-function ReceiptChart(props: Props) {
+export default function ReceiptTrend(props: Props) {
   const {points, index, annual, onSelect} = props;
   const point = points[index];
   const unit = annual ? 'Mese' : 'Giorno';
   const date = new Intl.DateTimeFormat('it-IT', annual ? {month: 'long', year: 'numeric'} :
     {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(point.day + 'T12:00:00'));
 
-  return <>
+  return <div className="receipt-mobile">
     <Plot {...props}/>
     <div className="cash-register-trend-selection" aria-live="polite" aria-atomic="true">
       <div className="receipt-mobile-date">
@@ -142,36 +141,5 @@ function ReceiptChart(props: Props) {
       <div><span>Scontrini</span><strong>{point.count}</strong></div>
       <div><span>Ticket medio</span><strong>{point.count ? euro(point.average) : '—'}</strong></div>
     </div>
-  </>;
-}
-
-export default function ReceiptTrend({headerActions, emptyMessage, ...props}: Props & {
-  headerActions?: ReactNode; emptyMessage?: string;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const chart = props.points.length ? <ReceiptChart {...props}/> : null;
-
-  return <>
-    {chart && <div className="receipt-mobile">
-      <button className="chart-expand-action hidden-sm-up" type="button" aria-haspopup="dialog" onClick={() => {
-        setExpanded(true);
-        dialog.current?.showModal();
-      }}>
-        <ExpandIcon/>
-        Ingrandisci
-      </button>
-      {chart}
-    </div>}
-    <dialog ref={dialog} className="report-chart-dialog receipt-mobile receipt-expanded" aria-label="Andamento scontrini" onClose={() => setExpanded(false)}>
-      {expanded && <>
-        <header>
-          <strong>Andamento scontrini</strong>
-          {headerActions}
-          <ChartCloseButton/>
-        </header>
-        {chart ?? <div className="record-empty-state">{emptyMessage}</div>}
-      </>}
-    </dialog>
-  </>;
+  </div>;
 }

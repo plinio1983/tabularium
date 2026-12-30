@@ -50,9 +50,14 @@ export default function ExpenseCategoryTrendChart({data, reportPeriod}: {data: I
   const leading = periodCategories[0];
   const peak = buckets.reduce<(typeof buckets)[number] | null>((best, bucket) => !best || bucket.total > best.total ? bucket : best, null);
 
-  return <ExpandableChart enabled={!!reportPeriod} id="spese" className="income-channel-trend-card expense-category-trend-card dashboard-anchor-section" aria-labelledby="expense-category-trend-title">
+  return <ExpandableChart chart="expenses" enabled={!!reportPeriod} id="spese" className="income-channel-trend-card expense-category-trend-card dashboard-anchor-section" aria-labelledby="expense-category-trend-title">
     <div className="income-channel-trend-heading">
-      <div><ChartTitle><h2 id="expense-category-trend-title">Andamento spese per categoria</h2></ChartTitle><p className="muted">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Costi fiscali per mese di fatturazione.' : 'Spese per mese contabile, comprese quelle ancora da saldare.') : 'Confronto degli importi registrati per data della spesa.'}</p></div>
+      <ChartTitle>
+        <div>
+          <h2 id="expense-category-trend-title">Andamento spese per categoria</h2>
+          <p className="muted">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Costi fiscali per mese di fatturazione.' : 'Spese per mese contabile, comprese quelle ancora da saldare.') : 'Confronto degli importi registrati per data della spesa.'}</p>
+        </div>
+      </ChartTitle>
       <div className="income-channel-trend-controls">
         <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle" role="group" aria-label="Visualizzazione grafico spese">
           <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>Totale</button>

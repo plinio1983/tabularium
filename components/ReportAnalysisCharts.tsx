@@ -1,3 +1,4 @@
+import ExpandableChart, {ChartLabel} from './ExpandableChart';
 import Link from 'next/link';
 import {moneyTone, monthName} from '@/lib/money';
 import type {getPeriodReport} from '@/lib/reports';
@@ -59,7 +60,7 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
     const groupedData = groupedChartData(data);
     const totalImpact = incomeTotal ? total / incomeTotal * 100 : 0;
     const totalImpactTone = totalImpact > 100 ? 'is-critical' : totalImpact > 75 ? 'is-warning' : 'is-ok';
-    return <section className="card dashboard-composition-card" aria-label="Composizione e impatto delle spese">
+    const overview = <>
         <div className="card-heading-row">
             <div>
                 <h2>Composizione e impatto delle spese</h2>
@@ -80,9 +81,8 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
             </div>
             <p>Per ogni 100 € di entrate, <strong>{chartEuro(totalImpact)}</strong> sono assorbiti dalle spese.</p>
         </div>
-        {groupedData.length ? <details className="dashboard-composition-details">
-            <summary>Dettaglio spese per categoria</summary>
-            <div className="dashboard-composition-list">
+    </>;
+    const list = <div className="dashboard-composition-list">
                 {groupedData.map((item, index) => {
                     const percentage = total ? item.total / total * 100 : 0;
                     const incomeImpact = incomeTotal ? item.total / incomeTotal * 100 : 0;
@@ -104,9 +104,16 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
                         </div>
                     </div>;
                 })}
-            </div>
-        </details> : <p className="muted">Nessuna spesa presente per il periodo selezionato.</p>}
-    </section>;
+            </div>;
+    const empty = <p className="muted">Nessuna spesa presente per il periodo selezionato.</p>;
+    return <ExpandableChart chart="composition" className="card dashboard-composition-card" aria-label="Composizione e impatto delle spese"
+        presentation={<>{overview}{groupedData.length ? list : empty}</>}>
+        {overview}
+        {groupedData.length ? <details className="dashboard-composition-details">
+            <summary>Dettaglio spese per categoria</summary>
+            {list}
+        </details> : empty}
+    </ExpandableChart>;
 }
 
 
@@ -167,25 +174,14 @@ export function FiscalNonFiscalOverview({totals, year, periods, periodType}: {
         }
     ];
 
-    return <section className="card fiscal-non-fiscal-overview" aria-label="Panoramica fiscale e non fiscale">
-        <div className="card-heading-row">
-            <div>
-                <h2>Panoramica fiscale e non fiscale</h2>
-                <p className="muted">Composizione di entrate e spese nel periodo selezionato.</p>
-            </div>
-            <span className="badge">{periodType === 'quarter' ? `${Math.ceil(periods[0].month / 3)}° trimestre` : 'Anno'} {year}</span>
-        </div>
-        <div className="fiscal-overview-matrix">
-            {cards.map(item =>
-                <Link className={`fiscal-overview-metric ${item.className}`} href={item.href} key={item.label}>
-                    <span>{item.label}</span>
-                    <strong>{chartEuro(item.value)}</strong>
-                    <div className="fiscal-overview-percentage">
-                        <strong>{item.percentage.toFixed(1)}%</strong>
-                        <span>{item.percentageOf}</span>
-                    </div>
-                </Link>)}
-        </div>
+    function breakdown(item: typeof cards[number], label: string, expanded: boolean) {
+        return <span className={item.className}>
+            {label} {expanded && <Link href={item.href} aria-label={item.label + " " + chartEuro(item.value)}>{chartEuro(item.value)}</Link>}
+            <strong>{item.percentage.toFixed(1)}%</strong>
+        </span>;
+    }
+
+    const comparison = (expanded: boolean) => <>
         <div className="fiscal-overview-comparison">
             <div className="fiscal-overview-comparison-row">
                 <div className="fiscal-overview-comparison-heading">
@@ -197,8 +193,8 @@ export function FiscalNonFiscalOverview({totals, year, periods, periodType}: {
                     <i className="is-non-fiscal-income" style={{width: `${Math.min(Math.max(nonFiscalIncomePercentage, 0), 100)}%`}}/>
                 </div>
                 <div className="fiscal-overview-bar-labels">
-                    <span className="is-fiscal-income">Fiscali <strong>{fiscalIncomePercentage.toFixed(1)}%</strong></span>
-                    <span className="is-non-fiscal-income">Non fiscali <strong>{nonFiscalIncomePercentage.toFixed(1)}%</strong></span>
+                    {breakdown(cards[0], 'Fiscali', expanded)}
+                    {breakdown(cards[1], 'Non fiscali', expanded)}
                 </div>
             </div>
             <div className="fiscal-overview-comparison-row">
@@ -213,12 +209,14 @@ export function FiscalNonFiscalOverview({totals, year, periods, periodType}: {
                         <i className="is-other-expense" style={{width: `${Math.min(Math.max(otherExpensePercentage, 0), 100)}%`}}/> : null}
                 </div>
                 <div className="fiscal-overview-bar-labels">
-                    <span className="is-fiscal-expense">Fiscali <strong>{fiscalExpensePercentage.toFixed(1)}%</strong></span>
-                    <span className="is-non-fiscal-expense">Non fiscali <strong>{nonFiscalExpensePercentage.toFixed(1)}%</strong></span>
+                    {breakdown(cards[2], 'Fiscali', expanded)}
+                    {breakdown(cards[3], 'Non fiscali', expanded)}
                     {otherExpenses ?
                         <span className="is-other-expense">
-                            <span className="hidden-xs-up">Liquid. IVA/altre</span>
-                            <span className="hidden-xs-down">Liquidazioni IVA/altre</span>
+                            {expanded ? <><span>Liquidazioni IVA/altre</span><b>{chartEuro(otherExpenses)}</b></> : <>
+                                <span className="hidden-xs-up">Liquid. IVA/altre</span>
+                                <span className="hidden-xs-down">Liquidazioni IVA/altre</span>
+                            </>}
                             <strong>{otherExpensePercentage.toFixed(1)}%</strong>
                         </span> : null}
                 </div>
@@ -237,7 +235,30 @@ export function FiscalNonFiscalOverview({totals, year, periods, periodType}: {
             </div>
         </div>
         <p className="fiscal-overview-note">Il saldo fiscale operativo è un confronto tra flussi registrati e non coincide con l’utile fiscale, che considera imponibile e IVA detraibile.</p>
-    </section>;
+    </>;
+
+    return <ExpandableChart chart="fiscal" showTitle presentation={comparison(true)}
+        className="card fiscal-non-fiscal-overview" aria-label="Panoramica fiscale e non fiscale">
+        <div className="card-heading-row">
+            <div>
+                <h2>Panoramica fiscale e non fiscale</h2>
+                <p className="muted">Composizione di entrate e spese nel periodo selezionato.</p>
+            </div>
+            <span className="badge">{periodType === 'quarter' ? `${Math.ceil(periods[0].month / 3)}° trimestre` : 'Anno'} {year}</span>
+        </div>
+        <div className="fiscal-overview-matrix">
+            {cards.map(item =>
+                <Link className={`fiscal-overview-metric ${item.className}`} href={item.href} key={item.label}>
+                    <span>{item.label}</span>
+                    <strong>{chartEuro(item.value)}</strong>
+                    <div className="fiscal-overview-percentage">
+                        <strong>{item.percentage.toFixed(1)}%</strong>
+                        <span>{item.percentageOf}</span>
+                    </div>
+                </Link>)}
+        </div>
+        {comparison(false)}
+    </ExpandableChart>;
 }
 
 
@@ -252,11 +273,15 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
         const ratio = income ? value / Math.abs(income) * 100 : 0;
         return Math.abs(ratio) < 0.05 ? 0 : ratio;
     };
-    const ratios = months.flatMap(month => [
-        monthlyRatio(month.totals.utileLordo, month.totals.incassoTotale),
-        ...(!isFiscal ? [monthlyRatio(month.totals.utileNetto, month.totals.incassoTotale)] : []),
-        monthlyRatio(month.totals.utileFiscale, month.totals.incassoTotale)
-    ]);
+    const rows = months.map(month => {
+        const series = [
+            {label: 'Margine lordo', short: 'Lordo', value: month.totals.utileLordo, tone: 'is-gross'},
+            ...(!isFiscal ? [{label: 'Utile netto', short: 'Netto', value: month.totals.utileNetto, tone: 'is-net'}] : []),
+            {label: isFiscal ? 'Netto fiscale' : 'Utile fiscale', short: isFiscal ? 'Netto' : 'Fiscale', value: month.totals.utileFiscale, tone: 'is-fiscal'}
+        ].map(item => ({...item, percentage: monthlyRatio(item.value, month.totals.incassoTotale)}));
+        return {month, series};
+    });
+    const ratios = rows.flatMap(row => row.series.map(item => item.percentage));
     const hasNegativeValues = ratios.some(value => Number.isFinite(value) && value < 0);
     const negativeExtent = hasNegativeValues ? Math.max(...ratios.map(value => Math.max(-value, 0)), 0) : 0;
     const totalExtent = Math.max(negativeExtent + 100, 1);
@@ -285,7 +310,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
         };
     };
 
-    return <section className="card dashboard-insight-card monthly-profit-comparison-card report-monthly-analysis" aria-label="Andamento e report mensile">
+    return <ExpandableChart chart="results" className="card dashboard-insight-card monthly-profit-comparison-card report-monthly-analysis" aria-label="Andamento e report mensile">
         <div className="card-heading-row">
             <div>
                 <h2>Andamento e report mensile</h2>
@@ -316,13 +341,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
             <small>Le percentuali sono calcolate sulle entrate del mese.</small>
         </div>
         {months.length ? <div className="monthly-profit-comparison-list">
-            {months.map(month => {
-                const netProfit = month.totals.utileNetto;
-                const fiscalProfit = month.totals.utileFiscale;
-                const grossProfit = month.totals.utileLordo;
-                const netPercentage = monthlyRatio(netProfit, month.totals.incassoTotale);
-                const fiscalPercentage = monthlyRatio(fiscalProfit, month.totals.incassoTotale);
-                const grossPercentage = monthlyRatio(grossProfit, month.totals.incassoTotale);
+            {rows.map(({month, series}) => {
                 const isBest = bestMonth?.month === month.month && bestMonth?.year === month.year;
                 const isWorst = worstMonth?.month === month.month && worstMonth?.year === month.year && worstMonth !== bestMonth;
                 return <div className={`monthly-profit-comparison-row ${isBest ? 'is-best' : ''} ${isWorst ? 'is-worst' : ''}`}
@@ -336,36 +355,18 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                         <div><span>Spese</span><strong>{chartEuro(month.totals.speseTotali)}</strong></div>
                     </div>
                     <div className="monthly-profit-comparison-series">
-                        <div>
-                            <span>Lordo</span>
-                            <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
-                                 aria-label={`Margine lordo ${grossPercentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
-                                <i className={grossProfit < 0 ? 'is-negative' : 'is-gross'} style={barStyle(grossPercentage)}/>
-                                {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
-                            </div>
-                            <strong className={moneyTone(grossProfit)}>{chartEuro(grossProfit)}</strong>
-                            <em className={moneyTone(grossProfit)}>{grossPercentage.toFixed(1)}%</em>
-                        </div>
-                        {!isFiscal ? <div>
-                            <span>Netto</span>
-                            <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
-                                 aria-label={`Utile netto ${netPercentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
-                                <i className={netProfit < 0 ? 'is-negative' : 'is-net'} style={barStyle(netPercentage)}/>
-                                {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
-                            </div>
-                            <strong className={moneyTone(netProfit)}>{chartEuro(netProfit)}</strong>
-                            <em className={moneyTone(netProfit)}>{netPercentage.toFixed(1)}%</em>
-                        </div> : null}
-                        <div>
-                            <span>{isFiscal ? 'Netto' : 'Fiscale'}</span>
-                            <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
-                                 aria-label={`${isFiscal ? 'Netto fiscale' : 'Utile fiscale'} ${fiscalPercentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
-                                <i className={fiscalProfit < 0 ? 'is-negative' : 'is-fiscal'} style={barStyle(fiscalPercentage)}/>
-                                {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
-                            </div>
-                            <strong className={moneyTone(fiscalProfit)}>{chartEuro(fiscalProfit)}</strong>
-                            <em className={moneyTone(fiscalProfit)}>{fiscalPercentage.toFixed(1)}%</em>
-                        </div>
+                        {series.map(({label, short, value, tone, percentage}) => {
+                            return <div key={tone}>
+                                <ChartLabel expanded={label}>{short}</ChartLabel>
+                                <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
+                                     aria-label={`${label} ${percentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
+                                    <i className={value < 0 ? 'is-negative' : tone} style={barStyle(percentage)}/>
+                                    {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
+                                </div>
+                                <strong className={moneyTone(value)}>{chartEuro(value)}</strong>
+                                <em className={moneyTone(value)}>{percentage.toFixed(1)}%</em>
+                            </div>;
+                        })}
                     </div>
                     <details className="monthly-performance-details">
                         <summary>Mostra dettagli</summary>
@@ -380,5 +381,5 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                 </div>;
             })}
         </div> : <p className="muted">Nessun utile mensile disponibile per il periodo selezionato.</p>}
-    </section>;
+    </ExpandableChart>;
 }

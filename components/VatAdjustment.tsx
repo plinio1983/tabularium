@@ -6,7 +6,7 @@ import {FormField} from './FormControls';
 import EntityFormActions from './EntityFormActions';
 import {useRouter} from 'next/navigation';
 import {euro} from '@/lib/money';
-import {parseVatReference, reconcileVat, vatDrift, type VatQuarter} from '@/lib/vat-adjustment';
+import {parseVatReference, reconcileVat, vatQuarterSummary, type VatQuarter} from '@/lib/vat-adjustment';
 
 const money = (value: number) => euro(value / 100);
 const signed = (value: number) => (value > 0 ? '+' : '') + money(value);
@@ -16,8 +16,7 @@ type Operation = 'save' | 'cancel' | 'restore';
 
 export default function VatAdjustment({data}: {data: VatQuarter}) {
   const {companyId, year, quarter, editable, calculated, settled, entry} = data;
-  const active = entry && !entry.cancelled;
-  const drift = vatDrift(data);
+  const {active, drift, residual, adjustment, balance} = vatQuarterSummary(data);
   const title = quarter + '° trimestre ' + year;
   const dialog = useRef<HTMLDialogElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -27,7 +26,6 @@ export default function VatAdjustment({data}: {data: VatQuarter}) {
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const residual = calculated - settled;
   const target = parseVatReference(input);
   const preview = target === null ? null : reconcileVat(calculated, settled, target);
   const baseAmounts = <>
@@ -93,8 +91,8 @@ export default function VatAdjustment({data}: {data: VatQuarter}) {
     {!!drift && <p className="vat-alert">Il calcolo IVA è cambiato di {signed(drift)} dopo la riconciliazione. La rettifica originale resta applicata.</p>}
     {active && <div className="vat-amounts">
       {baseAmounts}
-      <span>Rettifica IVA <b>{signed(entry.reference - entry.calculated)}</b></span>
-      <span>{balanceLabel(entry.reference + drift - settled)} dopo la rettifica <b>{money(Math.abs(entry.reference + drift - settled))}</b></span>
+      <span>Rettifica IVA <b>{signed(adjustment)}</b></span>
+      <span>{balanceLabel(balance)} dopo la rettifica <b>{money(Math.abs(balance))}</b></span>
     </div>}
     {entry && editable && <details>
       <summary>{entry.cancelled ? 'Rettifica annullata · ' : ''}Dettagli e storico ({entry.history.length})</summary>
