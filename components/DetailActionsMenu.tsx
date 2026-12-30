@@ -2,12 +2,12 @@
 
 import {useRef, type ReactNode} from 'react';
 
-export default function DetailActionsMenu({children, desktop = false}: {children: ReactNode; desktop?: boolean}) {
+export default function DetailActionsMenu({children, label, desktop = false}: {children: ReactNode; label?: string; desktop?: boolean}) {
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   return <details data-dismiss-menu ref={menuRef} className={`detail-actions-menu${desktop ? " detail-actions-menu-desktop" : ""}`}>
-    <summary className="btn btn-lg btn-ghost" aria-label="Azioni del dettaglio">
-      <span className="btn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+    <summary className={label ? 'btn btn-lg btn-default' : 'btn btn-lg btn-ghost'} aria-label="Azioni del dettaglio">
+      <span className="btn-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>{label}
     </summary>
     <div className="detail-actions-menu-panel" onClick={event => {
       const action = event.target instanceof Element ? event.target.closest('button, a') : null;

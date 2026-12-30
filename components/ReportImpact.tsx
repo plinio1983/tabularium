@@ -72,7 +72,7 @@ function ImpactRing({rows, denominator, remainingLabel, focused, onSelect}: {
             stroke={sliceColors[index]} strokeDasharray={amount / denominator * 100 + ' 100'}
             transform={`rotate(${offset / denominator * 360 - 90} 60 60)`}
             onClick={() => onSelect(index)}>
-            <title>{name} · {money(amount)} · {share(amount, denominator)}</title>
+            <title>{`${name} · ${money(amount)} · ${share(amount, denominator)}`}</title>
           </circle>;
         })}
       </svg>

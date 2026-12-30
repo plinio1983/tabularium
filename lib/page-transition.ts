@@ -23,3 +23,28 @@ export const pageReturnEvent = 'app-page-return';
 export function preparePageReturn(href: string) {
   window.dispatchEvent(new CustomEvent(pageReturnEvent, {detail: {href}}));
 }
+
+/** The outgoing frame is visual only. Keep it out of focus, forms and accessibility. */
+export function transitionSnapshot(content: HTMLElement) {
+  const snapshot = content.cloneNode(true) as HTMLElement;
+  snapshot.inert = true;
+  snapshot.setAttribute('aria-hidden', 'true');
+  snapshot.removeAttribute('id');
+  snapshot.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  snapshot.querySelectorAll('script, iframe, video, audio').forEach(node => node.remove());
+  return snapshot;
+}
+
+export function slidePage(incoming: HTMLElement, outgoing: HTMLElement | null, forward: boolean,
+                          options = {duration: 280, easing: 'ease'}) {
+  const offset = forward ? 100 : -100;
+  const start = outgoing?.style.transform;
+  const from = `translateX(${offset}%)`;
+  const animations = [incoming.animate([
+    {transform: start ? `${from} ${start}` : from}, {transform: 'translateX(0)'}
+  ], options)];
+  if (outgoing) animations.push(outgoing.animate([
+    {transform: start || 'translateX(0)'}, {transform: `translateX(${-offset}%)`}
+  ], options));
+  return animations;
+}

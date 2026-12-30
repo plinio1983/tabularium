@@ -33,6 +33,9 @@ body:has(.report-chart-dialog[open]) { overflow: hidden; }
 
 .report-chart-dialog[open] {
   --short-edge: 100dvh;
+  --report-orientation: translateX(0) rotate(0deg);
+  transform-origin: top left;
+  transform: var(--report-orientation);
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   box-sizing: border-box;
@@ -52,8 +55,7 @@ body:has(.report-chart-dialog[open]) { overflow: hidden; }
     --short-edge: 100dvw;
     width: 100dvh;
     height: 100dvw;
-    transform-origin: top left;
-    transform: translateX(100dvw) rotate(90deg);
+    --report-orientation: translateX(100dvw) rotate(90deg);
     padding: 0 max(12px, env(safe-area-inset-bottom)) 8px max(12px, env(safe-area-inset-top));
   }
 

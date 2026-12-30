@@ -130,7 +130,10 @@
   padding: 18px 24px;
   border-top: 1px solid #e8edf4;
   background: #f8fafc;
-  .btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; border-radius: 12px; }
+  .detail-actions-bar { width: auto; gap: 0; margin-right: auto; }
+  .detail-actions-menu > summary { width: auto; height: auto; padding-inline: 12px; }
+  .detail-actions-menu-panel { inset: auto auto calc(100% + 8px) 0; }
+  > .btn, .detail-actions-menu > summary { display: inline-flex; justify-content: center; align-items: center; gap: 8px; border-radius: 12px; }
   svg { width: 18px; height: 18px; }
 }
 .receipt-detail-loading,

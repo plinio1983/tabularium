@@ -145,8 +145,9 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const orderedBanks = orderBanks(banks);
     const expensePaymentMethods = orderPaymentMethods(paymentMethods, 'EXPENSE');
     const periodQuery = periodType === 'month' ? '' : `&period=${periodType}`;
-    const receiptTrend = view === 'vat' ? [] : buildReportReceiptTrend(report, current.company.timeZone, periodType === 'year');
-    const receiptChart = <ReportReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} annual={periodType === 'year'} quarterly={periodType === 'quarter'}/>;
+    const monthlyReceipts = periodType !== 'month';
+    const receiptTrend = view === 'vat' ? [] : buildReportReceiptTrend(report, current.company.timeZone, monthlyReceipts);
+    const receiptChart = <ReportReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} monthly={monthlyReceipts}/>;
     const currentReportHref = `/months/${year}/${month}?mode=${view}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`;
     const periodLabel = periodType === 'month' ? 'mese' : periodType === 'quarter' ? 'trimestre' : 'anno';
     const periodTitle = periodType === 'year' ? 'dell’anno' : `del ${periodLabel}`;

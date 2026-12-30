@@ -40,7 +40,7 @@ test('Andamento scontrini fiscale: solo quota fiscale, nel mese di competenza', 
   const records = [receipt, {...receipt, id: 2, isFiscal: false, receiptFiscalAmount: 0}, {...incomes[0], id: 3}];
   for (const period of [periods.slice(0, 1), periods, Array.from({length: 12}, (_, i) => ({year: 2026, month: i + 1}))]) {
     const report = buildPeriodReport(period, records, expenses, 'fiscal', 'Europe/Rome');
-    const points = buildReportReceiptTrend(report, 'Europe/Rome', period.length === 12);
+    const points = buildReportReceiptTrend(report, 'Europe/Rome', period.length > 1);
     assert.deepEqual(points.filter(point => point.count).map(point => [point.day.slice(0, 7), point.count, point.total]), [['2026-07', 1, 180]]);
     const charts = buildReportAnalysis(report, 'Europe/Rome');
     assert.equal(charts.incomeTrend.total, 480);
@@ -60,11 +60,11 @@ for (const mode of ['overall', 'fiscal'] as const) {
     const factor = mode === 'fiscal' ? 0.5 : 1;
     for (const range of [periods.slice(0, 1), periods, Array.from({length: 12}, (_, i) => ({year: 2026, month: i + 1}))]) {
       const report = buildPeriodReport(range, records, expenses, mode, 'Europe/Rome');
-      const annual = range.length === 12;
-      const all = buildReportReceiptTrend(report, 'Europe/Rome', annual);
+      const monthly = range.length > 1;
+      const all = buildReportReceiptTrend(report, 'Europe/Rome', monthly);
       const first = filterReportReceiptTrend(all, new Set([1]));
-      assert.equal(first.length, annual ? 7 : 2);
-      assert.equal(first[0].count, 0);
+      assert.equal(first.length, monthly ? 8 - range[0].month : 2);
+      assert.equal(first[0].count, range.length === 3 ? 2 : 0);
       assert.equal(first.at(-1)?.count, 2);
       assert.equal(first.at(-1)?.total, 30 * factor);
       assert.equal(first.at(-1)?.average, 15 * factor);
@@ -78,3 +78,16 @@ for (const mode of ['overall', 'fiscal'] as const) {
     }
   });
 }
+
+test('il trimestre aggrega gli scontrini per mese e conserva i mesi intermedi vuoti', () => {
+  const receipt = (id: number, month: number, day: number, amount: number) => ({
+    ...incomes[0], id, billingMonth: month, incomeType: 'CASH_REGISTER', amount,
+    creditDate: new Date(Date.UTC(2026, month - 1, day, 10))
+  });
+  const records = [receipt(1, 7, 2, 20), receipt(2, 7, 12, 40), receipt(3, 9, 1, 15)];
+  const report = buildPeriodReport(periods, records, expenses, 'overall', 'Europe/Rome');
+  const points = buildReportReceiptTrend(report, 'Europe/Rome', true);
+  assert.deepEqual(points.map(p => [p.day, p.count, p.total, p.average]), [
+    ['2026-07-01', 2, 60, 30], ['2026-08-01', 0, 0, 0], ['2026-09-01', 1, 15, 15],
+  ]);
+});

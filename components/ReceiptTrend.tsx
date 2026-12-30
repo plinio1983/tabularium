@@ -6,15 +6,14 @@ import {euro} from '@/lib/money';
 
 type Props = {
   points: DailyReceiptTrend[];
-  annual: boolean;
-  quarterly: boolean;
+  monthly: boolean;
   index: number;
   onSelect: (index: number) => void;
 };
 
 const axisAmount = new Intl.NumberFormat('it-IT', {notation: 'compact', maximumFractionDigits: 1});
 
-function Plot({points, annual, quarterly, index, onSelect}: Props) {
+function Plot({points, monthly, index, onSelect}: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const gesture = useRef<{x: number; y: number; dragging: boolean} | null>(null);
   const [{width, height}, resize] = useState({width: 320, height: 190});
@@ -33,15 +32,14 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
   const left = Math.max(...ticks.map(tick => tick.label.length)) * 7 + 10;
   const bottom = height - 30;
   const span = Math.max(1, width - left - 12);
-  const step = span / (annual ? points.length : Math.max(1, last));
-  const start = annual || !last ? left + step / 2 : left;
+  const step = span / (monthly ? points.length : Math.max(1, last));
+  const start = monthly || !last ? left + step / 2 : left;
   const x = (i: number) => start + i * step;
   const y = (value: number) => bottom - value / max * (bottom - 14);
   const line = points.map((p, i) => `${x(i)},${y(p.total)}`).join(' ');
-  const spacing = quarterly ? 48 : 32;
-  const interval = quarterly ? 7 * Math.ceil(spacing / (7 * step)) : Math.ceil(spacing / step);
-  const date = new Intl.DateTimeFormat('it-IT', annual ? {month: 'short'} :
-    quarterly ? {day: '2-digit', month: '2-digit'} : {day: '2-digit'});
+  const spacing = 32;
+  const interval = Math.ceil(spacing / step);
+  const date = new Intl.DateTimeFormat('it-IT', monthly ? {month: 'short'} : {day: '2-digit'});
 
   // Project touch coordinates onto the SVG axes, including the landscape rotation.
   function position(event: PointerEvent<SVGSVGElement>) {
@@ -63,7 +61,7 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
       event.preventDefault();
       onSelect(Math.max(0, Math.min(last, next[event.key as keyof typeof next])));
     }}
-    aria-label={annual ? 'Incasso mensile' : 'Incasso giornaliero'}
+    aria-label={monthly ? 'Incasso mensile' : 'Incasso giornaliero'}
     onPointerDown={event => {
       if (!event.isPrimary || event.button !== 0) {
         gesture.current = null;
@@ -103,7 +101,7 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
       <line className="cash-register-trend-grid" x1={left} x2={left + span} y1={y(value)} y2={y(value)}/>
       <text x={left - 9} y={y(value) + 4} textAnchor="end">{label}</text>
     </g>)}
-    {annual ? points.map((point, i) => {
+    {monthly ? points.map((point, i) => {
       const bar = Math.min(42, step * .7);
       return <rect key={point.day} x={x(i) - bar / 2} width={bar} rx={3}
         y={y(point.total)} height={bottom - y(point.total)} fill={i === index ? '#2563eb' : '#93bafd'}/>;
@@ -115,7 +113,7 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
     <circle cx={x(index)} cy={y(points[index].total)} r={5} fill="#2563eb" stroke="white" strokeWidth={2}/>
     {points.map((point, i) => {
       if (i !== last && (i % interval || x(last) - x(i) < spacing)) return null;
-      return <text key={point.day} x={Math.min(width - (quarterly ? 18 : 12), x(i))} y={height - 7} textAnchor="middle">
+      return <text key={point.day} x={Math.min(width - 12, x(i))} y={height - 7} textAnchor="middle">
         {date.format(new Date(point.day + 'T12:00:00'))}
       </text>;
     })}
@@ -123,10 +121,10 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
 }
 
 export default function ReceiptTrend(props: Props) {
-  const {points, index, annual, onSelect} = props;
+  const {points, index, monthly, onSelect} = props;
   const point = points[index];
-  const unit = annual ? 'Mese' : 'Giorno';
-  const date = new Intl.DateTimeFormat('it-IT', annual ? {month: 'long', year: 'numeric'} :
+  const unit = monthly ? 'Mese' : 'Giorno';
+  const date = new Intl.DateTimeFormat('it-IT', monthly ? {month: 'long', year: 'numeric'} :
     {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(point.day + 'T12:00:00'));
 
   return <div className="receipt-mobile">

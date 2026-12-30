@@ -33,7 +33,7 @@ function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes
   const props = {methods: [{id: 1, name: 'Cash', systemRole: 'CASH', icon: '€', defaultBankId: 1, bankRules: []}, {id: 2, name: 'Carta', systemRole: null, icon: '▣', defaultBankId: 2, bankRules: []}], banks: [{id: 1, name: 'Cassa'}], channels: [{id: 1, name: 'Negozio'}], categories: [{id: 1, name: 'Vendite'}], defaultCategoryId: 1, defaultChannelId: 1, primaryMethodId: 2, initialDate: '2026-10-14', mode, initialReceipt, returnTo, ...overrides};
   const render = () => {index = 0; refIndex = 0; return nodes(exports.default(props));};
   const button = (label: string) => render().find(node => node.type === 'button' && (node.props.children === label || node.props['aria-label'] === label || Array.isArray(node.props.children) && (node.props.children.includes(label) || node.props.children.filter((part: any) => typeof part === 'string' || typeof part === 'number').join('').trim() === label)));
-  return {render, button, posts, key(key: string, modifiers: Record<string, boolean> = {}) {const target = {matches: () => false, closest: () => null, focus() {}}; render().find(node => node.props['aria-label'] === 'Importo da aggiungere').props.ref.current = target; listeners.get('keydown')!({key, target, ...modifiers, preventDefault() {}});}, setFail() {fail = true;}, type(value: string) {for (const digit of value) button(digit).props.onClick();}};
+  return {render, button, posts, key(key: string, modifiers: Record<string, boolean> = {}) {const target = {matches: () => false, closest: () => null, focus() {}}; render().find(node => node.type === 'input' && node.props.readOnly).props.ref.current = target; listeners.get('keydown')!({key, target, ...modifiers, preventDefault() {}});}, setFail() {fail = true;}, type(value: string) {for (const digit of value) button(digit).props.onClick();}};
 }
 
 test('Report scontrini opens the mobile list filtered to receipts', () => {
@@ -338,4 +338,89 @@ test('la freccia non serve con due metodi e i non fiscali restano limitati a Cas
   assert.equal(app.button('POS').props.disabled, true);
   app.key('ArrowRight'); app.key('Enter');
   assert.ok(app.render().some(node => node.type === 'dd' && node.props.children === 'Cash'));
+});
+
+test('SUB su bozza usa la digitazione naturale, conserva IVA e attende Aggiungi', () => {
+  const app = setup();
+  const display = () => app.render().find(node => node.type === 'input' && node.props.readOnly).props.value;
+  assert.equal(app.button('SUB').props.disabled, true);
+  assert.equal(app.button('%').props.disabled, true);
+  app.type('5000'); app.button('10%').props.onClick();
+  app.button('SUB').props.onClick();
+  assert.equal(display(), 'SUB: ');
+  assert.equal(app.button('SUB').props['aria-pressed'], true);
+  assert.equal(app.button('Applica SUB').props.disabled, true);
+  assert.equal(app.button('Aggiungi'), undefined);
+  assert.equal(app.button('10%'), undefined);
+  app.type('12,505');
+  assert.equal(display(), 'SUB: 12,50');
+  app.button('%').props.onClick();
+  assert.equal(display(), 'SUB: 12,50%');
+  app.button('Applica SUB').props.onClick();
+  assert.equal(display(), '43,75');
+  assert.equal(app.button('10%').props['aria-pressed'], true);
+  assert.equal(app.button('SUB').props['aria-pressed'], false);
+  assert.equal(app.button('%').props.disabled, true);
+  app.button('SUB').props.onClick(); app.type('3,75'); app.button('Applica SUB').props.onClick();
+  assert.equal(display(), '40,00');
+  assert.equal(app.button('Aggiungi').props.disabled, false);
+  assert.equal(app.posts.length, 0);
+});
+
+test('SUB da tastiera distingue bozza e totale, salva solo le righe ridotte e lascia intatte le aggiunte successive', async () => {
+  const app = setup();
+  const display = () => app.render().find(node => node.type === 'input' && node.props.readOnly).props.value;
+  app.type('5000'); app.button('Aggiungi').props.onClick();
+  app.type('4000'); app.button('10%').props.onClick();
+  for (const digit of '-10') app.key(digit);
+  app.key('Enter');
+  assert.equal(display(), '30,00');
+  app.button('Aggiungi').props.onClick();
+  assert.equal(display(), '80,00');
+  for (const digit of '-12.5/') app.key(digit);
+  assert.equal(display(), 'SUB: 12,5%');
+  assert.equal(app.button('Carta'), undefined);
+  app.key('Enter');
+  assert.equal(display(), '70,00');
+  assert.equal(app.button('Carta').props.disabled, false);
+  app.type('500'); app.button('Non Fisc.').props.onClick(); app.button('Aggiungi').props.onClick();
+  assert.equal(app.button('Carta').props.disabled, true);
+  app.button('Cash').props.onClick(); await app.button('INCASSA').props.onClick();
+  assert.deepEqual(JSON.parse(JSON.stringify(app.posts[0].lines)), [
+    {amount: 43.75, isFiscal: true, vatRate: 22},
+    {amount: 26.25, isFiscal: true, vatRate: 10},
+    {amount: 5, isFiscal: false, vatRate: 0}
+  ]);
+});
+
+test('SUB in modifica annulla senza perdere lo scontrino e impedisce riduzioni eccessive', () => {
+  const app = setup('edit', {id: 9, amount: 20, isFiscal: true, vatRate: 22, salesChannelId: 1, incomeCategoryId: 1, paymentMethodId: 1, bankId: 1});
+  const display = () => app.render().find(node => node.type === 'input' && node.props.readOnly).props.value;
+  app.key('-'); app.type('100'); app.key('/');
+  assert.equal(app.button('Applica SUB').props.disabled, true);
+  app.key('Enter'); assert.equal(display(), 'SUB: 100%');
+  app.button('Azzera riduzione').props.onClick(); assert.equal(display(), 'SUB: ');
+  app.type('50'); assert.equal(app.button('Applica SUB').props.disabled, true);
+  app.key('/'); assert.equal(app.button('Applica SUB').props.disabled, false);
+  app.key('Delete'); assert.equal(display(), 'SUB: ');
+  app.key('Escape'); assert.equal(display(), '20,00');
+  app.key('-'); app.type('10'); app.key('-'); assert.equal(display(), '20,00');
+  app.key('-'); app.type('10'); app.key('Backspace'); app.key('Enter');
+  assert.equal(display(), '19,00');
+  assert.equal(app.button('Conferma modifiche').props.disabled, false);
+  assert.equal(app.posts.length, 0);
+});
+
+test('SUB mantiene la dimensione del display attivando e disattivando la percentuale', () => {
+  const app = setup();
+  const size = () => app.render().find(node => node.props['aria-label'] === 'Riduzione').props.style?.fontSize;
+  app.type('5000'); app.key('-');
+  const initial = size();
+  for (const digit of '20,25') {
+    app.key(digit);
+    app.key('/');
+    assert.equal(size(), initial);
+    app.key('/');
+    assert.equal(size(), initial);
+  }
 });

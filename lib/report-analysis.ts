@@ -32,7 +32,7 @@ export function reportChartMonthHref(from: string, period: ReportChartPeriod) {
 type ChannelTotal = {id: number; count: number; total: number};
 export type ReportReceiptPoint = DailyReceiptTrend & {channels: ChannelTotal[]};
 
-export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: string, annual: boolean): ReportReceiptPoint[] {
+export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: string, monthly: boolean): ReportReceiptPoint[] {
   const first = report.periods[0], last = report.periods.at(-1);
   if (!first || !last) return [];
   const aggregates = new Map<string, ReceiptTrendAggregate & {channels: Map<number, ChannelTotal>}>();
@@ -43,7 +43,7 @@ export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: 
     const billingMonth = `${income.billingYear}-${String(income.billingMonth).padStart(2, '0')}`;
     // Keep out-of-month credits in the fiscal period used by the report.
     const day = fiscal && creditDay.slice(0, 7) !== billingMonth ? `${billingMonth}-01` : creditDay;
-    const key = annual ? `${report.year}-${day.slice(5, 7)}-01` : day;
+    const key = monthly ? `${report.year}-${day.slice(5, 7)}-01` : day;
     const point = aggregates.get(key) ?? {day: key, count: 0, total: 0, channels: new Map<number, ChannelTotal>()};
     const id = income.salesChannelId;
     const channel = point.channels.get(id) ?? {id, count: 0, total: 0};
@@ -56,8 +56,8 @@ export function buildReportReceiptTrend(report: PeriodAnalysisReport, timeZone: 
     aggregates.set(key, point);
   }
   const points = [...aggregates.values()];
-  const trend = trimReceiptTrendAfterLastMovement(annual
-    ? buildMonthlyReceiptTrend(report.year, points)
+  const trend = trimReceiptTrendAfterLastMovement(monthly
+    ? buildMonthlyReceiptTrend(report.year, points).slice(first.month - 1, last.month)
     : buildDailyReceiptTrendRange(
       `${first.year}-${String(first.month).padStart(2, '0')}-01`,
       new Date(Date.UTC(last.year, last.month, 0)).toISOString().slice(0, 10), points));

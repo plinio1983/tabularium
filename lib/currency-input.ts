@@ -73,3 +73,12 @@ export function applyCurrencyInputKeyWithState(
 export function currencyInputToNumber(value: string | number | null | undefined) {
   return currencyValueToCents(value) / 100;
 }
+
+// SUB accepts the same literal value before choosing euros or percent.
+export function applyReductionKey(value: string, key: string) {
+  if (key === 'backspace') return value.slice(0, -1);
+  if (key === ',' || key === '.') return value.includes(',') ? value : (value || '0') + ',';
+  if (!/^\d$/.test(key)) return value;
+  const next = value === '0' ? key : value + key;
+  return /^\d{1,10}(,\d{0,2})?$/.test(next) ? next : value;
+}

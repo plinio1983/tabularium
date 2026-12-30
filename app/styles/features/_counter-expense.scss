@@ -559,6 +559,8 @@ div.receipt-mobile { display: grid; }
   cursor: crosshair;
   touch-action: pan-y pinch-zoom;
   user-select: none;
+  &:focus { outline: none; }
+  &:focus-visible circle { fill: white; stroke: var(--accent); stroke-width: 3; }
   text { font-size: 11px; fill: #475569; font-weight: 600; }
   .cash-register-trend-line { stroke-width: 2; }
   @media (min-width: 761px) {

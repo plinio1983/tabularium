@@ -5,13 +5,13 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput} from '@/lib/currency-input';
+import {applyCurrencyInputKeyWithState, applyReductionKey, currencyValueToCents, formatCurrencyInput, resetCurrencyInput} from '@/lib/currency-input';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {zonedMidnightUtc} from '@/lib/company-time';
 import {euro} from '@/lib/money';
 import {cashRegisterReceiptsHref} from '@/lib/linked-record-list';
 import {SelectField} from '@/components/FormControls';
-import {existingReceiptLines, receiptLineSummary, receiptLineLimit, type ReceiptLine} from '@/lib/cash-register-lines';
+import {existingReceiptLines, receiptLineSummary, receiptLineLimit, reduceReceiptLines, type ReceiptLine} from '@/lib/cash-register-lines';
 
 type Method = {
     id: number;
@@ -102,6 +102,7 @@ export default function CashRegister({
     const [keyboardIndex, setKeyboardIndex] = useState(0);
     const [confirmationAction, setConfirmationAction] = useState<'submit' | 'cancel'>('submit');
     const [editMethodId, setEditMethodId] = useState<number | null>(initialReceipt?.paymentMethodId ?? null);
+    const [reduction, setReduction] = useState<{value: string; percent: boolean} | null>(null);
     const vatPanel = useRef<HTMLDivElement>(null);
     const methodPanel = useRef<HTMLDivElement>(null);
     const draftDescriptionRef = useRef<string | null>(null);
@@ -116,6 +117,15 @@ export default function CashRegister({
     const hasDraft = Number.isFinite(numericAmount) && numericAmount > 0;
     const summary = useMemo(() => lines.length ? receiptLineSummary(lines) : null, [lines]);
     const showMethods = lines.length > 0 && !hasDraft;
+    const reducing = reduction !== null;
+    const reductionValue = currencyValueToCents(reduction?.value);
+    const reductionResult = reduction && reductionValue > 0
+        ? reduceReceiptLines(hasDraft ? [{amount: numericAmount, isFiscal, vatRate}] : lines, reductionValue, reduction.percent)
+        : null;
+    const display = reduction ? `SUB: ${reduction.value}${reduction.percent ? '%' : ''}`
+        : formatCurrencyInput(showMethods ? summary?.amount : amount);
+    // Reserve room for a percentage with two decimals, even before % is selected.
+    const displayLength = reduction ? Math.max('SUB: 99,99%'.length, `SUB: ${reduction.value}%`.length) : display.length;
     const orderedMethods = useMemo(() => [...methods].sort((a, b) => {
         const rank = (method: Method) => method.systemRole === 'CASH' ? 0 : method.id === primaryMethodId ? 1 : 2;
         return rank(a) - rank(b);
@@ -144,7 +154,7 @@ export default function CashRegister({
     useEffect(() => {
         if (vatPanel.current) vatPanel.current.inert = showMethods || Boolean(selectedMethod);
         if (methodPanel.current) methodPanel.current.inert = !showMethods || Boolean(selectedMethod);
-    }, [showMethods, selectedMethod]);
+    }, [showMethods, selectedMethod, reducing]);
     useEffect(() => {
         const register = registerRef.current;
         const sheet = paymentSheet.current;
@@ -244,9 +254,39 @@ export default function CashRegister({
         setNotice(null);
     }
 
+    function toggleReduction() {
+        if ((!hasDraft && !showMethods) || selectedMethod || keyboardSheet || sendingRef.current) return;
+        setReduction(reduction ? null : {value: '', percent: false});
+        setNotice(null);
+        focusAmount();
+    }
+
+    function togglePercent() {
+        if (!reduction || !reductionValue) return;
+        setReduction({...reduction, percent: !reduction.percent});
+        focusAmount();
+    }
+
+    function applyReduction() {
+        if (!reductionResult?.lines || sendingRef.current) return;
+        if (hasDraft) {
+            keyState.current.separatorDigits = null;
+            changeAmount(formatCurrencyInput(reductionResult.lines[0].amount));
+        } else {
+            setLines(reductionResult.lines);
+        }
+        setReduction(null);
+        focusAmount();
+    }
+
     function appendKey(key: string) {
         if (selectedMethod || keyboardSheet || sendingRef.current) return;
-        changeAmount(applyCurrencyInputKeyWithState(amountValueRef.current, key, keyState.current));
+        if (reduction) {
+            const value = applyReductionKey(reduction.value, key);
+            setReduction({value, percent: reduction.percent && currencyValueToCents(value) > 0});
+        } else {
+            changeAmount(applyCurrencyInputKeyWithState(amountValueRef.current, key, keyState.current));
+        }
         focusAmount();
     }
 
@@ -259,6 +299,11 @@ export default function CashRegister({
 
     function clearDisplay() {
         if (selectedMethod || sendingRef.current) return;
+        if (reduction) {
+            setReduction({value: '', percent: false});
+            focusAmount();
+            return;
+        }
         if (mode === 'edit' && showMethods) setLines([]);
         clearAmount();
     }
@@ -369,7 +414,11 @@ export default function CashRegister({
             }
             const target = event.target as HTMLElement | null;
             if (target?.matches('input:not([readonly]), select, textarea') || target?.closest('[contenteditable="true"]')) return;
-            if (/^\d$/.test(event.key)) {
+            if (event.key === '-' || event.key === '/') {
+                event.preventDefault();
+                if (event.repeat) return;
+                if (event.key === '-') toggleReduction(); else togglePercent();
+            } else if (/^\d$/.test(event.key)) {
                 event.preventDefault();
                 appendKey(event.key);
             } else if (event.key === ',' || event.key === '.') {
@@ -380,15 +429,18 @@ export default function CashRegister({
                 appendKey('backspace');
             } else if (event.key === 'Escape' || event.key === 'Delete') {
                 event.preventDefault();
-                if (event.key === 'Escape' && showMethods) undoLastLine(); else clearAmount();
+                if (reduction) {
+                    if (event.key === 'Escape') toggleReduction(); else clearDisplay();
+                } else if (event.key === 'Escape' && showMethods) undoLastLine();
+                else clearAmount();
             } else if (event.key === 'Enter' && target === amountRef.current) {
                 event.preventDefault();
-                openKeyboardSheet();
+                if (reduction) applyReduction(); else openKeyboardSheet();
             }
         };
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
-    }, [selectedMethod, amount, lines, isFiscal, vatRate, keyboardSheet, keyboardIndex, confirmationAction, orderedMethods, primaryMethodId, creditDate, channelId, bankId, description, requestId]);
+    }, [selectedMethod, amount, reduction, lines, isFiscal, vatRate, keyboardSheet, keyboardIndex, confirmationAction, orderedMethods, primaryMethodId, creditDate, channelId, bankId, description, requestId]);
 
     async function submitReceipt() {
         if (!selectedMethod || !summary || !available(selectedMethod) || !requestId || !creditDate || !categoryId || !channelId || mode === 'edit' && !bankId || sendingRef.current) return;
@@ -465,32 +517,45 @@ export default function CashRegister({
                                                                                              }}/></label>
         <section className="cash-register-display cash-register-total-display" aria-label="Totale provvisorio">
             <div className="cash-register-total-heading">
-                <div>
+                {reduction ? <>
+                    <small>{hasDraft ? 'Riduzione importo' : 'Riduzione totale'}</small>
+                    <strong>{euro(hasDraft ? numericAmount : summary?.amount)}</strong>
+                </> : <>
                     <small>TOT · <strong>{lines.length} {lines.length === 1 ? 'importo' : 'importi'}</strong></small>
-                </div>
-                <div>
-                    {/*<div><strong aria-live="polite">{euro(summary?.amount ?? 0)}</strong></div>*/}
                     <small>IVA Esc. <strong className="text-success">{euro(summary?.net ?? 0)}</strong></small>
-                </div>
+                </>}
             </div>
             <div className="cash-register-display-amount cash-register-draft-amount">
                 <label><input ref={amountRef}
-                           aria-label="Importo da aggiungere"
-                           value={formatCurrencyInput(showMethods ? String(summary?.amount ?? 0).replace('.', ',') : amount)}
+                           aria-label={reduction ? 'Riduzione' : 'Importo da aggiungere'}
+                           value={display}
+                           style={displayLength > 7 ? {fontSize: `min(52px, ${125 / displayLength}cqi)`} : undefined}
                            readOnly
                            disabled={Boolean(selectedMethod)}
                            inputMode="none"/></label>
-                <button type="button" className="amount-clear-button" aria-label="Azzera importo"
+                <button type="button" className="amount-clear-button" aria-label={reduction ? 'Azzera riduzione' : 'Azzera importo'}
                         disabled={Boolean(selectedMethod)} onClick={clearDisplay}><span className="btn-icon">×</span>
                 </button>
             </div>
+        </section>
+        <section className="cash-register-reduction" aria-label="Riduzione">
+            <button type="button" aria-pressed={reducing} aria-keyshortcuts="-" title="Riduzione (−)"
+                    className={reducing ? 'is-selected' : undefined} disabled={(!hasDraft && !showMethods) || dialogOpen || sending}
+                    onClick={toggleReduction}>SUB</button>
+            <button type="button" aria-pressed={!!reduction?.percent} aria-keyshortcuts="/" title="Percentuale (/)"
+                    className={reduction?.percent ? 'is-selected' : undefined} disabled={!reductionValue || dialogOpen || sending}
+                    onClick={togglePercent}>%</button>
         </section>
         <section className="cash-register-keypad"
                  aria-label="Tastiera numerica">{['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'backspace'].map(key =>
             <button type="button" key={key} disabled={Boolean(selectedMethod)} onClick={() => appendKey(key)}
                     aria-label={key === 'backspace' ? 'Cancella ultima cifra' : key}>{key === 'backspace' ?
                 <span className="btn-icon">⌫</span> : key}</button>)}</section>
-        <div className="cash-register-panel-slider" data-methods-open={showMethods}>
+        {reduction ? <div className="cash-register-entry-pane">
+            <button type="button" className="btn btn-lg btn-primary cash-register-add" disabled={!reductionResult?.lines}
+                    onClick={applyReduction}>Applica SUB</button>
+            <small role="status">{reductionResult?.error ?? 'Premi di nuovo SUB per annullare.'}</small>
+        </div> : <div className="cash-register-panel-slider" data-methods-open={showMethods}>
             <div ref={vatPanel} className="cash-register-entry-pane">
                 <section className="cash-register-vat" aria-label="Fiscalità e IVA">
                     <button type="button" className={`cash-register-non-fiscal ${!isFiscal ? 'is-selected' : ''}`}
@@ -547,7 +612,7 @@ export default function CashRegister({
                         if (method) chooseMethod(method, true);
                     }}><span className="btn-icon" aria-hidden="true">✓</span>Conferma modifiche</button></div>}
             </div>
-        </div>
+        </div>}
         {mounted && notice && !dialogOpen && <FloatingFeedback tone={notice.tone === 'error' ? 'error' : 'success'}
             onClose={() => setNotice(null)}>{notice.text}</FloatingFeedback>}
         {mounted && keyboardSheet && !selectedMethod && createPortal(<div data-payment-expanded={expanded}

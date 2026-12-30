@@ -1,8 +1,9 @@
+import {canConvertIncome} from '@/lib/record-conversion';
 import {receiptScope} from '@/lib/access-profile';
 import {saveCashRegisterReceipt} from '@/lib/cash-register-save';
 import {existingReceiptLines, receiptLineSummary} from '@/lib/cash-register-lines';
 import {NextResponse} from 'next/server';
-import {getWorkspaceApiAccess, getWorkspaceContext, workspaceOperationalRoles} from '@/lib/auth';
+import {getWorkspaceApiAccess, getWorkspaceContext, hasWorkspaceRole, workspaceOperationalRoles} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
 import {writeAuditLog} from '@/lib/audit';
 
@@ -14,7 +15,8 @@ export async function GET(_request: Request, {params}: {params: Promise<{id: str
     const receipt = await prisma.income.findFirst({
         where: {id, workspaceId: current.workspace.id, companyId: current.company.id, incomeType: 'CASH_REGISTER'},
         select: {
-            id: true, description: true, amount: true, creditDate: true, isFiscal: true, vatRate: true,
+            id: true, incomeType: true, recurringIncomeId: true, proformaNumber: true,
+            description: true, amount: true, creditDate: true, isFiscal: true, vatRate: true,
             incomeCategory: {select: {name: true}}, receiptLines: {orderBy: {position: 'asc'}},
             salesChannelRef: {select: {name: true}},
             paymentMethodRef: {select: {name: true}},
@@ -22,7 +24,9 @@ export async function GET(_request: Request, {params}: {params: Promise<{id: str
         }
     });
     if (!receipt) return NextResponse.json({error: 'Scontrino non trovato'}, {status: 404});
+    const canManage = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
     return NextResponse.json({receipt: {
+        canManage, canConvert: canManage && canConvertIncome(receipt),
         id: receipt.id, description: receipt.description, amount: Number(receipt.amount),
         creditDate: receipt.creditDate.toISOString(), isFiscal: receipt.isFiscal, vatRate: Number(receipt.vatRate),
         salesChannel: receipt.salesChannelRef.name, paymentMethod: receipt.paymentMethodRef.name,

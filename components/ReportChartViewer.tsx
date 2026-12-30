@@ -1,5 +1,6 @@
 'use client';
 
+import {slidePage, transitionSnapshot} from '@/lib/page-transition';
 import {createContext, useCallback, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 
 export const titles = {
@@ -37,14 +38,46 @@ type Viewer = {
 
 export const ChartViewer = createContext<Viewer | null>(null);
 
-// The dialog is rotated in portrait. Ignore gestures owned by the chart or
-// a horizontal scroll area, including overflowing legends.
-function swipeOrigin(target: EventTarget | null, dialog: HTMLDialogElement) {
-  if (!(target instanceof Element) || target.closest('a,button:not(.impact-entry > button, .impact-other),input,select,summary,[role="slider"],[role="button"]')) return false;
+// Use the initial scroll position so reaching a chart edge never skips a section.
+function swipeOrigin(event: TouchEvent, dialog: HTMLDialogElement) {
+  const target = event.target;
+  if (event.touches.length !== 1 || !(target instanceof Element) ||
+      target.closest('input,select,textarea,[contenteditable="true"]')) return;
+  let previous = true;
+  let next = true;
   for (let node: Element | null = target; node && node !== dialog; node = node.parentElement) {
-    if (node.scrollWidth > node.clientWidth + 1 && ['scroll', 'auto'].includes(getComputedStyle(node).overflowX)) return false;
+    const range = node.scrollWidth - node.clientWidth;
+    if (range <= 1 || !['scroll', 'auto'].includes(getComputedStyle(node).overflowX)) continue;
+    if (node.scrollLeft > 1) previous = false;
+    if (node.scrollLeft < range - 1) next = false;
   }
-  return true;
+  return {
+    touch: event.touches[0], previous, next,
+    portrait: matchMedia('(orientation: portrait)').matches,
+    slider: !!target.closest('[role="slider"]'), time: event.timeStamp,
+  };
+}
+
+function motionEnabled() {
+  return !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function animateDialog(dialog: HTMLDialogElement) {
+  return dialog.animate([
+    {opacity: 0, transform: 'var(--report-orientation) translate(5%, 10%) scale(.9)'},
+    {opacity: 1, transform: 'var(--report-orientation) translate(0, 0) scale(1)'},
+  ], {duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards'});
+}
+
+// Keep scrolled charts and lists at their current position while they slide out.
+function captureSlide(slide: HTMLElement) {
+  const copy = transitionSnapshot(slide);
+  const copies = copy.querySelectorAll('*');
+  const offsets = [slide, ...slide.querySelectorAll('*')].flatMap((node, i) =>
+    node.scrollTop || node.scrollLeft ? [{node: i ? copies[i - 1] : copy, top: node.scrollTop, left: node.scrollLeft}] : []);
+  slide.after(copy);
+  for (const {node, top, left} of offsets) node?.scrollTo({top, left, behavior: 'instant'});
+  return copy;
 }
 
 export default function ReportChartViewer({children, label}: {children: ReactNode; label: string}) {
@@ -55,6 +88,9 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
   const indexButton = useRef<HTMLButtonElement>(null);
   const origin = useRef<{button: HTMLButtonElement; top: number} | null>(null);
   const previous = useRef<Chart | undefined>(undefined);
+  const outgoing = useRef<HTMLElement | null>(null);
+  const entrance = useRef<Animation | null>(null);
+  const closing = useRef(false);
   const position = charts.findIndex(chart => chart.kind === active);
   const current = charts[position];
   const register = useCallback((chart: Chart) => {
@@ -64,9 +100,27 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
   }, []);
 
   const open = useCallback((kind: ChartKind) => {
+    if (closing.current) return;
+    if (dialog?.open && kind !== previous.current?.kind && motionEnabled()) {
+      const slide = dialog.querySelector<HTMLElement>('.report-chart-slide:not([inert])');
+      if (slide && !dialog.querySelector(':scope > nav')) outgoing.current = captureSlide(slide);
+    }
     setIndexOpen(false);
     setActive(kind);
-  }, []);
+  }, [dialog]);
+
+  function close() {
+    if (!dialog?.open || closing.current) return;
+    const animation = entrance.current;
+    if (!animation || !motionEnabled()) return dialog.close();
+    closing.current = true;
+    animation.playbackRate = -1.35;
+    animation.play();
+    const finish = () => {
+      if (entrance.current === animation) dialog.close();
+    };
+    void animation.finished.then(finish, finish);
+  }
 
   function present(button: HTMLButtonElement) {
     origin.current = {button, top: window.scrollY};
@@ -96,28 +150,49 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
       }
       return;
     }
-    if (!dialog.open) dialog.showModal();
-    else if (last && last !== current) {
+    if (!dialog.open) {
+      dialog.showModal();
+      if (motionEnabled()) entrance.current = animateDialog(dialog);
+    } else if (last && last !== current) {
       if (!dialog.contains(document.activeElement) || document.activeElement?.matches(':disabled')) {
         indexButton.current?.focus({preventScroll: true});
       }
-      const forward = charts.indexOf(last) < position;
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        dialog.querySelector('.report-chart-slide')?.animate([
-          {transform: `translateX(${forward ? 10 : -10}%)`, opacity: .35},
-          {transform: 'translateX(0)', opacity: 1},
-        ], {duration: 210, easing: 'ease-out'});
+      const snapshot = outgoing.current;
+      outgoing.current = null;
+      const slide = dialog.querySelector<HTMLElement>('.report-chart-slide:not([inert])');
+      if (slide && motionEnabled()) {
+        const animations = slidePage(slide, snapshot, charts.indexOf(last) < position, {
+          duration: 175, easing: 'cubic-bezier(.16, .7, .3, 1)',
+        });
+        const clear = () => snapshot?.remove();
+        void animations[0].finished.then(clear, clear);
+        return () => {
+          animations.forEach(animation => animation.cancel());
+          clear();
+        };
       }
+      snapshot?.remove();
     }
   }, [dialog, current, charts, position]);
 
   useLayoutEffect(() => {
     if (!dialog || !current || indexOpen) return;
-    let start: Touch | undefined;
-    function move(step: number) {
+    const slide = dialog.querySelector<HTMLElement>('.report-chart-slide:not([inert])');
+    if (!slide) return;
+    let start: ReturnType<typeof swipeOrigin>;
+    let feedback: Animation | undefined;
+    const move = (step: number) => {
+      if (closing.current) return;
       const chart = charts[position + step];
-      if (chart) open(chart.kind);
-    }
+      if (chart) return open(chart.kind);
+      feedback?.cancel();
+      feedback = motionEnabled()
+        ? slide.animate([
+            {transform: 'translateX(0)'}, {transform: `translateX(${-step * 6}%)`, offset: .32}, {transform: 'translateX(0)'},
+          ], {duration: 320, easing: 'ease-out'})
+        : dialog?.querySelector('.chart-dialog-actions strong')?.animate(
+            [{opacity: 1}, {opacity: .55}, {opacity: 1}], {duration: 320});
+    };
     function key(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented ||
           (event.target instanceof Element && event.target.closest('input,select,[role="slider"]'))) return;
@@ -126,24 +201,65 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
         move(event.key === 'ArrowRight' ? 1 : -1);
       }
     }
-    const begin = (event: TouchEvent) => {
-      start = event.touches.length === 1 && swipeOrigin(event.target, dialog) ? event.touches[0] : undefined;
-    };
-    function end(event: TouchEvent) {
-      if (!start) return;
-      const dx = event.changedTouches[0].clientX - start.clientX;
-      const dy = event.changedTouches[0].clientY - start.clientY;
+    const reset = () => {
       start = undefined;
-      const [along, across] = matchMedia('(orientation: portrait)').matches ? [dy, dx] : [dx, dy];
-      if (Math.abs(along) >= 55 && Math.abs(along) > Math.abs(across) * 1.5) move(along < 0 ? 1 : -1);
-    }
+      slide.style.transform = '';
+    };
+    const begin = (event: TouchEvent) => {
+      reset();
+      feedback?.cancel();
+      start = swipeOrigin(event, dialog);
+    };
+    const swipe = (event: TouchEvent) => {
+      if (!start) return;
+      const {touch, portrait, slider, time, previous, next} = start;
+      const point = event.changedTouches[0];
+      if (point.identifier !== touch.identifier) return reset();
+      const dx = point.clientX - touch.clientX;
+      const dy = point.clientY - touch.clientY;
+      const [along, across] = portrait ? [dy, dx] : [dx, dy];
+      const distance = Math.abs(along);
+      const step = along < 0 ? 1 : -1;
+      const end = event.type === 'touchend';
+      if (distance < 6 && Math.abs(across) < 6) {
+        if (end || slide.style.transform) reset();
+        return;
+      }
+      // Leave scrolling lists, overflowing charts and deliberate slider drags alone.
+      if (distance < Math.abs(across) * 1.1 || !(step > 0 ? next : previous) ||
+          (slider && event.timeStamp - time > 220)) return reset();
+      if (event.cancelable) event.preventDefault();
+      const edge = !charts[position + step];
+      if (!end && motionEnabled()) {
+        // Increase resistance at either boundary and hold the offset until release.
+        const shift = edge ? along * 65 / (90 + distance) : along;
+        slide.style.transform = `translateX(${shift}px)`;
+      }
+      if (!edge && distance >= (end ? 14 : 20)) {
+        move(step);
+        reset();
+      } else if (end) {
+        const transform = slide.style.transform;
+        reset();
+        if (transform) {
+          feedback = slide.animate([{transform}, {transform: 'translateX(0)'}],
+            {duration: 230, easing: 'cubic-bezier(.2, 1.5, .45, 1)'});
+        } else if (edge) move(step);
+      }
+    };
     dialog.addEventListener('keydown', key);
     dialog.addEventListener('touchstart', begin, {passive: true});
-    dialog.addEventListener('touchend', end);
+    dialog.addEventListener('touchmove', swipe, {passive: false});
+    dialog.addEventListener('touchend', swipe);
+    dialog.addEventListener('touchcancel', reset);
     return () => {
+      reset();
+      feedback?.cancel();
       dialog.removeEventListener('keydown', key);
       dialog.removeEventListener('touchstart', begin);
-      dialog.removeEventListener('touchend', end);
+      dialog.removeEventListener('touchmove', swipe);
+      dialog.removeEventListener('touchend', swipe);
+      dialog.removeEventListener('touchcancel', reset);
     };
   }, [dialog, current, charts, position, indexOpen, open]);
 
@@ -159,21 +275,27 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
   return <ChartViewer.Provider value={{register, active, open, present: charts.length ? present : undefined, target: dialog}}>
     {children}
     <dialog ref={setDialog} className="report-chart-dialog" aria-label={label}
-      onCancel={event => { if (indexOpen) { event.preventDefault(); closeIndex(); } }}
-      onClose={() => {setActive(undefined); setIndexOpen(false);}}>
+      onCancel={event => { event.preventDefault(); if (indexOpen) closeIndex(); else close(); }}
+      onClose={() => {
+        entrance.current?.cancel();
+        entrance.current = null;
+        closing.current = false;
+        setActive(undefined);
+        setIndexOpen(false);
+      }}>
       {current && <div className="chart-dialog-actions">
         <button type="button" className="btn btn-neutral btn-icon-only" aria-label="Sezione precedente"
           disabled={position === 0} onClick={() => open(charts[position - 1].kind)}>‹</button>
         <strong aria-live="polite" aria-atomic="true">{position + 1} / {charts.length}
           <span className="sr-only"> {titles[current.kind]}</span>
         </strong>
-        <button type="button" className="btn btn-neutral btn-icon-only" aria-label="Sezione successiva"
-          disabled={position === charts.length - 1} onClick={() => open(charts[position + 1].kind)}>›</button>
-        <span>{label}</span>
         <button type="button" ref={indexButton} className="btn btn-lg btn-default" aria-expanded={indexOpen}
           onClick={() => setIndexOpen(!indexOpen)}>Indice</button>
+        <span>{label}</span>
+        <button type="button" className="btn btn-neutral btn-icon-only" aria-label="Sezione successiva"
+          disabled={position === charts.length - 1} onClick={() => open(charts[position + 1].kind)}>›</button>
         <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi"
-          onClick={() => dialog?.close()}><span className="btn-icon" aria-hidden="true">×</span></button>
+          onClick={close}><span className="btn-icon" aria-hidden="true">×</span></button>
       </div>}
       {indexOpen && <nav aria-label="Indice del report">
         {charts.map(({kind}, i) => <button key={kind} type="button" className="btn btn-lg btn-default"

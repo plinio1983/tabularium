@@ -5,10 +5,15 @@ import {type ReceiptLine, receiptLineSummary} from '@/lib/cash-register-lines';
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
+import DetailActionsBar from './DetailActionsBar';
+import DeleteActionButton from './DeleteActionButton';
+import {downloadExport} from './ExportDataModal';
 import {euro} from '@/lib/money';
 
 type ReceiptDetail = {
     id: number;
+    canManage: boolean;
+    canConvert: boolean;
     description: string | null;
     amount: number;
     creditDate: string;
@@ -29,6 +34,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
     const [receipt, setReceipt] = useState<ReceiptDetail | null>(null);
     const [error, setError] = useState('');
     const [retry, setRetry] = useState(0);
+    const [exporting, setExporting] = useState(false);
     const cardRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const titleId = useId();
@@ -62,6 +68,18 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
         return () => controller.abort();
     }, [receiptId, retry]);
 
+    async function exportCsv() {
+        setExporting(true);
+        try {
+            const href = new URL('/api/exports/receipts', window.location.origin).href;
+            await downloadExport({href, ids: [String(receiptId)]}, 'csv');
+        } catch (reason) {
+            window.alert(reason instanceof Error ? reason.message : 'Esportazione non completata. Riprova.');
+        } finally {
+            setExporting(false);
+        }
+    }
+
     return createPortal(<div className="modal-backdrop app-form-modal cash-register-receipt-detail-modal"
                              role="dialog" aria-modal="true" aria-labelledby={titleId}
                              onMouseDown={event => {
@@ -73,7 +91,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                                      onClose();
                                  }
                                  if (event.key !== 'Tab') return;
-                                 const controls = cardRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]');
+                                 const controls = cardRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), summary, a[href], [tabindex="0"]');
                                  if (!controls?.length) return;
                                  const first = controls[0];
                                  const last = controls[controls.length - 1];
@@ -169,9 +187,27 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                     </section>
                 </> : null}
             </div>
-            <footer className="receipt-detail-footer">
-                <button className="btn btn-lg btn-default" type="button" onClick={onClose}>Chiudi</button>
-                {receipt ? <button className="btn btn-lg btn-primary" type="button" onClick={() => {
+            {receipt?.canManage && receipt.id === receiptId && <footer className="receipt-detail-footer">
+                <DetailActionsBar primary={null} menuLabel="Azioni" secondary={<>
+                    <a className="btn btn-lg btn-option" href={`/incomes/cash-register?copyId=${receipt.id}&returnTo=${encodeURIComponent(returnTo)}`}>
+                        <span className="btn-icon">⧉</span> Copia
+                    </a>
+                    {receipt.canConvert && <button className="btn btn-lg btn-option" type="button" onClick={() => {
+                        onClose();
+                        document.dispatchEvent(new CustomEvent('record-conversion:open', {
+                            detail: {kind: 'incomes', formId: 'cashRegisterReceiptBulkForm', id: receipt.id}
+                        }));
+                    }}><span className="btn-icon">⇄</span> Converti tipo</button>}
+                    <button className="btn btn-lg btn-option" type="button" onClick={exportCsv} disabled={exporting}>
+                        <span className="btn-icon">⇩</span> Esporta CSV
+                    </button>
+                    <DeleteActionButton action={`/api/cash-register/receipts/${receipt.id}`} method="DELETE"
+                        confirmMessage={`Eliminare lo scontrino #${receipt.id}? L’operazione non può essere annullata.`}
+                        className="btn btn-lg btn-option detail-actions-delete">
+                        <span className="btn-icon">🗑</span> Elimina
+                    </DeleteActionButton>
+                </>}/>
+                <button className="btn btn-lg btn-primary" type="button" onClick={() => {
                     if (onEdit) onEdit();
                     else {onClose(); document.dispatchEvent(new CustomEvent('cash-register-receipt:edit', {detail: receipt.id}));}
                 }}>
@@ -179,8 +215,8 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                                                     strokeWidth="1.8" aria-hidden="true"><path
                         d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></span>
                     Modifica scontrino
-                </button> : null}
-            </footer>
+                </button>
+            </footer>}
         </div>
     </div>, document.body);
 }

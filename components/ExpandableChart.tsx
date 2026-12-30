@@ -53,9 +53,10 @@ export default function ExpandableChart({enabled = true, chart, children, presen
     return () => remove.forEach(unregister => unregister());
   }, [available, register, chart]);
 
+  const slide = useRef<HTMLDivElement>(null);
   const scroll = useRef<{inline?: number; expanded?: number}>({});
   useLayoutEffect(() => {
-    const root = expanded ? viewer?.target : section.current;
+    const root = expanded ? slide.current : section.current;
     const area = root?.querySelector('.income-channel-trend-scroll, .quarter-report-scroll');
     if (!area) return;
     const key = expanded ? 'expanded' : 'inline';
@@ -71,7 +72,7 @@ export default function ExpandableChart({enabled = true, chart, children, presen
     {(!expanded || presentation !== undefined) && <ExpandAction.Provider value={action}>{children}</ExpandAction.Provider>}
     {expanded && viewer?.target && createPortal(
       <ChartExpanded.Provider value={true}>
-        <div className={slideClassName ? 'report-chart-slide ' + slideClassName : 'report-chart-slide'} data-chart={current}>
+        <div ref={slide} className={slideClassName ? 'report-chart-slide ' + slideClassName : 'report-chart-slide'} data-chart={current}>
           {showTitle && <h2>{titles[current]}</h2>}
           {presentation ?? children}
         </div>

@@ -17,13 +17,14 @@ function render(receipt: any, onEdit = () => {}) {
   runInNewContext(source, {exports, document: {body: {}}, require: (name: string) => {
     if (name === 'react') return {useState: (initial: unknown) => [stateIndex++ === 0 ? receipt : initial, () => {}], useId: () => 'receipt-detail', useRef: () => ({current: null}), useEffect() {}};
     if (name === 'react-dom') return {createPortal: (tree: unknown) => tree};
-    if (name === 'next/link') return {default: 'a'};
+    if (name === './DetailActionsBar' || name === './DeleteActionButton') return {default: name};
+    if (name === './ExportDataModal') return {};
     if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
     return require(name.startsWith('@/lib/') ? name.replace('@/', '../') : name);
   }});
   return nodes(exports.default({receiptId: 42, returnTo: '/incomes?mobileList=1', onClose() {}, onEdit}));
 }
-const sample = {id: 42, description: 'Vendita al banco', amount: 32.5, creditDate: '2026-12-01T10:30:00Z', isFiscal: true, vatRate: 22, mixed: true,
+const sample = {id: 42, canManage: true, canConvert: true, description: 'Vendita al banco', amount: 32.5, creditDate: '2026-12-01T10:30:00Z', isFiscal: true, vatRate: 22, mixed: true,
   salesChannel: 'Negozio', paymentMethod: 'Contanti', bank: 'Cassa', category: 'Vendite',
   lines: [{amount: 10, isFiscal: true, vatRate: 22, description: 'Prodotto fiscale'}, {amount: 22.5, isFiscal: false, vatRate: 0}]};
 
@@ -82,5 +83,18 @@ test('receipt detail delegates editing without navigating or stacking another fo
   const content = render(sample, () => {edits++;});
   content.find(node => node.type === 'button' && node.props.className === 'btn btn-lg btn-primary').props.onClick();
   assert.equal(edits, 1);
-  assert.equal(content.some(node => node.type === 'a'), false);
+  assert.equal(content.find(node => node.props.className === 'btn btn-lg btn-primary').props.href, undefined);
+});
+
+test('il menu opera sul singolo scontrino e rispetta permessi e convertibilità', () => {
+  const menu = (receipt: typeof sample) => render(receipt).find(node => node.type === './DetailActionsBar');
+  const actions = nodes(menu(sample).props.secondary);
+  assert.equal(actions.find(node => node.type === 'a').props.href, '/incomes/cash-register?copyId=42&returnTo=%2Fincomes%3FmobileList%3D1');
+  const remove = actions.find(node => node.type === './DeleteActionButton');
+  assert.equal(remove.props.action, '/api/cash-register/receipts/42');
+  assert.equal(remove.props.method, 'DELETE');
+  assert.match(remove.props.confirmMessage, /#42/);
+  assert.equal(actions.filter(node => node.type === 'button').length, 2);
+  assert.equal(nodes(menu({...sample, canConvert: false}).props.secondary).filter(node => node.type === 'button').length, 1);
+  assert.equal(menu({...sample, canManage: false}), undefined);
 });

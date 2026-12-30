@@ -280,7 +280,8 @@
   box-shadow: 0 0 0 2px rgba(37, 99, 235, .15);
 }
 
-.cash-register-vat button:disabled {
+.cash-register-vat button:disabled,
+.cash-register-reduction button:disabled {
   opacity: .35;
 }
 
@@ -1975,13 +1976,16 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     min-width: 0;
   }
 
+  .cash-register-reduction, .cash-register-keypad {
+    max-width: 500px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
   .cash-register-keypad {
     flex-grow: 1;
     min-height: 221px;
     grid-template-rows: repeat(4, minmax(50px, 1fr));
-    max-width: 500px;
-    margin: 0 auto;
-    width: 100%;
   }
 
   .cash-register-controls {
@@ -2003,6 +2007,7 @@ a.record-top-summary-item.is-invoice-waiting:hover {
 
   .cash-register-total-display {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 5px;
     padding: 12px 16px;
 
@@ -2038,11 +2043,17 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   }
 
   .cash-register-draft-amount {
+    container-type: inline-size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: clamp(52px, 13vw, 80px);
     border-top: 1px solid rgba(255, 255, 255, .2);
     position: relative;
     //padding-top: 8px;
 
     > label {
+      padding-inline: 34px;
       min-width: 0;
       flex: 1;
       font-size: 12px;
@@ -2058,7 +2069,7 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .cash-register-vat button {
+  :is(.cash-register-vat, .cash-register-reduction) button {
     font-size: 16px;
     height: 44px;
     min-height: 44px;
@@ -2070,11 +2081,26 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     cursor: pointer;
   }
 
-  .cash-register-vat button.is-selected {
+  :is(.cash-register-vat, .cash-register-reduction) button.is-selected {
     //border: 2px solid #5e7dbf;
     background: #5e7dbf;
     border: 1px solid #5e7dbf;
     color: #fff;
+  }
+
+  .cash-register-reduction {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+    button { height: 38px; min-height: 38px; }
+  }
+
+  > .cash-register-entry-pane { min-height: 104px; }
+
+  .cash-register-entry-pane > small {
+    display: block;
+    margin-top: 6px;
+    text-align: center;
   }
 
   .cash-register-vat button.cash-register-non-fiscal {
@@ -2352,6 +2378,49 @@ a.record-top-summary-item.is-invoice-waiting:hover {
         grid-column: 1 / -1;
       }
     }
+  }
+}
+
+@media (max-width: 760px) and (max-height: 810px) {
+  .cash-register-shell.cash-register-multiple {
+    gap: 4px;
+    padding: 6px 10px max(6px, env(safe-area-inset-bottom));
+    .cash-register-header > div { gap: 0 12px; }
+    .cash-register-header .btn-link { font-size: 13px; min-height: 30px; padding-block: 0; }
+    .cash-register-date-control, .cash-register-controls select { grid-column: auto; }
+    .cash-register-date-control > span { left: 8px; right: 32px; font-size: 13px; }
+    .cash-register-controls :is(input[type=date], select), .cash-register-description {
+      height: 40px;
+      font-size: 14px;
+      padding-block: 5px;
+      padding-left: 8px;
+    }
+    .cash-register-controls input[type=date] { padding-right: 6px; }
+    .cash-register-keypad {
+      min-height: 175px;
+      flex-basis: 175px;
+      grid-template-rows: repeat(4, minmax(40px, 1fr));
+      gap: 5px;
+    }
+    .cash-register-entry-pane, .cash-register-method-pane { margin-top: 2px; }
+    .cash-register-cancel-links { gap: 4px; padding: 0; }
+    .cash-register-cancel-links .btn { font-size: 13px; padding-inline: 2px; }
+  }
+}
+
+@media (max-width: 760px) and (max-height: 620px) {
+  .cash-register-shell.cash-register-multiple {
+    padding-top: 0;
+    .cash-register-total-display { padding: 0; gap: 0; }
+    .cash-register-draft-amount {
+      min-height: 42px;
+      input { font-size: 36px; }
+    }
+    .cash-register-reduction button { height: 32px; min-height: 32px; }
+    .cash-register-vat button { height: 40px; min-height: 40px; }
+    .cash-register-add, .cash-register-method-buttons { margin-top: 4px; min-height: 44px; }
+    .cash-register-cancel-links .btn { min-height: 36px; padding-block: 0; }
+    > .cash-register-entry-pane { min-height: 88px; }
   }
 }
 

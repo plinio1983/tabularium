@@ -2,10 +2,9 @@
 
 import {useEffect, useLayoutEffect, useRef} from 'react';
 import {usePathname, useSearchParams} from 'next/navigation';
-import {pageReturnEvent, pageTransitionKey, pageTransitionDirection, shouldTransitionPage, type PageTransitionDirection} from '@/lib/page-transition';
+import {slidePage, transitionSnapshot, pageReturnEvent, pageTransitionKey, pageTransitionDirection, shouldTransitionPage, type PageTransitionDirection} from '@/lib/page-transition';
 
 const historyKey = 'tabulariumPageIndex';
-const duration = 280;
 
 /** Animate pages and settings sections; filters keep their existing local transitions. */
 export default function MobilePageTransition() {
@@ -40,13 +39,7 @@ export default function MobilePageTransition() {
     const content = document.querySelector<HTMLElement>('.app-content');
     if (!content) return;
     const rect = content.getBoundingClientRect();
-    const snapshot = content.cloneNode(true) as HTMLElement;
-    // The copy is visual only and never participates in focus, forms or accessibility.
-    snapshot.inert = true;
-    snapshot.setAttribute('aria-hidden', 'true');
-    snapshot.removeAttribute('id');
-    snapshot.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-    snapshot.querySelectorAll('script, iframe, video, audio').forEach(node => node.remove());
+    const snapshot = transitionSnapshot(content);
     const overlay = document.createElement('div');
     overlay.className = 'mobile-page-transition-snapshot';
     overlay.inert = true;
@@ -138,22 +131,12 @@ export default function MobilePageTransition() {
     const content = document.querySelector<HTMLElement>('.app-content');
     if (!enabled() || !content || !shouldTransitionPage(from, pathname)) { clear(); return; }
     const direction = outgoing?.path === pathname ? outgoing.direction : pageTransitionDirection(from, pathname);
-    const sign = direction === 'forward' ? 1 : -1;
     animations.current.forEach(animation => animation.cancel());
     layer.current?.remove();
-    const options: KeyframeAnimationOptions = {duration, easing: 'ease', fill: 'none'};
-    const incomingAnimation = content.animate([
-      {transform: `translateX(${sign * 100}%)`}, {transform: 'translateX(0)'}
-    ], options);
-    animations.current = [incomingAnimation];
-    if (outgoing?.path === pathname) {
-      layer.current = outgoing.layer;
-      document.body.append(outgoing.layer);
-      animations.current.push(outgoing.layer.animate([
-        {transform: 'translateX(0)'}, {transform: `translateX(${-sign * 100}%)`}
-      ], options));
-    }
-    void incomingAnimation.finished.then(() => clear(), () => {});
+    layer.current = outgoing?.path === pathname ? outgoing.layer : null;
+    if (layer.current) document.body.append(layer.current);
+    animations.current = slidePage(content, layer.current, direction === 'forward');
+    void animations.current[0].finished.then(() => clear(), () => {});
   }, [pathname]);
 
   return null;

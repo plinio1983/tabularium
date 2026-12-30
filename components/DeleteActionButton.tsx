@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 type DeleteActionButtonProps = {
   action: string;
+  method?: 'POST' | 'DELETE';
   confirmMessage: string;
   title?: string;
   ariaLabel?: string;
@@ -14,6 +15,7 @@ type DeleteActionButtonProps = {
 
 export default function DeleteActionButton({
   action,
+  method = 'POST',
   confirmMessage,
   title = 'Elimina',
   ariaLabel = 'Elimina',
@@ -32,9 +34,9 @@ export default function DeleteActionButton({
       const formData = new FormData();
       formData.set('_action', 'delete');
       const response = await fetch(action, {
-        method: 'POST',
-        body: formData,
-        redirect: 'follow'
+        method,
+        body: method === 'POST' ? formData : undefined,
+        redirect: method === 'DELETE' ? 'error' : 'follow',
       });
 
       if (response.redirected && response.url) {

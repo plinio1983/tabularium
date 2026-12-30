@@ -6,7 +6,7 @@ import {exportLabels} from '@/lib/export-labels';
 type ExportRequest = {href: string; ids?: string[]; order?: string[]};
 type Format = 'csv' | 'pdf';
 
-async function requestExport({href, ids, order}: ExportRequest, format: Format | 'count', signal: AbortSignal) {
+async function requestExport({href, ids, order}: ExportRequest, format: Format | 'count', signal?: AbortSignal) {
   const url = new URL(href);
   const orderedSearch = !ids && order?.length && format !== 'count';
   const body = ids || orderedSearch ? new URLSearchParams() : undefined;
@@ -24,6 +24,21 @@ async function requestExport({href, ids, order}: ExportRequest, format: Format |
     throw new Error(result?.error || 'Esportazione non completata. Riprova.');
   }
   return response;
+}
+
+export async function downloadExport(request: ExportRequest, format: Format, signal?: AbortSignal) {
+  const response = await requestExport(request, format, signal);
+  const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1];
+  if (!filename) throw new Error('Download non disponibile. Riprova.');
+  const blob = await response.blob();
+  if (signal?.aborted) return;
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
 export default function ExportDataModal() {
@@ -86,18 +101,8 @@ function ExportDialog({request, close}: {request: ExportRequest; close: () => vo
     setBusy(true);
     setError('');
     try {
-      const response = await requestExport({...request, order: request.order?.length === count ? request.order : undefined}, format, controller.signal);
-      const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1];
-      if (!filename) throw new Error('Download non disponibile. Riprova.');
-      const blob = await response.blob();
+      await downloadExport({...request, order: request.order?.length === count ? request.order : undefined}, format, controller.signal);
       if (controller.signal.aborted) return;
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = filename;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       close();
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Esportazione non completata.');
