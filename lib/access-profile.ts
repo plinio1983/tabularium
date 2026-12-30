@@ -1,5 +1,6 @@
 // Only explicit grants are available to restricted workspace members.
 export const grants = {
+  vatAdjustments: ['Gestione rettifiche IVA', 'Consulta il prospetto IVA e gestisci le riconciliazioni trimestrali delle società assegnate.', '/months/iva'],
   register: ['Inserimento scontrini', 'Registra nuovi scontrini senza accesso automatico allo storico.', '/incomes/cash-register'],
   receiptViewOwn: ['Visualizzazione scontrini propri', 'Consulta gli scontrini inseriti dal tuo account.', '/area/receipts'],
   receiptEditOwn: ['Modifica scontrini propri', 'Correggi gli scontrini inseriti dal tuo account.', '/area/receipts'],

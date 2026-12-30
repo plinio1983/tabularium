@@ -1,6 +1,7 @@
 'use client';
 
-import {useState} from 'react';
+import ExpandableChart, {ChartTitle} from './ExpandableChart';
+import {useState, type CSSProperties} from 'react';
 import Link from 'next/link';
 import MonthlyResultToggle from './MonthlyResultToggle';
 import {monthName} from '@/lib/money';
@@ -13,41 +14,45 @@ export default function PeriodMonthlyMarginChart({data, annual, mode, returnTo}:
     const [net, setNet] = useState(false);
     const results = data.map(({totals}) => net ? totals.utileNetto : totals.utileLordo);
     const barMaximum = Math.max(1, ...data.flatMap(({totals}) => [totals.incassoTotale, totals.speseTotali]));
+    const plotRange = 1 - Math.min(0, ...results) / barMaximum;
     // Negative points extend below the fixed plot. The grid reserves the largest loss in each row.
     const y = (value: number) => `${(1 - value / barMaximum) * 100}%`;
     const barStyle = (amount: number) => ({
         height: `calc(var(--bar-height) * ${amount ? Math.max(0.03, amount / barMaximum) : 0})`,
         minHeight: amount > 0 ? undefined : 0,
     });
-    return <section className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
+    return <ExpandableChart className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
             <div className="quarter-report-trend-heading">
                 <p className="muted">Andamento del periodo</p>
-                <h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA mensile' : 'margine mensile lordo'}</h3>
+                <ChartTitle><h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA mensile' : 'margine mensile lordo'}</h3></ChartTitle>
                 <MonthlyResultToggle net={net} onChange={setNet}/>
             </div>
             <div className="quarter-report-legend" aria-hidden="true"><span className="is-income">Entrate</span><span className="is-expense">Uscite</span></div>
-            <div className="quarter-report-chart">
-                {data.map((item, index) => {
-                    const result = results[index];
-                    return <Link className="quarter-report-month" key={item.month} href={`/months/${item.year}/${item.month}?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`}>
-                        <div className="quarter-report-bars" style={{marginBottom: `calc(var(--bar-height) * var(--trend-space) * ${Math.max(0, -result) / barMaximum})`}} aria-label={`Entrate ${euro(item.totals.incassoTotale, 0)}, uscite ${euro(item.totals.speseTotali, 0)}`}>
-                            <i className="is-income" style={barStyle(item.totals.incassoTotale)}/>
-                            <i className="is-expense" style={barStyle(item.totals.speseTotali)}/>
-                            <svg className="quarter-report-line hidden-desktop" aria-hidden="true">
-                                {index + 1 < results.length && <line className="dashboard-chart-profit-line"
-                                    x1="50%" x2="150%" y1={y(result)} y2={y(results[index + 1])}/>}
-                                <circle className={result < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'}
-                                    cx="50%" cy={y(result)} r="4"/>
-                            </svg>
-                        </div>
-                        <div className="quarter-report-label flex justify-evenly">
-                            <span>{capitalize(monthName(item.month))}</span>
-                            <strong className={result < 0 ? 'is-negative' : 'is-positive'}>{euro(result, 0)}</strong>
-                        </div>
-                    </Link>;
-                })}
+            <div className="quarter-report-scroll">
+                <div className="quarter-report-chart" style={{'--plot-range': plotRange} as CSSProperties}>
+                    {data.map((item, index) => {
+                        const result = results[index];
+                        return <Link className="quarter-report-month" key={item.month} href={`/months/${item.year}/${item.month}?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`}>
+                            <div className="quarter-report-bars" style={{marginBottom: `calc(var(--bar-height) * var(--trend-space) * ${Math.max(0, -result) / barMaximum})`}} aria-label={`Entrate ${euro(item.totals.incassoTotale, 0)}, uscite ${euro(item.totals.speseTotali, 0)}`}>
+                                <i className="is-income" style={barStyle(item.totals.incassoTotale)}/>
+                                <i className="is-expense" style={barStyle(item.totals.speseTotali)}/>
+                                <svg className="quarter-report-line hidden-sm-up" aria-hidden="true">
+                                    {index + 1 < results.length && <line className="dashboard-chart-profit-line"
+                                        x1="50%" x2="150%" y1={y(result)} y2={y(results[index + 1])}/>}
+                                    <circle className={result < 0 ? 'dashboard-chart-profit-point is-negative' : 'dashboard-chart-profit-point'}
+                                        cx="50%" cy={y(result)} r="4"/>
+                                </svg>
+                            </div>
+                            <div className="quarter-report-label flex justify-evenly">
+                                <span className="month-full">{capitalize(monthName(item.month))}</span>
+                                <span className="month-short">{capitalize(monthName(item.month).slice(0, 3))}</span>
+                                <strong className={result < 0 ? 'is-negative' : 'is-positive'}>{euro(result, 0)}</strong>
+                            </div>
+                        </Link>;
+                    })}
+                </div>
             </div>
             {!data.length ? <p className="muted">Nessun dato nel periodo selezionato.</p> : null}
-        </section>;
+        </ExpandableChart>;
 
 }

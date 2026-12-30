@@ -125,6 +125,7 @@ model User {
 }
 
 model Workspace {
+  vatAdjustments VatAdjustment[]
   invitations WorkspaceInvitation[]
   accessProfiles WorkspaceAccessProfile[]
   id        Int      @id @default(autoincrement())
@@ -316,6 +317,7 @@ model AuditLog {
 }
 
 model Company {
+  vatAdjustments VatAdjustment[]
   receivingMethods  CompanyReceivingMethod[]
   proformaCounters ProformaCounter[]
   id                Int                @id @default(autoincrement())
@@ -1051,4 +1053,26 @@ model ProformaCounter {
   lastNumber Int
 
   @@id([companyId, year])
+}
+
+model VatAdjustment {
+  workspace        Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  id               Int       @id @default(autoincrement())
+  companyId        Int
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  workspaceId      Int
+  year             Int
+  quarter          Int
+  calculatedVat    Decimal   @db.Decimal(16, 2)
+  referenceVat     Decimal   @db.Decimal(16, 2)
+  adjustmentAmount Decimal   @db.Decimal(17, 2)
+  notes            String?
+  attachmentName   String?
+  attachment       Bytes?
+  version          Int       @default(1)
+  cancelledAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([workspaceId, companyId, year, quarter])
 }

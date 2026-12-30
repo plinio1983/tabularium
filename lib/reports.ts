@@ -1,3 +1,5 @@
+import {periodAdjustment, vatBalance as adjustedBalance, vatCents, type VatDelta, type VatPeriod} from './vat-adjustment';
+import {activeVatDeltas} from './vat-data';
 import {incomeFiscalAmount, incomeVatAmount} from './cash-register-lines';
 import { prisma } from './prisma';
 import { isExpenseInvoiceNotReceived, remainingToInvoice } from './expense-invoice';
@@ -93,6 +95,7 @@ function periodRecordKey(record: any, kind: 'income' | 'expense') {
 }
 
 type SummaryOptions = {
+  adjustments?: VatDelta[];
   declaredExpensesOnlyForOpenTotals?: boolean;
   fiscalOnly?: boolean;
   fiscalReport?: boolean;
@@ -101,7 +104,7 @@ type SummaryOptions = {
   timeZone?: string;
 };
 
-function computeVatBalance(incomes: any[], expenses: any[], periods?: Array<{ year: number; month: number }>, fiscalReport = false) {
+export function computeVatBalance(incomes: any[], expenses: any[], periods?: Array<{ year: number; month: number }>, fiscalReport = false) {
   const periodKeys = periods?.length ? periods.map(({ year, month }) => periodKey(year, month)) : [];
 
   const incomeVatForKey = (key?: number) => incomes.reduce((sum, income) => {
@@ -135,6 +138,33 @@ function computeVatBalance(incomes: any[], expenses: any[], periods?: Array<{ ye
 }
 
 
+// A zero correction is still a reconciliation. Keep raw amounts for profit and
+// round the VAT liability separately for each quarter, as in the VAT statement.
+function reconciledBalance(base: ReturnType<typeof computeVatBalance>, periods: VatPeriod[],
+  incomes: any[], expenses: any[], options: SummaryOptions, adjustment: number) {
+  const relevant = options.adjustments?.some(delta => periods.some(p =>
+    p.year === delta.year && p.month === delta.quarter * 3));
+  if (!relevant) return base.balance;
+
+  const quarters = new Map<number, VatPeriod[]>();
+  for (const period of periods) {
+    const key = period.year * 4 + fiscalQuarter(period.month);
+    const group = quarters.get(key) ?? [];
+    group.push(period);
+    quarters.set(key, group);
+  }
+  if (quarters.size === 1) return adjustedBalance(base.generated, base.deductible, base.settled, adjustment);
+
+  let cents = vatCents(adjustment);
+  for (const group of quarters.values()) {
+    const records = periodReportRecords(group, incomes, expenses, options.fiscalReport ? 'fiscal' : 'overall',
+      options.timeZone ?? DEFAULT_COMPANY_TIME_ZONE);
+    const vat = computeVatBalance(records.incomes, records.expenses, options.fiscalReport ? undefined : group, options.fiscalReport);
+    cents += vatCents(vat.generated - vat.deductible) - vatCents(vat.settled);
+  }
+  return cents / 100;
+}
+
 function isExpenseOverdue(expense: any) {
   return expenseResidualAmount(expense) > 0;
 }
@@ -167,18 +197,19 @@ function summarizeRecords(incomes: any[], expenses: any[], periods?: Array<{ yea
   }, 0);
   const fattureScaduteCount = openTotalExpenses.reduce((sum, expense) => isExpensePastDue(expense, new Date(), options.timeZone) ? sum + 1 : sum, 0);
 
-  const vatBalance = computeVatBalance(incomes, expenses, periods, options.fiscalReport);
+  const vatBalance = computeVatBalance(incomes, expenses, options.fiscalReport ? undefined : periods, options.fiscalReport);
   const ivaGenerataIncassi = vatBalance.generated;
   const imponibileIncassi = incassoFiscale - ivaGenerataIncassi;
   const ivaVersataSpese = vatBalance.paid;
   const ivaDetraibileSpese = vatBalance.deductible;
   const ivaSaldoVersato = vatBalance.settled;
-  const debitoIva = vatBalance.balance;
+  const rettificaIva = periodAdjustment(periods ?? [], options.adjustments ?? []);
+  const debitoIva = reconciledBalance(vatBalance, periods ?? [], incomes, expenses, options, rettificaIva);
   const utileLordo = incassoTotale - speseTotali;
   // Il saldo IVA è già incluso nelle spese; si sottrae soltanto il debito IVA ancora aperto.
   const utileNetto = options.fiscalReport
     ? incassoTotale - speseTotali - ivaGenerataIncassi + ivaDetraibileSpese
-    : incassoTotale - speseTotali - debitoIva;
+    : incassoTotale - speseTotali - vatBalance.balance;
   // Il saldo IVA non è un costo deducibile. Per le spese fiscali si considera il solo imponibile.
   const utileFiscale = imponibileIncassi - (usciteFiscali - ivaDetraibileSpese);
   const fattureNonInviate = incomes.reduce((sum, income) => {
@@ -197,6 +228,7 @@ function summarizeRecords(incomes: any[], expenses: any[], periods?: Array<{ yea
     nonAccreditato,
     utileLordo,
     debitoIva,
+    rettificaIva,
     utileNetto,
     incassoFiscale,
     imponibileIncassi,
@@ -223,7 +255,8 @@ export async function getPeriodSummary(periods: Array<{ year: number; month: num
   const incomePeriodFilter = options.fiscalOnly
     ? incomePeriodWhere(periods, options.workspaceId, options.companyId)
     : incomePeriodWhereIncludingUncredited(periods, options.workspaceId, options.companyId);
-  const [incomes, expenses] = await Promise.all([
+  const [adjustments, incomes, expenses] = await Promise.all([
+    activeVatDeltas(periods, options.workspaceId, options.companyId),
     prisma.income.findMany({
       where: {...incomePeriodFilter, ...(options.fiscalOnly ? {isFiscal: true} : {})},
       include: {credits: true}
@@ -237,7 +270,7 @@ export async function getPeriodSummary(periods: Array<{ year: number; month: num
     })
   ]);
 
-  return summarizeRecords(incomes, expenses, periods, options);
+  return summarizeRecords(incomes, expenses, periods, {...options, adjustments});
 }
 
 export async function getDashboardCashMonthSummary(year: number, month: number, workspaceId?: number, companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE) {
@@ -315,7 +348,8 @@ export async function getAccountingDashboardReport(
 
   const reportPeriods = reportYears.flatMap(year => Array.from({ length: 12 }, (_, index) => ({ year, month: index + 1 })));
 
-  const [currentFiscalMonth, currentFiscalQuarter, yearIncomes, yearExpenses] = await Promise.all([
+  const [adjustments, currentFiscalMonth, currentFiscalQuarter, yearIncomes, yearExpenses] = await Promise.all([
+    activeVatDeltas(reportPeriods, workspaceId, companyId),
     getPeriodSummary(fiscalMonthPeriods, { declaredExpensesOnlyForOpenTotals: true, workspaceId, companyId, timeZone }),
     getPeriodSummary(fiscalQuarterPeriods, { declaredExpensesOnlyForOpenTotals: true, workspaceId, companyId, timeZone }),
     prisma.income.findMany({ where: incomePeriodWhereIncludingUncredited(reportPeriods, workspaceId, companyId), include: { salesChannelRef: true, customer: true, paymentMethodRef: true, creditBank: true, credits: true } }),
@@ -327,13 +361,13 @@ export async function getAccountingDashboardReport(
     const monthKey = periodKey(reportYear, month);
     const incomes = yearIncomes.filter(income => incomeMatchesPeriod(income, reportYear, month));
     const expenses = yearExpenses.filter(expense => periodKey(expense.year, expense.month) === monthKey);
-    return { year: reportYear, month, totals: summarizeRecords(incomes, expenses, [{ year: reportYear, month }], {timeZone}) };
+    return { year: reportYear, month, totals: summarizeRecords(incomes, expenses, [{ year: reportYear, month }], {timeZone, adjustments}) };
   });
 
   const annualCompletedPeriods = Array.from({ length: annualCompletedThroughMonth }, (_, index) => ({ year: annualYear, month: index + 1 }));
   const yearlyIncomes = yearIncomes.filter(income => annualCompletedPeriods.some(period => incomeMatchesPeriod(income, period.year, period.month)));
   const yearlyExpenses = yearExpenses.filter(expense => expense.year === annualYear && expense.month <= annualCompletedThroughMonth);
-  const totals = summarizeRecords(yearlyIncomes, yearlyExpenses, annualCompletedPeriods, {timeZone});
+  const totals = summarizeRecords(yearlyIncomes, yearlyExpenses, annualCompletedPeriods, {timeZone, adjustments});
 
   const reportYearExpenses = yearExpenses.filter(expense => expense.year === reportYear && expense.month <= reportCompletedThroughMonth);
   const categoryTotalsMap = new Map<string, { name: string; code: string; total: number }>();
@@ -388,7 +422,8 @@ export async function getAccountingDashboardReport(
 
 export async function getPeriodReport(periods: Array<{year: number; month: number}>, workspaceId?: number, mode: 'fiscal' | 'overall' = 'fiscal', companyId?: number, timeZone = DEFAULT_COMPANY_TIME_ZONE, emptyPeriod?: {year: number; month: number}, includeEmployeeNames = false) {
   if (!periods.length) return buildPeriodReport([], [], [], mode, timeZone, emptyPeriod);
-  const [expenses, incomes] = await Promise.all([
+  const [adjustments, expenses, incomes] = await Promise.all([
+    activeVatDeltas(periods, workspaceId, companyId),
     prisma.expense.findMany({
       where: mode === 'fiscal'
         ? {...periodWhere(periods, workspaceId, companyId), AND: [{OR: [{isDeclared: true}, {affectsFiscalProfit: true}, {expenseType: 'VAT_SETTLEMENT'}]}]}
@@ -407,7 +442,7 @@ export async function getPeriodReport(periods: Array<{year: number; month: numbe
     })
   ]);
 
-  return buildPeriodReport(periods, incomes, expenses, mode, timeZone);
+  return buildPeriodReport(periods, incomes, expenses, mode, timeZone, emptyPeriod, adjustments);
 }
 
 // Gli accrediti sono istanti nel fuso aziendale; le date ordine delle spese sono date civili UTC.
@@ -448,15 +483,15 @@ function reportMovements(records: any[], kind: 'income' | 'expense', mode: 'fisc
   }).sort((a, b) => (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0) || a.recordId - b.recordId);
 }
 
-export function buildPeriodReport(periods: Array<{year: number; month: number}>, incomes: any[], expenses: any[], mode: 'fiscal' | 'overall', timeZone = DEFAULT_COMPANY_TIME_ZONE, emptyPeriod?: {year: number; month: number}) {
+export function buildPeriodReport(periods: Array<{year: number; month: number}>, incomes: any[], expenses: any[], mode: 'fiscal' | 'overall', timeZone = DEFAULT_COMPANY_TIME_ZONE, emptyPeriod?: {year: number; month: number}, adjustments: VatDelta[] = []) {
   const firstPeriod = periods[0] ?? emptyPeriod;
   if (!firstPeriod) throw new Error('At least one report period is required.');
   const records = periodReportRecords(periods, incomes, expenses, mode, timeZone);
-  const options = {timeZone, fiscalReport: mode === 'fiscal', fiscalOnly: mode === 'fiscal'};
-  const summary = summarizeRecords(records.incomes, records.expenses, mode === 'overall' ? periods : undefined, options);
+  const options = {timeZone, adjustments, fiscalReport: mode === 'fiscal', fiscalOnly: mode === 'fiscal'};
+  const summary = summarizeRecords(records.incomes, records.expenses, periods, options);
   const monthlyBreakdown = periods.map(period => {
     const monthRecords = periodReportRecords([period], incomes, expenses, mode, timeZone);
-    return {...period, totals: summarizeRecords(monthRecords.incomes, monthRecords.expenses, mode === 'overall' ? [period] : undefined, options)};
+    return {...period, totals: summarizeRecords(monthRecords.incomes, monthRecords.expenses, [period], options)};
   });
   const costExpenses = mode === 'fiscal' ? records.expenses.filter(expenseAffectsFiscalProfit) : records.expenses;
   return {

@@ -5,6 +5,7 @@ export async function getReportDataYears(workspaceId: number, companyId: number,
   const rows = await prisma.$queryRaw<Array<{year: number}>>`
     SELECT year FROM (
       SELECT year FROM "Expense" WHERE "workspaceId" = ${workspaceId} AND "companyId" = ${companyId}
+      UNION SELECT year FROM "VatAdjustment" WHERE "workspaceId" = ${workspaceId} AND "companyId" = ${companyId}
       UNION SELECT extract(year FROM "receivedDate")::int FROM "Expense" WHERE "workspaceId" = ${workspaceId} AND "companyId" = ${companyId}
       UNION SELECT "billingYear" FROM "Income" WHERE "workspaceId" = ${workspaceId} AND "companyId" = ${companyId}
       UNION SELECT extract(year FROM "orderDate")::int FROM "Income" WHERE "workspaceId" = ${workspaceId} AND "companyId" = ${companyId}

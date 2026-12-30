@@ -1,3 +1,5 @@
+import {dashboardVatChecks} from '@/lib/vat-reconciliation';
+import {vatBalance, vatCents} from '@/lib/vat-adjustment';
 import InfoHint from '@/components/InfoHint';
 import DashboardSearch from '@/components/DashboardSearch';
 import type {ReactNode} from 'react';
@@ -1259,20 +1261,25 @@ function CashScheduleChart({items, year}: { items: CashScheduleItem[]; year: num
     </section>;
 }
 
-function VatSituationCard({months, year}: { months: DashboardMonth[]; year: number }) {
+function VatSituationCard({months, year, checks}: { months: DashboardMonth[]; year: number; checks: Awaited<ReturnType<typeof dashboardVatChecks>> }) {
+    const reviews = checks.filter(check => check.changed);
     const quarters = [0, 1, 2, 3].map(index => {
         const quarterMonths = months.filter(month => Math.floor((month.month - 1) / 3) === index);
-        const generated = quarterMonths.reduce((sum, month) => sum + month.totals.ivaGenerataIncassi, 0);
-        const deductible = quarterMonths.reduce((sum, month) => sum + month.totals.ivaDetraibileSpese, 0);
+        // A reconciled quarter uses the same fiscal basis as Report → IVA.
+        const check = quarterMonths.length === 3 ? checks.find(c => c.year === year && c.quarter === index + 1) : undefined;
+        const generated = check?.generated ?? quarterMonths.reduce((sum, month) => sum + month.totals.ivaGenerataIncassi, 0);
+        const deductible = check?.deductible ?? quarterMonths.reduce((sum, month) => sum + month.totals.ivaDetraibileSpese, 0);
         const settled = quarterMonths.reduce((sum, month) => sum + month.totals.ivaSaldoVersato, 0);
-        return {index, generated, deductible, settled, balance: generated - deductible - settled};
+        const adjustment = quarterMonths.reduce((sum, month) => sum + month.totals.rettificaIva, 0);
+        return {index, generated, deductible, settled, adjustment, balance: vatBalance(generated, deductible, settled, adjustment)};
     });
     let runningBalance = 0;
     const rows = quarters.map(quarter => ({...quarter, progressive: runningBalance += quarter.balance}));
     const generated = rows.reduce((sum, quarter) => sum + quarter.generated, 0);
     const deductible = rows.reduce((sum, quarter) => sum + quarter.deductible, 0);
     const settled = rows.reduce((sum, quarter) => sum + quarter.settled, 0);
-    const balance = generated - deductible - settled;
+    const adjustment = rows.reduce((sum, row) => sum + vatCents(row.adjustment), 0) / 100;
+    const balance = rows.reduce((sum, row) => sum + vatCents(row.balance), 0) / 100;
     const fiscalIncome = months.reduce((sum, month) => sum + month.totals.incassoFiscale, 0);
     const effectiveRate = fiscalIncome ? generated / fiscalIncome * 100 : 0;
     const maxValue = Math.max(...rows.flatMap(row => [row.generated, row.deductible, row.settled]), 1);
@@ -1286,11 +1293,20 @@ function VatSituationCard({months, year}: { months: DashboardMonth[]; year: numb
                 {balance > 0 ? 'A debito' : balance < 0 ? 'A credito' : 'In equilibrio'}
             </span></div>
         </div>
+        {reviews.length > 0 && <div className="vat-alert">
+            <strong>Rettifiche IVA da verificare</strong>
+            {reviews.map(q => <Link key={q.year + '-' + q.quarter} href={`/months/${q.year}/${q.quarter * 3}?mode=vat&period=quarter&includeCurrentMonth=1#rettifica-${q.quarter}`}>
+                {q.quarter}° trimestre {q.year} · Verifica →
+            </Link>)}
+        </div>}
+        {checks.some(check => check.year === year && check.quarter * 3 <= months.length) &&
+            <p className="muted">Per i trimestri riconciliati il saldo usa i valori di competenza del report IVA.</p>}
         <div className="vat-kpi-grid">
-            <div><span>IVA generata</span><strong>{chartEuro(generated)}</strong></div>
-            <div><span>IVA detraibile</span><strong>{chartEuro(deductible)}</strong></div>
-            <div><span>IVA già liquidata</span><strong>{chartEuro(settled)}</strong></div>
-            <div className="is-primary"><span>Saldo IVA stimato</span><strong>{chartEuro(balance)}</strong></div>
+            <div><span>IVA generata</span><strong>{euro(generated)}</strong></div>
+            <div><span>IVA detraibile</span><strong>{euro(deductible)}</strong></div>
+            <div><span>IVA già liquidata</span><strong>{euro(settled)}</strong></div>
+            {adjustment !== 0 && <div><span>Rettifiche IVA</span><strong>{euro(adjustment)}</strong></div>}
+            <div className="is-primary"><span>Saldo IVA stimato</span><strong>{euro(balance)}</strong></div>
             <div><span>Incidenza su incasso fiscale</span><strong>{effectiveRate.toFixed(1)}%</strong></div>
         </div>
         <div className="vat-quarter-chart">
@@ -1307,7 +1323,8 @@ function VatSituationCard({months, year}: { months: DashboardMonth[]; year: numb
                     </i>
                 </div>
                 <strong>T{row.index + 1}</strong>
-                <small className={moneyTone(row.balance)}>Saldo {chartEuro(row.balance)}</small>
+                {row.adjustment !== 0 && <small>Rettifica {euro(row.adjustment)}</small>}
+                <small className={moneyTone(row.balance)}>Saldo {euro(row.balance)}</small>
             </div>)}
         </div>
         <div className="dashboard-chart-legend vat-chart-legend">
@@ -1440,7 +1457,8 @@ export default async function Dashboard({searchParams}: {
     const trendQuarterPeriods = fiscalQuarterMonthsByIndex(selectedTrendQuarter.year, selectedTrendQuarter.quarterIndex);
     const scheduleFrom = new Date(Date.UTC(annualYear, 0, 1));
     const scheduleTo = new Date(Date.UTC(annualYear + 1, 0, 1));
-    const [report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses, salesChannels, customers, dataYears] = await Promise.all([
+    const [vatChecks, report, monthlyTrendTotals, quarterlyTrendTotals, expenseCategories, banks, paymentMethods, suppliers, pendingIncomes, pendingExpenses, salesChannels, customers, dataYears] = await Promise.all([
+        dashboardVatChecks({workspaceId: current.workspace.id, companyId: current.company.id}),
         getAccountingDashboardReport(reportYear, now, selectedMonth, selectedQuarter, annualYear, current.workspace.id, current.company.id, current.company.timeZone),
         getDashboardCashMonthSummary(selectedTrendMonth.year, selectedTrendMonth.month, current.workspace.id, current.company.id, current.company.timeZone),
         getDashboardCashPeriodSummary(trendQuarterPeriods, current.workspace.id, current.company.id, current.company.timeZone),
@@ -1695,7 +1713,7 @@ export default async function Dashboard({searchParams}: {
             <div className="dashboard-report-charts">
                 <div className="dashboard-insights-grid">
                     <CashScheduleChart items={cashSchedule} year={report.annualYear}/>
-                    <VatSituationCard months={completedReportMonths} year={report.annualYear}/>
+                    <VatSituationCard checks={vatChecks} months={completedReportMonths} year={report.annualYear}/>
                 </div>
             </div>
         </div>

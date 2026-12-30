@@ -115,7 +115,7 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
     );
   }
 
-  return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section hidden-mobile">
+  return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section hidden-sm-down">
     <div className="monthly-economic-heading">
       <h2>Entrate, uscite e utile per mese</h2>
       {data.length > 0 && <MonthlyResultToggle net={net} onChange={setNet}/>}

@@ -1937,7 +1937,7 @@
 }
 
 @media (max-width: 900px) {
-  body > .mobile-form-sticky-actions {
+  :is(body, dialog) > .mobile-form-sticky-actions {
     position: fixed !important;
     left: 10px !important;
     right: 10px !important;
@@ -1989,7 +1989,7 @@
     }
   }
 
-  body > .mobile-form-sticky-actions,
+  :is(body, dialog) > .mobile-form-sticky-actions,
   .expense-wizard-footer > .mobile-form-sticky-actions {
     display: flex !important;
     flex-direction: column;

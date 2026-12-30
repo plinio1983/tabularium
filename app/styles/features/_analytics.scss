@@ -1817,7 +1817,7 @@ html, body {
       background-size: 100% 50%;
     }
 
-    .income-channel-comparison-chart.hidden-desktop + .income-channel-comparison-chart {
+    .income-channel-comparison-chart.hidden-sm-up + .income-channel-comparison-chart {
       border-top: 1px solid var(--line);
     }
   }
@@ -3601,7 +3601,7 @@ html, body {
 
 .monthly-profit-comparison-axis {
   position: relative;
-  height: 10px;
+  height: 14px;
   overflow: hidden;
   border-radius: 99px;
   background: #eef2f7;
@@ -6432,24 +6432,38 @@ html, body {
   position: relative;
   isolation: isolate;
 
-  &:has(> .trend-mode-button:nth-child(3)) {
-    --switch-count: 3;
+  @for $i from 2 through 6 {
+    &:has(> .trend-mode-button:nth-child(#{$i}):last-child) {
+      --switch-count: #{$i};
+    }
+
+    &:has(> .trend-mode-button:nth-child(#{$i}).is-active) {
+      --switch-position: #{$i - 1};
+    }
   }
 
-  &:has(> .trend-mode-button:nth-child(4)) {
-    --switch-count: 4;
-  }
+  &.segmented-switch {
+    --switch-gap: 0px;
+    --switch-radius: 9px;
+    gap: var(--switch-gap);
+    border: 0;
+    border-radius: 12px;
+    background: #e9eef6;
 
-  &:has(> .trend-mode-button:nth-child(2).is-active) {
-    --switch-position: 1;
-  }
+    &::before {
+      background: white;
+      box-shadow: 0 1px 4px #0f172a20;
+    }
 
-  &:has(> .trend-mode-button:nth-child(3).is-active) {
-    --switch-position: 2;
-  }
-
-  &:has(> .trend-mode-button:nth-child(4).is-active) {
-    --switch-position: 3;
+    > .trend-mode-button {
+      min-width: 0;
+      min-height: 38px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: inherit;
+      &.is-active { color: #1d4ed8; }
+    }
   }
 
   &::before {
@@ -6487,6 +6501,7 @@ html, body {
   }
 }
 
+.report-sliding-toggle.segmented-switch,
 .report-sliding-toggle.chart-mode-toggle {
   display: grid;
   grid-template-columns: repeat(var(--switch-count), minmax(0, 1fr));
@@ -6497,16 +6512,6 @@ html, body {
   }
 
   &.income-channel-period-toggle {
-    --switch-count: 5;
-
-    &:has(> :nth-child(4).is-active) {
-      --switch-position: 3;
-    }
-
-    &:has(> :nth-child(5).is-active) {
-      --switch-position: 4;
-    }
-
     > .trend-mode-button {
       padding-inline: 0;
       font-size: 12px;
@@ -6830,6 +6835,10 @@ html, body {
     > div:first-child {
       flex-grow: 0;
     }
+  }
+
+  .month-report-page .fiscal-non-fiscal-overview .card-heading-row > .badge {
+    align-self: flex-end;
   }
 }
 

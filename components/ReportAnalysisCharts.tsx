@@ -59,7 +59,7 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
     const groupedData = groupedChartData(data);
     const totalImpact = incomeTotal ? total / incomeTotal * 100 : 0;
     const totalImpactTone = totalImpact > 100 ? 'is-critical' : totalImpact > 75 ? 'is-warning' : 'is-ok';
-    return <section className="card dashboard-composition-card">
+    return <section className="card dashboard-composition-card" aria-label="Composizione e impatto delle spese">
         <div className="card-heading-row">
             <div>
                 <h2>Composizione e impatto delle spese</h2>
@@ -167,7 +167,7 @@ export function FiscalNonFiscalOverview({totals, year, periods, periodType}: {
         }
     ];
 
-    return <section className="card fiscal-non-fiscal-overview">
+    return <section className="card fiscal-non-fiscal-overview" aria-label="Panoramica fiscale e non fiscale">
         <div className="card-heading-row">
             <div>
                 <h2>Panoramica fiscale e non fiscale</h2>
@@ -285,7 +285,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
         };
     };
 
-    return <section className="card dashboard-insight-card monthly-profit-comparison-card report-monthly-analysis">
+    return <section className="card dashboard-insight-card monthly-profit-comparison-card report-monthly-analysis" aria-label="Andamento e report mensile">
         <div className="card-heading-row">
             <div>
                 <h2>Andamento e report mensile</h2>

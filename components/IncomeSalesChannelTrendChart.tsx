@@ -1,8 +1,9 @@
 "use client";
 
+import ExpandableChart, {ChartExpanded, ChartTitle} from './ExpandableChart';
 import InfoHint from '@/components/InfoHint';
 import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
-import {useEffect, useMemo, useState} from 'react';
+import {useContext, useEffect, useLayoutEffect, useMemo, useState} from 'react';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 import Link from 'next/link';
 import {reportChartMonthHref, type ReportChartPeriod} from '@/lib/report-analysis';
@@ -39,6 +40,18 @@ function ChannelComparisonPlot({buckets, series, channelColors, mode, selectedIn
   onTogglePin: (index: number) => void;
 }) {
   const scrollRef = useRecentChartScroll(`${buckets[0]?.from}-${buckets.at(-1)?.to}`);
+  const expanded = useContext(ChartExpanded);
+  const [size, setSize] = useState<{width: number; height: number} | null>(null);
+  useLayoutEffect(() => {
+    if (!expanded || !scrollRef.current) return;
+    // The dialog can be rotated. Measure the plot in its own coordinate system.
+    const observer = new ResizeObserver(([{contentRect: {width, height}}]) => {
+      if (width && height) setSize({width, height});
+    });
+    observer.observe(scrollRef.current);
+    return () => observer.disconnect();
+  }, [expanded, scrollRef]);
+
   const values = series.flatMap(channel => channel.points.flatMap(point => {
     const value = mode === 'amount' ? point.amount : point.indexValue;
     return value === null ? [] : [value];
@@ -50,8 +63,9 @@ function ChannelComparisonPlot({buckets, series, channelColors, mode, selectedIn
   const ticks = Array.from({length: 5}, (_, index) => domain.min + range * index / 4).reverse();
 
   function renderRow(row: IncomeChannelTrendMonth[], start: number, mobile: boolean) {
-    const width = mobile ? 360 : Math.max(920, row.length * 76);
-    const height = mobile ? 186 : 330;
+    const width = expanded ? Math.max(size?.width ?? 0, 102 + row.length * 36)
+      : mobile ? 360 : Math.max(920, row.length * 76);
+    const height = size?.height ?? (mobile ? 186 : 330);
     const left = mobile ? 74 : 72;
     const right = mobile ? 28 : 24;
     const top = mobile ? 16 : 24;
@@ -63,7 +77,7 @@ function ChannelComparisonPlot({buckets, series, channelColors, mode, selectedIn
     const selectedX = selectedIndex !== null && selectedIndex >= start && selectedIndex < start + row.length
       ? x(selectedIndex - start) : null;
 
-    return <svg key={start} className={`income-channel-comparison-chart ${mobile ? 'hidden-desktop' : 'hidden-mobile'}`}
+    return <svg key={start} className={`income-channel-comparison-chart ${expanded ? '' : mobile ? 'hidden-sm-up' : 'hidden-sm-down'}`}
          viewBox={`0 0 ${width} ${height}`} style={{minWidth: mobile ? 0 : width}} role="img"
          aria-label={`Confronto degli incassi per canale, ${mode === 'amount' ? 'importi in euro' : 'indice base 100'}`}>
       {ticks.map(tick => <g key={tick}>
@@ -101,8 +115,8 @@ function ChannelComparisonPlot({buckets, series, channelColors, mode, selectedIn
   }
 
   return <div ref={scrollRef} className="income-channel-comparison-scroll">
-    {renderRow(buckets, 0, false)}
-    {Array.from({length: Math.ceil(buckets.length / 3)}, (_, index) => {
+    {renderRow(buckets, 0, expanded)}
+    {!expanded && Array.from({length: Math.ceil(buckets.length / 3)}, (_, index) => {
       const start = index * 3;
       return renderRow(buckets.slice(start, start + 3), start, true);
     })}
@@ -197,9 +211,9 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
     setSelectedBucketIndex(index);
   }
 
-  return <section id="incassi" className="income-channel-trend-card sales-channel-report dashboard-anchor-section" aria-labelledby="income-channel-trend-title">
+  return <ExpandableChart enabled={!!reportPeriod} id="incassi" className="income-channel-trend-card sales-channel-report dashboard-anchor-section" aria-labelledby="income-channel-trend-title">
     <div className="income-channel-trend-heading">
-      <div><div className="info-title-row"><h2 id="income-channel-trend-title">Andamento incassi per canale di vendita</h2><InfoHint compactOnly title="Confronto dei canali di vendita">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Entrate fiscali per mese di fatturazione.' : 'Accrediti effettivi per mese, coerenti con il totale del report.') : 'Confronto mensile degli incassi registrati per data di accredito.'}</InfoHint></div><p className="muted info-hint-desktop-text">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Entrate fiscali per mese di fatturazione.' : 'Accrediti effettivi per mese, coerenti con il totale del report.') : 'Confronto mensile degli incassi registrati per data di accredito.'}</p></div>
+      <div><ChartTitle><div className="info-title-row"><h2 id="income-channel-trend-title">Andamento incassi per canale di vendita</h2><InfoHint compactOnly title="Confronto dei canali di vendita">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Entrate fiscali per mese di fatturazione.' : 'Accrediti effettivi per mese, coerenti con il totale del report.') : 'Confronto mensile degli incassi registrati per data di accredito.'}</InfoHint></div></ChartTitle><p className="muted info-hint-desktop-text">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Entrate fiscali per mese di fatturazione.' : 'Accrediti effettivi per mese, coerenti con il totale del report.') : 'Confronto mensile degli incassi registrati per data di accredito.'}</p></div>
       <div className="income-channel-trend-controls">
         <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle" role="group" aria-label="Visualizzazione grafico">
           <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>Totale</button>
@@ -265,5 +279,5 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
           <span className="income-trend-percent">{channel.share.toFixed(1)}%</span>
         </div>)}
       </div>
-  </section>;
+  </ExpandableChart>;
 }

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
+import * as vatAdjustment from '../lib/vat-adjustment';
 import * as expensePayments from '../lib/expense-payments';
 
 const require = createRequire(import.meta.url);
@@ -31,7 +32,7 @@ function route(file: string, db: Record<string, unknown>, denied = false, extra:
     ...extra,
   };
   const exports: Record<string, (...args: any[]) => Promise<Response>> = {};
-  runInNewContext(compiled, {exports, require: (name: string) => mocks[name] ?? require(name), URL, Response, Error, Uint8Array});
+  runInNewContext(compiled, {exports, require: (name: string) => mocks[name] ?? require(name), URL, Response, Error, Uint8Array, File});
   return exports;
 }
 
@@ -94,4 +95,41 @@ test('creazione spesa: banca di altro workspace rifiutata prima di salvare', asy
   assert.equal(writes, 0);
   assert.equal((await route('app/api/expenses/route.ts', db, true).POST(request())).status, 403);
   assert.equal(writes, 0);
+});
+
+test('rettifiche IVA: allegato limitato alla società attiva, salvataggio solo con anteprima aggiornata', async () => {
+  const file = 'app/api/vat-adjustments/route.ts';
+  const dependencies = {
+    '@/lib/vat-adjustment': vatAdjustment,
+    '@/lib/company-time': {yearMonthInTimeZone: () => ({year: 2026, month: 6})},
+    '@/lib/vat-reconciliation': {fiscalQuarterValues: async () => [{calculated: 22000, settled: 20555}]},
+  };
+  const writes: any[] = [];
+  const vatAdjustmentTable = {
+    findFirst: async ({where}: any) => {
+      assert.equal(where.id, 9);
+      assert.equal(where.workspaceId, current.workspace.id);
+      assert.equal(where.companyId, current.company.id);
+      return null;
+    },
+    findUnique: async () => null,
+    create: async ({data}: any) => {writes.push(data); return {...data, id: 9, version: 1};},
+  };
+  const db = {vatAdjustment: vatAdjustmentTable, $transaction: (fn: Function) => fn({vatAdjustment: vatAdjustmentTable})};
+  const url = 'http://localhost/api/vat-adjustments?id=9';
+  const post = (changes = {}) => new Request(url, {method: 'POST', headers: {'x-vat-form': '1'},
+    body: new URLSearchParams({companyId: '3', year: '2025', quarter: '1', version: '0', operation: 'save',
+      calculated: '22000', settled: '20555', direction: 'debit', amount: '205,55', ...changes})});
+  const denied = route(file, db, true, dependencies);
+  assert.equal((await denied.GET(new Request(url))).status, 403);
+  assert.equal((await denied.POST(post())).status, 403);
+  const api = route(file, db, false, dependencies);
+  assert.equal((await api.GET(new Request(url))).status, 404);
+  for (const change of [{companyId: '4'}, {version: '1'}, {calculated: '22001'}, {settled: '0'}]) {
+    assert.equal((await api.POST(post(change))).status, 409);
+  }
+  assert.equal(writes.length, 0);
+  assert.equal((await api.POST(post())).status, 200);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].adjustmentAmount, -14.45);
 });

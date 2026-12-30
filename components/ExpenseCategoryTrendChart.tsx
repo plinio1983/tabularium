@@ -1,5 +1,6 @@
 "use client";
 
+import ExpandableChart, {ChartTitle} from './ExpandableChart';
 import {useMemo, useState} from 'react';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 import {expenseChartColors as colors} from '@/lib/expense-chart-colors';
@@ -49,9 +50,9 @@ export default function ExpenseCategoryTrendChart({data, reportPeriod}: {data: I
   const leading = periodCategories[0];
   const peak = buckets.reduce<(typeof buckets)[number] | null>((best, bucket) => !best || bucket.total > best.total ? bucket : best, null);
 
-  return <section id="spese" className="income-channel-trend-card expense-category-trend-card dashboard-anchor-section" aria-labelledby="expense-category-trend-title">
+  return <ExpandableChart enabled={!!reportPeriod} id="spese" className="income-channel-trend-card expense-category-trend-card dashboard-anchor-section" aria-labelledby="expense-category-trend-title">
     <div className="income-channel-trend-heading">
-      <div><h2 id="expense-category-trend-title">Andamento spese per categoria</h2><p className="muted">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Costi fiscali per mese di fatturazione.' : 'Pagamenti effettivi per mese, coerenti con il totale del report.') : 'Confronto degli importi registrati per data della spesa.'}</p></div>
+      <div><ChartTitle><h2 id="expense-category-trend-title">Andamento spese per categoria</h2></ChartTitle><p className="muted">{reportPeriod ? (reportPeriod.mode === 'fiscal' ? 'Costi fiscali per mese di fatturazione.' : 'Pagamenti effettivi per mese, coerenti con il totale del report.') : 'Confronto degli importi registrati per data della spesa.'}</p></div>
       <div className="income-channel-trend-controls">
         <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle" role="group" aria-label="Visualizzazione grafico spese">
           <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>Totale</button>
@@ -81,5 +82,5 @@ export default function ExpenseCategoryTrendChart({data, reportPeriod}: {data: I
       </div>
     </div>
     {view === 'categories' ? <div className="income-channel-trend-legend" aria-label="Legenda categorie spese">{periodCategories.map(category => <div key={category.id}><span style={{background: seriesColors.get(category.id)}}/><strong>{category.icon ?? '•'} {category.name}</strong><small>{money.format(category.total)} · {periodTotal ? (category.total / periodTotal * 100).toFixed(1) : '0.0'}%</small></div>)}</div> : null}
-  </section>;
+  </ExpandableChart>;
 }

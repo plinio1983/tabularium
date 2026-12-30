@@ -42,7 +42,8 @@ export default function MobileFormStickyActions({
 
     useLayoutEffect(() => {
         const modal = anchorRef.current?.closest<HTMLElement>(".edit-expense-client-modal.app-wizard-modal");
-        setHost(modal ?? document.body);
+        // Controls outside a native modal dialog are inert while it is open.
+        setHost(modal ?? anchorRef.current?.closest("dialog") ?? document.body);
         if (!modal) return;
 
         // Android can settle the visible area after opening, before any input is focused.
@@ -140,7 +141,7 @@ export default function MobileFormStickyActions({
 
     return <>
         <span ref={anchorRef} className="mobile-form-sticky-actions-anchor" aria-hidden="true"/>
-        {host && createPortal(host === document.body ? actions : (
+        {host && createPortal(host === document.body || host.tagName === "DIALOG" ? actions : (
             <div className="expense-wizard-footer" onMouseDown={event => event.stopPropagation()}>
                 {actions}
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import {useRef, useState, useLayoutEffect, type PointerEvent} from 'react';
+import {ChartCloseButton, ExpandIcon} from './ExpandableChart';
+import {useRef, useState, useLayoutEffect, type PointerEvent, type ReactNode} from 'react';
 import type {DailyReceiptTrend} from '@/lib/cash-register-trend';
 import {euro} from '@/lib/money';
 
@@ -43,8 +44,13 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
   const date = new Intl.DateTimeFormat('it-IT', annual ? {month: 'short'} :
     quarterly ? {day: '2-digit', month: '2-digit'} : {day: '2-digit'});
 
-  function select(event: PointerEvent<SVGSVGElement>) {
-    const offset = event.clientX - event.currentTarget.getBoundingClientRect().left;
+  // Project touch coordinates onto the SVG axes, including the landscape rotation.
+  function position(event: PointerEvent<SVGSVGElement>) {
+    const matrix = event.currentTarget.getScreenCTM();
+    return matrix && new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  }
+
+  function select(offset: number) {
     const nearest = Math.max(0, Math.min(last, Math.round((offset - start) / step)));
     if (nearest !== index) onSelect(nearest);
   }
@@ -56,15 +62,19 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
         gesture.current = null;
         return;
       }
+      const point = position(event);
+      if (!point) return;
       event.currentTarget.setPointerCapture(event.pointerId);
-      gesture.current = {x: event.clientX, y: event.clientY, dragging: false};
+      gesture.current = {x: point.x, y: point.y, dragging: false};
     }}
     onPointerMove={event => {
       const start = gesture.current;
       if (!event.isPrimary || !start) return;
+      const point = position(event);
+      if (!point) return;
       if (!start.dragging) {
-        const dx = Math.abs(event.clientX - start.x);
-        const dy = Math.abs(event.clientY - start.y);
+        const dx = Math.abs(point.x - start.x);
+        const dy = Math.abs(point.y - start.y);
         if (Math.max(dx, dy) < 5) return;
         if (dy > dx) {
           gesture.current = null;
@@ -72,10 +82,11 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
         }
         start.dragging = true;
       }
-      select(event);
+      select(point.x);
     }}
     onPointerUp={event => {
-      if (event.isPrimary && gesture.current) select(event);
+      const point = position(event);
+      if (event.isPrimary && gesture.current && point) select(point.x);
       gesture.current = null;
     }}
     onLostPointerCapture={event => {
@@ -104,16 +115,14 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
   </svg>;
 }
 
-export default function MobileReceiptTrend(props: Props) {
+function ReceiptChart(props: Props) {
   const {points, index, annual, onSelect} = props;
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [expanded, setExpanded] = useState(false);
   const point = points[index];
   const unit = annual ? 'Mese' : 'Giorno';
   const date = new Intl.DateTimeFormat('it-IT', annual ? {month: 'long', year: 'numeric'} :
     {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(point.day + 'T12:00:00'));
 
-  const chart = <>
+  return <>
     <Plot {...props}/>
     <div className="cash-register-trend-selection" aria-live="polite" aria-atomic="true">
       <div className="receipt-mobile-date">
@@ -126,23 +135,35 @@ export default function MobileReceiptTrend(props: Props) {
       <div><span>Ticket medio</span><strong>{point.count ? euro(point.average) : '—'}</strong></div>
     </div>
   </>;
+}
+
+export default function MobileReceiptTrend({headerActions, emptyMessage, ...props}: Props & {
+  headerActions?: ReactNode; emptyMessage?: string;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const chart = props.points.length ? <ReceiptChart {...props}/> : null;
 
   return <>
-    <div className="receipt-mobile">
-      <button className="receipt-expand" type="button" onClick={() => {
+    {chart && <div className="receipt-mobile">
+      <button className="receipt-expand" type="button" aria-haspopup="dialog" onClick={() => {
         setExpanded(true);
         dialog.current?.showModal();
       }}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/>
-        </svg>
+        <ExpandIcon/>
         Ingrandisci
       </button>
       {chart}
-    </div>
-    <dialog ref={dialog} className="receipt-mobile receipt-expanded" aria-label="Andamento scontrini" onClose={() => setExpanded(false)}>
-      <header><strong>Andamento scontrini</strong><button type="button" onClick={() => dialog.current?.close()}>Chiudi</button></header>
-      {expanded && chart}
+    </div>}
+    <dialog ref={dialog} className="report-chart-dialog receipt-mobile receipt-expanded" aria-label="Andamento scontrini" onClose={() => setExpanded(false)}>
+      {expanded && <>
+        <header>
+          <strong>Andamento scontrini</strong>
+          {headerActions}
+          <ChartCloseButton/>
+        </header>
+        {chart ?? <div className="record-empty-state">{emptyMessage}</div>}
+      </>}
     </dialog>
   </>;
 }

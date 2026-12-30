@@ -1,3 +1,5 @@
+import {vatQuarters} from '@/lib/vat-reconciliation';
+import {allows} from '@/lib/access-profile';
 import ReportReceiptTrendChart from '@/components/ReportReceiptTrendChart';
 import {getReportDataYears} from '@/lib/report-data-years';
 import {buildReportReceiptTrend} from '@/lib/report-analysis';
@@ -51,7 +53,6 @@ const monthNavLabels = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 
 const monthSelectLabels = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 
 export default async function MonthPage({params, searchParams}: { params: Promise<{ year: string; month: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
-    const current = await requireWorkspace('/months');
     const resolvedParams = await params;
     const query = (await searchParams) ?? {};
     const year = Number(resolvedParams.year);
@@ -61,6 +62,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const quarter = Math.floor((month - 1) / 3) + 1;
     const rawMode = Array.isArray(query.mode) ? query.mode[0] : query.mode;
     const view = rawMode === 'vat' || rawMode === 'fiscal' ? rawMode : 'overall';
+    const current = await requireWorkspace(view === 'vat' ? '/months/iva' : '/months');
     const mode = view === 'overall' ? 'overall' : 'fiscal';
     const rawComparisonKind = Array.isArray(query.compare) ? query.compare[0] : query.compare;
     const comparisonKind: MonthComparisonKind = rawComparisonKind === 'year' || rawComparisonKind === 'custom'
@@ -77,12 +79,35 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const {selectedPeriods, reportPeriods, canIncludeCurrentMonth, includeCurrentMonth} = selectReportPeriods({
         year, month, type: periodType, includeCurrentMonth: rawIncludeCurrentMonth === '1'
     }, now, current.company.timeZone);
+    const restricted = current.membership.accessProfileId != null;
+    const canAdjust = restricted ? allows(current.membership, 'vatAdjustments') : current.membership.role === 'OWNER';
+    const closingQuarters = reportPeriods.filter(p => p.month % 3 === 0 && p.year * 12 + p.month <= currentPeriod.year * 12 + currentPeriod.month)
+        .map(p => p.month / 3);
+    const reconciliation = view === 'vat' ? vatQuarters({workspaceId: current.workspace.id, companyId: current.company.id}, year, closingQuarters, canAdjust) : Promise.resolve([]);
+    if (restricted) {
+        const [vat, quarters] = await Promise.all([
+            getPeriodReport(reportPeriods, current.workspace.id, 'fiscal', current.company.id, current.company.timeZone, {year, month}),
+            reconciliation,
+        ]);
+        return <div className="grid month-report-page">
+            <nav className="actions-row">
+                <Link href="/area">← Area personale</Link>
+                <Link href={`/months/${year - 1}/1?mode=vat&period=year`}>‹ {year - 1}</Link>
+                <strong>Report IVA {year}</strong>
+                {year < currentPeriod.year && <Link href={`/months/${year + 1}/1?mode=vat&period=year`}>{year + 1} ›</Link>}
+            </nav>
+            {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? 'Escludi' : 'Includi'} il mese corrente</Link>}
+            {reportPeriods.length ? <PeriodVatOverview restricted months={vat.monthlyBreakdown} quarters={quarters} periodType={periodType}/>
+                : <p>Nessun mese concluso nel periodo.</p>}
+        </div>;
+    }
     const lastReportPeriod = reportPeriods.at(-1);
     const currentYear = currentPeriod.year;
     const currentMonth = currentPeriod.month;
     const showEmployees = view !== 'vat' && current.membership.accessProfileId == null && hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
     const comparisonPeriods = impactComparisonPeriods(reportPeriods, periodType, comparedPeriod);
-    const [report, comparisonReport, categories, banks, paymentMethods, suppliers, expenseYearBounds, incomeYearBounds, paymentYearBounds, creditYearBounds, dataYears] = await Promise.all([
+    const [quarters, report, comparisonReport, categories, banks, paymentMethods, suppliers, expenseYearBounds, incomeYearBounds, paymentYearBounds, creditYearBounds, dataYears] = await Promise.all([
+        reconciliation,
         getPeriodReport(reportPeriods, current.workspace.id, mode, current.company.id, current.company.timeZone, {year, month}, showEmployees),
         view !== 'vat' && comparisonPeriods.length ? getPeriodReport(comparisonPeriods, current.workspace.id, mode, current.company.id, current.company.timeZone) : Promise.resolve(null),
         prisma.expenseCategory.findMany({where: {workspaceId: current.workspace.id}, orderBy: {id: 'asc'}}),
@@ -198,7 +223,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const reportDescription = view === 'vat'
                 ? 'IVA generata, IVA detraibile e versamenti del periodo di competenza.'
                 : mode === 'overall'
-                ? 'Incassi e spese del periodo contabile, inclusi gli incassi ancora da accreditare e le spese ancora da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA.'
+                ? 'Incassi e spese del periodo contabile, inclusi gli incassi ancora da accreditare e le spese ancora da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA prima delle rettifiche.'
                 : 'Entrate e uscite fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA; i versamenti IVA sono separati dai costi.';
 
     const reportContent = <div className="grid month-report-page">
@@ -289,7 +314,6 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     : 'Nessun mese concluso nel periodo.'}</span>
                 {canIncludeCurrentMonth ? <ReportCurrentMonthSwitch checked={includeCurrentMonth}/> : null}
             </div> : null}
-            <p className="muted info-hint-desktop-text">{reportDescription}</p>
             {view !== 'vat' && <>
                 <div className={`month-report-metrics month-report-metrics-${mode}`}>
                     {metrics.map(metric => <article className={`profitability-summary-kpi ${metric.className}`} key={metric.label}>
@@ -309,7 +333,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         </section>
 
         {view === 'vat' ? (
-            reportPeriods.length > 0 ? <PeriodVatOverview
+            reportPeriods.length > 0 ? <PeriodVatOverview quarters={quarters}
                 months={report.monthlyBreakdown}
                 includeCurrentMonth={includeCurrentMonth}
                 returnTo={currentReportHref}
@@ -331,6 +355,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     <dl className="month-report-summary-grid">
                         <div><dt>IVA vendite</dt><dd>{euroInt(report.totals.vatToPay)}</dd></div>
                         <div><dt>IVA detraibile sulle spese</dt><dd>{euroInt(report.totals.totalVatOnExpenses)}</dd></div>
+                        {report.summary.rettificaIva !== 0 && <div><dt>Rettifica IVA</dt><dd>{euroInt(report.summary.rettificaIva)}</dd></div>}
                         <div><dt>Versamenti IVA registrati</dt><dd>{euroInt(report.totals.paidVat)}</dd></div>
                         <div><dt>{report.totals.remainingVat > 0 ? 'Saldo IVA a debito' : report.totals.remainingVat < 0 ? 'Saldo IVA a credito' : 'Saldo IVA'}</dt><dd>{euroInt(Math.abs(report.totals.remainingVat))}</dd></div>
                     </dl>

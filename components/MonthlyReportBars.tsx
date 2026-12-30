@@ -1,5 +1,6 @@
 'use client';
 
+import ExpandableChart, {ChartTitle} from './ExpandableChart';
 import {useState} from 'react';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
@@ -30,9 +31,9 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
   const total = visible.reduce((sum, item) => sum + item.total, 0);
   const max = Math.max(...visible.map(item => Math.abs(item.total)), 1);
 
-  return <section className={`income-channel-trend-card ${expense ? 'expense-category-trend-card' : ''}`} aria-label={expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}>
+  return <ExpandableChart className={`income-channel-trend-card ${expense ? 'expense-category-trend-card' : ''}`} aria-label={expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}>
     <div className="income-channel-trend-heading">
-      <div><h2>{expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}</h2>
+      <div><ChartTitle><h2>{expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}</h2></ChartTitle>
         <p className="muted">{expense ? 'Importo complessivo per categoria del mese, incluse le spese ancora da saldare.' : 'Importo complessivo per canale del mese, inclusi gli incassi ancora da accreditare.'}</p>
       </div>
       {expense ? <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
@@ -59,5 +60,5 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
       </div>
     </div> : <p className="muted">{data.length ? 'Nessuna voce selezionata. Modifica i filtri per mostrare il grafico.' : 'Nessun movimento nel mese selezionato.'}</p>}
     {filterOpen ? <IncomeChannelFilterModal kind={kind} channels={data} selected={selected} onApply={setCategories} onClose={() => setFilterOpen(false)}/> : null}
-  </section>;
+  </ExpandableChart>;
 }

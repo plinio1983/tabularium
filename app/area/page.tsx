@@ -1,3 +1,4 @@
+import {yearMonthInTimeZone} from '@/lib/company-time';
 import {redirect} from 'next/navigation';
 import {requireWorkspace} from '@/lib/auth';
 import {allows,grants,grantKeys,requiresView} from '@/lib/access-profile';
@@ -21,7 +22,7 @@ export default async function Area() {
       </form>}
     </section>
     <nav className="permissions-grid" aria-label="Funzioni disponibili">
-      {links.map(key=><a className="card" key={key} href={grants[key][2]}>
+      {links.map(key=><a className="card" key={key} href={key === "vatAdjustments" ? `/months/${yearMonthInTimeZone(company.timeZone).year}/1?mode=vat&period=year` : grants[key][2]}>
         <strong>{titles[key] ?? grants[key][0]} →</strong>
         <small>{key==='register' ? 'Inserisci un nuovo scontrino.' : key==='receiptViewOwn' || key==='receiptViewOthers'
           ? grantKeys.filter(k=>k.startsWith('receipt') && allows(membership,k)).map(k=>grants[k][0]).join(' · ')

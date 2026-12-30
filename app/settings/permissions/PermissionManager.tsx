@@ -18,6 +18,7 @@ type Data = {profiles:Profile[]; members:Member[]; companies:Company[]};
 type Editor = {kind:'profile'; profile?:CountedProfile; invite?:boolean} | {kind:'user'|'suspend'; member?:Member};
 const roles:Record<string,string> = {OWNER:'Proprietario',ADMIN:'Amministratore',VIEWER:'Lettore',ACCOUNTANT:'Contabile'};
 const groups:[string,Grant[]][] = [
+  ['Report IVA',['vatAdjustments']],
   ['Registratore di cassa',['register','receiptViewOwn','receiptEditOwn','receiptDeleteOwn','receiptViewOthers','receiptEditOthers','receiptDeleteOthers']],
   ['Tracking prodotti',['tracking','trackingCreate','trackingEdit','trackingDelete']],
   ['Liste in sola lettura',['expenses','incomes','recurringExpenses','recurringIncomes','clients','suppliers']],

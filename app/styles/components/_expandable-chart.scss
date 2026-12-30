@@ -1,0 +1,234 @@
+.chart-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-width: 0;
+  > :first-child { max-width: 100%; }
+}
+
+button.chart-expand-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 0;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: #1d4ed8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  &:hover { text-decoration: underline; }
+}
+
+body:has(.report-chart-dialog[open]) { overflow: hidden; }
+
+.report-chart-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0 clamp(12px, 2vw, 36px) 24px;
+  border: 0;
+  background: white;
+  color: inherit;
+  overscroll-behavior: contain;
+
+  .chart-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding-block: 4px;
+    background: white;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .income-channel-month { grid-template-rows: 24px clamp(280px, 48dvh, 640px) auto auto; }
+  .income-channel-total-bar, .income-channel-stacked-bar { width: min(72px, 80%); }
+}
+
+.quarter-report-label .month-short { display: none; }
+
+// Keep the full timeline along the long edge in either orientation.
+:is(.quarter-report-trend, .income-channel-trend-card.dashboard-anchor-section) .report-chart-dialog[open],
+.receipt-expanded[open] {
+  --short-edge: 100dvh;
+  box-sizing: border-box;
+  width: 100dvw;
+  gap: 6px 16px;
+  padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+
+  @media (orientation: portrait) {
+    --short-edge: 100dvw;
+    width: 100dvh;
+    height: 100dvw;
+    transform-origin: top left;
+    transform: translateX(100dvw) rotate(90deg);
+    padding-inline: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  }
+
+  &:not(.receipt-expanded) { grid-template-columns: minmax(0, 1fr) auto; }
+  .chart-dialog-actions { grid-area: close; padding: 0; border: 0; }
+}
+
+.quarter-report-trend .report-chart-dialog[open] {
+  grid-template-areas: "heading close" "legend legend" "plot plot";
+  .quarter-report-trend-heading {
+    grid-area: heading;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    p { display: none; }
+    h3 { font-size: 16px; }
+    .quarter-report-result-toggle { flex: 0 0 164px; margin: 0; }
+  }
+  .quarter-report-legend { grid-area: legend; }
+  .quarter-report-scroll {
+    grid-area: plot;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+  }
+  .quarter-report-chart {
+    width: max-content;
+    min-width: 100%;
+    box-sizing: border-box;
+    --month-gap: 4px;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    padding-inline: calc(var(--month-gap) / 2);
+    padding-block: 4px;
+  }
+  .quarter-report-month {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    min-width: max-content;
+    gap: 6px;
+  }
+  .quarter-report-bars {
+    --trend-space: 1;
+    --bar-height: max(55px, (var(--short-edge) - 164px) / var(--plot-range));
+    --plot-padding: 6px;
+    --plot-bottom: 6px;
+    gap: 3px;
+  }
+  .quarter-report-line.hidden-sm-up { display: block !important; }
+  .quarter-report-month .dashboard-chart-profit-line { display: inline; }
+  .quarter-report-label {
+    flex-direction: column;
+    text-align: center;
+    font-size: 12px;
+    white-space: nowrap;
+    strong { font-size: 12px; }
+  }
+}
+
+.year-report-trend .report-chart-dialog[open] {
+  .month-full { display: none; }
+  .month-short { display: block; }
+}
+
+// A phone turned sideways can exceed the desktop breakpoint.
+@media (orientation: landscape) and (pointer: coarse) and (hover: none) and (max-height: 500px) {
+  :is(.quarter-report-trend, .income-channel-trend-card.dashboard-anchor-section) .chart-expand-action.hidden-sm-up { display: flex !important; }
+}
+
+.income-channel-trend-card.dashboard-anchor-section .report-chart-dialog[open] {
+  grid-template-areas: "heading close" "controls units" "plot plot" "legend legend";
+  grid-template-rows: auto auto minmax(130px, 1fr) auto;
+  column-gap: 8px;
+
+  .income-channel-trend-heading { display: contents; }
+  .income-channel-trend-heading > :first-child { grid-area: heading; align-self: center; }
+  .income-channel-trend-heading h2 { font-size: 16px; }
+  .income-channel-trend-kpis, .income-channel-trend-heading p, .info-hint-desktop-text, .info-hint-trigger { display: none; }
+  .chart-dialog-actions { justify-self: end; }
+  .income-channel-trend-controls {
+    grid-area: controls;
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: start;
+    min-width: 0;
+  }
+  .trend-mode-toggle { width: 184px; flex: 0 1 184px; }
+  .trend-mode-button { padding-inline: 2px; font-size: 13px; }
+  .income-channel-filter-trigger { padding-inline: 8px; font-size: 13px; gap: 4px; }
+  .income-channel-comparison-toolbar {
+    grid-area: units;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+
+  .income-channel-trend-scroll, .income-channel-comparison-wrap {
+    grid-area: plot;
+    min-height: 0;
+  }
+  .income-channel-comparison-scroll { height: 100%; }
+  .income-channel-comparison-chart { min-width: 0; }
+  .income-channel-comparison-empty { min-height: 0; padding: 24px; }
+  .income-channel-trend-plot {
+    box-sizing: border-box;
+    height: 100%;
+    width: max-content;
+    min-width: 100%;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 6px;
+    padding: 6px;
+  }
+  .income-channel-month {
+    min-width: max-content;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .income-channel-month-value { font-size: 12px; }
+  .income-channel-trend-legend {
+    grid-area: legend;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    > div { display: flex; flex: none; width: auto; padding: 5px 8px; }
+    strong { white-space: nowrap; }
+    small, .income-channel-item-values, .income-trend-percent { display: none; }
+  }
+}
+
+.expense-category-trend-card.dashboard-anchor-section .report-chart-dialog[open] {
+  grid-template-areas: "heading controls close" "plot plot plot" "legend legend legend";
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(130px, 1fr) auto;
+  .trend-mode-toggle { width: 218px; flex-basis: 218px; }
+}
+
+// The channel picker is a separate native dialog mounted on the document body.
+body:has(.sales-channel-report .report-chart-dialog[open], .receipt-expanded[open]) .income-channel-filter-dialog[open] {
+  .income-channel-filter-content { max-height: calc(min(100dvw, 100dvh) - 36px); }
+  .income-channel-filter-heading, .income-channel-filter-footer,
+  .income-channel-filter-options { padding: 6px 16px; }
+  .income-channel-filter-toolbar { padding-block: 2px; }
+  .income-channel-filter-heading p, .income-channel-filter-eyebrow { display: none; }
+
+  @media (orientation: portrait) {
+    inset: 50% auto auto 50%;
+    margin: 0;
+    transform: translate(-50%, -50%) rotate(90deg);
+    width: min(520px, 95dvh);
+    max-width: none;
+  }
+}

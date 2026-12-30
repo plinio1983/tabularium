@@ -71,8 +71,9 @@ export default function CashRegisterReceiptTrendChart({points, annual = false, q
         <div><span>{annual ? 'Mese migliore' : 'Giorno migliore'}</span><strong>{totals.best?.count ? dayLabel(totals.best.day, annual ? {month: 'short'} : {day: '2-digit', month: 'short'}) : '—'}</strong></div>
     </div>
 
+    <MobileReceiptTrend points={points} annual={annual} quarterly={quarterly} index={selectedIndex}
+      onSelect={setSelectedIndex} headerActions={headerActions} emptyMessage={emptyMessage}/>
     {points.length ? <>
-      <MobileReceiptTrend points={points} annual={annual} quarterly={quarterly} index={selectedIndex} onSelect={setSelectedIndex}/>
       <div ref={scrollRef} className="cash-register-trend-chart-scroll">
         <svg className={`cash-register-trend-chart${quarterly ? ' is-quarter' : ''}`} viewBox={`0 0 ${width} ${height}`} role="img"
              style={quarterly ? {minWidth: width} : undefined}
