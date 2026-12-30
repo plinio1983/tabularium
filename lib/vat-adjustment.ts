@@ -1,7 +1,7 @@
 export type VatPeriod = {year: number; month: number};
 export type VatDelta = {year: number; quarter: number; adjustmentAmount: number};
 export type VatRevision = {
-  date: string; author: string; action: string; reference: number; calculated: number;
+  date: string; author: string; action: string; reference: number; calculated: number; settled?: number;
   notes: string; attachmentName: string | null;
 };
 export type VatEntry = {
@@ -17,10 +17,17 @@ export function vatCents(value: number) {
   return Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-8);
 }
 
-export function parseVatReference(input: string, credit: boolean) {
+export function parseVatReference(input: string) {
   const clean = input.trim().replace(/^(\d{1,3}(?:\.\d{3})+)(?=,|$)/, match => match.replaceAll('.', ''));
   if (!/^\d{1,12}([,.]\d{1,2})?$/.test(clean)) return null;
-  return vatCents(Number(clean.replace(',', '.'))) * (credit ? -1 : 1);
+  return vatCents(Number(clean.replace(',', '.')));
+}
+
+// All amounts are cents. Store the pre-payment reference so later payments
+// reduce the balance without changing the saved adjustment.
+export function reconcileVat(calculated: number, settled: number, target: number) {
+  const adjustment = target - (calculated - settled);
+  return {adjustment, reference: calculated + adjustment};
 }
 
 export function periodAdjustment(periods: VatPeriod[], deltas: VatDelta[]) {

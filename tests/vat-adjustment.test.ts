@@ -2,18 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {allowedPage, allows} from '../lib/access-profile';
 import {buildPeriodReport, fiscalQuarterMonths} from '../lib/reports';
-import {parseVatReference, periodAdjustment, vatBalance, vatCents, vatDrift, type VatQuarter} from '../lib/vat-adjustment';
+import {parseVatReference, periodAdjustment, reconcileVat, vatBalance, vatCents, vatDrift, type VatQuarter} from '../lib/vat-adjustment';
 
 const periods = fiscalQuarterMonths(2025, 3);
 const adjustment = {year: 2025, quarter: 1, adjustmentAmount: -14.45};
 const income = {id: 1, billingYear: 2025, billingMonth: 2, amount: 1220, isFiscal: true, vatRate: 22, credits: []};
 const payment = {id: 1, year: 2025, month: 3, expenseType: 'VAT_SETTLEMENT', amount: 205.55, payments: [{amount: 205.55}]};
 
-test('rettifica IVA in centesimi, importi italiani, credito e importi non validi', () => {
-  assert.equal(parseVatReference('5.245,32', false), 524532);
-  assert.equal(parseVatReference('5245.32', true), -524532);
-  assert.equal(parseVatReference('0', false), 0);
-  for (const bad of ['', '-10', '1,234', '3.2.1', 'Infinity', '1e3']) assert.equal(parseVatReference(bad, false), null);
+test('rettifica IVA in centesimi, importi F24 italiani e importi non validi', () => {
+  assert.equal(parseVatReference('5.245,32'), 524532);
+  assert.equal(parseVatReference('5245.32'), 524532);
+  assert.equal(parseVatReference('0'), 0);
+  for (const bad of ['', '-10', '1,234', '3.2.1', 'Infinity', '1e3']) assert.equal(parseVatReference(bad), null);
   assert.equal(vatCents(-1.005), -101);
   assert.equal(vatBalance(8500, 3200, 5245.32, -54.68), 0);
   assert.equal(vatBalance(8500, 3200, 0, 65.80), 5365.8);
@@ -76,3 +76,27 @@ for (const mode of ['overall', 'fiscal'] as const) {
     }
   });
 }
+
+test('secondo trimestre: il saldo comunicato è al netto dei versamenti e la rettifica resta fissa', () => {
+  const q2 = fiscalQuarterMonths(2025, 6);
+  const invoices = [{...income, billingMonth: 5, amount: 24124.56}];
+  const target = parseVatReference('3.000,00')!;
+  const {reference, adjustment} = reconcileVat(435033, 100000, target);
+  assert.equal(reference, 400000);
+  assert.equal(adjustment, -35033);
+  const delta = {year: 2025, quarter: 2, adjustmentAmount: adjustment / 100};
+  const remaining = (paid: number, adjustments: typeof delta[]) => buildPeriodReport(q2, invoices,
+    [{...payment, month: 6, amount: paid, payments: [{amount: paid}]}], 'fiscal', 'Europe/Rome', undefined, adjustments).totals.remainingVat;
+  assert.equal(vatCents(remaining(1000, [])), 335033);
+  assert.equal(remaining(1000, [delta]), 3000);
+  assert.equal(remaining(1800, [delta]), 2200);
+  assert.equal(remaining(4000, [delta]), 0);
+  assert.equal(reconcileVat(435033, 180000, reference - 180000).adjustment, adjustment);
+});
+
+test('il segno della rettifica dipende dalla differenza tra importo F24 e residuo', () => {
+  assert.equal(reconcileVat(435033, 100000, parseVatReference('3500')!).adjustment, 14967);
+  assert.equal(reconcileVat(435033, 100000, 0).adjustment, -335033);
+  assert.equal(reconcileVat(50000, 60000, 0).adjustment, 10000);
+  assert.equal(reconcileVat(435033, 0, 300000).adjustment, -135033);
+});

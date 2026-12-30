@@ -58,7 +58,7 @@ export async function vatQuarters(scope: Scope, year: number, quarters: number[]
   return values.map(value => {
     const record = entries.find(e => e.quarter === value.quarter);
     const history = logs.filter(log => log.entityId === String(record?.id)).map(log => ({
-      ...log.metadata as Pick<VatRevision, 'reference'|'calculated'|'notes'|'attachmentName'>,
+      ...log.metadata as Pick<VatRevision, 'reference'|'calculated'|'settled'|'notes'|'attachmentName'>,
       author: log.user.name || log.user.email, date: log.createdAt.toISOString(), action: log.action,
     }));
     return {...value, companyId: scope.companyId, editable, entry: record ? {

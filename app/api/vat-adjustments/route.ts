@@ -2,7 +2,7 @@ import {getWorkspaceApiAccess} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
 import {writeAuditLog} from '@/lib/audit';
 import {yearMonthInTimeZone} from '@/lib/company-time';
-import {parseVatReference, vatCents} from '@/lib/vat-adjustment';
+import {parseVatReference, reconcileVat, vatCents} from '@/lib/vat-adjustment';
 import {fiscalQuarterValues} from '@/lib/vat-reconciliation';
 import {z} from 'zod';
 
@@ -15,7 +15,8 @@ const fields = z.object({
   calculated: z.coerce.number().int().safe(),
   settled: z.coerce.number().int().safe(),
   operation: z.enum(['save', 'cancel', 'restore']),
-  direction: z.enum(['credit', 'debit']).optional(),
+  // Reject credit submissions from older forms instead of treating them as amounts due.
+  direction: z.literal('debit').optional(),
   amount: z.string().max(24).optional(),
   notes: z.string().trim().max(2000).optional(),
   remove: z.literal('yes').optional(),
@@ -40,17 +41,18 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await getWorkspaceApiAccess(['OWNER'], 'vatAdjustments');
   if (!auth.ok) return error(auth.error, auth.status);
-  if (request.headers.get('x-vat-form') !== '1') return error('Richiesta non valida', 403);
+  if (request.headers.get('x-vat-form') === '1') return error('Il modulo IVA è cambiato. Ricarica il report prima di procedere.', 409);
+  if (request.headers.get('x-vat-form') !== '2') return error('Richiesta non valida', 403);
   const {company, workspace, user} = auth.current;
   const form = await request.formData().catch(() => null);
   const parsed = fields.safeParse(form && Object.fromEntries(form));
   if (!form || !parsed.success) return error('Controlla i dati della rettifica.');
-  const {year, quarter, version, calculated, settled, operation, direction, amount, notes, remove} = parsed.data;
+  const {year, quarter, version, calculated, settled, operation, amount, notes, remove} = parsed.data;
   if (company.id !== parsed.data.companyId) return error('Società cambiata. Ricarica il report.', 409);
   const now = yearMonthInTimeZone(company.timeZone);
   if (year * 12 + quarter * 3 > now.year * 12 + now.month) return error('Trimestre non ancora disponibile.');
-  const reference = parseVatReference(amount ?? '', direction === 'credit');
-  if (operation === 'save' && (reference === null || !direction)) return error('Indica un importo valido con al massimo due decimali.');
+  const target = parseVatReference(amount ?? '');
+  if (operation === 'save' && target === null) return error('Inserisci un importo positivo o zero con al massimo due decimali.');
   const file = form.get('attachment');
   let upload: {attachmentName: string; attachment: Uint8Array<ArrayBuffer>} | undefined;
   if (operation === 'save' && file instanceof File && file.size) {
@@ -70,9 +72,10 @@ export async function POST(request: Request) {
           Boolean(current?.cancelledAt) !== (operation === 'restore')) return conflict();
       const [actual] = await fiscalQuarterValues(tx, scope, [key]);
       if (actual.calculated !== calculated || actual.settled !== settled) return conflict();
+      const {reference, adjustment} = reconcileVat(actual.calculated, actual.settled, target ?? 0);
       const data = {
-        calculatedVat: actual.calculated / 100, referenceVat: (reference ?? 0) / 100,
-        adjustmentAmount: ((reference ?? 0) - actual.calculated) / 100, notes: notes || null,
+        calculatedVat: actual.calculated / 100, referenceVat: reference / 100,
+        adjustmentAmount: adjustment / 100, notes: notes || null,
         ...(upload ?? (remove ? {attachment: null, attachmentName: null} : {})),
       };
       const record = current ? await tx.vatAdjustment.update({
@@ -82,7 +85,8 @@ export async function POST(request: Request) {
       }) : await tx.vatAdjustment.create({data: {...key, ...data}, omit: {attachment: true}});
       await writeAuditLog({workspaceId: workspace.id, userId: user.id, entityType: 'VatAdjustment', entityId: record.id,
         action: operation === 'save' ? current ? 'UPDATE' : 'CREATE' : operation === 'cancel' ? 'CANCEL' : 'RESTORE',
-        metadata: {...key, version: record.version, calculated: vatCents(Number(record.calculatedVat)),
+        metadata: {...key, version: record.version, ...(operation === 'save' ? {settled: actual.settled} : {}),
+          calculated: vatCents(Number(record.calculatedVat)),
           reference: vatCents(Number(record.referenceVat)), notes: record.notes ?? '', attachmentName: record.attachmentName},
         request}, tx);
       return Response.json({ok: true});

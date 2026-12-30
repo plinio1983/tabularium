@@ -117,9 +117,9 @@ test('rettifiche IVA: allegato limitato alla società attiva, salvataggio solo c
   };
   const db = {vatAdjustment: vatAdjustmentTable, $transaction: (fn: Function) => fn({vatAdjustment: vatAdjustmentTable})};
   const url = 'http://localhost/api/vat-adjustments?id=9';
-  const post = (changes = {}) => new Request(url, {method: 'POST', headers: {'x-vat-form': '1'},
+  const post = (changes = {}, revision = '2') => new Request(url, {method: 'POST', headers: {'x-vat-form': revision},
     body: new URLSearchParams({companyId: '3', year: '2025', quarter: '1', version: '0', operation: 'save',
-      calculated: '22000', settled: '20555', direction: 'debit', amount: '205,55', ...changes})});
+      calculated: '22000', settled: '20555', amount: '0', ...changes})});
   const denied = route(file, db, true, dependencies);
   assert.equal((await denied.GET(new Request(url))).status, 403);
   assert.equal((await denied.POST(post())).status, 403);
@@ -132,4 +132,12 @@ test('rettifiche IVA: allegato limitato alla società attiva, salvataggio solo c
   assert.equal((await api.POST(post())).status, 200);
   assert.equal(writes.length, 1);
   assert.equal(writes[0].adjustmentAmount, -14.45);
+  assert.equal(writes[0].referenceVat, 205.55);
+  assert.equal((await api.POST(post({amount: '205,55'}, '1'))).status, 409);
+  assert.equal((await api.POST(post({amount: '10'}))).status, 200);
+  assert.equal(writes[1].adjustmentAmount, -4.45);
+  assert.equal(writes[1].referenceVat, 215.55);
+  assert.equal((await api.POST(post({amount: '-10'}))).status, 400);
+  assert.equal((await api.POST(post({amount: '10', direction: 'credit'}))).status, 400);
+  assert.equal(writes.length, 2);
 });
