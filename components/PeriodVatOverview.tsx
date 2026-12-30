@@ -1,5 +1,4 @@
 import ExpandableChart, {ChartTitle} from './ExpandableChart';
-import ReportChartViewer from './ReportChartViewer';
 import VatAdjustment from './VatAdjustment';
 import {vatQuarterSummary, vatBalance, vatCents, type VatQuarter} from '@/lib/vat-adjustment';
 import Link from 'next/link';
@@ -83,87 +82,82 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
   const effectiveRate = totals.fiscalIncome ? totals.generated / totals.fiscalIncome * 100 : 0;
   const periodLabel = periodType === 'month' ? 'mese selezionato' : periodType === 'quarter' ? 'trimestre selezionato' : 'anno selezionato';
 
-  const first = months[0];
-  const label = periodType === 'year' ? first.year : periodType === 'quarter'
-    ? `${Math.ceil(first.month / 3)}° trimestre ${first.year}` : `${monthLabel(first.month)} ${first.year}`;
   const reconciliations = quarters.filter(q => q.editable || (q.entry && !q.entry.cancelled));
 
-  return <ReportChartViewer key={label} label={`${label} · IVA`}>
-    <section id="iva" className="card report-vat-statement">
-      <ExpandableChart chart="vatSummary" className="grid">
-        <header className="report-vat-statement-heading">
-          <div><span className="report-vat-eyebrow">Prospetto fiscale</span><ChartTitle><h2>Situazione IVA</h2></ChartTitle><p className="muted">Movimenti di competenza del {periodLabel}.</p></div>
-          <div className={`report-vat-balance ${balance > 0 ? 'is-debit' : balance < 0 ? 'is-credit' : ''}`}>
-            <span>{balance > 0 ? 'Saldo a debito' : balance < 0 ? 'Saldo a credito' : 'Saldo in equilibrio'}</span><strong>{euro(balance)}</strong>
-          </div>
-        </header>
+  return <section id="iva" className="card report-vat-statement">
+    <ExpandableChart chart="vatSummary" className="grid">
+      <header className="report-vat-statement-heading">
+        <div><span className="report-vat-eyebrow">Prospetto fiscale</span><ChartTitle><h2>Situazione IVA</h2></ChartTitle><p className="muted">Movimenti di competenza del {periodLabel}.</p></div>
+        <div className={`report-vat-balance ${balance > 0 ? 'is-debit' : balance < 0 ? 'is-credit' : ''}`}>
+          <span>{balance > 0 ? 'Saldo a debito' : balance < 0 ? 'Saldo a credito' : 'Saldo in equilibrio'}</span><strong>{euro(balance)}</strong>
+        </div>
+      </header>
 
-        <div className="report-vat-foundation">
-          <div><span>Entrate fiscali</span><strong>{euro(totals.fiscalIncome)}</strong><small>Importi IVA inclusa</small></div>
-          <div><span>Imponibile</span><strong>{euro(totals.taxableIncome)}</strong><small>Entrate fiscali al netto dell’IVA</small></div>
-          <div><span>Aliquota effettiva</span><strong>{effectiveRate.toFixed(1).replace('.', ',')}%</strong><small>IVA generata sulle entrate fiscali</small></div>
-        </div>
-      </ExpandableChart>
-      <ExpandableChart chart="vatBalance" showTitle>
-        <div className={'report-vat-equation' + (adjusted ? ' with-adjustment' : '')}>
-          <div className="is-generated"><span>IVA generata</span><strong>{euro(totals.generated)}</strong></div><b aria-hidden="true">−</b>
-          <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(totals.deductible)}</strong></div><b aria-hidden="true">{adjusted ? '+' : '−'}</b>
-          {adjusted && <><div className="is-adjustment"><span>Rettifica IVA trimestrale</span><strong>{euro(totals.adjustment)}</strong></div><b aria-hidden="true">−</b></>}
-          <div className="is-settled"><span>IVA già liquidata</span><strong>{euro(totals.settled)}</strong></div><b aria-hidden="true">=</b>
-          <div className="is-balance"><span>{adjusted ? 'Saldo rettificato' : 'Saldo stimato'}</span><strong className={moneyTone(balance)}>{euro(balance)}</strong></div>
-        </div>
-      </ExpandableChart>
-      {periodType !== 'year' && quarters.map(editor)}
-      {periodType === 'month' && !quarters.length && <Link href={`/months/${months[0].year}/${months[0].month}?mode=vat&period=quarter&includeCurrentMonth=1#iva`}>Apri il trimestre per la rettifica IVA →</Link>}
-      {periodType !== 'month' && <>
-        <ExpandableChart chart="vatDetails" showTitle presentation={<div className="report-table-scroll">
-          <table><thead><tr><th>Periodo</th><th>Generata</th><th>Detraibile</th>{adjusted && <th>Rettifica</th>}<th>Liquidata</th><th>Saldo</th><th>Progressivo</th></tr></thead>
-            <tbody>{rows.map(row => <tr key={row.key}>
-              <th>{row.label}</th><td>{euro(row.generated)}</td><td>{euro(row.deductible)}</td>
-              {adjusted && <td>{euro(row.adjustment)}</td>}<td>{euro(row.settled)}</td>
-              <td className={moneyTone(row.balance)}>{euro(row.balance)}</td><td>{euro(row.progressive)}</td>
-            </tr>)}</tbody>
-          </table>
-          <p className="muted report-vat-note">Il progressivo esclude i crediti IVA dei periodi precedenti.</p>
-        </div>}>
-          <div className="report-vat-periods-heading"><h3>Dettaglio per {periodType === 'quarter' ? 'mese' : 'trimestre'}</h3><p className="muted">Composizione del saldo e progressivo nel periodo selezionato.</p></div>
-        </ExpandableChart>
-        <div className="report-vat-period-list" role="list">
-          {rows.map(row => <article className="report-vat-period" role="listitem" key={row.key}>
-            <header>
-              <div><span>Periodo</span><h4>{row.label}</h4></div>
-              <div className={moneyTone(row.balance, 'report-vat-period-balance')}><span>{row.balance > 0 ? 'A debito' : row.balance < 0 ? 'A credito' : 'In equilibrio'}</span><strong>{euro(row.balance)}</strong></div>
-            </header>
-            <div className="report-vat-period-values">
-              <div><span>Entrate fiscali</span><strong>{euro(row.fiscalIncome)}</strong></div>
-              <div><span>Imponibile</span><strong>{euro(row.taxableIncome)}</strong></div>
-              <div className="is-generated"><span>IVA generata</span><strong>{euro(row.generated)}</strong></div>
-              <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(row.deductible)}</strong></div>
-              {row.adjustment !== 0 && <div><span>Rettifica IVA</span><strong>{euro(row.adjustment)}</strong></div>}
-              <div className="is-settled"><span>IVA liquidata</span><strong>{euro(row.settled)}</strong></div>
-            </div>
-            {periodType === 'year' && quarters.filter(q => q.quarter === Math.ceil(row.to.month / 3)).map(editor)}
-            <footer>
-              {!restricted && <nav aria-label={`Movimenti ${row.label}`}><Link href={periodHref('/incomes', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi entrate</Link><Link href={periodHref('/expenses', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi spese</Link></nav>}
-              <div><span>Progressivo</span><strong className={moneyTone(row.progressive)}>{euro(row.progressive)}</strong></div>
-            </footer>
-          </article>)}
-        </div>
-        <p className="muted report-vat-note">Il progressivo considera soltanto i movimenti del periodo selezionato e non eventuali crediti IVA provenienti da periodi precedenti.</p>
-      </>}
-      {reconciliations.length > 0 && <ExpandableChart hidden chart="vatReconciliation" showTitle presentation={<div className="report-table-scroll">
-        <table><thead><tr><th>Trimestre</th><th>Stato</th><th>Prima della rettifica</th><th>Rettifica</th><th>Residuo</th></tr></thead>
-          <tbody>{reconciliations.map(q => {
-            const {active, drift, residual, adjustment, balance} = vatQuarterSummary(q);
-            const status = drift ? 'Da verificare' : active ? 'Riconciliato' : q.entry ? 'Annullata' : '—';
-            return <tr key={q.quarter}>
-              <th>{q.quarter}° {q.year}</th><td>{status}</td><td>{euro(residual / 100)}</td>
-              <td>{active ? euro(adjustment / 100) : '—'}</td>
-              <td className={moneyTone(balance)}>{euro(balance / 100)}</td>
-            </tr>;
-          })}</tbody>
+      <div className="report-vat-foundation">
+        <div><span>Entrate fiscali</span><strong>{euro(totals.fiscalIncome)}</strong><small>Importi IVA inclusa</small></div>
+        <div><span>Imponibile</span><strong>{euro(totals.taxableIncome)}</strong><small>Entrate fiscali al netto dell’IVA</small></div>
+        <div><span>Aliquota effettiva</span><strong>{effectiveRate.toFixed(1).replace('.', ',')}%</strong><small>IVA generata sulle entrate fiscali</small></div>
+      </div>
+    </ExpandableChart>
+    <ExpandableChart chart="vatBalance" showTitle>
+      <div className={'report-vat-equation' + (adjusted ? ' with-adjustment' : '')}>
+        <div className="is-generated"><span>IVA generata</span><strong>{euro(totals.generated)}</strong></div><b aria-hidden="true">−</b>
+        <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(totals.deductible)}</strong></div><b aria-hidden="true">{adjusted ? '+' : '−'}</b>
+        {adjusted && <><div className="is-adjustment"><span>Rettifica IVA trimestrale</span><strong>{euro(totals.adjustment)}</strong></div><b aria-hidden="true">−</b></>}
+        <div className="is-settled"><span>IVA già liquidata</span><strong>{euro(totals.settled)}</strong></div><b aria-hidden="true">=</b>
+        <div className="is-balance"><span>{adjusted ? 'Saldo rettificato' : 'Saldo stimato'}</span><strong className={moneyTone(balance)}>{euro(balance)}</strong></div>
+      </div>
+    </ExpandableChart>
+    {periodType !== 'year' && quarters.map(editor)}
+    {periodType === 'month' && !quarters.length && <Link href={`/months/${months[0].year}/${months[0].month}?mode=vat&period=quarter&includeCurrentMonth=1#iva`}>Apri il trimestre per la rettifica IVA →</Link>}
+    {periodType !== 'month' && <>
+      <ExpandableChart chart="vatDetails" showTitle presentation={<div className="report-table-scroll">
+        <table><thead><tr><th>Periodo</th><th>Generata</th><th>Detraibile</th>{adjusted && <th>Rettifica</th>}<th>Liquidata</th><th>Saldo</th><th>Progressivo</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.key}>
+            <th>{row.label}</th><td>{euro(row.generated)}</td><td>{euro(row.deductible)}</td>
+            {adjusted && <td>{euro(row.adjustment)}</td>}<td>{euro(row.settled)}</td>
+            <td className={moneyTone(row.balance)}>{euro(row.balance)}</td><td>{euro(row.progressive)}</td>
+          </tr>)}</tbody>
         </table>
-      </div>}/>}
-    </section>
-  </ReportChartViewer>;
+        <p className="muted report-vat-note">Il progressivo esclude i crediti IVA dei periodi precedenti.</p>
+      </div>}>
+        <div className="report-vat-periods-heading"><h3>Dettaglio per {periodType === 'quarter' ? 'mese' : 'trimestre'}</h3><p className="muted">Composizione del saldo e progressivo nel periodo selezionato.</p></div>
+      </ExpandableChart>
+      <div className="report-vat-period-list" role="list">
+        {rows.map(row => <article className="report-vat-period" role="listitem" key={row.key}>
+          <header>
+            <div><span>Periodo</span><h4>{row.label}</h4></div>
+            <div className={moneyTone(row.balance, 'report-vat-period-balance')}><span>{row.balance > 0 ? 'A debito' : row.balance < 0 ? 'A credito' : 'In equilibrio'}</span><strong>{euro(row.balance)}</strong></div>
+          </header>
+          <div className="report-vat-period-values">
+            <div><span>Entrate fiscali</span><strong>{euro(row.fiscalIncome)}</strong></div>
+            <div><span>Imponibile</span><strong>{euro(row.taxableIncome)}</strong></div>
+            <div className="is-generated"><span>IVA generata</span><strong>{euro(row.generated)}</strong></div>
+            <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(row.deductible)}</strong></div>
+            {row.adjustment !== 0 && <div><span>Rettifica IVA</span><strong>{euro(row.adjustment)}</strong></div>}
+            <div className="is-settled"><span>IVA liquidata</span><strong>{euro(row.settled)}</strong></div>
+          </div>
+          {periodType === 'year' && quarters.filter(q => q.quarter === Math.ceil(row.to.month / 3)).map(editor)}
+          <footer>
+            {!restricted && <nav aria-label={`Movimenti ${row.label}`}><Link href={periodHref('/incomes', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi entrate</Link><Link href={periodHref('/expenses', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi spese</Link></nav>}
+            <div><span>Progressivo</span><strong className={moneyTone(row.progressive)}>{euro(row.progressive)}</strong></div>
+          </footer>
+        </article>)}
+      </div>
+      <p className="muted report-vat-note">Il progressivo considera soltanto i movimenti del periodo selezionato e non eventuali crediti IVA provenienti da periodi precedenti.</p>
+    </>}
+    {reconciliations.length > 0 && <ExpandableChart hidden chart="vatReconciliation" showTitle presentation={<div className="report-table-scroll">
+      <table><thead><tr><th>Trimestre</th><th>Stato</th><th>Prima della rettifica</th><th>Rettifica</th><th>Residuo</th></tr></thead>
+        <tbody>{reconciliations.map(q => {
+          const {active, drift, residual, adjustment, balance} = vatQuarterSummary(q);
+          const status = drift ? 'Da verificare' : active ? 'Riconciliato' : q.entry ? 'Annullata' : '—';
+          return <tr key={q.quarter}>
+            <th>{q.quarter}° {q.year}</th><td>{status}</td><td>{euro(residual / 100)}</td>
+            <td>{active ? euro(adjustment / 100) : '—'}</td>
+            <td className={moneyTone(balance)}>{euro(balance / 100)}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>}/>}
+  </section>;
 }

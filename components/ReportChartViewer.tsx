@@ -30,6 +30,7 @@ type Chart = {kind: ChartKind; section: HTMLElement};
 type Viewer = {
   register: (chart: Chart) => () => void;
   open: (kind: ChartKind) => void;
+  present?: (button: HTMLButtonElement) => void;
   active?: ChartKind;
   target: HTMLDialogElement | null;
 };
@@ -52,6 +53,7 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
   const [active, setActive] = useState<ChartKind>();
   const [indexOpen, setIndexOpen] = useState(false);
   const indexButton = useRef<HTMLButtonElement>(null);
+  const origin = useRef<{button: HTMLButtonElement; top: number} | null>(null);
   const previous = useRef<Chart | undefined>(undefined);
   const position = charts.findIndex(chart => chart.kind === active);
   const current = charts[position];
@@ -66,13 +68,23 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
     setActive(kind);
   }, []);
 
+  function present(button: HTMLButtonElement) {
+    origin.current = {button, top: window.scrollY};
+    open(charts[0].kind);
+  }
+
   useLayoutEffect(() => {
     if (!dialog) return;
     const last = previous.current;
     previous.current = current;
     if (!current) {
       if (dialog.open) dialog.close();
-      if (last?.section.isConnected) {
+      if (origin.current) {
+        const {button, top} = origin.current;
+        origin.current = null;
+        button.focus({preventScroll: true});
+        window.scrollTo({top, behavior: 'instant'});
+      } else if (last?.section.isConnected) {
         const section = last.section.getClientRects().length ? last.section :
           last.section.closest<HTMLElement>('#iva') ?? last.section.previousElementSibling;
         const focus = section?.querySelector<HTMLElement>('.chart-expand-action') ?? section;
@@ -144,7 +156,7 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
     indexButton.current?.focus();
   }
 
-  return <ChartViewer.Provider value={{register, active, open, target: dialog}}>
+  return <ChartViewer.Provider value={{register, active, open, present: charts.length ? present : undefined, target: dialog}}>
     {children}
     <dialog ref={setDialog} className="report-chart-dialog" aria-label={label}
       onCancel={event => { if (indexOpen) { event.preventDefault(); closeIndex(); } }}

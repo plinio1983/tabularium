@@ -1,7 +1,7 @@
 "use client";
 
 import ExpandableChart, {ChartExpanded, ChartTitle} from './ExpandableChart';
-import {euro, monthName} from '@/lib/money';
+import {compactEuro, euro, monthName} from '@/lib/money';
 import InfoHint from '@/components/InfoHint';
 import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
 import {useContext, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
@@ -22,7 +22,6 @@ type Period = 'year' | 'q1' | 'q2' | 'q3' | 'q4';
 type ComparisonMode = 'index' | 'amount';
 
 const colors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0f766e', '#db2777', '#64748b', '#0891b2', '#9333ea'];
-const compactMoney = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1});
 const money = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
 
 function rangeHref(from: string, to: string, channel?: string) {
@@ -82,7 +81,7 @@ function ChannelComparisonPlot({buckets, series, channelColors, monthlyBuckets, 
   return <>
     <svg width="70" height={size.height} aria-hidden="true">
       {ticks.map(tick => <text key={tick} className="income-channel-comparison-axis-label" x="64" y={y(tick) + 4} textAnchor="end">
-        {mode === 'amount' ? compactMoney.format(tick) : tick.toFixed(0)}
+        {mode === 'amount' ? compactEuro.format(tick) : tick.toFixed(0)}
       </text>)}
     </svg>
     <div ref={scrollRef} className="income-channel-comparison-scroll">

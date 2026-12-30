@@ -9,7 +9,7 @@ import {selectReportPeriods} from '@/lib/report-period-selection';
 import Link from 'next/link';
 import NewExpensePanel from '@/components/NewExpensePanel';
 import ReportYearControls from '@/components/ReportYearControls';
-import ExpandableChart from '@/components/ExpandableChart';
+import ExpandableChart, {ChartTitle} from '@/components/ExpandableChart';
 import ReportChartViewer from '@/components/ReportChartViewer';
 import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import {prisma} from '@/lib/prisma';
@@ -86,22 +86,25 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const closingQuarters = reportPeriods.filter(p => p.month % 3 === 0 && p.year * 12 + p.month <= currentPeriod.year * 12 + currentPeriod.month)
         .map(p => p.month / 3);
     const reconciliation = view === 'vat' ? vatQuarters({workspaceId: current.workspace.id, companyId: current.company.id}, year, closingQuarters, canAdjust) : Promise.resolve([]);
+    const viewerPeriod = `${periodType === 'month' ? capitalize(monthName(month)) + ' ' : periodType === 'quarter' ? quarter + '° trimestre ' : ''}${year}`;
     if (restricted) {
         const [vat, quarters] = await Promise.all([
             getPeriodReport(reportPeriods, current.workspace.id, 'fiscal', current.company.id, current.company.timeZone, {year, month}),
             reconciliation,
         ]);
-        return <div className="grid month-report-page">
-            <nav className="actions-row">
-                <Link href="/area">← Area personale</Link>
-                <Link href={`/months/${year - 1}/1?mode=vat&period=year`}>‹ {year - 1}</Link>
-                <strong>Report IVA {year}</strong>
-                {year < currentPeriod.year && <Link href={`/months/${year + 1}/1?mode=vat&period=year`}>{year + 1} ›</Link>}
-            </nav>
-            {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? 'Escludi' : 'Includi'} il mese corrente</Link>}
-            {reportPeriods.length ? <PeriodVatOverview restricted months={vat.monthlyBreakdown} quarters={quarters} periodType={periodType}/>
-                : <p>Nessun mese concluso nel periodo.</p>}
-        </div>;
+        return <ReportChartViewer key={viewerPeriod} label={`${viewerPeriod} · IVA`}>
+            <div className="grid month-report-page">
+                <nav className="actions-row">
+                    <Link href="/area">← Area personale</Link>
+                    <Link href={`/months/${year - 1}/1?mode=vat&period=year`}>‹ {year - 1}</Link>
+                    <ChartTitle presentation><strong>Report IVA {year}</strong></ChartTitle>
+                    {year < currentPeriod.year && <Link href={`/months/${year + 1}/1?mode=vat&period=year`}>{year + 1} ›</Link>}
+                </nav>
+                {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? 'Escludi' : 'Includi'} il mese corrente</Link>}
+                {reportPeriods.length ? <PeriodVatOverview restricted months={vat.monthlyBreakdown} quarters={quarters} periodType={periodType}/>
+                    : <p>Nessun mese concluso nel periodo.</p>}
+            </div>
+        </ReportChartViewer>;
     }
     const lastReportPeriod = reportPeriods.at(-1);
     const currentYear = currentPeriod.year;
@@ -297,7 +300,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
 
             <div className={`month-report-title${periodType === 'year' ? ' annual-report-title' : ''}`}>
                 <div>
-                    <p>{periodType === 'month' ? 'Report mensile' : periodType === 'quarter' ? 'Report trimestrale' : 'Report annuale'}</p>
+                    <ChartTitle presentation><p>{periodType === 'month' ? 'Report mensile' : periodType === 'quarter' ? 'Report trimestrale' : 'Report annuale'}</p></ChartTitle>
                     <div className="info-title-row"><h2>{periodType === 'month' ? `${capitalize(monthName(month))} ${year}` : periodType === 'quarter' ? `${quarter}° trimestre ${year} · ${capitalize(monthName(selectedPeriods[0].month))}–${capitalize(monthName(selectedPeriods[2].month))}` : `${year}`}</h2>
                         <InfoHint compactOnly title={view === 'vat' ? 'Report IVA' : mode === 'overall' ? 'Report complessivo' : 'Report fiscale'}>{reportDescription}</InfoHint>
                         {periodType === 'year' && canIncludeCurrentMonth ? <div className="annual-report-title-month-switch">
@@ -409,10 +412,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     </div>;
 
     return <div className="grid">
-        {view === 'vat' ? reportContent : <ReportChartViewer key={currentReportHref}
-            label={`${periodType === 'month' ? capitalize(monthName(month)) + ' ' : periodType === 'quarter' ? quarter + '° trimestre ' : ''}${year} · ${mode === 'fiscal' ? 'Fiscale' : 'Complessivo'}`}>
+        <ReportChartViewer key={currentReportHref}
+            label={`${viewerPeriod} · ${view === 'vat' ? 'IVA' : mode === 'fiscal' ? 'Fiscale' : 'Complessivo'}`}>
             {reportContent}
-        </ReportChartViewer>}
+        </ReportChartViewer>
         {view !== 'vat' && reportPeriods.length > 0 ? <nav className="month-report-record-links" aria-label={`Movimenti ${periodTitle}`}>
             <Link className="card month-report-record-link is-expense" href={`/expenses?${expenseListQuery}&mobileList=1`}>
                 <span>Spese {periodTitle}</span><strong aria-hidden="true">→</strong>

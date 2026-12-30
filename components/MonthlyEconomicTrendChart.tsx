@@ -2,6 +2,7 @@
 
 import {useState} from 'react';
 import Link from 'next/link';
+import {compactEuro} from '@/lib/money';
 import MonthlyResultToggle from './MonthlyResultToggle';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 
@@ -17,7 +18,6 @@ type MonthData = {
 };
 
 const euro = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
-const compactEuro = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', notation: 'compact', maximumFractionDigits: 1});
 const months = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 
 function monthName(month: number) {

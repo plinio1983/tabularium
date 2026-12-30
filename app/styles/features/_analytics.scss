@@ -6522,6 +6522,10 @@ html, body {
     min-width: 0;
   }
 
+  .annual-report-title .info-title-row {
+    flex-wrap: wrap !important;
+  }
+
   .annual-report-title .annual-report-title-month-switch {
     display: flex;
     justify-content: flex-end;

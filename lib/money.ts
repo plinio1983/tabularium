@@ -3,6 +3,12 @@ export function hasPartialResidual(amount: number, residual: number) {
   return cents > 0 && cents < Math.round(amount * 100);
 }
 
+// Node and browsers can infer different minimums for compact currency labels.
+export const compactEuro = new Intl.NumberFormat('it-IT', {
+  style: 'currency', currency: 'EUR', notation: 'compact',
+  minimumFractionDigits: 0, maximumFractionDigits: 1,
+});
+
 export function euro(value: number | string | null | undefined) {
   const n = Number(value ?? 0);
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n);

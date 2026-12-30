@@ -4,10 +4,14 @@ import {createContext, useContext, type ReactNode, useLayoutEffect, useRef, type
 import {createPortal} from 'react-dom';
 import {ChartViewer, titles, type ChartKind} from './ReportChartViewer';
 
-function ExpandIcon() {
-  return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-    <path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/>
-  </svg>;
+function ExpandButton({label, onOpen}: {label: string; onOpen: (button: HTMLButtonElement) => void}) {
+  return <button className="chart-expand-action hidden-sm-up" type="button" aria-haspopup="dialog"
+    onClick={event => onOpen(event.currentTarget)}>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/>
+    </svg>
+    {label}
+  </button>;
 }
 
 export const ChartExpanded = createContext(false);
@@ -17,8 +21,10 @@ export function ChartLabel({children, expanded}: {children: string; expanded: st
   return <span>{useContext(ChartExpanded) ? expanded : children}</span>;
 }
 
-export function ChartTitle({children}: {children: ReactNode}) {
-  const action = useContext(ExpandAction);
+export function ChartTitle({children, presentation = false}: {children: ReactNode; presentation?: boolean}) {
+  const viewer = useContext(ChartViewer);
+  const expand = useContext(ExpandAction);
+  const action = presentation ? viewer?.present && <ExpandButton label="Presentazione" onOpen={viewer.present}/> : expand;
   if (!action) return <>{children}</>;
   return <div className="chart-title-row">{children}{action}</div>;
 }
@@ -58,8 +64,8 @@ export default function ExpandableChart({enabled = true, chart, children, presen
     return () => {scroll.current[key] = area.scrollLeft;};
   }, [expanded, viewer?.target]);
 
-  const action = enabled && viewer ? <button className="chart-expand-action hidden-sm-up" type="button" aria-haspopup="dialog"
-    onClick={() => viewer.open(Array.isArray(chart) ? chart[0] : chart)}><ExpandIcon/>Ingrandisci</button> : null;
+  const action = enabled && viewer ? <ExpandButton label="Ingrandisci"
+    onOpen={() => viewer.open(Array.isArray(chart) ? chart[0] : chart)}/> : null;
 
   return <section {...props} ref={section} tabIndex={-1}>
     {(!expanded || presentation !== undefined) && <ExpandAction.Provider value={action}>{children}</ExpandAction.Provider>}
