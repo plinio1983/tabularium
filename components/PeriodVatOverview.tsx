@@ -90,9 +90,9 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
     </header>
 
     <div className="report-vat-foundation">
-      <div><span>Incassi fiscali</span><strong>{euro(totals.fiscalIncome)}</strong><small>Importi IVA inclusa</small></div>
-      <div><span>Imponibile</span><strong>{euro(totals.taxableIncome)}</strong><small>Incassi fiscali al netto dell’IVA</small></div>
-      <div><span>Aliquota effettiva</span><strong>{effectiveRate.toFixed(1).replace('.', ',')}%</strong><small>IVA generata sugli incassi fiscali</small></div>
+      <div><span>Entrate fiscali</span><strong>{euro(totals.fiscalIncome)}</strong><small>Importi IVA inclusa</small></div>
+      <div><span>Imponibile</span><strong>{euro(totals.taxableIncome)}</strong><small>Entrate fiscali al netto dell’IVA</small></div>
+      <div><span>Aliquota effettiva</span><strong>{effectiveRate.toFixed(1).replace('.', ',')}%</strong><small>IVA generata sulle entrate fiscali</small></div>
     </div>
 
     <div className={'report-vat-equation' + (adjusted ? ' with-adjustment' : '')}>
@@ -114,7 +114,7 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
             <div className={moneyTone(row.balance, 'report-vat-period-balance')}><span>{row.balance > 0 ? 'A debito' : row.balance < 0 ? 'A credito' : 'In equilibrio'}</span><strong>{euro(row.balance)}</strong></div>
           </header>
           <div className="report-vat-period-values">
-            <div><span>Incassi fiscali</span><strong>{euro(row.fiscalIncome)}</strong></div>
+            <div><span>Entrate fiscali</span><strong>{euro(row.fiscalIncome)}</strong></div>
             <div><span>Imponibile</span><strong>{euro(row.taxableIncome)}</strong></div>
             <div className="is-generated"><span>IVA generata</span><strong>{euro(row.generated)}</strong></div>
             <div className="is-deductible"><span>IVA detraibile</span><strong>{euro(row.deductible)}</strong></div>
@@ -123,7 +123,7 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
           </div>
           {periodType === 'year' && quarters.filter(q => q.quarter === Math.ceil(row.to.month / 3)).map(editor)}
           <footer>
-            {!restricted && <nav aria-label={`Movimenti ${row.label}`}><Link href={periodHref('/incomes', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi incassi</Link><Link href={periodHref('/expenses', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi spese</Link></nav>}
+            {!restricted && <nav aria-label={`Movimenti ${row.label}`}><Link href={periodHref('/incomes', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi entrate</Link><Link href={periodHref('/expenses', row.from, row.to, includeCurrentMonth, returnTo)}>Vedi spese</Link></nav>}
             <div><span>Progressivo</span><strong className={moneyTone(row.progressive)}>{euro(row.progressive)}</strong></div>
           </footer>
         </article>)}

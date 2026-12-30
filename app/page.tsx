@@ -166,7 +166,7 @@ function FiscalSummaryCard({
             {fiscalOnly ? <>
                 <SummaryMetric label="Entrate fiscali" value={totals.incassoFiscale} highlight href={incomesHref}/>
                 <SummaryMetric label="Imponibile" value={totals.imponibileIncassi} highlight/>
-                <SummaryMetric label="Uscite fiscali" value={totals.usciteFiscali} highlight href={expensesHref}/>
+                <SummaryMetric label="Spese fiscali" value={totals.usciteFiscali} highlight href={expensesHref}/>
                 <SummaryMetric label="Utile fiscale" value={totals.utileFiscale} highlight/>
                 <SummaryMetric label="Non saldato" value={totals.nonSaldato} warning={totals.nonSaldato > 0}
                                href={unpaidExpensesHref}/>
@@ -226,7 +226,7 @@ function MonthlyTrendCard({
         </div>
         <div className="summary-metrics-grid summary-metrics-grid-priority fiscal-summary-metrics-ordered">
             <SummaryMetric label="Entrate totali" value={totals.incassoTotale} highlight href={incomesHref}/>
-            <SummaryMetric label="Uscite totali" value={totals.speseTotali} highlight href={expensesHref}/>
+            <SummaryMetric label="Spese totali" value={totals.speseTotali} highlight href={expensesHref}/>
             <SummaryMetric label="Utile netto" value={totals.utileNetto} highlight/>
             <SummaryMetric label="Spese non fiscali" value={totals.usciteNonFiscali} warning={totals.usciteNonFiscali > 0} href={expensesHref}/>
             <SummaryMetric label="Non saldato" value={totals.nonSaldato} warning={totals.nonSaldato > 0} href={unpaidExpensesHref}/>
@@ -471,19 +471,19 @@ function ExpenseCategoryIncomeImpactChart({
     const groupedData = groupedChartData(groupedExpenseIncomeImpactData(data, incomeTotal));
     const expenseTotal = groupedData.reduce((sum, item) => sum + item.total, 0);
     return <DashboardPieChart
-        title="Impatto spese su incasso totale"
+        title="Impatto delle spese sulle entrate"
         description="Percentuale di ogni categoria spese rispetto alle entrate totali dell’anno fiscale."
         badge={<><span>Entrate totali</span><strong>{chartEuro(incomeTotal)}</strong></>}
-        secondaryBadge={<><span>Uscite totali</span><strong>{chartEuro(expenseTotal)}</strong></>}
+        secondaryBadge={<><span>Spese totali</span><strong>{chartEuro(expenseTotal)}</strong></>}
         data={groupedData}
         total={expenseTotal}
         visualTotal={Math.max(incomeTotal, expenseTotal)}
         percentageTotal={incomeTotal}
         centerLabel="Spese"
         centerValue={incomeTotal ? `${((expenseTotal / incomeTotal) * 100).toFixed(1)}%` : '0%'}
-        emptyMessage="Nessun incasso disponibile per calcolare l’impatto percentuale."
+        emptyMessage="Nessuna entrata disponibile per calcolare l’impatto percentuale."
         remainderLabel="RESTO"
-        remainderName="Incasso non assorbito"
+        remainderName="Entrate residue"
     />;
 }
 
@@ -534,7 +534,7 @@ function ProfitabilitySummaryCard({totals, year, periodLabel}: { totals: any; ye
                     <strong className={moneyTone(item.value)}>{chartEuro(item.value)}</strong>
                     <div className={moneyTone(item.value, 'profitability-summary-percentage')}>
                         <b>{percentage.toFixed(1)}%</b>
-                        <small>sugli incassi</small>
+                        <small>sulle entrate</small>
                     </div>
                     <small className="profitability-summary-formula">{item.formula}</small>
                 </article>;
@@ -601,7 +601,7 @@ function NetProfitByIncomeChannelChart({
 
     return <DashboardPieChart
         title={`${titleLabel} per canale e categoria`}
-        description={`${titleLabel} ripartito in proporzione agli incassi per canale vendita e categoria nell’anno fiscale ${year}.`}
+        description={`${titleLabel} ripartito in proporzione alle entrate per canale di vendita e categoria nell’anno fiscale ${year}.`}
         badge={<>{titleLabel} {chartEuro(profit)}</>}
         data={allocatedData}
         total={positiveProfit}
@@ -678,7 +678,7 @@ function QuarterlyVatBalancePieChart({months, year}: {
 
     return <DashboardPieChart
         title="Saldo IVA per trimestre"
-        description={`IVA generata con gli incassi meno IVA versata con le spese fiscali, aggregata per trimestre nel ${year}. Le fette negative mantengono il segno in legenda.`}
+        description={`IVA generata sulle entrate meno IVA versata con le spese fiscali, aggregata per trimestre nel ${year}. Le fette negative mantengono il segno in legenda.`}
         badge={<>Saldo IVA {chartEuro(totalVatBalance)}</>}
         data={data}
         total={totalVatBalance}
@@ -710,7 +710,7 @@ function MonthlyNonFiscalRatioChart({
                 <div className="monthly-non-fiscal-chart-month-row">
                     <span className="monthly-non-fiscal-chart-month">{year}</span>
                     <div className="summary-text">
-                        <small>Incasso tot &nbsp;</small> <strong>{chartEuro(totalIncome)}</strong>
+                        <small>Entrate totali &nbsp;</small> <strong>{chartEuro(totalIncome)}</strong>
                     </div>
                 </div>
                 <div className="monthly-non-fiscal-chart-top">
@@ -725,12 +725,12 @@ function MonthlyNonFiscalRatioChart({
               style={{width: `${Math.min(expenseYearPercentage, 100)}%`}}/>
         </span>
                 <span className="monthly-non-fiscal-chart-bar-wrap"
-                      aria-label={`${year} incassi non fiscali: ${incomeYearPercentage.toFixed(1)}%`}>
+                      aria-label={`${year} entrate non fiscali: ${incomeYearPercentage.toFixed(1)}%`}>
           <span className="monthly-non-fiscal-chart-bar monthly-non-fiscal-chart-income-bar"
                 style={{width: `${Math.min(incomeYearPercentage, 100)}%`}}/>
         </span>
                 <div className="monthly-non-fiscal-chart-bottom">
-                    <span>Incassi n.f. annuali</span>
+                    <span>Entrate n.f. annuali</span>
                     <small className={moneyTone(totalNonFiscalIncomes)}>{chartEuro(totalNonFiscalIncomes)}</small>
                     <strong>{incomeYearPercentage.toFixed(1)}%</strong>
                 </div>
@@ -753,7 +753,7 @@ function MonthlyNonFiscalRatioChart({
                 >
                     <div className="monthly-non-fiscal-chart-month-row">
                         <span className="monthly-non-fiscal-chart-month">{monthLabel}</span>
-                        <small>Incasso tot {chartEuro(incomeTotal)}</small>
+                        <small>Entrate totali {chartEuro(incomeTotal)}</small>
                     </div>
                     <div className="monthly-non-fiscal-chart-top">
                         <span>Spese n.f.</span>
@@ -766,12 +766,12 @@ function MonthlyNonFiscalRatioChart({
                   style={{width: `${expenseWidth}%`}}/>
           </span>
                     <span className="monthly-non-fiscal-chart-bar-wrap"
-                          aria-label={`${monthLabel} incassi non fiscali: ${incomePercentage.toFixed(1)}%`}>
+                          aria-label={`${monthLabel} entrate non fiscali: ${incomePercentage.toFixed(1)}%`}>
             <span className="monthly-non-fiscal-chart-bar monthly-non-fiscal-chart-income-bar"
                   style={{width: `${incomeWidth}%`}}/>
           </span>
                     <div className="monthly-non-fiscal-chart-bottom">
-                        <span>Incassi n.f.</span>
+                        <span>Entrate n.f.</span>
                         <small className={moneyTone(nonFiscalIncome)}>{chartEuro(nonFiscalIncome)}</small>
                         <strong>{incomePercentage.toFixed(1)}%</strong>
                     </div>
@@ -823,7 +823,7 @@ function MonthlyIncomeExpenseRatioChart({
                     <div className="summary-text">
                         <small>Entrate &nbsp;</small> <strong>{chartEuro(totalIncome)}</strong>
                         &nbsp;&nbsp;&nbsp;&nbsp;
-                        <small>Uscite &nbsp;</small> <strong>{chartEuro(totalExpenses)}</strong>
+                        <small>Spese &nbsp;</small> <strong>{chartEuro(totalExpenses)}</strong>
                     </div>
                 </div>
                 <div className="monthly-income-expense-ratio-chart-values">
@@ -892,7 +892,7 @@ function MonthlyFiscalExpenseImpactChart({
                 <div className="monthly-non-fiscal-chart-month-row">
                     <span className="monthly-non-fiscal-chart-month">{year}</span>
                     <div className="summary-text">
-                        <small>Incasso fiscale &nbsp;</small> <strong>{chartEuro(totalFiscalIncome)}</strong>
+                        <small>Entrate fiscali &nbsp;</small> <strong>{chartEuro(totalFiscalIncome)}</strong>
                     </div>
                 </div>
                 <div className="monthly-income-expense-ratio-chart-values">
@@ -901,7 +901,7 @@ function MonthlyFiscalExpenseImpactChart({
                     <strong>{annualPercentage.toFixed(1)}%</strong>
                 </div>
                 <span className="monthly-non-fiscal-chart-bar-wrap"
-                      aria-label={`${year} spese fiscali: ${annualPercentage.toFixed(1)}% dell'incasso fiscale`}>
+                      aria-label={`${year} spese fiscali: ${annualPercentage.toFixed(1)}% delle entrate fiscali`}>
           <span className={impactBarClass(totalFiscalExpenses, totalFiscalIncome)}
                 style={{width: `${barWidth(annualPercentage)}%`}}/>
         </span>
@@ -919,7 +919,7 @@ function MonthlyFiscalExpenseImpactChart({
                 >
                     <div className="monthly-non-fiscal-chart-month-row">
                         <span className="monthly-non-fiscal-chart-month">{monthLabel}</span>
-                        <small>Incasso fiscale {chartEuro(fiscalIncome)}</small>
+                        <small>Entrate fiscali {chartEuro(fiscalIncome)}</small>
                     </div>
                     <div className="monthly-income-expense-ratio-chart-values">
                         <span>Spese fiscali</span>
@@ -927,7 +927,7 @@ function MonthlyFiscalExpenseImpactChart({
                         <strong>{percentage.toFixed(1)}%</strong>
                     </div>
                     <span className="monthly-non-fiscal-chart-bar-wrap"
-                          aria-label={`${monthLabel} spese fiscali: ${percentage.toFixed(1)}% dell'incasso fiscale`}>
+                          aria-label={`${monthLabel} spese fiscali: ${percentage.toFixed(1)}% delle entrate fiscali`}>
             <span className={impactBarClass(fiscalExpenses, fiscalIncome)} style={{width: `${barWidth(percentage)}%`}}/>
           </span>
                 </Link>;
@@ -953,16 +953,16 @@ function MonthlyVatRatioChart({months, year}: {
             <div className="monthly-income-expense-ratio-year-row">
                 <div className="monthly-non-fiscal-chart-month-row">
                     <span className="monthly-non-fiscal-chart-month">{year}</span>
-                    <small>Incasso totale {chartEuro(totalIncome)}</small>
+                    <small>Entrate totali {chartEuro(totalIncome)}</small>
                 </div>
                 <div className="monthly-income-expense-ratio-chart-values">
                     <span>IVA generata</span><small>{chartEuro(totalGeneratedVat)}</small>
                     <strong>{totalGeneratedPercentage.toFixed(1)}%</strong>
                 </div>
-                <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${year} IVA generata: ${totalGeneratedPercentage.toFixed(1)}% dell'incasso totale`}>
+                <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${year} IVA generata: ${totalGeneratedPercentage.toFixed(1)}% delle entrate totali`}>
                     <span className="monthly-non-fiscal-chart-bar monthly-vat-generated-bar" style={{width: barWidth(totalGeneratedVat, totalIncome)}}/>
                 </span>
-                <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${year} IVA versata: ${totalPaidPercentage.toFixed(1)}% dell'incasso totale`}>
+                <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${year} IVA versata: ${totalPaidPercentage.toFixed(1)}% delle entrate totali`}>
                     <span className="monthly-non-fiscal-chart-bar monthly-vat-paid-bar" style={{width: barWidth(totalPaidVat, totalIncome)}}/>
                 </span>
                 <div className="monthly-income-expense-ratio-chart-values">
@@ -981,16 +981,16 @@ function MonthlyVatRatioChart({months, year}: {
                              href={monthReportLink(month.year, month.month)} key={`${month.year}-${month.month}`}>
                     <div className="monthly-non-fiscal-chart-month-row">
                         <span className="monthly-non-fiscal-chart-month">{monthLabel}</span>
-                        <small>Incasso totale {chartEuro(income)}</small>
+                        <small>Entrate totali {chartEuro(income)}</small>
                     </div>
                     <div className="monthly-income-expense-ratio-chart-values">
                         <span>IVA generata</span><small>{chartEuro(generatedVat)}</small>
                         <strong>{generatedPercentage.toFixed(1)}%</strong>
                     </div>
-                    <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${monthLabel} IVA generata: ${generatedPercentage.toFixed(1)}% dell'incasso totale`}>
+                    <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${monthLabel} IVA generata: ${generatedPercentage.toFixed(1)}% delle entrate totali`}>
                         <span className="monthly-non-fiscal-chart-bar monthly-vat-generated-bar" style={{width: barWidth(generatedVat, income)}}/>
                     </span>
-                    <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${monthLabel} IVA versata: ${paidPercentage.toFixed(1)}% dell'incasso totale`}>
+                    <span className="monthly-non-fiscal-chart-bar-wrap" aria-label={`${monthLabel} IVA versata: ${paidPercentage.toFixed(1)}% delle entrate totali`}>
                         <span className="monthly-non-fiscal-chart-bar monthly-vat-paid-bar" style={{width: barWidth(paidVat, income)}}/>
                     </span>
                     <div className="monthly-income-expense-ratio-chart-values">
@@ -1081,8 +1081,8 @@ function MonthlyNetFiscalProfitRatioChart({months, year}: {
                     <strong className={moneyTone(totalGrossMargin)}>{chartEuro(totalGrossMargin)}</strong>
                     <strong className="text-accent">{totalGrossMarginPercentage.toFixed(1)}%</strong>
                 </div>
-                <div className="monthly-profit-ratio-bar-stack" aria-label={`${year} margine lordo ${chartEuro(totalGrossMargin)} su incasso ${chartEuro(totalIncome)}, utile netto ${chartEuro(totalNetProfit)}, utile fiscale ${chartEuro(totalFiscalProfit)}`}>
-                  <span className="monthly-non-fiscal-chart-bar-wrap monthly-profit-ratio-bar-wrap" aria-label={`${year} margine lordo: ${totalGrossMarginPercentage.toFixed(1)}% dell'incasso`}>
+                <div className="monthly-profit-ratio-bar-stack" aria-label={`${year} margine lordo ${chartEuro(totalGrossMargin)} su entrate di ${chartEuro(totalIncome)}, utile netto ${chartEuro(totalNetProfit)}, utile fiscale ${chartEuro(totalFiscalProfit)}`}>
+                  <span className="monthly-non-fiscal-chart-bar-wrap monthly-profit-ratio-bar-wrap" aria-label={`${year} margine lordo: ${totalGrossMarginPercentage.toFixed(1)}% delle entrate`}>
                     <span className={grossMarginBarClass(totalGrossMargin, totalIncome)} style={grossMarginBarStyle(totalGrossMargin, totalIncome)}/>
                   </span>
                     <br/>
@@ -1127,7 +1127,7 @@ function MonthlyNetFiscalProfitRatioChart({months, year}: {
                     key={`${month.year}-${month.month}`}>
                     <div className="monthly-non-fiscal-chart-month-row">
                         <span className="monthly-non-fiscal-chart-month">{monthLabel}</span>
-                        <small>Incasso {chartEuro(income)}</small>
+                        <small>Entrate {chartEuro(income)}</small>
                     </div>
                     <div className="monthly-income-expense-ratio-chart-values monthly-profit-ratio-gross-margin-values">
                         <span>Margine lordo</span>
@@ -1135,7 +1135,7 @@ function MonthlyNetFiscalProfitRatioChart({months, year}: {
                         <strong>{grossPercentage.toFixed(1)}%</strong>
                     </div>
                     <span className="monthly-non-fiscal-chart-bar-wrap monthly-profit-ratio-bar-wrap"
-                          aria-label={`${monthLabel} margine lordo: ${grossPercentage.toFixed(1)}% dell'incasso`}>
+                          aria-label={`${monthLabel} margine lordo: ${grossPercentage.toFixed(1)}% delle entrate`}>
             <span className={grossMarginBarClass(grossMargin, income)}
                   style={grossMarginBarStyle(grossMargin, income)}/>
           </span>
@@ -1145,12 +1145,12 @@ function MonthlyNetFiscalProfitRatioChart({months, year}: {
                         <strong>{incomeRatioLabel(netProfit, income)}</strong>
                     </div>
                     <span className="monthly-non-fiscal-chart-bar-wrap monthly-profit-ratio-bar-wrap"
-                          aria-label={`${monthLabel} utile netto: ${chartEuro(netProfit)} su incasso ${chartEuro(income)}`}>
+                          aria-label={`${monthLabel} utile netto: ${chartEuro(netProfit)} su entrate di ${chartEuro(income)}`}>
             <span className={profitBarClass(netProfit, 'net')} style={profitBarStyle(netProfit, income)}/>
           </span>
 
                     <span className="monthly-non-fiscal-chart-bar-wrap monthly-profit-ratio-bar-wrap"
-                          aria-label={`${monthLabel} utile fiscale: ${chartEuro(fiscalProfit)} su incasso ${chartEuro(income)}`}>
+                          aria-label={`${monthLabel} utile fiscale: ${chartEuro(fiscalProfit)} su entrate di ${chartEuro(income)}`}>
             <span className={profitBarClass(fiscalProfit, 'fiscal')} style={profitBarStyle(fiscalProfit, income)}/>
           </span>
                     <div className="monthly-income-expense-ratio-chart-values">
@@ -1307,7 +1307,7 @@ function VatSituationCard({months, year, checks}: { months: DashboardMonth[]; ye
             <div><span>IVA già liquidata</span><strong>{euro(settled)}</strong></div>
             {adjustment !== 0 && <div><span>Rettifiche IVA</span><strong>{euro(adjustment)}</strong></div>}
             <div className="is-primary"><span>Saldo IVA stimato</span><strong>{euro(balance)}</strong></div>
-            <div><span>Incidenza su incasso fiscale</span><strong>{effectiveRate.toFixed(1)}%</strong></div>
+            <div><span>Incidenza sulle entrate fiscali</span><strong>{effectiveRate.toFixed(1)}%</strong></div>
         </div>
         <div className="vat-quarter-chart">
             {rows.map(row => <div className="vat-quarter-column" key={row.index}>
@@ -1357,13 +1357,13 @@ function IncomeExpenseBreakdownChart({
             tone: 'income-non-fiscal'
         },
         {
-            label: 'Uscite fiscali',
+            label: 'Spese fiscali',
             value: totals.usciteFiscali,
             href: periodLink('/expenses', periods, {declared: 'yes'}),
             tone: 'expense-fiscal'
         },
         {
-            label: 'Uscite non fiscali',
+            label: 'Spese non fiscali',
             value: totals.usciteNonFiscali,
             href: periodLink('/expenses', periods, {declared: 'no'}),
             tone: 'expense-non-fiscal'
@@ -1375,7 +1375,7 @@ function IncomeExpenseBreakdownChart({
     return <section className="card income-expense-chart-card" aria-labelledby="income-expense-chart-title">
         <div className="card-heading-row">
             <div className="card-title-wrap">
-                <div className="info-title-row"><h2 id="income-expense-chart-title">Grafico entrate / uscite</h2><InfoHint compactOnly title="Come leggere il riepilogo">Ripartizione fiscale e non fiscale anno {periods[0]?.year ?? ''}.</InfoHint></div><p className="muted info-hint-desktop-text">Ripartizione fiscale e non fiscale anno {periods[0]?.year ?? ''}.</p>
+                <div className="info-title-row"><h2 id="income-expense-chart-title">Grafico entrate / spese</h2><InfoHint compactOnly title="Come leggere il riepilogo">Ripartizione fiscale e non fiscale anno {periods[0]?.year ?? ''}.</InfoHint></div><p className="muted info-hint-desktop-text">Ripartizione fiscale e non fiscale anno {periods[0]?.year ?? ''}.</p>
             </div>
             <div>
                 <span className="badge">Totale {chartEuro(total)}</span>
@@ -1642,7 +1642,7 @@ export default async function Dashboard({searchParams}: {
                     <span className="btn-icon btn-icon-add">＋</span> Spesa
                 </ExpenseNewTriggerButton>
                 <button className="btn btn-lg btn-primary" type="button" data-income-new>
-                    <span className="btn-icon btn-icon-add">＋</span> Incasso
+                    <span className="btn-icon btn-icon-add">＋</span> Entrata
                 </button>
                 {/*<Link className="btn btn-lg btn-primary" href="/suppliers?new=1"><span className="btn-icon btn-icon-add">＋</span> Fornitore</Link>*/}
             </div>

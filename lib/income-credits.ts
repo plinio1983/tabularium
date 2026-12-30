@@ -49,7 +49,7 @@ export function validateIncomeCredits(credits: IncomeCreditInput[], incomeAmount
     }
   }
   const total = credits.reduce((sum, credit) => sum + credit.amount, 0);
-  if (total > incomeAmount + 0.005) throw new Error("Il totale degli accrediti non può superare l’importo dell’incasso.");
+  if (total > incomeAmount + 0.005) throw new Error("Il totale degli accrediti non può superare l’importo dell’entrata.");
   return {
     total,
     residual: Math.max(0, incomeAmount - total),

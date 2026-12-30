@@ -9,7 +9,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const incomeId = Number(id);
 
   if (!Number.isInteger(incomeId) || incomeId <= 0) {
-    return NextResponse.json({ error: 'ID incasso non valido' }, { status: 400 });
+    return NextResponse.json({ error: 'ID entrata non valido' }, { status: 400 });
   }
 
   const income = await prisma.income.findFirst({
@@ -18,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   });
 
   if (!income) {
-    return NextResponse.json({ error: 'Incasso non trovato' }, { status: 404 });
+    return NextResponse.json({ error: 'Entrata non trovata' }, { status: 404 });
   }
 
   return NextResponse.json({

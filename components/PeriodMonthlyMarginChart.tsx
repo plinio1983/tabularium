@@ -24,16 +24,16 @@ export default function PeriodMonthlyMarginChart({data, annual, mode, returnTo}:
     return <ExpandableChart className={annual ? 'card quarter-report-trend year-report-trend' : 'card quarter-report-trend'} aria-labelledby="quarter-report-trend-title">
             <div className="quarter-report-trend-heading">
                 <p className="muted">Andamento del periodo</p>
-                <ChartTitle><h3 id="quarter-report-trend-title">Entrate, uscite e {net ? 'utile al netto IVA mensile' : 'margine mensile lordo'}</h3></ChartTitle>
+                <ChartTitle><h3 id="quarter-report-trend-title">Entrate, spese e {net ? 'utile al netto IVA mensile' : 'margine mensile lordo'}</h3></ChartTitle>
                 <MonthlyResultToggle net={net} onChange={setNet}/>
             </div>
-            <div className="quarter-report-legend" aria-hidden="true"><span className="is-income">Entrate</span><span className="is-expense">Uscite</span></div>
+            <div className="quarter-report-legend" aria-hidden="true"><span className="is-income">Entrate</span><span className="is-expense">Spese</span></div>
             <div className="quarter-report-scroll">
                 <div className="quarter-report-chart" style={{'--plot-range': plotRange} as CSSProperties}>
                     {data.map((item, index) => {
                         const result = results[index];
                         return <Link className="quarter-report-month" key={item.month} href={`/months/${item.year}/${item.month}?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`}>
-                            <div className="quarter-report-bars" style={{marginBottom: `calc(var(--bar-height) * var(--trend-space) * ${Math.max(0, -result) / barMaximum})`}} aria-label={`Entrate ${euro(item.totals.incassoTotale, 0)}, uscite ${euro(item.totals.speseTotali, 0)}`}>
+                            <div className="quarter-report-bars" style={{marginBottom: `calc(var(--bar-height) * var(--trend-space) * ${Math.max(0, -result) / barMaximum})`}} aria-label={`Entrate ${euro(item.totals.incassoTotale, 0)}, spese ${euro(item.totals.speseTotali, 0)}`}>
                                 <i className="is-income" style={barStyle(item.totals.incassoTotale)}/>
                                 <i className="is-expense" style={barStyle(item.totals.speseTotali)}/>
                                 <svg className="quarter-report-line hidden-sm-up" aria-hidden="true">

@@ -212,7 +212,7 @@ export default function RecurringIncomeForm({
                     value: option.id,
                     label: option.name
                 }))}/>
-                <DescriptionAutocomplete endpoint="/api/income-descriptions" label="Descrizione" placeholder="Descrizione dell'incasso" initialValue={initial?.description ?? ''} onValueChange={setDescription} required className="full"/>
+                <DescriptionAutocomplete endpoint="/api/income-descriptions" label="Descrizione" placeholder="Descrizione dell'entrata" initialValue={initial?.description ?? ''} onValueChange={setDescription} required className="full"/>
             </div>
         </details>
 

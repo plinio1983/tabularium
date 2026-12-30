@@ -48,7 +48,7 @@ export default function IncomeSalesChannelGrid({rights,channels, iconOptions, up
         <span className="settings-entity-icon" aria-hidden="true">{channel.icon || '•'}</span>
         <div className="settings-entity-copy">
           <strong>{channel.name} {channel.isDefault ? <span className="badge">Preselezionato</span> : null} {channel.isFallback ? <span className="badge tone-neutral">Fallback</span> : null}</strong>
-          <span>Ordine {channel.sortOrder} · {channel._count.incomes} {channel._count.incomes === 1 ? 'incasso' : 'incassi'}</span>
+          <span>Ordine {channel.sortOrder} · {channel._count.incomes} {channel._count.incomes === 1 ? 'entrata' : 'entrate'}</span>
         </div>
         <div className="settings-entity-actions">
           {rights.remove && (!channel.isFallback
@@ -96,7 +96,7 @@ export default function IncomeSalesChannelGrid({rights,channels, iconOptions, up
           </label>
           {!editing.isFallback ? <label className="span-2 sales-channel-default-field">
             <input name="isDefault" type="checkbox" defaultChecked={editing.isDefault}/>
-            <span>Preseleziona questo canale nei nuovi incassi</span>
+            <span>Preseleziona questo canale nelle nuove entrate</span>
           </label> : <p className="muted span-2">Questo è il canale tecnico di fallback e viene usato solo quando non sono disponibili canali ordinari.</p>}
           <div className="actions-row span-2 sales-channel-edit-actions">
             <button className="btn btn-lg btn-default" type="button" onClick={() => setEditing(null)}>Annulla</button>

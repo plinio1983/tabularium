@@ -188,7 +188,7 @@ export default function IncomesList({
                                         initialOpen = false,
                                         timeZone = DEFAULT_COMPANY_TIME_ZONE,
                                         hideCustomer = false,
-                                        emptyMessage = 'Nessun incasso trovato.',
+                                        emptyMessage = 'Nessuna entrata trovata.',
                                         filterAction,
                                         searchExport = false
                                     }: {
@@ -232,7 +232,7 @@ export default function IncomesList({
               data-bulk-button-group="true">
             <label className="bulk-select-all-inline"><input type="checkbox" className="bulk-select-all"
                                                              data-bulk-target={formId}
-                                                             aria-label={mixed ? 'Seleziona tutti gli ordini o gli scontrini' : 'Seleziona tutti gli incassi visibili'}/></label>
+                                                             aria-label={mixed ? 'Seleziona tutti gli ordini o gli scontrini' : 'Seleziona tutte le entrate visibili'}/></label>
             <div className="bulk-action-buttons btn-group">
                 <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu data-bulk-form={formId}>
                     <summary className="bulk-action-trigger" aria-label="Azioni multiple">
@@ -290,8 +290,8 @@ export default function IncomesList({
             </div>
             <div className="bulk-inner-container">
                 <button className="bulk-direct-link bulk-add-link  btn btn-lg btn-primary" type="button" data-bulk-new
-                        data-income-new data-floating-label="Incasso">
-                    <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Incasso</span>
+                        data-income-new data-floating-label="Entrata">
+                    <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Entrata</span>
                 </button>
                 {filterAction}
             </div>
@@ -326,7 +326,7 @@ export default function IncomesList({
             {incomeActions}
         </div> : incomeActions}
 
-        <div className="income-mobile-list mobile-record-list" aria-label="Lista incassi mobile">
+        <div className="income-mobile-list mobile-record-list" aria-label="Lista entrate mobile">
             <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...cashRegisterGroups.map(group => {
                 const listDate = receiptListDate(group.latestCreditDate, timeZone);
                 const fiscalStyle = group.isFiscal ? fiscalStyles.yes : fiscalStyles.no;
@@ -407,7 +407,7 @@ export default function IncomesList({
                         <div className="mobile-record-select">
                             <input form={formId} type="checkbox" name="ids" value={income.id}
                                    data-credit-complete={creditState === 'ACCREDITATO' ? "true" : "false"}
-                                   aria-label={`Seleziona incasso ${income.id}`}/>
+                                   aria-label={`Seleziona entrata ${income.id}`}/>
                         </div>
                         <Link className="mobile-record-link income-mobile-link"
                               href={`/incomes/${income.id}?returnTo=${returnTo}`}>
@@ -449,7 +449,7 @@ export default function IncomesList({
                                 <div className="mobile-record-title-row">
                                     <MobileIncomeBadge income={income}/>
                                     <div className="left-side flex-grow pl-6">
-                                        <span>{hideCustomer ? (income.description || 'Incasso senza descrizione') : income.customer?.businessName}</span>
+                                        <span>{hideCustomer ? (income.description || 'Entrata senza descrizione') : income.customer?.businessName}</span>
                                         {!hideCustomer ?
                                             <div
                                                 className="mobile-record-subtitle flex-grow">{income.description ? `${income.description}` : ''}</div> : null}
@@ -480,7 +480,7 @@ export default function IncomesList({
                 <tr>
                     <th className="cell-option">
                         <input type="checkbox" data-income-list-header className="bulk-select-all" data-bulk-target={selectionFormId}
-                               aria-label={individualReceipts ? "Seleziona tutti gli scontrini" : "Seleziona tutti gli incassi"}/>
+                               aria-label={individualReceipts ? "Seleziona tutti gli scontrini" : "Seleziona tutte le entrate"}/>
                     </th>
                     <th data-sort-key="billing-period" data-sort-type="number" className="cell-billing-period">Periodo
                         fatt.
@@ -607,7 +607,7 @@ export default function IncomesList({
                         <td className="cell-option">
                             <input form={formId} type="checkbox" name="ids" value={income.id}
                                    data-credit-complete={creditState === 'ACCREDITATO' ? "true" : "false"}
-                                   aria-label={`Seleziona incasso ${income.id}`}/>
+                                   aria-label={`Seleziona entrata ${income.id}`}/>
                         </td>
                         <td className="cell-billing-period">{formatPeriod(income.billingMonth, income.billingYear)}</td>
                         <td className="cell-order-date">{compactDateTableLabel(income.orderDate ?? income.creditDate)}</td>

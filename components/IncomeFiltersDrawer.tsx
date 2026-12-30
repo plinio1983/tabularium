@@ -269,7 +269,7 @@ export default function IncomeFiltersDrawer({
     clearFields(form, ["dateQuick", "billingPeriodFrom", "billingPeriodTo", "billingPeriodQuick"]);
   }
 
-  const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri incassi" panelClassName="record-filter-drawer-panel transaction-filter-drawer-panel income-filter-drawer-panel"
+  const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri entrate" panelClassName="record-filter-drawer-panel transaction-filter-drawer-panel income-filter-drawer-panel"
     actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {
       const href = resetRecordListHref('/incomes', filters, listAction);
       prepareRecordFilterReset(href);
@@ -284,7 +284,7 @@ export default function IncomeFiltersDrawer({
         <input type="hidden" name="mobileList" value={listAction ? "1" : ""}/>
         <input type="hidden" name="customerQuick" value={inputDefault(filters, "customerQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>
-        <FilterField label="Tipo incasso" icon="▤"><select name="incomeType" defaultValue={inputDefault(filters, 'incomeType') === 'receipts' ? 'receipts' : ''}>
+        <FilterField label="Tipo di entrata" icon="▤"><select name="incomeType" defaultValue={inputDefault(filters, 'incomeType') === 'receipts' ? 'receipts' : ''}>
           <option value="">Tutti</option>
           <option value="receipts">Solo scontrini</option>
         </select></FilterField>

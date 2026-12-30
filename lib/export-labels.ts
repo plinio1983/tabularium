@@ -1,6 +1,6 @@
 export const exportLabels = {
-  expenses: 'Spese', incomes: 'Incassi', suppliers: 'Fornitori', clients: 'Clienti', employees: 'Dipendenti',
-  'recurring-expenses': 'Spese ricorrenti', 'recurring-incomes': 'Incassi ricorrenti',
+  expenses: 'Spese', incomes: 'Entrate', suppliers: 'Fornitori', clients: 'Clienti', employees: 'Dipendenti',
+  'recurring-expenses': 'Spese ricorrenti', 'recurring-incomes': 'Entrate ricorrenti',
   receipts: 'Scontrini', payments: 'Pagamenti', credits: 'Accrediti',
 } as const;
 

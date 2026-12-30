@@ -51,7 +51,7 @@ export default function RecurringExpenseFiltersDrawer({ filters, categories, ban
       <span className="btn-icon"><FilterIcon /></span> <span className="app-filter-trigger-text">Filtri</span>
     </button>
 
-    <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri uscite ricorrenti" panelClassName="record-filter-drawer-panel"
+    <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri spese ricorrenti" panelClassName="record-filter-drawer-panel"
       actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {setOpen(false); router.push('/recurring-expenses');}}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters" action="/recurring-expenses" method="get">
         <input type="hidden" name="search" value={inputDefault(filters, 'search')}/>

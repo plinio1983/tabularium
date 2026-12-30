@@ -6,7 +6,7 @@ export type Group = {dimension: string; id: number | null; name: string; count: 
 type Summary = {count: number; total: string};
 
 export async function loadMovementLedger(db: Prisma.TransactionClient, kind: LedgerKind, workspaceId: number, companyId: number, timeZone: string, filters: ReturnType<typeof ledgerFilters>) {
-  const source = ledgerSource(kind, workspaceId, companyId);
+  const source = ledgerSource(kind, workspaceId, companyId, filters);
   const where = ledgerWhere(filters, timeZone);
   const filtered = Prisma.sql`WITH movements AS (${source}), filtered AS (SELECT * FROM movements ${where})`;
   const [summaries, groups, options, channels] = await Promise.all([
@@ -31,7 +31,7 @@ export async function loadMovementLedger(db: Prisma.TransactionClient, kind: Led
 
 /** Same source, filters and order as the ledger, without its page offset. */
 export async function loadMovementLedgerExport(db: Prisma.TransactionClient, kind: LedgerKind, workspaceId: number, companyId: number, timeZone: string, filters: ReturnType<typeof ledgerFilters>, limit: number) {
-  const source = ledgerSource(kind, workspaceId, companyId);
+  const source = ledgerSource(kind, workspaceId, companyId, filters);
   const where = ledgerWhere(filters, timeZone);
   return db.$queryRaw<Movement[]>(Prisma.sql`WITH movements AS (${source}), filtered AS (SELECT * FROM movements ${where})
     SELECT id, "documentId", date, amount::text, party, description, method, "methodIcon", bank, type

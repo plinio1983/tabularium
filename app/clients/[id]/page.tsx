@@ -1,3 +1,4 @@
+import MovementLedgerLink from '@/components/MovementLedgerLink';
 import Link from 'next/link';
 import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
@@ -73,13 +74,15 @@ export default async function ClientDetailPage({params, searchParams}: {
     const returnTo = encodeURIComponent(`/clients/${customer.id}?${new URLSearchParams({mobileList: '1', returnTo: backHref})}`);
     const {standardIncomes: listedIncomes, cashRegisterGroups} = prepareIncomeList(customer.incomes);
 
-    const listHref = linkedRecordListHref('customer', customer.id, `/clients/${customer.id}?${new URLSearchParams({returnTo: backHref})}`);
+    const origin = `/clients/${customer.id}?${new URLSearchParams({returnTo: backHref})}`;
+    const listHref = linkedRecordListHref('customer', customer.id, origin);
+    const ledgerLink = <MovementLedgerLink kind="customer" id={customer.id} origin={origin}/>;
     const openHref = summaryListHref(listHref, {creditStatus: 'not_complete'});
     const annualHref = summaryListHref(listHref, {accountingYear: currentYear});
 
     return <div className="grid record-detail-page party-detail-page client-detail-page">
         <ClientEditModalController salesChannels={salesChannels}/>
-        <MobileRecordViews linkedListHref={listHref} kind="income" title="Incassi collegati" linkLabel="Incassi collegati" count={listedIncomes.length + cashRegisterGroups.length} summary={<>
+        <MobileRecordViews linkedListHref={listHref} kind="income" title="Entrate collegate" linkLabel="Entrate collegate" count={listedIncomes.length + cashRegisterGroups.length} mobileListAction={ledgerLink} summary={<>
         <div className="record-detail-shell">
             <article className="record-detail-document party-detail-document">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
@@ -88,7 +91,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                     <DetailActionsBar mobileMenuOnly
                         primary={<>
                             <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                            <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
+                            <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi entrata</button>
                             <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                         </>}
                     />
@@ -100,7 +103,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                         <DetailActionsBar mobileMenuOnly
                             primary={<>
                                 <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                                <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi incasso</button>
+                                <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi entrata</button>
                                 <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                             </>}
                         />
@@ -113,7 +116,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                             <h1>{customer.businessName}</h1>
                             <div className="record-detail-meta-line">
                                 {customer.alias?.trim() ? <span className="badge color-badge tone-muted">{customer.alias}</span> : null}
-                                <span className="badge color-badge tone-neutral">{customer.incomes.length} incassi collegati</span>
+                                <span className="badge color-badge tone-neutral">{customer.incomes.length} entrate collegate</span>
                             </div>
                         </div>
                     </div>
@@ -121,16 +124,16 @@ export default async function ClientDetailPage({params, searchParams}: {
                         <div className="record-detail-amount-panel-header-row">
                             <span className="record-detail-amount-panel-header">Da accreditare</span></div>
                         <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>
-                            <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={`Incassi da accreditare · ${euro(uncreditedTotal)}`}>{euro(uncreditedTotal)}</Link>
+                            <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={`Entrate da accreditare · ${euro(uncreditedTotal)}`}>{euro(uncreditedTotal)}</Link>
                         </strong>
                         <div className="record-detail-badge-row">
-                            <span className={badgeClass(uncreditedTotal > 0 ? incomeCreditStatusStyles.DA_ACCREDITARE.className : incomeCreditStatusStyles.ACCREDITATO.className)}>{uncredited.length} incassi aperti</span>
+                            <span className={badgeClass(uncreditedTotal > 0 ? incomeCreditStatusStyles.DA_ACCREDITARE.className : incomeCreditStatusStyles.ACCREDITATO.className)}>{uncredited.length} entrate aperte</span>
                         </div>
                     </aside>
                 </section>
                 <section className="record-detail-status-strip client-income-summary">
                     <Link className="party-summary-link" href={listHref} prefetch={false}>
-                        <span>Incassi collegati</span>
+                        <span>Entrate collegate</span>
                         <strong>{customer.incomes.length}</strong>
                     </Link>
                     <Link className="party-summary-link" href={openHref} prefetch={false}>
@@ -142,7 +145,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                         <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal)}</strong>
                     </Link>
                     <Link className="party-summary-link" href={annualHref} prefetch={false}>
-                        <span>Incassati {currentYear}</span>
+                        <span>Entrate {currentYear}</span>
                         <strong>{euro(annualTotal)}</strong>
                     </Link>
                 </section>
@@ -164,15 +167,16 @@ export default async function ClientDetailPage({params, searchParams}: {
         </>}>
         <div className="card record-list-card record-list-grid client-linked-incomes">
             <div className="list-heading mobile-record-list-header">
-                <div><h2>Incassi collegati</h2>
+                <div><h2>Entrate collegate</h2>
                     <p className="muted">Risultati mostrati: {listedIncomes.length + cashRegisterGroups.length}</p>
                 </div>
+                {ledgerLink}
                 <MobileRecordCloseButton/>
             </div>
             <IncomesList timeZone={current.company.timeZone} incomes={listedIncomes} cashRegisterGroups={cashRegisterGroups} returnTo={returnTo} banks={orderBanks(banks).map(bank => ({
                 ...bank,
                 isPrimary: bank.id === current.company.primaryBankId
-            }))} paymentMethods={orderPaymentMethods(paymentMethods, 'INCOME')} salesChannels={salesChannels} customers={customers} initialCustomerId={customer.id} hideCustomer emptyMessage="Nessun incasso collegato a questo cliente."/>
+            }))} paymentMethods={orderPaymentMethods(paymentMethods, 'INCOME')} salesChannels={salesChannels} customers={customers} initialCustomerId={customer.id} hideCustomer emptyMessage="Nessuna entrata collegata a questo cliente."/>
         </div>
         </MobileRecordViews>
     </div>;

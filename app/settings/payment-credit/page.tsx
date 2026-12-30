@@ -52,7 +52,7 @@ const savedMessages: Record<string, string> = {
 };
 
 const kindLabels: Record<string, string> = {
-  INCOME: 'Incassi',
+  INCOME: 'Entrate',
   EXPENSE: 'Spese',
   BOTH: 'Entrambi'
 };

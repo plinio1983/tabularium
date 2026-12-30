@@ -26,6 +26,7 @@ function isCompactMobileHeaderPath(pathname: string) {
         || /^\/recurring-incomes\/\d+$/.test(pathname)
         || /^\/incomes\/\d+$/.test(pathname)
         || /^\/suppliers\/\d+$/.test(pathname)
+        || /^\/employees\/\d+$/.test(pathname)
         || /^\/product-trackings\/\d+(?:\/edit)?$/.test(pathname)
         || pathname === '/product-trackings/new'
         || /^\/clients\/\d+$/.test(pathname)
@@ -102,7 +103,7 @@ function DesktopHeader({
             <div className="info-title-row">
                 <h2>{ledgerKind === 'payments' ? 'Pagamenti' : 'Accrediti'}</h2>
                 <InfoHint compactOnly title={ledgerKind === 'payments' ? 'Pagamenti' : 'Accrediti'}>
-                    {ledgerKind === 'payments' ? 'Pagamenti registrati sulle spese, compresi gli stipendi.' : 'Accrediti registrati sugli incassi, compresi gli scontrini.'}
+                    {ledgerKind === 'payments' ? 'Pagamenti registrati sulle spese, compresi gli stipendi.' : 'Accrediti registrati sulle entrate, inclusi gli scontrini.'}
                 </InfoHint>
             </div>
         </div> : null}
@@ -130,10 +131,10 @@ function DesktopHeader({
                 </ExpenseNewTriggerButton>
             </Suspense>
             <button className="btn btn-lg btn-primary" type="button" data-income-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Incasso
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Entrata
             </button>
         </div> : null}
-        {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni incassi">
+        {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni entrate">
             <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-incomes">
                 <span className="btn-icon" aria-hidden="true">↻</span>
                 Entrate Ricorrenti
@@ -141,7 +142,7 @@ function DesktopHeader({
         </div> : null}
         {expensePage ? <div className="expense-mobile-header-actions" aria-label="Azioni spese">
             <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-expenses">
-                <span className="btn-icon" aria-hidden="true">↻</span>Uscite ricorrenti</Link>
+                <span className="btn-icon" aria-hidden="true">↻</span>Spese ricorrenti</Link>
         </div> : null}
         {clientPage ? <div className="client-mobile-header-actions" aria-label="Azioni clienti">
             <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-client-new>
@@ -168,13 +169,13 @@ function DesktopHeader({
             </button>
         </div> : null}
         {recurringExpensePage ?
-            <div className="recurring-expense-mobile-header-actions" aria-label="Azioni uscite ricorrenti">
+            <div className="recurring-expense-mobile-header-actions" aria-label="Azioni spese ricorrenti">
                 <BackTrigger href="/expenses">Spese</BackTrigger>
             </div> : null}
         {recurringIncomePage ?
             <div className="recurring-income-mobile-header-actions" aria-label="Azioni entrate ricorrenti">
                 <BackTrigger href="/incomes">
-                    Incassi
+                    Entrate
                 </BackTrigger>
             </div> : null}
         <div className="site-header-actions">

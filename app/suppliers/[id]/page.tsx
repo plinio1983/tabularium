@@ -1,3 +1,4 @@
+import MovementLedgerLink from '@/components/MovementLedgerLink';
 import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
@@ -107,7 +108,9 @@ export default async function SupplierDetailPage({params, searchParams}: {
     const uninvoicedExpenses = supplier.expenses.filter(isExpenseInvoiceNotReceived);
     const uninvoicedAmount = uninvoicedExpenses.reduce((sum, expense) => sum + Number(expense.amount.toString()), 0);
 
-    const listHref = linkedRecordListHref('supplier', supplier.id, `/suppliers/${supplier.id}?${new URLSearchParams({returnTo: returnTo})}`);
+    const origin = `/suppliers/${supplier.id}?${new URLSearchParams({returnTo})}`;
+    const listHref = linkedRecordListHref('supplier', supplier.id, origin);
+    const ledgerLink = <MovementLedgerLink kind="supplier" id={supplier.id} origin={origin}/>;
     const openHref = summaryListHref(listHref, {residual: 'open'});
     const annualHref = summaryListHref(listHref, {accountingYear: currentYear});
     const invoicedHref = summaryListHref(listHref, {invoiceStatus: 'received'});
@@ -164,7 +167,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
             showToolbar={false}
         />
         <MobileRecordViews linkedListHref={listHref} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
-                           count={supplier.expenses.length} summary={<>
+                           count={supplier.expenses.length} mobileListAction={ledgerLink} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
@@ -315,6 +318,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         <h2>Spese collegate</h2>
                         <p className="muted">Risultati mostrati: {supplier.expenses.length}</p>
                     </div>
+                    {ledgerLink}
                     <MobileRecordCloseButton/>
                 </div>
 

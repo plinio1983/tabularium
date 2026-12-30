@@ -63,22 +63,22 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
         <div className="card-heading-row">
             <div>
                 <h2>Composizione e impatto delle spese</h2>
-                <p className="muted">Peso di ogni categoria sulle uscite e sugli incassi del periodo.</p>
+                <p className="muted">Peso di ogni categoria sulle spese e sulle entrate del periodo.</p>
             </div>
         </div>
         <div className={`dashboard-expense-impact-total ${totalImpactTone}`}>
             <div className="dashboard-expense-impact-value">
-                <span>Impatto totale delle spese sugli incassi</span>
+                <span>Impatto totale delle spese sulle entrate</span>
                 <strong>{totalImpact.toFixed(1)}%</strong>
             </div>
             <div className="dashboard-expense-impact-amounts">
                 <div><span>Spese totali</span><strong>{chartEuro(total)}</strong></div>
-                <div><span>Incassi totali</span><strong>{chartEuro(incomeTotal)}</strong></div>
+                <div><span>Entrate totali</span><strong>{chartEuro(incomeTotal)}</strong></div>
             </div>
-            <div className="dashboard-expense-impact-track" aria-label={`Le spese rappresentano il ${totalImpact.toFixed(1)}% degli incassi`}>
+            <div className="dashboard-expense-impact-track" aria-label={`Le spese rappresentano il ${totalImpact.toFixed(1)}% delle entrate`}>
                 <i style={{width: `${Math.min(Math.max(totalImpact, 0), 100)}%`}}/>
             </div>
-            <p>Ogni €100 incassati, <strong>{chartEuro(totalImpact)}</strong> sono assorbiti dalle spese.</p>
+            <p>Per ogni 100 € di entrate, <strong>{chartEuro(totalImpact)}</strong> sono assorbiti dalle spese.</p>
         </div>
         {groupedData.length ? <details className="dashboard-composition-details">
             <summary>Dettaglio spese per categoria</summary>
@@ -100,7 +100,7 @@ export function ExpenseCompositionChart({data, total, incomeTotal}: {
                         <div className="dashboard-composition-values">
                             <strong className={moneyTone(item.total)}>{chartEuro(item.total)}</strong>
                             <span><small>Quota spese</small><strong>{percentage.toFixed(1)}%</strong></span>
-                            <span><small>Impatto incassi</small><strong>{incomeImpact.toFixed(1)}%</strong></span>
+                            <span><small>Impatto sulle entrate</small><strong>{incomeImpact.toFixed(1)}%</strong></span>
                         </div>
                     </div>;
                 })}
@@ -289,7 +289,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
         <div className="card-heading-row">
             <div>
                 <h2>Andamento e report mensile</h2>
-                <p className="muted">{isFiscal ? 'Entrate, uscite, margine lordo e netto fiscale' : 'Entrate, uscite, utile netto e fiscale'} con dettaglio per ogni mese del periodo selezionato ({year}).</p>
+                <p className="muted">{isFiscal ? 'Entrate, spese, margine lordo e netto fiscale' : 'Entrate, spese, utile netto e fiscale'} con dettaglio per ogni mese del periodo selezionato ({year}).</p>
             </div>
             <div className="dashboard-chart-main-totals">
                 <div className="dashboard-chart-main-total">
@@ -333,13 +333,13 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                     </div>
                     <div className="monthly-performance-cashflow">
                         <div><span>Entrate</span><strong>{chartEuro(month.totals.incassoTotale)}</strong></div>
-                        <div><span>Uscite</span><strong>{chartEuro(month.totals.speseTotali)}</strong></div>
+                        <div><span>Spese</span><strong>{chartEuro(month.totals.speseTotali)}</strong></div>
                     </div>
                     <div className="monthly-profit-comparison-series">
                         <div>
                             <span>Lordo</span>
                             <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
-                                 aria-label={`Margine lordo ${grossPercentage.toFixed(1)}% dell’incasso di ${capitalizedMonthName(month.month)}`}>
+                                 aria-label={`Margine lordo ${grossPercentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
                                 <i className={grossProfit < 0 ? 'is-negative' : 'is-gross'} style={barStyle(grossPercentage)}/>
                                 {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
                             </div>
@@ -349,7 +349,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                         {!isFiscal ? <div>
                             <span>Netto</span>
                             <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
-                                 aria-label={`Utile netto ${netPercentage.toFixed(1)}% dell’incasso di ${capitalizedMonthName(month.month)}`}>
+                                 aria-label={`Utile netto ${netPercentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
                                 <i className={netProfit < 0 ? 'is-negative' : 'is-net'} style={barStyle(netPercentage)}/>
                                 {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
                             </div>
@@ -359,7 +359,7 @@ export function MonthlyProfitComparisonChart({months, year, mode, returnTo}: { m
                         <div>
                             <span>{isFiscal ? 'Netto' : 'Fiscale'}</span>
                             <div className={`monthly-profit-comparison-axis ${hasNegativeValues ? 'has-negative-values' : ''}`}
-                                 aria-label={`${isFiscal ? 'Netto fiscale' : 'Utile fiscale'} ${fiscalPercentage.toFixed(1)}% dell’incasso di ${capitalizedMonthName(month.month)}`}>
+                                 aria-label={`${isFiscal ? 'Netto fiscale' : 'Utile fiscale'} ${fiscalPercentage.toFixed(1)}% delle entrate di ${capitalizedMonthName(month.month)}`}>
                                 <i className={fiscalProfit < 0 ? 'is-negative' : 'is-fiscal'} style={barStyle(fiscalPercentage)}/>
                                 {hasNegativeValues ? <b style={{left: `${zeroPosition}%`}}/> : null}
                             </div>

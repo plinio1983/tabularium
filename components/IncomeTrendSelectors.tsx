@@ -25,7 +25,7 @@ export default function IncomeTrendSelectors({years, dateQuick, dateYear, useFis
     window.location.href = incomePeriodHref(window.location.search, value, year, mode);
   };
   return <><PeriodSelectorBox years={years} dateQuick={value} dateYear={year}
-    companyNow={companyNow} label="Periodo incassi"
+    companyNow={companyNow} label="Periodo entrate"
     externalDesktopFilter
     headingControl={<div className="expense-period-mode">
       <ReportPeriodTypeSwitch value={accounting ? 'accounting' : 'order'} options={[

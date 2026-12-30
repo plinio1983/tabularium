@@ -18,7 +18,7 @@ const errors: Record<string, string> = {
     invalid: 'Compila correttamente tutti i campi.',
     icon_invalid: 'Seleziona un’icona valida.',
     not_found: 'Entità non trovata.',
-    in_use: 'Entità usata da incassi esistenti: riassegnali prima di rimuoverla.',
+    in_use: 'Entità usata da entrate esistenti: riassegnale prima di rimuoverla.',
     cash_register_in_use: 'Entità configurata nel registratore di cassa: seleziona prima un altro valore.',
     fallback_delete: 'Il canale di fallback Predefinito non può essere eliminato.'
 };
@@ -74,7 +74,7 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
             <div><div className="info-title-row"><h2>Canali di vendita</h2><InfoHint compactOnly title="Canali di vendita">Gestisci i canali e la posizione con cui vengono mostrati nelle select. I valori più bassi compaiono per primi.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci i canali e la posizione con cui vengono mostrati nelle select. I valori più bassi compaiono per primi.</p>
             </div>
             <DetailBackButton href="/settings"/></div>
-        <ActionFeedbackBanner searchParams={params} errorMessages={errors} usageLabel="Incassi collegati"
+        <ActionFeedbackBanner searchParams={params} errorMessages={errors} usageLabel="Entrate collegate"
           defaultSavedMessage="Configurazione aggiornata." defaultErrorMessage="Impossibile aggiornare la configurazione."/>
         <EntitySection rights={rights} title="Canali di vendita" kind="channel" entities={channels}/>
         {rights.edit && <form action={updateCashRegisterIncomeDefaultsAction} className="card form cash-register-settings-form sales-channel-register-card">

@@ -1,4 +1,5 @@
 import {Prisma} from '@/generated/prisma/client';
+import {entityFilterId} from './linked-record-list';
 import {resolveReceiptPeriod} from './receipt-period';
 import {addCalendarDays, zonedMidnightUtc} from './company-time';
 
@@ -28,6 +29,9 @@ export function ledgerFilters(params: LedgerParams, today: string) {
     dateMode: paramValue(params, 'dateMode') === 'all' ? 'all' : 'period',
     type: paramValue(params, 'type'),
     salesChannelId: id('salesChannelId'),
+    employeeId: entityFilterId(params.employeeId),
+    supplierId: entityFilterId(params.supplierId),
+    customerId: entityFilterId(params.customerId),
     page: Number.isSafeInteger(page) && page > 0 ? Math.min(page, 1000000) : 1,
     sort,
     direction: paramValue(params, 'direction') === 'asc' ? 'asc' as const : 'desc' as const,
@@ -43,7 +47,7 @@ export function ledgerOrder(filters: ReturnType<typeof ledgerFilters>) {
   return Prisma.sql`ORDER BY ${columns[filters.sort]} ${direction} NULLS LAST, id DESC`;
 }
 
-export function ledgerSource(kind: LedgerKind, workspaceId: number, companyId: number) {
+export function ledgerSource(kind: LedgerKind, workspaceId: number, companyId: number, filters: ReturnType<typeof ledgerFilters>) {
   if (kind === 'payments') return Prisma.sql`
     SELECT p.id, p."expenseId" AS "documentId", p."paymentDate" AS date, p.amount,
       p."paymentMethodId" AS "methodId", p."bankId", m.name AS method, m.icon AS "methodIcon",
@@ -56,7 +60,9 @@ export function ledgerSource(kind: LedgerKind, workspaceId: number, companyId: n
     LEFT JOIN "Bank" b ON b.id = p."bankId"
     LEFT JOIN "Supplier" s ON s.id = d."supplierId"
     LEFT JOIN "Employee" e ON e.id = d."employeeId"
-    WHERE d."workspaceId" = ${workspaceId} AND d."companyId" = ${companyId}`;
+    WHERE d."workspaceId" = ${workspaceId} AND d."companyId" = ${companyId}
+      ${filters.employeeId === null ? Prisma.empty : Prisma.sql`AND d."employeeId" = ${filters.employeeId}`}
+      ${filters.supplierId === null ? Prisma.empty : Prisma.sql`AND d."supplierId" = ${filters.supplierId}`}`;
   return Prisma.sql`
     SELECT p.id, p."incomeId" AS "documentId", p."creditDate" AS date, p.amount,
       p."paymentMethodId" AS "methodId", p."bankId", m.name AS method, m.icon AS "methodIcon", b.name AS bank,
@@ -68,7 +74,8 @@ export function ledgerSource(kind: LedgerKind, workspaceId: number, companyId: n
     JOIN "Bank" b ON b.id = p."bankId"
     LEFT JOIN "Customer" c ON c.id = d."customerId"
     JOIN "IncomeSalesChannel" ch ON ch.id = d."salesChannelId"
-    WHERE d."workspaceId" = ${workspaceId} AND d."companyId" = ${companyId}`;
+    WHERE d."workspaceId" = ${workspaceId} AND d."companyId" = ${companyId}
+      ${filters.customerId === null ? Prisma.empty : Prisma.sql`AND d."customerId" = ${filters.customerId}`}`;
 }
 export function ledgerWhere(filters: ReturnType<typeof ledgerFilters>, timeZone: string) {
   const clauses: Prisma.Sql[] = [];

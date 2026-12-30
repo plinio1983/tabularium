@@ -250,7 +250,7 @@ export default function RecurringExpensesList({
         <RecurringExpenseDetailEditModalController categories={categories} banks={banks} paymentMethods={paymentMethods} suppliers={suppliers} employees={employees} returnTo={listHref}/>
         <div className="list-heading recurring-list-heading mobile-page-title recurring-expense-mobile-page-title">
             <div>
-                <div className="info-title-row"><h2>Uscite ricorrenti</h2><InfoHint compactOnly title="Uscite ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
+                <div className="info-title-row"><h2>Spese ricorrenti</h2><InfoHint compactOnly title="Spese ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
             </div>
             <button className="btn btn-lg btn-primary recurring-expense-title-add" type="button"
                     data-recurring-expense-new aria-label="Nuova spesa ricorrente">
@@ -294,7 +294,7 @@ export default function RecurringExpensesList({
         <p className="muted">Risultati mostrati: {itemCount}</p>
         <form id="recurringExpenseBulkForm" action={`/api/recurring-expenses/bulk?returnTo=${returnTo}`} method="post" className="bulk-actions-bar grouped-bulk-actions-bar recurring-bulk-actions-bar confirm-bulk-form" data-bulk-button-group="true">
             <label className="bulk-select-all-inline">
-                <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label="Seleziona tutte le uscite ricorrenti visibili"/>
+                <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label="Seleziona tutte le spese ricorrenti visibili"/>
             </label>
             <div className="bulk-action-buttons btn-group">
                 <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu data-bulk-form="recurringExpenseBulkForm">
@@ -341,7 +341,7 @@ export default function RecurringExpensesList({
                     <thead>
                     <tr>
                         <th className="cell-center">
-                            <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label="Seleziona tutte le uscite ricorrenti"/>
+                            <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label="Seleziona tutte le spese ricorrenti"/>
                         </th>
                         <th className="cell-left">Stato</th>
                         <th className="cell-left">Riferimento</th>
@@ -403,7 +403,7 @@ export default function RecurringExpensesList({
                 </table>
             </div>
 
-            <div className="recurring-expenses-mobile-list" aria-label="Lista uscite ricorrenti">
+            <div className="recurring-expenses-mobile-list" aria-label="Lista spese ricorrenti">
                 {mobileSortedItems.map(item => {
                     const cadence = cadenceLabels[item.cadence] ?? item.cadence;
                     const billing = `${billingLabels[item.billingPeriodMode] ?? item.billingPeriodMode}${item.billingMonth ? ` · ${months[item.billingMonth]}` : ''}`;

@@ -73,7 +73,7 @@ export default function RecurringExpenseBulkEditModal({formId, action, categorie
     <div className="bulk-category-modal bulk-edit-fields-modal" role="dialog" aria-modal="true" aria-labelledby={`${formId}-bulk-edit-title`}>
       <div className="modal-toolbar-card toolbar-card">
         <div className="bulk-edit-toolbar-copy"><span className="bulk-edit-toolbar-kicker">Modifica multipla</span>
-          <h2 id={`${formId}-bulk-edit-title`}>{step ? groups.find(group => group.name === step)?.label : 'Modifica uscite ricorrenti'}</h2>
+          <h2 id={`${formId}-bulk-edit-title`}>{step ? groups.find(group => group.name === step)?.label : 'Modifica spese ricorrenti'}</h2>
           <p className="muted"><strong>{ids.length}</strong> record selezionati</p>
         </div>
         <button type="button" className="btn btn-neutral btn-icon-only modal-close-button bulk-edit-close-button" aria-label="Chiudi modifica multipla" onClick={close}><span className="btn-icon" aria-hidden="true">×</span></button>

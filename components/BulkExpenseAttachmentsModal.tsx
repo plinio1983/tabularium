@@ -104,7 +104,7 @@ export default function BulkExpenseAttachmentsModal({
             const file = new File([blob], filename, {type: 'application/zip'});
             if (action === 'SHARE' && navigator.share && (!navigator.canShare || navigator.canShare({files: [file]}))) {
                 await navigator.share({
-                    title: `Allegati ${subject}`,
+                    title: `Allegati ${subject === 'incassi' ? 'entrate' : 'spese'}`,
                     text: `Allegati degli elementi selezionati`,
                     files: [file]
                 });

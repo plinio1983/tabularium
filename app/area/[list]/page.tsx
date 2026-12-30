@@ -24,7 +24,7 @@ async function readList(list:typeof lists[number], workspaceId:number, companyId
   if (list === 'incomes' || list === 'receipts') {
     const rows = await prisma.income.findMany({...page,where:{...scope,...authors,incomeType:list === 'receipts' ? 'CASH_REGISTER' : {not:'CASH_REGISTER'}},
       select:{...fields,receiptCreatorId:true,creditDate:true,orderDate:true}});
-    return rows.map(row=>({id:row.id,creator:row.receiptCreatorId,label:row.description || (list === 'receipts' ? 'Scontrino' : 'Incasso'),
+    return rows.map(row=>({id:row.id,creator:row.receiptCreatorId,label:row.description || (list === 'receipts' ? 'Scontrino' : 'Entrata'),
       date:row.orderDate ?? row.creditDate,amount:euro(Number(row.amount))}));
   }
   const query = {...page,where:scope,select:{...fields,startDate:true,isActive:true}};

@@ -31,10 +31,10 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
   const total = visible.reduce((sum, item) => sum + item.total, 0);
   const max = Math.max(...visible.map(item => Math.abs(item.total)), 1);
 
-  return <ExpandableChart className={`income-channel-trend-card ${expense ? 'expense-category-trend-card' : ''}`} aria-label={expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}>
+  return <ExpandableChart className={`income-channel-trend-card ${expense ? 'expense-category-trend-card' : ''}`} aria-label={expense ? 'Spese per categoria' : 'Entrate per canale di vendita'}>
     <div className="income-channel-trend-heading">
-      <div><ChartTitle><h2>{expense ? 'Uscite per categoria' : 'Entrate per canale di vendita'}</h2></ChartTitle>
-        <p className="muted">{expense ? 'Importo complessivo per categoria del mese, incluse le spese ancora da saldare.' : 'Importo complessivo per canale del mese, inclusi gli incassi ancora da accreditare.'}</p>
+      <div><ChartTitle><h2>{expense ? 'Spese per categoria' : 'Entrate per canale di vendita'}</h2></ChartTitle>
+        <p className="muted">{expense ? 'Importo complessivo per categoria del mese, incluse le spese ancora da saldare.' : 'Entrate del mese per canale, comprese quelle ancora da accreditare.'}</p>
       </div>
       {expense ? <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
         Filtra categorie

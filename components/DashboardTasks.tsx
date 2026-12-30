@@ -47,7 +47,7 @@ export function DashboardTasksSummary({totals}: { totals: ReturnType<typeof summ
         {
             label: incomeTaskLabels.uncredited,
             href: dashboardTaskHref('incomes', 'uncredited'), ...totals.uncredited,
-            detail: 'Residuo da incassare',
+            detail: 'Residuo da accreditare',
             critical: false
         },
     ];

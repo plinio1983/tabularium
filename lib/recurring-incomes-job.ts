@@ -58,8 +58,8 @@ export async function generateRecurringIncomes(todayInput = new Date()): Promise
             workspaceId: definition.workspaceId,
             companyId: definition.companyId,
             type: 'RECURRING_INCOME_CREATED',
-            title: 'Incasso ricorrente creato',
-            message: `Generato l’incasso ${key}: ${definition.description}.`,
+            title: 'Entrata ricorrente creata',
+            message: `Generata l’entrata ${key}: ${definition.description}.`,
             actionUrl: `/incomes/${income.id}`,
             sourceType: 'Income',
             sourceId: income.id,
@@ -78,7 +78,7 @@ export async function generateRecurringIncomes(todayInput = new Date()): Promise
       result.errors.push({ recurringIncomeId: definition.id, message });
       await createSystemNotification({
         workspaceId: definition.workspaceId, companyId: definition.companyId, type: 'RECURRING_JOB_FAILED', severity: 'CRITICAL',
-        title: 'Generazione incasso ricorrente non riuscita', message: `${definition.description}: ${message}`,
+        title: 'Generazione entrata ricorrente non riuscita', message: `${definition.description}: ${message}`,
         actionUrl: `/recurring-incomes/${definition.id}/edit`, sourceType: 'RecurringIncome', sourceId: definition.id,
         dedupeKey: `recurring-income-failed:${definition.id}:${dateInputInTimeZone(definition.company.timeZone, todayInput)}`, recipientRoles: ['OWNER', 'ADMIN']
       }).catch(() => undefined);
@@ -114,7 +114,7 @@ export async function settleAutomaticRecurringCredits(todayInput = new Date()): 
         companyId: income.companyId,
         type: 'AUTOMATIC_CREDIT_COMPLETED',
         title: 'Accredito automatico registrato',
-        message: `Registrato l’accredito automatico dell’incasso #${income.id}.`,
+        message: `Registrato l’accredito automatico dell’entrata #${income.id}.`,
         actionUrl: `/incomes/${income.id}`,
         sourceType: 'Income',
         sourceId: income.id,

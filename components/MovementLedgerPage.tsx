@@ -11,9 +11,11 @@ import {
     ledgerFilters,
     type LedgerKind,
     ledgerPageSize,
+    paramValue,
     type LedgerParams,
     movementTypeLabels
 } from '@/lib/movement-ledger';
+import {linkedListReturnHref} from '@/lib/linked-record-list';
 import {filteredListHref} from '@/lib/live-search';
 import {euro} from '@/lib/money';
 import LiveSearch from './LiveSearch';
@@ -76,6 +78,10 @@ export default async function MovementLedgerPage({kind, searchParams}: {
         page,
         pages
     } = await loadMovementLedger(prisma, kind, current.workspace.id, current.company.id, current.company.timeZone, filters);
+    const origin = linkedListReturnHref(paramValue(params, 'listReturnTo'), path);
+    const partyLabel = !isPayment ? 'Cliente' : filters.supplierId !== null ? 'Fornitore' : 'Dipendente';
+    const partyId = isPayment ? filters.supplierId ?? filters.employeeId : filters.customerId;
+    const party = partyId !== null ? rows[0]?.party || `#${partyId}` : '';
     const returnTo = filteredListHref(path, {...params, page: String(page), mobileList: '1'});
     const exportHref = filteredListHref(`/api/exports/${kind}`, {...params, exportFrom: filters.period.from, exportTo: filters.period.to, mobileList: '1'});
     const canExport = hasWorkspaceRole(current.membership.role, workspaceOperationalRoles);
@@ -107,6 +113,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
     const interval = filters.dateMode === 'all' ? 'Tutte le date' : `${filters.period.from.split('-').reverse().join('/')} – ${filters.period.to.split('-').reverse().join('/')}`;
     const activeFilters = [
         {label: 'Periodo', value: interval},
+        {label: partyLabel, value: party},
         {label: 'Ricerca', value: filters.search},
         {
             label: 'Metodo',
@@ -127,12 +134,12 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                            linkLabel={`Visualizza ${title.toLowerCase()}`} count={summary.count} summary={<>
             <div className="toolbar-card">
                 <div><h2>{title}</h2><p
-                    className="muted">{isPayment ? 'Pagamenti registrati sulle spese, compresi gli stipendi.' : 'Accrediti registrati sugli incassi, compresi gli scontrini.'}</p>
+                    className="muted">{isPayment ? 'Pagamenti registrati sulle spese, compresi gli stipendi.' : 'Accrediti registrati sulle entrate, inclusi gli scontrini.'}</p>
 
                 </div>
                 <div className="toolbar-actions">
-                    <BackTrigger href={documentPath}>Torna
-                        a {isPayment ? 'Spese' : 'Incassi'}
+                    <BackTrigger href={origin || documentPath}>
+                        {origin ? `Torna al ${partyLabel.toLowerCase()}` : isPayment ? 'Torna a Spese' : 'Torna a Entrate'}
                     </BackTrigger><Link className="btn btn-lg btn-default"
                                  href={isPayment ? '/incomes/credits' : '/expenses/payments'}><span className="btn-icon"
                                                                                                     aria-hidden="true">{isPayment ? '↙' : '↗'}</span>{isPayment ? 'Accrediti' : 'Pagamenti'}
@@ -180,6 +187,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                     export_empty: 'Nessun movimento da esportare per i filtri selezionati.',
                     export_failed: 'Esportazione non completata. Riprova.'
                 }}/>
+                {party && <p className="muted">{partyLabel} · {party}</p>}
                 <LiveSearch name="search" label={isPayment ? 'Cerca pagamento' : 'Cerca accredito'}
                             placeholder="Nome, descrizione o numero del documento"/>
                 <div className="ledger-list-results-row">
@@ -193,7 +201,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                                   href={`${documentPath}/${row.documentId}?returnTo=${encodeURIComponent(returnTo)}`}>
                                 <div className="mobile-record-main">
                                     <div className="mobile-record-meta ledger-mobile-meta">
-                                        <span className="ledger-mobile-reference" title={movementTypeLabels[row.type] ?? row.type}>{isPayment ? 'Spesa' : 'Incasso'} #{row.documentId}</span>
+                                        <span className="ledger-mobile-reference" title={movementTypeLabels[row.type] ?? row.type}>{isPayment ? 'Spesa' : 'Entrata'} #{row.documentId}</span>
                                         <span className="ledger-mobile-method" title={row.method}>
                                             <span aria-hidden="true">{row.methodIcon || '•'}</span>
                                             {row.method}
@@ -230,7 +238,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                         <td data-label="Documento">
                             <Link href={`${documentPath}/${row.documentId}?returnTo=${encodeURIComponent(returnTo)}`}>
                                 <span className="hidden-sm-down">Apri </span>
-                                {isPayment ? 'spesa' : 'incasso'} #{row.documentId}
+                                {isPayment ? 'spesa' : 'entrata'} #{row.documentId}
                             </Link>
                         </td>
                     </tr>)}</tbody>

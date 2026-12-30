@@ -1,7 +1,7 @@
 {
   "name": "Tabularium",
   "short_name": "Tabularium",
-  "description": "Gestionale interno per incassi, spese, fornitori e report mensili",
+  "description": "Gestionale interno per entrate, spese, fornitori e report mensili",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

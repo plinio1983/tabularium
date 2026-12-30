@@ -14,7 +14,7 @@ import {getCurrentSession} from '@/lib/auth';
 
 export const metadata: Metadata = {
   title: 'Tabularium',
-  description: 'Gestionale interno per incassi, spese, fornitori e report mensili',
+  description: 'Gestionale interno per entrate, spese, fornitori e report mensili',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [

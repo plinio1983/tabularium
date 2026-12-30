@@ -153,7 +153,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const fiscalTotals = report.summary;
     const metrics: Array<{label: string; value: number; className?: string}> = [
         {label: mode === 'overall' ? 'Entrate' : 'Entrate fiscali', value: report.totals.totalRevenue, className: 'is-gross'},
-        {label: mode === 'overall' ? 'Uscite' : 'Uscite fiscali', value: report.totals.totalExpenses, className: 'is-fiscal'},
+        {label: mode === 'overall' ? 'Spese' : 'Spese fiscali', value: report.totals.totalExpenses, className: 'is-fiscal'},
         ...(mode === 'overall' ? [
             {label: 'Margine lordo', value: report.totals.grossProfit, className: 'is-gross'},
             {label: 'Utile netto', value: report.totals.estimatedNetProfit, className: 'is-net'},
@@ -223,8 +223,8 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const reportDescription = view === 'vat'
                 ? 'IVA generata, IVA detraibile e versamenti del periodo di competenza.'
                 : mode === 'overall'
-                ? 'Incassi e spese del periodo contabile, inclusi gli incassi ancora da accreditare e le spese ancora da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA prima delle rettifiche.'
-                : 'Entrate e uscite fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA; i versamenti IVA sono separati dai costi.';
+                ? 'Entrate e spese del periodo contabile, comprese le somme ancora da accreditare o da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA prima delle rettifiche.'
+                : 'Entrate e spese fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA. I versamenti IVA sono separati dai costi.';
 
     const reportContent = <div className="grid month-report-page">
         <NewExpensePanel
@@ -268,13 +268,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         />
         <section className="month-report-header">
             <div className="month-report-navigation">
-                {/*<span>*/}
-                {/*    <Link className="btn btn-lg btn-default" href={backHref}>*/}
-                {/*        <span className="btn-icon">↩</span><span className="hidden-mobile"> Indietro</span>*/}
-                {/*    </Link>*/}
-                {/*</span>*/}
-
-                <ReportPeriodTypeSwitch value={periodType} options={[
+                <ReportPeriodTypeSwitch value={periodType} className="report-period-type-toggle segmented-switch" options={[
                     {value: 'month', label: 'Mese', href: `/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${view}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
                     {value: 'quarter', label: 'Trimestre', href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${view}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
                     {value: 'year', label: 'Anno', href: `/months/${year}/1?mode=${view}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
@@ -321,12 +315,12 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                         <strong className={moneyTone(metric.value)}>{euroInt(metric.value)}</strong>
                         <div className={moneyTone(metric.value, 'profitability-summary-percentage')} aria-label={`Percentuale ${metric.label.toLowerCase()} sulle entrate`}>
                             <b>{revenuePercentage(metric.value, report.totals.totalRevenue)}</b>
-                            <small>sugli incassi</small>
+                            <small>sulle entrate</small>
                         </div>
                     </article>)}
                 </div>
                 <dl className="month-report-summary-grid month-report-outstanding">
-                    <div><dt>Ancora da incassare</dt><dd>{euroInt(fiscalTotals.nonAccreditato)}</dd></div>
+                    <div><dt>Ancora da accreditare</dt><dd>{euroInt(fiscalTotals.nonAccreditato)}</dd></div>
                     <div><dt>Ancora da saldare</dt><dd>{euroInt(fiscalTotals.nonSaldato)}</dd></div>
                 </dl>
             </>}
@@ -371,10 +365,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                             <div><dt>Tot. in attesa di fattura</dt><dd className="month-report-warning">{euroInt(fiscalTotals.totaleInAttesaFattura)}</dd></div>
                             <div><dt>Fatture da inviare</dt><dd className="month-report-warning">{fiscalTotals.fattureNonInviate}</dd></div>
                         </> : <>
-                            <div><dt>Totale incassi</dt><dd>{euroInt(report.totals.totalRevenue)}</dd></div>
-                            <div><dt>Incassi fiscali</dt><dd>{euroInt(fiscalTotals.incassoFiscale)}</dd></div>
-                            <div><dt>Incassi non fiscali</dt><dd>{euroInt(fiscalTotals.incassoNonFiscale)}</dd></div>
-                            <div><dt>Uscite non fiscali</dt><dd>{euroInt(fiscalTotals.usciteNonFiscali)}</dd></div>
+                            <div><dt>Totale entrate</dt><dd>{euroInt(report.totals.totalRevenue)}</dd></div>
+                            <div><dt>Entrate fiscali</dt><dd>{euroInt(fiscalTotals.incassoFiscale)}</dd></div>
+                            <div><dt>Entrate non fiscali</dt><dd>{euroInt(fiscalTotals.incassoNonFiscale)}</dd></div>
+                            <div><dt>Spese non fiscali</dt><dd>{euroInt(fiscalTotals.usciteNonFiscali)}</dd></div>
                         </>}
                     </dl>
                 </section>
@@ -414,7 +408,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 <span>Spese {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
             <Link className="card month-report-record-link is-income" href={`/incomes?${recordListQuery}&mobileList=1`}>
-                <span>Incassi {periodTitle}</span><strong aria-hidden="true">→</strong>
+                <span>Entrate {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
         </nav> : null}
     </div>;

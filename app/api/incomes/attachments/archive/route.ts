@@ -66,7 +66,7 @@ export async function POST(request: Request) {
   const filename = `allegati-incassi-${new Date().toISOString().slice(0, 10)}.zip`;
   if (input.action === 'EMAIL') {
     if (zip.length > maxEmailBytes) return NextResponse.json({error: 'L’archivio supera il limite email di 18 MB. Usa Scarica o Condividi.'}, {status: 413});
-    await sendEmailNow({recipient: input.email!, subject: 'Allegati incassi da Tabularium', textBody: `In allegato trovi ${attachments.length} documenti relativi agli incassi selezionati.`, htmlBody: `<p>In allegato trovi <strong>${attachments.length}</strong> documenti relativi agli incassi selezionati.</p>`, attachments: [{filename, content: zip, contentType: 'application/zip'}]});
+    await sendEmailNow({recipient: input.email!, subject: 'Allegati entrate da Tabularium', textBody: `In allegato trovi ${attachments.length} documenti relativi alle entrate selezionate.`, htmlBody: `<p>In allegato trovi <strong>${attachments.length}</strong> documenti relativi alle entrate selezionate.</p>`, attachments: [{filename, content: zip, contentType: 'application/zip'}]});
     await writeAuditLog({workspaceId: access.current.workspace.id, userId: access.current.user.id, action: 'EMAIL_ATTACHMENTS', entityType: 'Income', metadata: {ids, filter: input.filter, count: attachments.length, recipient: input.email}, request});
     return NextResponse.json({ok: true, attachmentCount: attachments.length});
   }

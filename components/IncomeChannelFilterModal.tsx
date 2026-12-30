@@ -37,7 +37,7 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
         <div>
           <span className="income-channel-filter-eyebrow">Filtro grafico</span>
           <h2 id={titleId}>{kind === 'expense' ? 'Categorie di spesa' : 'Canali di vendita'}</h2>
-          <p>{kind === 'expense' ? 'Mostra le spese delle categorie che ti interessano.' : shared ? 'La selezione si applica ai grafici degli incassi e degli scontrini.' : 'Mostra gli incassi dei canali che ti interessano.'}</p>
+          <p>{kind === 'expense' ? 'Mostra le spese delle categorie che ti interessano.' : shared ? 'La selezione si applica ai grafici delle entrate e degli scontrini.' : 'Mostra le entrate dei canali che ti interessano.'}</p>
         </div>
         <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={kind === 'expense' ? 'Chiudi filtro categorie' : 'Chiudi filtro canali'} onClick={onClose}>×</button>
       </header>

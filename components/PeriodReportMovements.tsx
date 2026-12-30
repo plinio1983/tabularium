@@ -12,7 +12,7 @@ export default function PeriodReportMovements({kind, mode, movements, total, tim
 }) {
   const expense = kind === 'expense';
   const title = mode === 'overall'
-    ? expense ? 'Spese del periodo' : 'Incassi del periodo'
+    ? expense ? 'Spese del periodo' : 'Entrate del periodo'
     : expense ? 'Costi del periodo contabile' : 'Entrate del periodo contabile';
   const dateFormat = new Intl.DateTimeFormat('it-IT', mode === 'fiscal'
     ? {month: 'short', year: 'numeric', timeZone: 'UTC'}
@@ -21,7 +21,7 @@ export default function PeriodReportMovements({kind, mode, movements, total, tim
   return <section id={`report-${kind}-movements`} className="card period-report-movements">
     <h3>{title}</h3>
     <p className="muted">{mode === 'overall'
-      ? expense ? 'Ogni riga rappresenta l’intero importo della spesa del periodo contabile, anche se non ancora saldata. Gli importi includono l’IVA quando prevista.' : 'Ogni riga rappresenta l’intero incasso del periodo contabile, anche se non ancora accreditato. Gli importi includono l’IVA quando prevista.'
+      ? expense ? 'Ogni riga rappresenta l’intero importo della spesa del periodo contabile, anche se non ancora saldata. Gli importi includono l’IVA quando prevista.' : 'Ogni riga rappresenta l’intero importo dell’entrata del periodo contabile, anche se non ancora accreditata. Gli importi includono l’IVA quando prevista.'
       : 'Ogni riga rappresenta l’intero importo del documento, IVA inclusa quando prevista, nel periodo di fatturazione.'}</p>
     {movements.length ? <div className="period-report-movements-scroll" tabIndex={0} role="region" aria-label={title}>
       <table>
@@ -36,7 +36,7 @@ export default function PeriodReportMovements({kind, mode, movements, total, tim
           <td>{movement.date ? dateFormat.format(movement.date) : '—'}</td>
           <td>{movement.party}</td>
           <td><Link href={`/${expense ? 'expenses' : 'incomes'}/${movement.recordId}?returnTo=${encodeURIComponent(returnTo)}`}>
-            {movement.description || `${expense ? 'Spesa' : 'Incasso'} #${movement.recordId}`}
+            {movement.description || `${expense ? 'Spesa' : 'Entrata'} #${movement.recordId}`}
           </Link></td>
           <td>{movement.fiscal ? 'Sì' : 'No'}</td>
           <td className="cell-right">{euro(movement.amount)}</td>

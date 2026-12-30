@@ -23,7 +23,7 @@ type Review = {warnings?: string[]; reviewToken: string; changes: Array<{label: 
 export default function RecordConversionForm(props: RecordConversionFormProps) {
     const router = useRouter();
     const inModal = props.kind === 'expenses' || Boolean(props.onClose);
-    const typeLabel = (type: string) => type === 'STANDARD' ? props.kind === 'expenses' ? 'Spesa singola' : 'Incasso singolo' : conversionLabels[type];
+    const typeLabel = (type: string) => type === 'STANDARD' ? props.kind === 'expenses' ? 'Spesa singola' : 'Entrata singola' : conversionLabels[type];
     const targets = props.kind === 'expenses' ? expenseConversionTypes : ['STANDARD', 'CASH_REGISTER'];
     const [target, setTarget] = useState('');
     const [typeConfirmed, setTypeConfirmed] = useState(false);
@@ -141,10 +141,10 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
                 {inModal ? <MobileFormStickyActions currentStep={2} submitStep={2} onBack={() => {if (!busy) setReview(null);}} onNext={() => undefined} backLabel="Torna al form" submitLabel="Conferma conversione" submittingLabel="Conversione…" isSubmitting={busy}/> : null}
             </form> : null}
     </>;
-    if (inModal) return <RecordConversionModal title={`Converti ${props.kind === 'expenses' ? 'spesa' : 'incasso'} #${props.id}`} description={`Tipo attuale: ${typeLabel(props.sourceType)}`} help={<><p>{preserved}</p>{target === 'PAYROLL' ? <p>{payrollNote}</p> : null}</>} busy={busy} onClose={close}>{content}</RecordConversionModal>;
+    if (inModal) return <RecordConversionModal title={`Converti ${props.kind === 'expenses' ? 'spesa' : 'entrata'} #${props.id}`} description={`Tipo attuale: ${typeLabel(props.sourceType)}`} help={<><p>{preserved}</p>{target === 'PAYROLL' ? <p>{payrollNote}</p> : null}</>} busy={busy} onClose={close}>{content}</RecordConversionModal>;
     return <div className="modal-page-wrap record-conversion"><div className="modal-card modal-card-wide modal-page-card">
         <div className="toolbar-card modal-toolbar-card">
-            <div><h2>Converti incasso #{props.id}</h2><p className="muted">Tipo attuale: {typeLabel(props.sourceType)}</p></div>
+            <div><h2>Converti entrata #{props.id}</h2><p className="muted">Tipo attuale: {typeLabel(props.sourceType)}</p></div>
             <Link data-page-transition="backward" className="btn btn-lg btn-default" href={props.returnHref}>Annulla</Link>
         </div>
         {content}

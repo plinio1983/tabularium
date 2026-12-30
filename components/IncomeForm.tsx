@@ -179,8 +179,8 @@ function isMobileWizard() {
 export default function IncomeForm({
                                        initialIncome,
                                        action = "/api/incomes",
-                                       title = "Nuovo incasso",
-                                       submitLabel = "Salva incasso",
+                                       title = "Nuova entrata",
+                                       submitLabel = "Salva entrata",
                                        onCancel,
                                        onSubmitData,
                                        preserveLinkedRecords = false,
@@ -483,7 +483,7 @@ export default function IncomeForm({
                     <span>Passaggio {mobileStep} di 7</span>
                     <strong>{["Vendita", "Cliente", proforma ? summary ? "Voci · " + formatEuro(amountValue) : "Voci proforma" : "Importo", "Accredito", "Contabilità", "Riepilogo", "Allegati"][mobileStep - 1]}</strong>
                 </div>
-                <InfoHint compactOnly title="Informazioni sul passaggio">{["Dati principali della vendita e date dell’incasso.", proforma ? "Cliente e canale di vendita. Inserisci le descrizioni nelle singole voci." : "Cliente, canale di vendita e descrizione.", proforma ? "Inserisci le voci e scegli se i prezzi includono l’IVA. Quantità e prezzo accettano fino a quattro decimali." : "Importo, fiscalità e aliquota IVA.", "Importi, date, metodi e conti di destinazione degli accrediti.", "Stato fattura e periodo contabile.", "Controlla i dati prima di salvare.", "Allega fatture, documenti e ricevute."][mobileStep - 1]}</InfoHint>
+                <InfoHint compactOnly title="Informazioni sul passaggio">{["Dati principali della vendita e date dell’entrata.", proforma ? "Cliente e canale di vendita. Inserisci le descrizioni nelle singole voci." : "Cliente, canale di vendita e descrizione.", proforma ? "Inserisci le voci e scegli se i prezzi includono l’IVA. Quantità e prezzo accettano fino a quattro decimali." : "Importo, fiscalità e aliquota IVA.", "Importi, date, metodi e conti di destinazione degli accrediti.", "Stato fattura e periodo contabile.", "Controlla i dati prima di salvare.", "Allega fatture, documenti e ricevute."][mobileStep - 1]}</InfoHint>
                 <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep} di 7`}>
                     <span style={{width: `${mobileStep / 7 * 100}%`}}/>
                 </div>
@@ -502,7 +502,7 @@ export default function IncomeForm({
 
             <details className="form-section full income-form-section income-document-section" open>
                 <summary>
-                    <span className="info-label-row"><span>Documento</span><InfoHint compactOnly title="Documento">Dati principali dell'incasso</InfoHint></span><small className="info-hint-desktop-text">Dati principali dell'incasso</small>
+                    <span className="info-label-row"><span>Documento</span><InfoHint compactOnly title="Documento">Dati principali dell'entrata</InfoHint></span><small className="info-hint-desktop-text">Dati principali dell'entrata</small>
                 </summary>
                 <div className="form-section-grid income-form-section-grid">
                     <DateField className="app-form-wizard-step app-form-wizard-step-1" label="Data ordine" name="orderDate" value={orderDate} onChange={setOrderDate} required/>
@@ -537,7 +537,7 @@ export default function IncomeForm({
                         multiline
                         endpoint="/api/income-descriptions"
                         label="Descrizione"
-                        placeholder="Descrizione dell'incasso"
+                        placeholder="Descrizione dell'entrata"
                         initialValue={description}
                         onValueChange={setDescription}
                         className="full app-form-wizard-step app-form-wizard-step-2"
@@ -720,10 +720,10 @@ export default function IncomeForm({
                 </div>
             </details>
 
-            <section className="expense-review-step record-review-step full app-form-wizard-step app-form-wizard-step-6" aria-label="Riepilogo incasso">
+            <section className="expense-review-step record-review-step full app-form-wizard-step app-form-wizard-step-6" aria-label="Riepilogo entrata">
                 <div className="record-review-heading">
                     <div><span className="record-review-kicker">Controlla prima di salvare</span>
-                        <h3>Riepilogo dell’incasso</h3></div>
+                        <h3>Riepilogo dell’entrata</h3></div>
                     <strong>{formatEuro(amountValue)}</strong>
                 </div>
                 <div className="record-review-grid">

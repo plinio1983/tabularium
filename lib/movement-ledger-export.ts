@@ -6,7 +6,7 @@ import type {Movement} from './movement-ledger-data';
 export const ledgerExportLimit = 5000;
 export function movementLedgerCsv(kind: LedgerKind, rows: Movement[], timeZone: string) {
   return createCsv(
-    ['ID movimento', 'Data', 'Importo', 'Metodo pagamento', 'Banca / conto', kind === 'payments' ? 'Beneficiario' : 'Cliente / canale', 'Descrizione', 'Tipo', kind === 'payments' ? 'ID spesa' : 'ID incasso'],
+    ['ID movimento', 'Data', 'Importo', 'Metodo pagamento', 'Banca / conto', kind === 'payments' ? 'Beneficiario' : 'Cliente / canale', 'Descrizione', 'Tipo', kind === 'payments' ? 'ID spesa' : 'ID entrata'],
     rows.map(row => [row.id, row.date ? dateInputInTimeZone(timeZone, row.date) : '', row.amount.replace('.', ','), row.method, row.bank, row.party, row.description, movementTypeLabels[row.type] ?? row.type, row.documentId])
   );
 }

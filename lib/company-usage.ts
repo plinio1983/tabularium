@@ -6,8 +6,8 @@ export const companyUsageSelect = {
 export type CompanyUsage = Record<keyof typeof companyUsageSelect, number>;
 
 export const companyUsageLabels: Record<keyof CompanyUsage, string> = {
-    expenses: 'spese', incomes: 'incassi', recurringExpenses: 'spese ricorrenti',
-    recurringIncomes: 'incassi ricorrenti', employees: 'dipendenti', revenues: 'riepiloghi mensili', notifications: 'notifiche'
+    expenses: 'spese', incomes: 'entrate', recurringExpenses: 'spese ricorrenti',
+    recurringIncomes: 'entrate ricorrenti', employees: 'dipendenti', revenues: 'riepiloghi mensili', notifications: 'notifiche'
 };
 
 export function companyUsageSummary(counts: CompanyUsage) {

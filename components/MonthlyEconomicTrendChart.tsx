@@ -66,7 +66,7 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
     }).join(' ');
     return (
         <svg className="dashboard-economic-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-             aria-label={`Entrate, uscite e ${profitLabel.toLowerCase()} mensile ${year}, da ${monthName(chartData[0]?.month)} a ${monthName(chartData[chartData.length - 1]?.month)}`}>
+             aria-label={`Entrate, spese e ${profitLabel.toLowerCase()} mensile ${year}, da ${monthName(chartData[0]?.month)} a ${monthName(chartData[chartData.length - 1]?.month)}`}>
           {ticks.map(({value, label}) => {
             const gridY = y(value);
             return <g key={value}>
@@ -117,12 +117,12 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
 
   return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section hidden-sm-down">
     <div className="monthly-economic-heading">
-      <h2>Entrate, uscite e utile per mese</h2>
+      <h2>Entrate, spese e utile per mese</h2>
       {data.length > 0 && <MonthlyResultToggle net={net} onChange={setNet}/>}
     </div>
     <div className="dashboard-chart-legend mt-12" aria-label="Legenda">
       <span><i className="legend-income"/>Entrate</span>
-      <span><i className="legend-expense"/>Uscite</span>
+      <span><i className="legend-expense"/>Spese</span>
       <span><i className="legend-profit"/>{profitLabel}</span>
     </div>
     {data.length ? <>
@@ -142,7 +142,7 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
       <div className={`monthly-economic-selection-scroll ${selected ? '' : 'is-empty'}`}>
         {selected ? <div className="monthly-economic-selection">
           <div><span>Entrate</span><strong>{euro.format(selected.totals.incassoTotale)}</strong></div>
-          <div><span>Uscite</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
+          <div><span>Spese</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
           <div><span>{profitLabel}</span><strong>{euro.format(selected.totals[profitKey])}</strong></div>
           <Link className="btn btn-lg btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
         </div> : <p className="muted">Seleziona un punto per vedere il dettaglio del mese.</p>}

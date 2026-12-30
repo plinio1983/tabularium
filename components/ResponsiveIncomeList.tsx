@@ -14,8 +14,8 @@ function viewport(): 'mobile' | 'desktop' {
 /** Do not display an incorrect viewport list while the page is hydrating. */
 export default function ResponsiveIncomeList({desktop, mobile}: {desktop: ReactNode; mobile: ReactNode}) {
   const currentViewport = useSyncExternalStore(subscribe, viewport, (): null => null);
-  if (currentViewport === null) return <div className="stable-list-placeholder" role="status" aria-busy="true" aria-label="Caricamento lista incassi">
-    <span className="sr-only">Caricamento lista incassi…</span>
+  if (currentViewport === null) return <div className="stable-list-placeholder" role="status" aria-busy="true" aria-label="Caricamento lista entrate">
+    <span className="sr-only">Caricamento lista entrate…</span>
     <span aria-hidden="true"/><span aria-hidden="true"/><span aria-hidden="true"/>
   </div>;
   return <Fragment key={currentViewport}>{currentViewport === 'mobile' ? mobile : desktop}</Fragment>;

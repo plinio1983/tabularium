@@ -82,14 +82,14 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
                 <div className="recurring-detail-actions-panel">
                     <button className="btn btn-lg btn-option" type="button" data-recurring-income-edit-id={id}><span className="btn-icon">✎</span> Modifica</button>
                     <DeleteActionButton action={`/api/recurring-incomes/${id}?returnTo=${encodeURIComponent(returnTo)}`}
-                        confirmMessage="Confermi la rimozione dell’entrata ricorrente? L’operazione non può essere annullata. Gli incassi già generati saranno mantenuti."
+                        confirmMessage="Confermi la rimozione dell’entrata ricorrente? L’operazione non può essere annullata. Le entrate già generate saranno mantenute."
                         className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                 </div>
             </RecurringDetailActionsMenu>
             <div className="recurring-detail-actions-inline">
                 <button className="btn btn-lg btn-default" type="button" data-recurring-income-edit-id={id}><span className="btn-icon">✎</span> Modifica</button>
                     <DeleteActionButton action={`/api/recurring-incomes/${id}?returnTo=${encodeURIComponent(returnTo)}`}
-                        confirmMessage="Confermi la rimozione dell’entrata ricorrente? L’operazione non può essere annullata. Gli incassi già generati saranno mantenuti."
+                        confirmMessage="Confermi la rimozione dell’entrata ricorrente? L’operazione non può essere annullata. Le entrate già generate saranno mantenute."
                         className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
             </div>
         </div>

@@ -12,12 +12,12 @@ export default function IncomeTypeChoice({selected, onSelect, onSelectCounter, d
     className?: string;
 }) {
     return <div className={`entry-type-choice full ${className}`.trim()}>
-        <span className="entry-type-choice-title">Tipo di incasso</span>
-        <div className="entry-type-choice-grid" role="radiogroup" aria-label="Tipo di incasso">
+        <span className="entry-type-choice-title">Tipo di entrata</span>
+        <div className="entry-type-choice-grid" role="radiogroup" aria-label="Tipo di entrata">
             <button type="button" className={selected === "single" ? "is-selected" : ""} role="radio"
                     aria-checked={selected === "single"} disabled={disabled || (!onSelect && selected !== "single")}
                     onClick={() => onSelect?.("single")}>
-                <span className="btn-icon" aria-hidden="true">●</span><strong>Incasso<br/>singolo</strong><small>Entrata
+                <span className="btn-icon" aria-hidden="true">●</span><strong>Entrata<br/>singola</strong><small>Entrata
                 occasionale</small>
             </button>
             <button type="button" className={selected === "recurring" ? "is-selected" : ""} role="radio"

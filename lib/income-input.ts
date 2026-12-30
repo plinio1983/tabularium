@@ -33,10 +33,10 @@ export function parseIncomeInput(raw: Record<string, unknown>) {
     return {error: 'Controlla le voci della proforma.'};
   }
   const input = IncomeSchema.safeParse(proforma ? {...raw, amount: proforma.gross / 100, vatRate: proforma.rate} : raw);
-  if (!input.success) return {error: 'Dati incasso non validi'};
+  if (!input.success) return {error: 'Dati entrata non validi'};
   const parsed = input.data;
   if (proforma && !parsed.isFiscal && proforma.rows.some(row => row.rate)) {
-    return {error: 'IVA non ammessa per un incasso non fiscale.'};
+    return {error: 'IVA non ammessa per un’entrata non fiscale.'};
   }
   if (proforma && ![parsed.orderDate, parsed.dueDate].every(value => z.string().date().safeParse(value).success)) {
     return {error: 'Verifica data ordine e scadenza.'};

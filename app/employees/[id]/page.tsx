@@ -1,3 +1,4 @@
+import MovementLedgerLink from '@/components/MovementLedgerLink';
 import Link from 'next/link';
 import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import EmployeeStateSwitch from '@/components/EmployeeStateSwitch';
@@ -121,7 +122,9 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         employeeCode: item.employeeCode,
         status: item.status
     }));
-    const listHref = linkedRecordListHref('employee', employee.id, `/employees/${employee.id}?${new URLSearchParams({returnTo: back})}`);
+    const origin = `${employeeDetailHref}?${new URLSearchParams({returnTo: back})}`;
+    const listHref = linkedRecordListHref('employee', employee.id, origin);
+    const ledgerLink = <MovementLedgerLink kind="employee" id={employee.id} origin={origin}/>;
     const openHref = summaryListHref(listHref, {residual: 'open'});
     const paidHref = summaryListHref(listHref, {paymentStatus: 'with_payments'});
 
@@ -133,7 +136,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         employeeId: employee.id
     }} initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'} showToolbar={false}/>
         <MobileRecordViews linkedListHref={listHref} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
-                           count={employee.expenses.length} summary={<>
+                           count={employee.expenses.length} mobileListAction={ledgerLink} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
@@ -242,6 +245,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                 <div className="list-heading mobile-record-list-header">
                     <div><h2>Spese collegate</h2><p className="muted">Risultati mostrati: {employee.expenses.length}</p>
                     </div>
+                    {ledgerLink}
                     <MobileRecordCloseButton/>
                 </div>
                 <ExpensesList timeZone={current.company.timeZone} expenses={employee.expenses}

@@ -671,7 +671,8 @@ export default function BulkSelectionController() {
         return;
       }
       const subject = formSubject(form);
-      const message = `Confermi di eseguire "${label}" su ${selected} ${subject} selezionati?`;
+      const labelSubject = subject === "incassi" ? "entrate" : subject === "uscite ricorrenti" ? "spese ricorrenti" : subject;
+      const message = `Confermi di eseguire "${label}" su ${selected} ${labelSubject}?`;
       if (!window.confirm(message)) event.preventDefault();
     };
 

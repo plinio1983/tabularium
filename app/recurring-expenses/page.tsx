@@ -52,8 +52,8 @@ export default async function RecurringExpensesPage({searchParams}: {
             created: 'Spesa ricorrente creata.',
             updated: 'Spesa ricorrente aggiornata.',
             deleted: 'Spesa ricorrente rimossa.',
-            bulk_updated: 'Uscite ricorrenti aggiornate.',
-            bulk_deleted: 'Uscite ricorrenti rimosse.'
+            bulk_updated: 'Spese ricorrenti aggiornate.',
+            bulk_deleted: 'Spese ricorrenti rimosse.'
         },
         errorMessages: {
             invalid_state: 'Impossibile cambiare stato: controlla la selezione e aggiorna la data di fine delle ricorrenze scadute prima di riattivarle.',
@@ -68,8 +68,8 @@ export default async function RecurringExpensesPage({searchParams}: {
         <div className="grid recurring-expenses-page-content">
             <div className="toolbar-card record-toolbar-card">
                 <div>
-                    <div className="info-title-row"><h2>Uscite ricorrenti</h2>
-                        <InfoHint compactOnly title="Uscite ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint>
+                    <div className="info-title-row"><h2>Spese ricorrenti</h2>
+                        <InfoHint compactOnly title="Spese ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint>
                     </div>
                     <p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
                 </div>

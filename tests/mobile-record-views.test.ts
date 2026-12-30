@@ -23,7 +23,7 @@ function render(query: string, pathname = '/expenses', kind = 'expense', linkedL
     pushState: (_: unknown, __: string, href: string) => history.push({method: 'push', href}),
     replaceState: (_: unknown, __: string, href: string) => history.push({method: 'replace', href})
   }}});
-  const tree = exports.default({summary: 'Riepilogo', children: 'Lista', title: kind === 'income' ? 'Lista incassi' : 'Lista spese', count: 12, kind, linkedListHref});
+  const tree = exports.default({summary: 'Riepilogo', children: 'Lista', title: kind === 'income' ? 'Lista entrate' : 'Lista spese', count: 12, kind, linkedListHref});
   return {tree, history, closeButton: exports.MobileRecordCloseButton()};
 }
 
@@ -57,7 +57,7 @@ test('incassi: apertura e chiusura mantengono ricerca e ordinamento sulla pagina
   const {tree, history, closeButton} = render('customerQuick=Cliente&mobileSort=amount_desc&mobileList=1', '/incomes', 'income');
   const link = tree.props.children[0].props.children[1];
   assert.match(link.props.className, /is-income/);
-  assert.equal(link.props.children[0].props.children[0], 'Visualizza incassi');
+  assert.equal(link.props.children[0].props.children[0], 'Visualizza entrate');
   link.props.onClick({preventDefault() {}});
   assert.equal(history[0].href, '/incomes?customerQuick=Cliente&mobileSort=amount_desc&mobileList=1');
   closeButton.props.onClick();
@@ -110,7 +110,7 @@ test('linked details navigate to the main list instead of revealing their embedd
   assert.equal(tree.props.children[1].props.children, 'Lista', 'desktop embedded content is preserved');
 });
 
-for (const [pathname, detail] of [['/expenses', '/suppliers/7?returnTo=%2Fsuppliers%3Fq%3DTest'], ['/expenses', '/employees/8'], ['/incomes', '/clients/9']]) {
+for (const [pathname, detail] of [['/expenses', '/suppliers/7?returnTo=%2Fsuppliers%3Fq%3DTest'], ['/expenses', '/employees/8'], ['/expenses/payments', '/employees/8?returnTo=%2Femployees'], ['/expenses/payments', '/suppliers/7'], ['/incomes/credits', '/clients/9'], ['/incomes', '/clients/9']]) {
   test(`closing ${pathname} returns to ${detail} rather than the list summary`, () => {
     const {closeButton, history} = render(new URLSearchParams({mobileList: '1', listReturnTo: detail}).toString(), pathname);
     assert.equal(closeButton.props['aria-label'], 'Chiudi lista e torna al dettaglio');

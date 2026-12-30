@@ -36,9 +36,9 @@ export default async function RecurringIncomesPage({searchParams}: {
         isPrimary: bank.id === current.company.primaryBankId
     }))} paymentMethods={methods} salesChannels={channels} customers={customers}/>
         <div className="toolbar-card record-toolbar-card">
-            <div><div className="info-title-row"><h2>Entrate ricorrenti</h2><InfoHint compactOnly title="Entrate ricorrenti">Gestisci le regole che generano periodicamente gli incassi.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole che generano periodicamente gli incassi.</p></div>
+            <div><div className="info-title-row"><h2>Entrate ricorrenti</h2><InfoHint compactOnly title="Entrate ricorrenti">Gestisci le regole che generano periodicamente le entrate.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole che generano periodicamente le entrate.</p></div>
             <div className="toolbar-actions record-toolbar-actions">
-                <BackTrigger href="/incomes">Lista incassi</BackTrigger>
+                <BackTrigger href="/incomes">Lista entrate</BackTrigger>
                 <button className="btn btn-lg btn-secondary" type="button" data-income-new data-income-new-type="recurring"><span className="btn-icon btn-icon-add">＋</span>Entrata ricorrente</button>
             </div>
         </div>

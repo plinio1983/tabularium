@@ -6,8 +6,8 @@ import {linkedListReturnHref} from '@/lib/linked-record-list';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 
 /** Two mobile views sharing the existing server-rendered summary and records. */
-export default function MobileRecordViews({summary, children, title, count, kind = 'expense', linkLabel, linkedListHref}: {
-  summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income' | 'company'; linkLabel?: string; linkedListHref?: string;
+export default function MobileRecordViews({summary, children, title, count, kind = 'expense', linkLabel, linkedListHref, mobileListAction}: {
+  summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income' | 'company'; linkLabel?: string; linkedListHref?: string; mobileListAction?: ReactNode;
 }) {
   const pathname = usePathname();
   const params = useSearchParams();
@@ -56,8 +56,9 @@ export default function MobileRecordViews({summary, children, title, count, kind
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); showList();
         }}>
-        <span>{linkLabel ?? `Visualizza ${kind === 'income' ? 'incassi' : 'spese'}`} · {count}</span><strong aria-hidden="true">→</strong>
+        <span>{linkLabel ?? `Visualizza ${kind === 'income' ? 'entrate' : 'spese'}`} · {count}</span><strong aria-hidden="true">→</strong>
       </Link>
+      {mobile && mobileListAction}
     </div>
     <div className="mobile-record-list-pane" aria-label={title} ref={listRef} onTransitionEnd={event => {
       if (event.target === event.currentTarget && event.propertyName === 'transform') window.dispatchEvent(new Event('record-view-change'));

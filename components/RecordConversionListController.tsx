@@ -51,7 +51,7 @@ export default function RecordConversionListController({kind, formId, returnHref
 
     if (form) return <RecordConversionForm {...form} returnHref={returnHref} onClose={close} onSaved={close}/>;
     if (loadingId === null) return null;
-    return <RecordConversionModal title={`Converti ${kind === 'expenses' ? 'spesa' : 'incasso'} #${loadingId}`} description="" help={null} busy={false} onClose={close}>
+    return <RecordConversionModal title={`Converti ${kind === 'expenses' ? 'spesa' : 'entrata'} #${loadingId}`} description="" help={null} busy={false} onClose={close}>
         {error ? <p role="alert" className="text-critical">{error}</p> : <p role="status">Caricamento…</p>}
     </RecordConversionModal>;
 }

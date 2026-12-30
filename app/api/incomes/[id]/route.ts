@@ -59,14 +59,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const fallbackMethod = methods.find(method => method.isIncomeDefault) ?? methods[0];
   const fallbackBank = banks.find(bank => bank.id === current.company.primaryBankId) ?? banks[0];
   const invalidCredit = credits.some(credit => !methods.some(method => method.id === credit.paymentMethodId) || !banks.some(bank => bank.id === credit.bankId));
-  if (!fallbackMethod || !fallbackBank || invalidCredit || !salesChannel || !incomeCategory || !customer) return NextResponse.json({ error: 'Configurazione incasso non valida' }, { status: 400 });
+  if (!fallbackMethod || !fallbackBank || invalidCredit || !salesChannel || !incomeCategory || !customer) return NextResponse.json({ error: 'Configurazione entrata non valida' }, { status: 400 });
   const existing = await prisma.income.findFirst({ where: { id: incomeId, workspaceId: current.workspace.id, companyId: current.company.id }, include: {attachments: true} });
   if (!existing) {
     return redirectToPath(appendFlash(returnTo || '/incomes', { error: 'not_found' }));
   }
   if (existing.incomeType === 'CASH_REGISTER') return redirectToPath(`/incomes/cash-register?editId=${incomeId}&returnTo=${encodeURIComponent(returnTo || '/incomes')}`);
   if (Boolean(existing.proformaNumber) !== Boolean(proforma)) {
-    return NextResponse.json({error: 'La modalità di un incasso salvato non può cambiare.'}, {status:409});
+    return NextResponse.json({error: 'La modalità di un’entrata salvata non può cambiare.'}, {status:409});
   }
   if (proforma) {
     const previous = summarizeProforma(existing.proforma)?.data.payments;

@@ -56,7 +56,7 @@ export function exportReport(data: ExportData, today: string, zone: string): Rep
         columns: [['Data', 57], [expense ? 'Fornitore / dipendente' : 'Cliente', 111], ['Descrizione', 129],
           [expense ? 'Categoria' : 'Canale', 79], ['Scadenza', 57], ['Importo', 85, 'money'],
           [expense ? 'Pagato' : 'Accreditato', 85, 'money'], ['Residuo', 85, 'money'], ['Stato', 68, 'status']],
-        totals: [[expense ? 'Totale spese' : 'Totale incassi', total], [expense ? 'Pagato' : 'Accreditato', settled], ['Residuo', outstanding]],
+        totals: [[expense ? 'Totale spese' : 'Totale entrate', total], [expense ? 'Pagato' : 'Accreditato', settled], ['Residuo', outstanding]],
         rows,
       };
     }

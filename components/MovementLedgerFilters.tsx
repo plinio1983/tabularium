@@ -9,6 +9,7 @@ import {useRouter, useSearchParams} from 'next/navigation';
 import PeriodSelectorBox from './PeriodSelectorBox';
 import {useCompanyTimeZone} from './CompanyTimeZoneProvider';
 import {civilDateInTimeZone} from '@/lib/company-time';
+import {linkedListContextKeys} from '@/lib/linked-record-list';
 import {receiptPeriodParams} from '@/lib/receipt-period';
 
 function FilterField({label, icon, children}: { label: string; icon: string; children: ReactNode }) {
@@ -27,6 +28,7 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
 }) {
     const router = useRouter();
     const params = useSearchParams();
+    const allDates = params.get('dateMode') === 'all';
     const [open, setOpen] = useState(false);
     const formId = useId();
     const [listTriggerTarget, setListTriggerTarget] = useState<HTMLElement | null>(null);
@@ -49,7 +51,7 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
         </div>
         {listTriggerTarget ? createPortal(filterButton, listTriggerTarget) : null}
         <PeriodSelectorBox dateQuick={quick} dateYear={year} companyNow={companyNow} label="Periodo movimenti"
-                           inactivePeriodLabel={params.get('dateMode') === 'all' ? 'Tutte le date' : undefined}
+                           inactivePeriodLabel={allDates ? 'Tutte le date' : undefined}
                            onSelect={(value, selectedYear) => {
                                const next = receiptPeriodParams(params.toString(), value, selectedYear);
                                next.delete('dateMode');
@@ -68,14 +70,16 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
                   method="get" onSubmit={event => {
                 event.preventDefault();
                 const next = new URLSearchParams();
-                for (const key of ['sort', 'direction', 'mobileList']) {
+                for (const key of ['sort', 'direction', 'mobileList', ...linkedListContextKeys]) {
                     const value = params.get(key);
                     if (value) next.set(key, value);
                 }
                 new FormData(event.currentTarget).forEach((value, key) => {
                     if (typeof value === 'string' && value) next.set(key, value);
                 });
-                if (next.get('dateFrom') === from && next.get('dateTo') === to && quick !== 'custom') {
+                if (allDates && !next.has('dateFrom') && !next.has('dateTo')) {
+                    next.set('dateMode', 'all');
+                } else if (next.get('dateFrom') === from && next.get('dateTo') === to && quick !== 'custom') {
                     next.delete('dateFrom');
                     next.delete('dateTo');
                     next.set('dateQuick', quick);
@@ -95,8 +99,8 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
                     {/*    </select>*/}
                     {/*</FilterField>*/}
                     <FilterField label="Dal" icon="◷"><input type="date" name="dateFrom"
-                                                             defaultValue={from}/></FilterField>
-                    <FilterField label="Al" icon="◷"><input type="date" name="dateTo" defaultValue={to}/></FilterField>
+                                                             defaultValue={allDates ? '' : from}/></FilterField>
+                    <FilterField label="Al" icon="◷"><input type="date" name="dateTo" defaultValue={allDates ? '' : to}/></FilterField>
                 </fieldset>
                 <FilterField label="Metodo" icon="◉"><select name="methodId"
                                                              defaultValue={params.get('methodId') ?? ''}>

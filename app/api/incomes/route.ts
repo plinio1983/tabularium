@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   const fallbackMethod = methods.find(method => method.isIncomeDefault) ?? methods[0];
   const fallbackBank = banks.find(bank => bank.id === current.company.primaryBankId) ?? banks[0];
   const invalidCredit = credits.some(credit => !methods.some(method => method.id === credit.paymentMethodId) || !banks.some(bank => bank.id === credit.bankId));
-  if (!fallbackMethod || !fallbackBank || invalidCredit || !salesChannel || !incomeCategory || !customer) return NextResponse.json({ error: 'Configurazione incasso non valida' }, { status: 400 });
+  if (!fallbackMethod || !fallbackBank || invalidCredit || !salesChannel || !incomeCategory || !customer) return NextResponse.json({ error: 'Configurazione entrata non valida' }, { status: 400 });
   const firstCredit = credits[0];
   const latestCredit = [...credits].sort((a, b) => b.creditDate.localeCompare(a.creditDate))[0];
   const legacyMethod = methods.find(method => method.id === (firstCredit?.paymentMethodId ?? parsed.paymentMethodId)) ?? fallbackMethod;

@@ -29,8 +29,8 @@ export default function ReceiptCsvImport() {
   }
   return <div className="grid">
     <section className="card" style={{padding: 20}}>
-      <div className="info-title-row"><h3>Importa scontrini da CSV</h3><InfoHint compactOnly title="Importazione scontrini CSV"><p>Carica il file esportato dalla lista scontrini in Incassi oppure compila il modello. Limite: 1.000 scontrini, 5 MB, UTF-8, separatore punto e virgola.</p>
-      <p>Data e ora devono includere il fuso orario. Usa i nomi configurati per metodo e banca e un identificativo origine diverso per ogni vendita. Mantieni lo stesso identificativo nelle importazioni successive.</p></InfoHint></div><p className="muted info-hint-desktop-text"><p>Carica il file esportato dalla lista scontrini in Incassi oppure compila il modello. Limite: 1.000 scontrini, 5 MB, UTF-8, separatore punto e virgola.</p>
+      <div className="info-title-row"><h3>Importa scontrini da CSV</h3><InfoHint compactOnly title="Importazione scontrini CSV"><p>Carica il file esportato dalla lista scontrini in Entrate oppure compila il modello. Limite: 1.000 scontrini, 5 MB, UTF-8, separatore punto e virgola.</p>
+      <p>Data e ora devono includere il fuso orario. Usa i nomi configurati per metodo e banca e un identificativo origine diverso per ogni vendita. Mantieni lo stesso identificativo nelle importazioni successive.</p></InfoHint></div><p className="muted info-hint-desktop-text"><p>Carica il file esportato dalla lista scontrini in Entrate oppure compila il modello. Limite: 1.000 scontrini, 5 MB, UTF-8, separatore punto e virgola.</p>
       <p>Data e ora devono includere il fuso orario. Usa i nomi configurati per metodo e banca e un identificativo origine diverso per ogni vendita. Mantieni lo stesso identificativo nelle importazioni successive.</p></p>
       <p className="muted">Massimo 1.000 scontrini e 5 MB per file.</p>
       <p>Le righe già presenti vengono ignorate. Errori e identificativi con dati diversi bloccano il salvataggio dell’intero file.</p>

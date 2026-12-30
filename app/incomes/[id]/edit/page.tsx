@@ -32,7 +32,7 @@ export default async function EditIncomePage({ params, searchParams }: { params:
         credits: income.credits.map(credit => ({...credit, amount: credit.amount.toString()}))
       }}
       action={`/api/incomes/${income.id}?returnTo=${encodedReturnTo}`}
-      title={`Modifica incasso #${income.id}`}
+      title={`Modifica entrata #${income.id}`}
       cancelHref={returnTo}
       submitLabel="Salva modifiche"
       banks={orderedBanks.map(bank => ({ id: bank.id, name: bank.name, icon: bank.icon, isFallback: bank.isFallback, isPrimary: bank.id === current.company.primaryBankId }))}

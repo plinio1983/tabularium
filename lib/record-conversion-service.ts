@@ -139,7 +139,7 @@ async function counterExpenseData(tx: Tx, source: ConversionExpense, raw: Record
 }
 
 async function incomeData(tx: Tx, source: ConversionIncome, raw: Record<string, FormDataEntryValue>, workspaceId: number, timeZone: string) {
-    if (!canConvertIncome(source)) throw new ConversionError('Questo tipo di incasso non può essere convertito.');
+    if (!canConvertIncome(source)) throw new ConversionError('Questo tipo di entrata non può essere convertito.');
     const input = incomeSchema.parse(raw);
     if (input.targetType === source.incomeType) throw new ConversionError('Seleziona un tipo diverso da quello attuale.');
     if (!await tx.incomeSalesChannel.findFirst({where: {id: input.salesChannelId, workspaceId}})) throw new ConversionError('Canale di vendita non valido.');
@@ -171,7 +171,7 @@ async function incomeData(tx: Tx, source: ConversionIncome, raw: Record<string, 
             invoiceStatus: input.isFiscal ? 'EMESSA' : null, vatRate: input.isFiscal ? input.vatRate : 0};
     }
     const customer = input.customerId ? await tx.customer.findFirst({where: {id: input.customerId, workspaceId, systemRole: null}}) : null;
-    if (!customer) throw new ConversionError('Seleziona un cliente valido per l’incasso singolo.');
+    if (!customer) throw new ConversionError('Seleziona un cliente valido per l’entrata singola.');
     if (!input.orderDate || !input.dueDate || !input.billingPeriod) throw new ConversionError('Completa le date e il mese di competenza.');
     const [year, month] = input.billingPeriod.split('-').map(Number);
     return {incomeType: input.targetType, customerId: customer.id, salesChannelId: input.salesChannelId,
@@ -182,8 +182,8 @@ async function incomeData(tx: Tx, source: ConversionIncome, raw: Record<string, 
 }
 
 const fieldLabels: Record<string, string> = {
-    expenseType: 'Tipo spesa', incomeType: 'Tipo incasso', merchant: 'Soggetto', supplierId: 'Fornitore', employeeId: 'Dipendente', taxAuthorityId: 'Ente',
-    categoryId: 'Categoria spesa', customerId: 'Cliente', incomeCategoryId: 'Categoria incasso', salesChannelId: 'Canale di vendita',
+    expenseType: 'Tipo spesa', incomeType: 'Tipo di entrata', merchant: 'Soggetto', supplierId: 'Fornitore', employeeId: 'Dipendente', taxAuthorityId: 'Ente',
+    categoryId: 'Categoria spesa', customerId: 'Cliente', incomeCategoryId: 'Categoria entrata', salesChannelId: 'Canale di vendita',
     amount: 'Importo', description: 'Descrizione', notes: 'Note', payrollNetAmount: 'Netto stipendio', payrollExtraCompensation: 'Compensi extra',
     payrollGrossAmount: 'Lordo cedolino', payrollEmployerCost: 'Costo aziendale', payrollPeriodStart: 'Inizio periodo lavorato', payrollPeriodEnd: 'Fine periodo lavorato',
     receivedDate: 'Data ricezione', dueDate: 'Scadenza', month: 'Mese competenza', year: 'Anno competenza', billingMonth: 'Mese competenza', billingYear: 'Anno competenza',

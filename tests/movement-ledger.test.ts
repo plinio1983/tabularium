@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {ledgerFilters, ledgerOrder, ledgerWhere} from '../lib/movement-ledger';
-import {loadMovementLedger} from '../lib/movement-ledger-data';
+import {ledgerFilters, ledgerOrder, ledgerSource, ledgerWhere} from '../lib/movement-ledger';
+import {loadMovementLedger, loadMovementLedgerExport} from '../lib/movement-ledger-data';
 
 test('ledger sorting only uses allowed columns and directions', () => {
   const filters = ledgerFilters({sort: 'amount; DROP TABLE x', direction: 'asc; --'}, '2026-09-10');
@@ -32,6 +32,15 @@ test('search values stay parameterized, including wildcards and SQL fragments', 
   const where = ledgerWhere(ledgerFilters({search}, '2026-09-10'), 'Europe/Rome');
   assert.ok(where.values.includes(search));
   assert.ok(!where.sql.includes(search));
+});
+
+test('il filtro dipendente usa un ID esatto e resta circoscritto ai pagamenti', () => {
+  const filters = ledgerFilters({employeeId: '37'}, '2026-09-10');
+  const source = ledgerSource('payments', 1, 2, filters);
+  assert.match(source.sql, /AND d\."employeeId" = \?/);
+  assert.deepEqual(source.values, [1, 2, 37]);
+  assert.deepEqual(ledgerSource('credits', 1, 2, filters).values, [1, 2]);
+  assert.equal(ledgerFilters({employeeId: 'abc'}, '2026-09-10').employeeId, 0);
 });
 
 test('PostgreSQL: partial payments, payroll, credits, isolation, totals and pagination', {skip: process.env.LEDGER_TEST_DATABASE !== '1'}, async () => {
@@ -76,6 +85,20 @@ test('PostgreSQL: partial payments, payroll, credits, isolation, totals and pagi
       assert.equal(all.total,1120);
       const payroll = await loadMovementLedger(db, 'payments', 1, 1, 'Europe/Rome', ledgerFilters({search:'Ada Rossi'}, '2026-09-10'));
       assert.equal(payroll.total,1000);
+      const byEmployee = ledgerFilters({employeeId: '1', dateMode: 'all'}, '2026-10-10');
+      const linked = await loadMovementLedger(db, 'payments', 1, 1, 'Europe/Rome', byEmployee);
+      assert.equal(linked.total, 1000);
+      assert.deepEqual(linked.rows.map(row => row.id), [3]);
+      assert.deepEqual(await loadMovementLedgerExport(db, 'payments', 1, 1, 'Europe/Rome', byEmployee, 50), linked.rows);
+      for (const [kind, key, total, ids] of [['payments', 'supplierId', 120, [1, 2, 4]], ['credits', 'customerId', 100, [1, 2]]] as const) {
+        const scoped = ledgerFilters({[key]: '1', dateMode: 'all'}, '2026-10-10');
+        const result = await loadMovementLedger(db, kind, 1, 1, 'Europe/Rome', scoped);
+        assert.equal(result.total, total);
+        assert.deepEqual(result.rows.map(row => row.id).sort(), ids);
+        assert.deepEqual(await loadMovementLedgerExport(db, kind, 1, 1, 'Europe/Rome', scoped, 50), result.rows);
+      }
+      const noPayments = await loadMovementLedger(db, 'payments', 1, 1, 'Europe/Rome', {...byEmployee, employeeId: 7});
+      assert.equal(noPayments.summary.count, 0);
       const method = await loadMovementLedger(db, 'payments', 1, 1, 'Europe/Rome', ledgerFilters({methodId:'2',bankId:'2'}, '2026-09-10'));
       assert.equal(method.total,60);
       const credits = await loadMovementLedger(db, 'credits', 1, 1, 'Europe/Rome', filters);

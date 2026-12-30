@@ -1533,18 +1533,26 @@ html, body {
   pointer-events: none;
 }
 
+.income-channel-comparison-wrap:has(.income-channel-comparison-scroll) {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: clamp(210px, 30vw, 320px);
+}
+
 .income-channel-comparison-scroll {
-  width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   border-radius: inherit;
 }
 
 .income-channel-comparison-chart {
   display: block;
-  width: 100%;
-  min-width: 920px;
   max-width: none;
-  height: auto;
+}
+
+.income-channel-comparison-series {
+  transition: opacity .18s ease;
 }
 
 .income-channel-comparison-grid {
@@ -1600,179 +1608,62 @@ html, body {
   text-align: center;
 }
 
-.income-channel-comparison-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-}
-
-.income-channel-comparison-actions > span {
-  margin-right: auto;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-
-.income-channel-comparison-legend > button {
+.income-channel-comparison-legend {
   display: grid;
-  grid-template-columns: 9px minmax(90px, auto);
-  gap: 4px 7px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 11px;
-  background: #fff;
-  color: inherit;
-  cursor: pointer;
-  opacity: .55;
-  text-align: left;
-}
-
-.income-channel-comparison-legend > button.is-active {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-  box-shadow: 0 2px 7px rgb(37 99 235 / 8%);
-  opacity: 1;
-}
-
-.income-channel-comparison-legend > button > span {
-  grid-row: 1 / 3;
-  width: 9px;
-  height: 9px;
-  border-radius: 99px;
-}
-
-.income-channel-comparison-legend > button > strong {
-  overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.income-channel-comparison-legend .income-channel-item-values {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  color: #64748b;
-  font-size: 14px;
-}
-
-.income-channel-comparison-legend .income-channel-item-values b {
-  font-size: 14px;
-}
-
-.income-channel-comparison-legend .is-positive {
-  color: #047857;
-}
-
-.income-channel-comparison-legend .is-negative {
-  color: #be123c;
-}
-
-.income-channel-comparison-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px;
   min-width: 0;
-  min-height: 82px;
-  padding: 9px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 12px;
-  box-shadow: 0 8px 18px rgb(15 23 42 / 14%);
-}
 
-.income-channel-comparison-detail.is-empty {
-  display: block;
-  min-height: 0;
-}
+  > button {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    gap: 3px 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
 
-.income-channel-comparison-detail.is-empty p {
-  margin: 0;
-  color: #94a3b8;
-  font-size: 11px;
+    &.is-active {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+  }
+
+  button > span {
+    grid-row: 1 / 3;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  button > strong {
+    grid-row: 1 / 3;
+    overflow-wrap: anywhere;
+  }
+
+  b, small {
+    grid-column: 3;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  small { color: #475569; }
 }
 
 .income-channel-comparison-detail-period {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  flex: 0 0 auto;
-  align-content: center;
-  padding-right: 12px;
-  border-right: 1px solid rgb(255 255 255 / 12%);
-}
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-inline: 4px;
 
-.income-channel-comparison-detail-period span,
-.income-channel-comparison-detail-period small {
-  color: #94a3b8;
-  font-size: 10px;
-}
-
-.income-channel-comparison-detail-period strong {
-  font-size: 14px;
-}
-
-.income-channel-comparison-detail-list {
-  display: flex;
-  flex: 1 1 auto;
-  gap: 7px;
-  min-width: 0;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-
-.income-channel-comparison-detail-list > a {
-  display: grid;
-  flex: 1 0 170px;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  gap: 2px 7px;
-  align-items: center;
-  padding: 7px 9px;
-  border: 1px solid rgb(255 255 255 / 13%);
-  border-radius: 9px;
-  //background: rgb(255 255 255 / 6%);
-  color: #e2e8f0;
-  text-decoration: none;
-  background: rgb(15 23 42 / 96%);
-}
-
-.income-channel-comparison-detail-list > a:hover {
-  border-color: #60a5fa;
-  background: rgb(52 81 116);
-}
-
-.income-channel-comparison-detail-list i {
-  grid-row: 1 / 3;
-  width: 8px;
-  height: 8px;
-  border-radius: 99px;
-}
-
-.income-channel-comparison-detail-list span {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.income-channel-comparison-detail-list strong {
-  color: #fff;
-  font-size: 11px;
-}
-
-.income-channel-comparison-detail-list small {
-  grid-column: 2 / -1;
-  color: #86efac;
-  font-size: 11px;
-}
-
-.income-channel-comparison-detail-list small.is-negative {
-  color: #fda4af;
+  strong:first-child::first-letter { text-transform: uppercase; }
 }
 
 .income-channel-trend-plot {
@@ -1817,9 +1708,6 @@ html, body {
       background-size: 100% 50%;
     }
 
-    .income-channel-comparison-chart.hidden-sm-up + .income-channel-comparison-chart {
-      border-top: 1px solid var(--line);
-    }
   }
 }
 
@@ -5618,47 +5506,6 @@ html, body {
 }
 
 @media (max-width: 760px) {
-  .income-channel-comparison-actions > span {
-    flex-basis: 100%;
-  }
-}
-
-@media (max-width: 760px) {
-  .income-channel-comparison-legend {
-    display: flex;
-  }
-}
-
-@media (max-width: 760px) {
-  .income-channel-comparison-legend > button {
-    flex: 0 0 auto;
-    min-width: 160px;
-  }
-}
-
-@media (max-width: 760px) {
-  .income-channel-comparison-detail {
-    flex-direction: column;
-    padding: 9px;
-  }
-}
-
-@media (max-width: 760px) {
-  .income-channel-comparison-detail-period {
-    flex-basis: auto;
-    //padding: 0 0 8px;
-    border-right: 0;
-    border-bottom: 1px solid rgb(255 255 255 / 12%);
-  }
-}
-
-@media (max-width: 760px) {
-  .income-channel-comparison-detail-list > a {
-    flex-basis: 175px;
-  }
-}
-
-@media (max-width: 760px) {
   .annual-income-trend-heading {
     display: grid;
     gap: 12px;
@@ -6457,7 +6304,7 @@ html, body {
 
     > .trend-mode-button {
       min-width: 0;
-      min-height: 38px;
+      min-height: 44px;
       padding: 4px 12px;
       font-size: 13px;
       font-weight: 700;

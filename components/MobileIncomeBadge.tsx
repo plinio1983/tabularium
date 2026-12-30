@@ -6,8 +6,8 @@ type Income = {
 
 const labels = {
     PR: 'Proforma',
-    I: 'Incasso semplice',
-    IR: 'Incasso ricorrente',
+    I: 'Entrata semplice',
+    IR: 'Entrata ricorrente',
     S: 'Scontrino'
 };
 

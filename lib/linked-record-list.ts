@@ -17,7 +17,8 @@ export function linkedListReturnHref(raw: string | null | undefined, listPath: s
   const href = detailBackHref(raw ?? undefined, listPath, '');
   if (!href) return '';
   const url = new URL(href, 'http://tabularium.local');
-  const allowed = listPath === '/expenses' ? /^\/(suppliers|employees)\/[1-9]\d*\/?$/ : listPath === '/incomes' ? /^\/clients\/[1-9]\d*\/?$/ : null;
+  const allowed = listPath === '/expenses/payments' || listPath === '/expenses' ? /^\/(suppliers|employees)\/[1-9]\d*\/?$/
+    : listPath === '/incomes/credits' || listPath === '/incomes' ? /^\/clients\/[1-9]\d*\/?$/ : null;
   if (!allowed?.test(url.pathname)) return '';
   url.searchParams.delete('mobileList');
   url.searchParams.delete('new');

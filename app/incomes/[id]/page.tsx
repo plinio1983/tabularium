@@ -135,7 +135,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
     const netAmount = amount - vatAmount;
     // const supplierName = income.description?.trim() || 'Non indicato';
     const customerName = income.customer?.businessName?.trim() || 'Non indicato';
-    const title = customerName !== 'Non indicato' ? customerName : `Incasso ${income.salesChannelRef.name}`;
+    const title = customerName !== 'Non indicato' ? customerName : `Entrata ${income.salesChannelRef.name}`;
     const incomePaymentMethodName = income.paymentMethodRef.name;
     const incomeCreditChannelName = income.creditBank.name;
     const salesTone = salesChannelTone(income.salesChannelRef.code);
@@ -160,15 +160,15 @@ export default async function IncomeDetailPage({params, searchParams}: {
             : '';
     const flashMessages = {
         savedMessages: {
-            created: 'Incasso creato.',
-            updated: 'Incasso aggiornato.',
-            deleted: 'Incasso rimosso.'
+            created: 'Entrata creata.',
+            updated: 'Entrata aggiornata.',
+            deleted: 'Entrata rimossa.'
         },
         errorMessages: {
-            invalid: 'Controlla i campi dell’incasso.',
+            invalid: 'Controlla i campi dell’entrata.',
             invalid_attachment: 'Allegato non valido. Usa PDF, JPG, PNG, WebP, XML o P7M fino a 10 MB.',
-            not_found: 'Incasso non trovato.',
-            in_use: 'L’incasso è collegato ad altri movimenti.'
+            not_found: 'Entrata non trovata.',
+            in_use: 'L’entrata è collegata ad altri movimenti.'
         }
     };
 
@@ -217,7 +217,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                             {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canConvertIncome(income) ? <Link className="btn btn-lg btn-option" href={`/incomes/${income.id}/convert`}><span className="btn-icon">⇄</span> Converti tipo</Link> : null}
                             <button className="btn btn-lg btn-option" type="button" data-income-attachments-id={income.id}><span className="btn-icon">📎</span> Modifica allegati</button>
                             <BulkExpenseAttachmentsModal formId="income-detail-download" recordIds={[income.id]} disabled={!income.attachments.length} endpoint="/api/incomes/attachments/archive" subject="incassi"/>
-                            <DeleteActionButton action={'/api/incomes/' + income.id + '?returnTo=' + encodedReturnTo} confirmMessage="Confermi la rimozione dell’incasso? L’operazione non può essere annullata." className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                            <DeleteActionButton action={'/api/incomes/' + income.id + '?returnTo=' + encodedReturnTo} confirmMessage="Confermi la rimozione dell’entrata? L’operazione non può essere annullata." className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
                         </>}
                     />
                 </div>
@@ -226,7 +226,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 <section className="record-detail-hero">
                     <div>
                         <div className="record-detail-title-block">
-                            <p className="record-detail-kicker">Incasso #{income.id}</p>
+                            <p className="record-detail-kicker">Entrata #{income.id}</p>
                             <h1>{income.customer ? <Link href={`/clients/${income.customer.id}`}>{title}</Link> : title}</h1>
                             <div className="record-detail-meta-line income-detail-category">
                                 <span>{income.incomeCategory.icon} {income.incomeCategory.name}</span>
@@ -250,9 +250,9 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     </aside>
                 </section>
 
-                <div className="income-detail-primary-actions" role="group" aria-label="Azioni incasso">
+                <div className="income-detail-primary-actions" role="group" aria-label="Azioni entrata">
                     <button className="btn btn-lg btn-default" type="button" data-income-edit-id={income.id}
-                            aria-label="Modifica incasso" title="Modifica incasso">
+                            aria-label="Modifica entrata" title="Modifica entrata">
                         <span className="btn-icon" aria-hidden="true">✎</span>
                         <span className="income-detail-edit-label">Modifica</span>
                     </button>
@@ -298,7 +298,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                 <section className="record-detail-section income-detail-data-section">
                     <div className="record-detail-section-heading">
                         <div>
-                            <div className="info-title-row"><h2>Dati incasso</h2><InfoHint compactOnly title="Dati incasso">Canale, accredito e metodo di pagamento.</InfoHint></div><p className="muted info-hint-desktop-text">Canale, accredito e metodo di pagamento.</p>
+                            <div className="info-title-row"><h2>Dati entrata</h2><InfoHint compactOnly title="Dati entrata">Canale, accredito e metodo di pagamento.</InfoHint></div><p className="muted info-hint-desktop-text">Canale, accredito e metodo di pagamento.</p>
                         </div>
                     </div>
                     {!proforma && <div className="record-detail-item record-detail-item-wide">
@@ -307,7 +307,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
                     </div>}
                     <div className="record-detail-status-strip income-detail-data-strip income-detail-order-data">
                         <div className="income-detail-total">
-                            <span>Incasso</span>
+                            <span>Entrata</span>
                             <strong>{euro(amount)}</strong>
                         </div>
                         <div>
@@ -322,7 +322,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
 
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
-                        <div><div className="info-title-row"><h2>Accrediti</h2><InfoHint compactOnly title="Accrediti">Movimenti registrati per questo incasso.</InfoHint></div><p className="muted info-hint-desktop-text">Movimenti registrati per questo incasso.</p></div>
+                        <div><div className="info-title-row"><h2>Accrediti</h2><InfoHint compactOnly title="Accrediti">Movimenti registrati per questa entrata.</InfoHint></div><p className="muted info-hint-desktop-text">Movimenti registrati per questa entrata.</p></div>
                         <div className="record-detail-section-heading-actions">
                             <span className="badge hidden-mobile">{income.credits.length} record</span>
                             <button className="btn btn-lg btn-primary" type="button" data-income-credit-id={income.id}>
@@ -370,7 +370,7 @@ export default async function IncomeDetailPage({params, searchParams}: {
 
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
-                        <div><div className="info-title-row"><h2>Allegati</h2><InfoHint compactOnly title="Allegati">Fatture, documenti e ricevute collegati all’incasso.</InfoHint></div><p className="muted info-hint-desktop-text">Fatture, documenti e ricevute collegati all’incasso.</p></div>
+                        <div><div className="info-title-row"><h2>Allegati</h2><InfoHint compactOnly title="Allegati">Fatture, documenti e ricevute collegati all’entrata.</InfoHint></div><p className="muted info-hint-desktop-text">Fatture, documenti e ricevute collegati all’entrata.</p></div>
                         <button className="btn btn-lg btn-default" type="button" data-income-attachments-id={income.id}><span className="btn-icon">✎</span> Gestisci Allegati</button>
                     </div>
                     {income.attachments.length ? <div className="record-attachment-panel">

@@ -191,13 +191,13 @@ function PeriodOverviewCard({
     <div className="dashboard-period-overview-groups" style={loading ? {visibility: 'hidden'} : undefined}>
       <section className="dashboard-period-overview-group is-overall" aria-label="Andamento complessivo">
         <div className="dashboard-period-overview-group-heading"><span>Movimenti effettivi</span><h3>Andamento complessivo</h3></div>
-        <p className="muted">Entrate sugli accrediti ricevuti e uscite sui pagamenti effettuati nel periodo, inclusi gli importi parziali.</p>
+        <p className="muted">Incassi e pagamenti effettivi del periodo, compresi quelli parziali.</p>
         <table className="dashboard-statement-table"><tbody>
-          <StatementMoneyRow label="Entrate totali" value={overall.incassoTotale} href={overallIncomesHref} highlight />
-          <StatementMoneyRow label="Uscite totali" value={overall.speseTotali} href={overallExpensesHref} />
+          <StatementMoneyRow label="Incassi totali" value={overall.incassoTotale} href={overallIncomesHref} highlight />
+          <StatementMoneyRow label="Pagamenti totali" value={overall.speseTotali} href={overallExpensesHref} />
           <StatementMoneyRow label="Utile netto" value={overall.utileNetto} highlight />
-          <StatementMoneyRow label="Incasso non fiscale" value={overall.incassoNonFiscale} href={nonFiscalIncomesHref} />
-          <StatementMoneyRow label="Spese non fiscali" value={overall.usciteNonFiscali} warning={overall.usciteNonFiscali > 0} href={nonFiscalExpensesHref} />
+          <StatementMoneyRow label="Incassi non fiscali" value={overall.incassoNonFiscale} href={nonFiscalIncomesHref} />
+          <StatementMoneyRow label="Pagamenti non fiscali" value={overall.usciteNonFiscali} warning={overall.usciteNonFiscali > 0} href={nonFiscalExpensesHref} />
           <StatementMoneyRow label="Non saldato complessivo" value={overall.nonSaldato} warning={overall.nonSaldato > 0} href={overallUnpaidHref} />
           <StatementCountRow label="Scaduti complessivi" value={overall.fattureScaduteCount} warning={overall.fattureScaduteCount > 0} href={overallOverdueHref} />
         </tbody></table>
@@ -207,7 +207,7 @@ function PeriodOverviewCard({
         <table className="dashboard-statement-table"><tbody>
           <StatementMoneyRow label="Entrate fiscali" value={fiscal.incassoFiscale} href={fiscalIncomesHref} />
           <StatementMoneyRow label="Imponibile" value={fiscal.imponibileIncassi} />
-          <StatementMoneyRow label="Uscite fiscali" value={fiscal.usciteFiscali} href={fiscalExpensesHref} />
+          <StatementMoneyRow label="Spese fiscali" value={fiscal.usciteFiscali} href={fiscalExpensesHref} />
           <StatementMoneyRow label="Utile fiscale" value={fiscal.utileFiscale} highlight />
           <StatementMoneyRow label="Non saldato fiscale" value={fiscal.nonSaldato} warning={fiscal.nonSaldato > 0} href={fiscalUnpaidHref} />
           <StatementMoneyRow label="Previsione saldo IVA" value={fiscal.debitoIva} vat highlight />

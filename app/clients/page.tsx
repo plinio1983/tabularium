@@ -26,11 +26,11 @@ const mobileSortOptions = [
         value: 'businessName_desc',
         label: 'Ragione sociale (Z-A)'
     },
-    {value: 'openCount_desc', label: 'Incassi da accreditare alti'}, {
+    {value: 'openCount_desc', label: 'Più entrate da accreditare'}, {
         value: 'openAmount_desc',
         label: 'Importo da accreditare alto'
     },
-    {value: 'annualCount_desc', label: 'Incassi anno alti'}, {value: 'annualAmount_desc', label: 'Incassato anno alto'}
+    {value: 'annualCount_desc', label: 'Più entrate nell’anno'}, {value: 'annualAmount_desc', label: 'Importo annuo più alto'}
 ];
 
 export default async function ClientsPage({searchParams}: {
@@ -90,7 +90,7 @@ export default async function ClientsPage({searchParams}: {
         <ClientEditModalController salesChannels={salesChannels}/><ClickableDesktopRows/><BulkSelectionController/>
         <div className="toolbar-card toolbar-card-wrap">
             <div>
-                <h2>Clienti</h2><p className="muted">Anagrafica dei clienti usati nell’inserimento degli incassi.</p>
+                <h2>Clienti</h2><p className="muted">Anagrafica dei clienti usati nell’inserimento delle entrate.</p>
 
             </div>
             <div className="toolbar-actions">
@@ -107,7 +107,7 @@ export default async function ClientsPage({searchParams}: {
             bulk_deleted: 'Clienti eliminati.'
         }} errorMessages={{
             not_found: 'Cliente non trovato.',
-            in_use: 'Il cliente è collegato a degli incassi.',
+            in_use: 'Il cliente ha entrate collegate.',
             system_protected: 'Il cliente predefinito non può essere eliminato.',
             invalid_sales_channel: 'Il canale di vendita selezionato non è valido.'
         }} defaultSavedMessage="Operazione completata." defaultErrorMessage="Impossibile completare l’operazione."/>
@@ -118,8 +118,7 @@ export default async function ClientsPage({searchParams}: {
                         <h2 className="hidden-sm-up">Clienti</h2>
                         <h2 className="hidden-sm-down">Lista clienti</h2>
 
-                        <InfoHint compactOnly title="Lista clienti">Anagrafica dei clienti usati nell’inserimento degli
-                            incassi.</InfoHint></div>
+                        <InfoHint compactOnly title="Lista clienti">Anagrafica dei clienti usati nell’inserimento delle entrate.</InfoHint></div>
                     <p className="muted">Risultati mostrati: {rows.length}</p></div>
 
             </div>
@@ -205,14 +204,14 @@ export default async function ClientsPage({searchParams}: {
                             <div className="mobile-record-subtitle">
                                 <span
                                     className="party-mobile-row-grow">{customer.alias || 'Nessun referente'}</span><span
-                                className="party-mobile-row-grow text-right"><strong>{openCount}</strong> incassi da accreditare</span>
+                                className="party-mobile-row-grow text-right"><strong>{openCount}</strong> entrate da accreditare</span>
                             </div>
                             <div className="mobile-record-meta">
                                 <span className="party-mobile-row-grow">
                                     <strong
-                                        className="badge color-badge tone-insurance">{euro(annualAmount)}</strong> incassati {currentYear}
+                                        className="badge color-badge tone-insurance">{euro(annualAmount)}</strong> di entrate nel {currentYear}
                                 </span>
-                                <span className="badge badge-color">{annualCount} incassi {currentYear}</span>
+                                <span className="badge badge-color">{annualCount} entrate {currentYear}</span>
                             </div>
                         </div>
                     </Link></div>)}{!rows.length ?
@@ -226,14 +225,14 @@ export default async function ClientsPage({searchParams}: {
                             <input type="checkbox" className="bulk-select-all" data-bulk-target="clientBulkForm"/></th>
                         <th data-sort-key="business-name">Ragione<br/>sociale</th>
                         <th data-sort-key="alias">Referente</th>
-                        <th className="text-center" data-sort-key="open-count" data-sort-type="number">Incassi<br/>non
+                        <th className="text-center" data-sort-key="open-count" data-sort-type="number">Entrate<br/>non
                             accr.
                         </th>
                         <th className="" data-sort-key="open-amount" data-sort-type="number">Importo<br/>Non accr.
                         </th>
                         <th className="text-center" data-sort-key="annual-count" data-sort-type="number">Ordini<br/>anno
                         </th>
-                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">Incassato<br/>anno
+                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">Entrate<br/>anno
                         </th>
                     </tr>
                     </thead>

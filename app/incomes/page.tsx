@@ -272,7 +272,7 @@ function IncomeBreakdownChart({title, description, data}: {
                     </div>
                 </div>;
             })}
-        </div> : <p className="muted">Nessun incasso presente nei risultati filtrati.</p>}
+        </div> : <p className="muted">Nessuna entrata presente nei risultati filtrati.</p>}
     </div>;
 }
 
@@ -319,7 +319,7 @@ const incomePieChartColors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3a
 //                         </div>
 //                     </div>;
 //                 })}
-//         </div> : <p className="muted">Nessun incasso presente nei risultati filtrati.</p>}
+//         </div> : <p className="muted">Nessuna entrata presente nei risultati filtrati.</p>}
 //     </section>;
 // }
 
@@ -356,7 +356,7 @@ function IncomeVerticalBarChart({title, description, data}: {
                     </div>
                 </div>;
             })}
-        </div> : <p className="muted">Nessun incasso presente nei risultati filtrati.</p>}
+        </div> : <p className="muted">Nessuna entrata presente nei risultati filtrati.</p>}
     </div>;
 }
 
@@ -480,27 +480,27 @@ export default async function IncomesPage({searchParams}: {
     });
     const flashMessages = {
         savedMessages: {
-            created: 'Incasso creato.',
-            updated: 'Incasso aggiornato.',
-            deleted: 'Incasso rimosso.',
-            bulk_updated: 'Incassi aggiornati.',
-            bulk_deleted: 'Incassi rimossi.',
-            bulk_copied: 'Incassi copiati.'
+            created: 'Entrata creata.',
+            updated: 'Entrata aggiornata.',
+            deleted: 'Entrata rimossa.',
+            bulk_updated: 'Entrate aggiornate.',
+            bulk_deleted: 'Entrate rimosse.',
+            bulk_copied: 'Entrate copiate.'
         },
         errorMessages: {
             export_empty: 'Nessun record da esportare per la ricerca corrente.',
             export_failed: 'Esportazione non completata. Riprova.',
-            invalid: 'Controlla i campi dell’incasso.',
-            invalid_bulk_dates: 'Modifica non eseguita: controlla data ordine e scadenza degli incassi selezionati.',
-            invalid_bulk_customer: 'Seleziona un cliente valido. La modifica è disponibile soltanto per gli incassi standard.',
-            invalid_bulk_sales_channel: 'Seleziona un canale di vendita valido. La modifica è disponibile soltanto per gli incassi standard.',
+            invalid: 'Controlla i campi dell’entrata.',
+            invalid_bulk_dates: 'Modifica non eseguita: controlla data ordine e scadenza delle entrate selezionate.',
+            invalid_bulk_customer: 'Seleziona un cliente valido. La modifica è disponibile soltanto per le entrate standard.',
+            invalid_bulk_sales_channel: 'Seleziona un canale di vendita valido. La modifica è disponibile soltanto per le entrate standard.',
             invalid_bulk_accounting: 'Modifica non eseguita: controlla le informazioni fiscali e contabili selezionate.',
-            invalid_bulk_records: 'La modifica bulk è disponibile soltanto per gli incassi standard.',
+            invalid_bulk_records: 'La modifica bulk è disponibile soltanto per le entrate standard.',
             proforma_vat: 'Modifica fiscalità e IVA delle proforme nelle singole voci.',
             invalid_bulk_copy_options: 'Copia non eseguita: controlla le opzioni per date e accrediti.',
             invalid_attachment: 'Allegato non valido. Usa PDF, JPG, PNG, WebP, XML o P7M fino a 10 MB.',
-            not_found: 'Incasso non trovato.',
-            in_use: 'L’incasso è collegato ad altri movimenti.'
+            not_found: 'Entrata non trovata.',
+            in_use: 'L’entrata è collegata ad altri movimenti.'
         }
     };
 
@@ -548,11 +548,11 @@ export default async function IncomesPage({searchParams}: {
         billingPeriodFromFilter && {label: 'Periodo fatt. da', value: billingPeriodFromFilter},
         billingPeriodToFilter && {label: 'Periodo fatt. a', value: billingPeriodToFilter},
         salesChannelFilter && {label: 'Canale vendita', value: salesChannelFilter},
-        search.receiptsOnly && {label: 'Tipo incasso', value: 'Solo scontrini'},
+        search.receiptsOnly && {label: 'Tipo di entrata', value: 'Solo scontrini'},
         amountFilterRaw && {label: 'Importo', value: amountFilterRaw},
         paymentMethodFilter && {label: 'Metodo pagamento', value: paymentMethodFilter},
         creditChannelFilter && {label: 'Canale accredito', value: creditChannelFilter},
-        customerQuickFilter && {label: 'Ricerca incasso', value: inputDefault(filters, 'customerQuick')},
+        customerQuickFilter && {label: 'Ricerca entrata', value: inputDefault(filters, 'customerQuick')},
         fiscalFilter && {label: 'Fiscale', value: fiscalFilter === 'yes' ? 'Si' : 'No'},
         (invoiceStatusFilter || invoiceStatusModeFilter) && {
             label: 'Stato fattura',
@@ -627,7 +627,7 @@ export default async function IncomesPage({searchParams}: {
     return <div className="grid income-page-content">
         <div className="toolbar-card">
             <div>
-                <h2>Incassi</h2><p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
+                <h2>Entrate</h2><p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
 
             </div>
             <div className="toolbar-actions income-page-toolbar-actions">
@@ -638,7 +638,7 @@ export default async function IncomesPage({searchParams}: {
                     <span className="hidden-xs-down">Entrate ricorrenti</span>
                 </Link>
                 <button className="btn btn-lg btn-primary income-add-btn" type="button" data-income-new>
-                    <span className="btn-icon btn-icon-add">＋</span>Inserisci incasso
+                    <span className="btn-icon btn-icon-add">＋</span>Inserisci entrata
                 </button>
             </div>
         </div>
@@ -651,11 +651,11 @@ export default async function IncomesPage({searchParams}: {
             defaultErrorMessage="Impossibile completare l’operazione."
         />
 
-        <MobileRecordViews kind="income" title="Lista incassi" count={listResultCount} summary={<>
+        <MobileRecordViews kind="income" title="Lista entrate" count={listResultCount} summary={<>
 
         <div className="card record-list-card">
             <div className="mobile-page-title income-mobile-page-title">
-                <h2>Incassi</h2><p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
+                <h2>Entrate</h2><p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
 
             </div>
             <div className="filter-drawer-wrapper period-filter-drawer-wrapper">
@@ -688,7 +688,7 @@ export default async function IncomesPage({searchParams}: {
             <section className="record-top-summary" aria-labelledby="income-top-summary-title">
                 <div className="card-heading-row">
                     <div>
-                        <div className="info-title-row"><h2 id="income-top-summary-title">{totalsPeriodLabel}</h2><InfoHint compactOnly title="Riepilogo incassi">Riepilogo immediato degli incassi compresi nei filtri correnti.</InfoHint></div><p className="muted info-hint-desktop-text">Riepilogo immediato degli incassi compresi nei filtri correnti.</p>
+                        <div className="info-title-row"><h2 id="income-top-summary-title">{totalsPeriodLabel}</h2><InfoHint compactOnly title="Riepilogo entrate">Riepilogo delle entrate incluse nei filtri correnti.</InfoHint></div><p className="muted info-hint-desktop-text">Riepilogo delle entrate incluse nei filtri correnti.</p>
                     </div>
                     {/*{monthlyReportHref ? <Link className="btn btn-lg btn-secondary" href={monthlyReportHref}>*/}
                     {/*    <span className="btn-icon" aria-hidden="true">*/}
@@ -708,7 +708,7 @@ export default async function IncomesPage({searchParams}: {
                         <strong className={moneyTone(totals.total)}>{euro(totals.total)}</strong>
                     </div>
                     <Link className="record-top-summary-item" href={fiscalTotalsHref}>
-                        <span>Incasso fiscale</span>
+                        <span>Entrate fiscali</span>
                         <strong className={moneyTone(totals.fiscal)}>{euro(totals.fiscal)}</strong>
                     </Link>
                     <div className="record-top-summary-item">
@@ -716,7 +716,7 @@ export default async function IncomesPage({searchParams}: {
                         <strong className={moneyTone(totals.taxable)}>{euro(totals.taxable)}</strong>
                     </div>
                     <Link className="record-top-summary-item" href={nonFiscalTotalsHref}>
-                        <span>Incasso non fiscale</span>
+                        <span>Entrate non fiscali</span>
                         <strong className={moneyTone(totals.nonFiscal)}>{euro(totals.nonFiscal)}</strong>
                     </Link>
                     {receiptSummary ? <>
@@ -750,7 +750,7 @@ export default async function IncomesPage({searchParams}: {
             </div> : null}
 
             <button type="button" className="btn btn-lg btn-primary income-mobile-summary-add" data-income-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi Incasso
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi entrata
             </button>
 
             {/*<div className="record-summary-chart">*/}
@@ -761,7 +761,7 @@ export default async function IncomesPage({searchParams}: {
         <div className="card record-list-card record-list-grid">
             <div className="list-heading recurring-list-heading mobile-record-list-header">
                 <div>
-                    <h2>Lista incassi</h2>
+                    <h2>Lista entrate</h2>
                     <p className="muted record-list-results-summary">
                         <span>Risultati mostrati: {listResultCount}</span>
                     </p>
@@ -770,7 +770,7 @@ export default async function IncomesPage({searchParams}: {
             </div>
 
             <div className="income-list-type-switch"><IncomeTypeSwitch filter="fiscal"/><IncomeTypeSwitch/></div>
-            <LiveSearch name="customerQuick" label="Ricerca incasso" placeholder="Cliente o descrizione"/>
+            <LiveSearch name="customerQuick" label="Ricerca entrata" placeholder="Cliente o descrizione"/>
 
             <script dangerouslySetInnerHTML={{
                 __html: `
@@ -905,7 +905,7 @@ export default async function IncomesPage({searchParams}: {
                 salesChannels={salesChannels}
                 customers={customers}
                 initialOpen={inputDefault(filters, 'new') === '1'}
-                emptyMessage="Nessun incasso trovato con i filtri selezionati."
+                emptyMessage="Nessuna entrata trovata con i filtri selezionati."
             />
         </div>
         </MobileRecordViews>

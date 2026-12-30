@@ -3,7 +3,7 @@ import {isExpenseInvoiceNotReceived} from './expense-invoice';
 import {incomeCreditSummary} from './income-credits';
 
 export const expenseTaskLabels = {overdue: 'Pagamenti scaduti', missing_invoice: 'Fatture non ricevute'};
-export const incomeTaskLabels = {missing_invoice: 'Fatture non emesse', uncredited: 'Incassi da accreditare'};
+export const incomeTaskLabels = {missing_invoice: 'Fatture non emesse', uncredited: 'Entrate da accreditare'};
 export type ExpenseTask = keyof typeof expenseTaskLabels;
 export type IncomeTask = keyof typeof incomeTaskLabels;
 

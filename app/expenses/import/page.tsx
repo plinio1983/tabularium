@@ -28,7 +28,7 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
   const entityLabels: Record<string, { singular: string; plural: string; listHref: string }> = {
     single_expenses: { singular: 'spesa', plural: 'Spese', listHref: '/expenses' },
     recurring_definitions: { singular: 'definizione ricorrente', plural: 'Definizioni ricorrenti', listHref: '/recurring-expenses' },
-    incomes: { singular: 'incasso', plural: 'Incassi', listHref: '/incomes' },
+    incomes: { singular: 'entrata', plural: 'Entrate', listHref: '/incomes' },
     customers: { singular: 'cliente', plural: 'Clienti', listHref: '/clients' },
     suppliers: { singular: 'fornitore', plural: 'Fornitori', listHref: '/suppliers' }
   };
@@ -45,7 +45,7 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
         {/*<span className="badge">Importazione dati</span>*/}
         <BackTrigger href="/">Torna alla dashboard</BackTrigger>
         <h2>Importa dati da Excel / ODS</h2>
-        <p className="muted">Importa dati, definizioni ricorrenti, incassi, clienti o fornitori usando il relativo modello compilabile.</p>
+        <p className="muted">Importa dati, definizioni ricorrenti, entrate, clienti o fornitori usando il relativo modello compilabile.</p>
       </div>
       <div className="import-hero-actions">
         <ExpenseImportTypeSelector initialType={importType} />
@@ -80,7 +80,7 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
         <Link className="btn btn-lg btn-primary" href={entity.listHref}><span className="btn-icon">↗</span>Vai a {entity.plural.toLocaleLowerCase('it-IT')}</Link>
       </div>
       <div className="import-result-grid">
-        <div><span>{entity.plural} creati</span><strong>{imported}</strong></div>
+        <div><span>{entity.plural} {importType === 'customers' || importType === 'suppliers' ? 'creati' : 'create'}</span><strong>{imported}</strong></div>
         <div><span>Record aggiornati</span><strong>{updated ?? 0}</strong></div>
         <div><span>Duplicati ignorati</span><strong>{duplicates ?? 0}</strong></div>
         <div><span>Righe non valide</span><strong>{skipped ?? 0}</strong></div>
@@ -107,7 +107,7 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
           <input type="checkbox" name="clearBeforeImport" />
           <span>
             <strong>Elimina i record esistenti prima di importare</strong>
-            <small className="muted">Si applica a spese, definizioni ricorrenti e incassi standard. Gli scontrini vengono conservati. Clienti e fornitori vengono sempre aggiornati senza eliminazioni.</small>
+            <small className="muted">Si applica a spese, definizioni ricorrenti ed entrate standard. Gli scontrini vengono conservati. Clienti e fornitori vengono sempre aggiornati senza eliminazioni.</small>
           </span>
         </label>
 
@@ -137,10 +137,10 @@ async function ImportExpensesContent({ searchParams }: { searchParams?: Promise<
         <li><strong>Stato fattura = Ok</strong>, <strong>Emessa</strong> o <strong>Ricevuta</strong> viene importato come <strong>RICEVUTA</strong>.</li>
         <li>Le banche non presenti nella configurazione vengono importate come <strong>Cassa</strong>.</li>
         <li>I fornitori non ancora presenti vengono creati automaticamente; eventuali <strong>Note fornitore</strong> presenti nel file vengono salvate come note interne.</li>
-        <li>Con <strong>Definizioni uscite ricorrenti</strong> vengono create solo le regole ricorrenti: nessun record spesa viene generato dall’importazione.</li>
+        <li>Con <strong>Definizioni spese ricorrenti</strong> vengono create solo le regole ricorrenti: nessun record spesa viene generato dall’importazione.</li>
         <li>Clienti e fornitori esistenti vengono riconosciuti tramite <strong>Partita IVA</strong> o <strong>ragione sociale</strong>; le celle vuote non cancellano i dati presenti.</li>
-        <li>Gli incassi duplicati vengono riconosciuti confrontando cliente, importo, data, periodo, canale e descrizione.</li>
-        <li>Durante l’importazione degli incassi, clienti e canali mancanti vengono creati automaticamente.</li>
+        <li>Le entrate duplicate vengono riconosciute confrontando cliente, importo, data, periodo, canale e descrizione.</li>
+        <li>Durante l’importazione delle entrate, clienti e canali mancanti vengono creati automaticamente.</li>
       </ul>
     </div>
   </div>;

@@ -62,7 +62,7 @@ function MainNavContent() {
   const navigationLinks = [
       { href: '/', label: 'Dashboard', shortLabel: 'Home', icon: '⌂', match: (pathname: string) => pathname === '/' },
       { href: '/expenses', label: 'Spese', shortLabel: 'Spese', icon: '−', match: (pathname: string) => isDocumentNavigationActive(pathname, '/expenses') },
-      { href: '/incomes', label: 'Incassi', shortLabel: 'Incassi', icon: '+', match: (pathname: string) => isDocumentNavigationActive(pathname, '/incomes') },
+      { href: '/incomes', label: 'Entrate', shortLabel: 'Entrate', icon: '+', match: (pathname: string) => isDocumentNavigationActive(pathname, '/incomes') },
       { href: currentMonthHref, label: 'Report', shortLabel: 'Report', icon: <MonthlyReportIcon/>, match: (currentPathname: string) => currentPathname.startsWith('/months/') },
       { href: '/incomes/cash-register', label: 'Scontrini', shortLabel: 'Scontrini', icon: <CashRegisterIcon/>, match: (pathname: string) => pathname === '/incomes/cash-register' || pathname === '/incomes/cash-register/', isMonthLink: true },
   ];

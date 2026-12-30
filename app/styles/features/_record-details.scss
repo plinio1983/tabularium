@@ -3122,10 +3122,6 @@ body.invoice-attachments-modal-open {
 
 // Keep the employee status and navigation on one row before actions run out of room.
 @media (max-width: 760px) {
-  body:has(.employee-detail-page) .nav {
-    display: none;
-  }
-
   .employee-detail-page {
     .record-detail-action-row {
       gap: 8px;

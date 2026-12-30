@@ -49,7 +49,7 @@ export default function IncomeEntityCreatePanel({
         <div className="toolbar-card modal-toolbar-card">
           <div>
             <h3 id="sales-channel-create-title">Nuovo canale di vendita</h3>
-            <p className="muted">Aggiungi un nuovo valore disponibile nei form di incasso.</p>
+            <p className="muted">Aggiungi un nuovo valore disponibile nei moduli delle entrate.</p>
           </div>
           <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label="Chiudi" onClick={() => setOpen(false)}><span className="btn-icon">×</span></button>
         </div>

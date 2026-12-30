@@ -92,10 +92,10 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
     {label: "Esercente", description: "Sostituisci il fornitore associato", icon: "🏪", enabled: Boolean(action && subject === "spese" && suppliers.length && supplierSelectionEligible), step: "supplier" as const, status: supplierSelectionEligible ? undefined : "Solo spese standard"},
     {label: "Informazioni fiscali e contabili", description: "Fiscalità, IVA, periodo e fattura", icon: "🧾", enabled: supplierSelectionEligible, step: "accounting" as const, status: supplierSelectionEligible ? undefined : "Solo spese standard"},
   ] : [
-    {label: "Data ordine e scadenza", description: "Aggiorna le date dei record selezionati", icon: "📅", enabled: Boolean(action && incomeSelectionEligible), step: "dates" as const, status: incomeSelectionEligible ? undefined : "Solo incassi standard"},
-    {label: "Cliente", description: "Assegna un cliente comune", icon: "◎", enabled: Boolean(action && customers.length && incomeSelectionEligible), step: "customer" as const, status: incomeSelectionEligible ? undefined : "Solo incassi standard"},
-    {label: "Canale di vendita", description: "Sostituisci il canale associato", icon: "▣", enabled: Boolean(action && salesChannels.length && incomeSelectionEligible), step: "salesChannel" as const, status: incomeSelectionEligible ? undefined : "Solo incassi standard"},
-    {label: "Informazioni fiscali e contabili", description: "Fiscalità, IVA, periodo e fattura", icon: "🧾", enabled: Boolean(action && incomeSelectionEligible), step: "accounting" as const, status: incomeSelectionEligible ? undefined : "Solo incassi standard"},
+    {label: "Data ordine e scadenza", description: "Aggiorna le date dei record selezionati", icon: "📅", enabled: Boolean(action && incomeSelectionEligible), step: "dates" as const, status: incomeSelectionEligible ? undefined : "Solo entrate standard"},
+    {label: "Cliente", description: "Assegna un cliente comune", icon: "◎", enabled: Boolean(action && customers.length && incomeSelectionEligible), step: "customer" as const, status: incomeSelectionEligible ? undefined : "Solo entrate standard"},
+    {label: "Canale di vendita", description: "Sostituisci il canale associato", icon: "▣", enabled: Boolean(action && salesChannels.length && incomeSelectionEligible), step: "salesChannel" as const, status: incomeSelectionEligible ? undefined : "Solo entrate standard"},
+    {label: "Informazioni fiscali e contabili", description: "Fiscalità, IVA, periodo e fattura", icon: "🧾", enabled: Boolean(action && incomeSelectionEligible), step: "accounting" as const, status: incomeSelectionEligible ? undefined : "Solo entrate standard"},
   ];
 
   if (singleRecord) {
@@ -220,7 +220,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
         <div className="modal-toolbar-card toolbar-card">
           <div className="bulk-edit-toolbar-copy">
             <span className="bulk-edit-toolbar-kicker">{singleRecord ? "Modifica singola" : "Modifica multipla"}</span>
-            <h2 id={`${formId}-bulk-edit-title`}>{step === "choice" ? (singleRecord ? `Modifica ${subject === "spese" ? "spesa" : "incasso"} #${singleRecord.id}` : `Modifica ${subject}`) : step === "identity" ? (subject === "spese" ? "Esercente, categoria e descrizione" : "Cliente, canale di vendita e descrizione") : step === "details" ? "Importo" : step === "notes" ? "Note" : step === "category" ? "Modifica categoria" : step === "dates" ? "Modifica date" : step === "supplier" ? "Modifica esercente" : step === "customer" ? "Modifica cliente" : step === "salesChannel" ? "Modifica canale di vendita" : "Informazioni fiscali e contabili"}</h2>
+            <h2 id={`${formId}-bulk-edit-title`}>{step === "choice" ? (singleRecord ? `Modifica ${subject === "spese" ? "spesa" : "entrata"} #${singleRecord.id}` : `Modifica ${subject === "incassi" ? "entrate" : subject === "uscite ricorrenti" ? "spese ricorrenti" : subject}`) : step === "identity" ? (subject === "spese" ? "Esercente, categoria e descrizione" : "Cliente, canale di vendita e descrizione") : step === "details" ? "Importo" : step === "notes" ? "Note" : step === "category" ? "Modifica categoria" : step === "dates" ? "Modifica date" : step === "supplier" ? "Modifica esercente" : step === "customer" ? "Modifica cliente" : step === "salesChannel" ? "Modifica canale di vendita" : "Informazioni fiscali e contabili"}</h2>
             <p className="muted"><strong>{selectedIds.length}</strong> {selectedIds.length === 1 ? "record selezionato" : "record selezionati"}</p>
           </div>
           <button type="button" className="btn btn-neutral btn-icon-only modal-close-button bulk-edit-close-button" aria-label={singleRecord ? "Chiudi modifica" : "Chiudi modifica multipla"} onClick={closeModal}><span className="btn-icon" aria-hidden="true">×</span></button>
@@ -348,7 +348,7 @@ export default function BulkEditFieldsModal({formId, subject, action, categoryFi
             <input type="hidden" name="bulkAction" value="change_accounting" />
             {selectedIds.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
             <div className="bulk-edit-accounting-content">
-              <AccountingField single={Boolean(singleRecord)} title={subject === "spese" ? "Dichiarazione / Detrazione" : "Natura dell’incasso"} hint="Fiscale o non fiscale" active={updateFiscal} name="updateFiscal" onActiveChange={setUpdateFiscal}>
+              <AccountingField single={Boolean(singleRecord)} title={subject === "spese" ? "Dichiarazione / Detrazione" : "Natura dell’entrata"} hint="Fiscale o non fiscale" active={updateFiscal} name="updateFiscal" onActiveChange={setUpdateFiscal}>
                 <input type="hidden" name="fiscalValue" value={fiscalValue ? "true" : "false"}/>
                 <div className="btn-group bulk-edit-segmented-control"><button type="button" className={`btn btn-lg ${fiscalValue ? "btn-primary" : "btn-default"}`} onClick={() => {setFiscalValue(true); if (subject === "incassi" && !["NON_INVIATA", "PARZIALE", "EMESSA"].includes(invoiceStatus)) setInvoiceStatus("NON_INVIATA");}}>Fiscale</button><button type="button" className={`btn btn-lg ${!fiscalValue ? "btn-primary" : "btn-default"}`} onClick={() => {setFiscalValue(false); setVatRate("0"); setElectronicInvoice(false); setInvoiceStatus(subject === "spese" ? "NON_PREVISTA" : "NON_INVIATA");}}>Non fiscale</button></div>
               </AccountingField>

@@ -57,7 +57,7 @@ export default function PaymentCreditForm({configure=true,type,entry,iconOptions
         </FormField>
         {entry?.canBePrimary !== false && <Toggle name="primary" label="Banca principale" checked={primary} onChange={setPrimary}/>}
       </> : <SelectField name="kind" label="Utilizzo" icon="⇄" className="full" value={kind} onChange={setKind}
-        options={[{value:'BOTH',label:'Spese e incassi'},...(register?.cash || (!configure && register?.enabled) ? [] : [{value:'EXPENSE',label:'Solo spese'}]),{value:'INCOME',label:'Solo incassi'}]}/>}
+        options={[{value:'BOTH',label:'Entrate e spese'},...(register?.cash || (!configure && register?.enabled) ? [] : [{value:'EXPENSE',label:'Solo spese'}]),{value:'INCOME',label:'Solo entrate'}]}/>}
     </SettingsSection>
     {!bank && <>
       {configure && <input type="hidden" name="cashRegisterManaged" value="1"/>}

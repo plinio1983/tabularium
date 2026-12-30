@@ -30,8 +30,8 @@ export default async function NewIncomePage({ searchParams }: { searchParams?: P
     <div className="modal-card modal-card-wide modal-page-card income-wizard-page-card">
     <div className="toolbar-card modal-toolbar-card">
       <div>
-        <h2>{copyIncome ? `Copia incasso #${copyIncome.id}` : requestedType === 'recurring' ? 'Nuova ricorrente' : 'Nuovo incasso'}</h2>
-        <p className="muted">{copyIncome ? 'I dati sono precompilati: puoi modificarli prima di salvare il nuovo incasso.' : requestedType === 'recurring' ? 'Configura una nuova entrata ricorrente.' : 'Inserisci un nuovo incasso.'}</p>
+        <h2>{copyIncome ? `Copia entrata #${copyIncome.id}` : requestedType === 'recurring' ? 'Nuova ricorrente' : 'Nuova entrata'}</h2>
+        <p className="muted">{copyIncome ? 'I dati sono precompilati: puoi modificarli prima di salvare la nuova entrata.' : requestedType === 'recurring' ? 'Configura una nuova entrata ricorrente.' : 'Inserisci una nuova entrata.'}</p>
       </div>
       <Link data-page-transition="backward" className="btn btn-lg btn-default" href={returnTo}><span className="btn-icon">×</span> Annulla</Link>
     </div>
@@ -56,9 +56,9 @@ export default async function NewIncomePage({ searchParams }: { searchParams?: P
       incomeAction={`/api/incomes?returnTo=${encodedReturnTo}`}
       recurringAction={`/api/recurring-incomes?returnTo=${encodedReturnTo}`}
       initialType={copyIncome ? 'single' : requestedType}
-      title={copyIncome ? 'Nuovo incasso da copia' : 'Nuovo incasso'}
+      title={copyIncome ? 'Nuova entrata da copia' : 'Nuova entrata'}
       cancelHref={returnTo}
-      submitLabel={copyIncome ? 'Crea incasso copiato' : 'Salva incasso'}
+      submitLabel={copyIncome ? 'Crea entrata copiata' : 'Salva entrata'}
       banks={orderedBanks.map(bank => ({ id: bank.id, name: bank.name, icon: bank.icon, isFallback: bank.isFallback, isPrimary: bank.id === current.company.primaryBankId }))}
       paymentMethods={incomePaymentMethods.map(method => ({ id: method.id, name: method.name, icon: method.icon, kind: method.kind, isFallback: method.isFallback, isIncomeDefault: method.isIncomeDefault }))}
       salesChannels={salesChannels}

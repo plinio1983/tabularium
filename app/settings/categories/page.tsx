@@ -18,7 +18,7 @@ export default async function CategoriesSettingsPage() {
       </Link>
       <Link className="card settings-category-link" href="/settings/categories/incomes">
         <span className="settings-category-link-icon" aria-hidden="true">💶</span>
-        <span><strong>Canali di vendita</strong><small>Gestisci i canali di vendita utilizzati dagli incassi.</small></span>
+        <span><strong>Canali di vendita</strong><small>Gestisci i canali di vendita utilizzati dalle entrate.</small></span>
       </Link>
     </div>
   </div>;

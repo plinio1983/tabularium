@@ -177,8 +177,15 @@ body:has(.report-chart-dialog[open]) { overflow: hidden; }
     grid-area: plot;
     min-height: 0;
   }
-  .income-channel-comparison-scroll { height: 100%; }
-  .income-channel-comparison-chart { min-width: 0; }
+  .income-channel-comparison-wrap { height: auto; }
+  .income-channel-comparison-legend {
+    grid-area: legend;
+    display: flex;
+    overflow-x: auto;
+    white-space: nowrap;
+    > button { flex: none; padding-block: 4px; }
+    .income-channel-comparison-detail-period { flex-direction: column; justify-content: center; flex-wrap: nowrap; font-size: 13px; }
+  }
   .income-channel-comparison-empty { min-height: 0; padding: 24px; }
   .income-channel-trend-plot {
     box-sizing: border-box;

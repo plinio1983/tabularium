@@ -55,11 +55,11 @@ export default function MonthComparisonPanel({
 }: Props) {
   const metrics: Metric[] = mode === 'fiscal' ? [
     {label: 'Entrate fiscali', key: 'totalRevenue', positiveDirection: 1},
-    {label: 'Uscite fiscali', key: 'totalExpenses', positiveDirection: -1},
+    {label: 'Spese fiscali', key: 'totalExpenses', positiveDirection: -1},
     {label: 'Utile fiscale', key: 'declaredProfit', positiveDirection: 1}
   ] : [
     {label: 'Entrate', key: 'totalRevenue', positiveDirection: 1},
-    {label: 'Uscite', key: 'totalExpenses', positiveDirection: -1},
+    {label: 'Spese', key: 'totalExpenses', positiveDirection: -1},
     {label: 'Margine lordo', key: 'grossProfit', positiveDirection: 1},
     {label: 'Risultato al netto IVA', key: 'estimatedNetProfit', positiveDirection: 1}
   ];

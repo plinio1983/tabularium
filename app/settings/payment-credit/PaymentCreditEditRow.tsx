@@ -22,7 +22,7 @@ export default function PaymentCreditEditRow({rights,configure,kindLabel,usageCo
         {protectedFromDelete && <span className="badge tone-neutral">Sistema</span>}
         {entry.primary && <span className="badge">Principale</span>}
         {entry.isExpenseDefault && <span className="badge">Predefinito spese</span>}
-        {entry.isIncomeDefault && <span className="badge">Predefinito incassi</span>}
+        {entry.isIncomeDefault && <span className="badge">Predefinito entrate</span>}
         {entry.cashRegister?.enabled && <span className="badge">Registratore</span>}
       </div>
     </div>

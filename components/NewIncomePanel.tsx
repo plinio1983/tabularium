@@ -27,8 +27,8 @@ export default function NewIncomePanel({ initialOpen = false, initialType = 'sin
   const [creationKey, setCreationKey] = useState(0);
   const [returnAction, setReturnAction] = useState('/api/incomes');
   const modalCopy = creationType === 'recurring'
-    ? { title: 'Nuovo incasso ricorrente', description: 'Configura un nuovo incasso ricorrente.' }
-    : { title: 'Nuovo incasso singolo', description: 'Inserisci un nuovo incasso singolo.' };
+    ? { title: 'Nuova entrata ricorrente', description: 'Configura una nuova entrata ricorrente.' }
+    : { title: 'Nuova entrata singola', description: 'Inserisci una nuova entrata singola.' };
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -58,11 +58,11 @@ export default function NewIncomePanel({ initialOpen = false, initialType = 'sin
     <div className="grid">
       {showToolbar ? <div className="toolbar-card">
         <div>
-          <h2>Incassi</h2>
+          <h2>Entrate</h2>
           <p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
         </div>
         <button className="btn btn-lg btn-primary income-add-btn" type="button" data-income-new>
-          <span className="btn-icon btn-icon-add">＋</span>Inserisci incasso
+          <span className="btn-icon btn-icon-add">＋</span>Inserisci entrata
         </button>
       </div> : null}
 
