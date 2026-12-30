@@ -444,12 +444,27 @@
 }
 
 .month-report-navigation {
+  $switch-width: 400px;
   display: grid;
-  grid-template-columns: minmax(0, 400px) minmax(160px, 1fr);
+  grid-template-columns: minmax(0, $switch-width) minmax(160px, 1fr);
   align-items: center;
   gap: 14px;
   border-bottom: 1px solid var(--line);
   padding-bottom: 16px;
+
+  > .flex {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+  }
+
+  @media (min-width: 761px) {
+    .report-period-type-toggle { max-width: $switch-width; }
+    .month-report-month-nav { flex: 1 1 max-content; }
+    .month-report-month-button { width: auto; flex-grow: 1; }
+  }
 }
 
 .month-report-navigation > span {
@@ -549,9 +564,6 @@
 }
 
 .month-report-mode-toggle {
-  margin-top: 12px;
-  margin-left: auto;
-  max-width: 360px;
   min-width: min(100%, 324px);
 }
 
@@ -5344,6 +5356,7 @@ html, body {
   .month-report-navigation {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
+    > .flex { display: contents; }
   }
 }
 
@@ -5363,7 +5376,7 @@ html, body {
 }
 
 @media (max-width: 760px) {
-  .month-report-navigation > .report-period-type-toggle {
+  .month-report-navigation .report-period-type-toggle {
     grid-column: 1 / -1;
     grid-row: 2;
     //width: 220px;

@@ -17,6 +17,14 @@
   border-radius: 14px;
   scroll-margin-top: 100px;
   overflow-wrap: anywhere;
+  @media (min-width: 769px) {
+    &:has(> .vat-reconciliation-top:only-child) {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      .vat-reconciliation-top > strong { display: none; }
+    }
+  }
   summary { cursor: pointer; color: #1d4ed8; font-weight: 700; }
   details[open] { display: grid; gap: 12px; }
   details p, .vat-version span { white-space: pre-wrap; }

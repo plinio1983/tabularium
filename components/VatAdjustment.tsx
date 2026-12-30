@@ -86,7 +86,8 @@ export default function VatAdjustment({data}: {data: VatQuarter}) {
       <strong>{title}</strong>
       {active && <span className={drift ? 'vat-review' : 'vat-matched'}>{drift ? 'Da verificare' : 'Riconciliato'}</span>}
       {editable && <button className="btn btn-lg btn-default" type="button" onClick={() => open(entry?.cancelled ? 'restore' : 'save')}>
-        {entry?.cancelled ? 'Ripristina rettifica' : active ? drift ? 'Verifica rettifica' : 'Modifica rettifica' : 'Rettifica IVA'}
+        {entry?.cancelled ? 'Ripristina rettifica' : active ? drift ? 'Verifica rettifica' : 'Modifica rettifica' :
+          <span>Rettifica IVA<span className="hidden-sm-down"> {quarter}° trimestre</span></span>}
       </button>}
     </div>
     {!!drift && <p className="vat-alert">Il calcolo IVA è cambiato di {signed(drift)} dopo la riconciliazione. La rettifica originale resta applicata.</p>}

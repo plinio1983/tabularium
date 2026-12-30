@@ -268,21 +268,29 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         />
         <section className="month-report-header">
             <div className="month-report-navigation">
-                <ReportPeriodTypeSwitch value={periodType} className="report-period-type-toggle segmented-switch" options={[
-                    {value: 'month', label: 'Mese', href: `/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${view}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                    {value: 'quarter', label: 'Trimestre', href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${view}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                    {value: 'year', label: 'Anno', href: `/months/${year}/1?mode=${view}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
-                ]}/>
+                <ReportPeriodTypeSwitch value={view} className="month-report-mode-toggle" ariaLabel="Modalità report"
+                    options={[
+                        {value: 'overall', label: 'Complessivo', href: `/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'fiscal', label: 'Fiscale', href: `/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'vat', label: 'IVA', href: `/months/${year}/${month}?mode=vat${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
+                    ]}/>
                 <ReportYearControls options={yearNavOptions} mobileOptions={mobileYearNavOptions} year={year}/>
-                {periodType !== 'year' ? <div className={periodType === 'quarter' ? 'btn-group month-report-month-nav month-report-quarter-nav' : 'btn-group month-report-month-nav'} aria-label={periodType === 'month' ? 'Seleziona mese' : 'Seleziona trimestre'}>
-                    {(periodType === 'month' ? monthNavOptions : quarterNavOptions).map((option) => {
-                        const optionValue = 'month' in option ? option.month : option.quarter;
-                        const isActive = optionValue === (periodType === 'month' ? month : quarter);
-                        return option.disabled
-                            ? <button className="btn-lg btn-action month-report-month-button" type="button" disabled key={optionValue}>{option.label}</button>
-                            : <Link scroll={false} className={isActive ? 'btn-lg btn-action btn-active month-report-month-button' : 'btn-lg btn-action month-report-month-button'} href={option.href} aria-current={isActive ? 'page' : undefined} key={optionValue}>{option.label}</Link>;
-                    })}
-                </div> : null}
+                <div className="flex">
+                    <ReportPeriodTypeSwitch value={periodType} className="report-period-type-toggle segmented-switch" options={[
+                        {value: 'month', label: 'Mese', href: `/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${view}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'quarter', label: 'Trimestre', href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${view}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'year', label: 'Anno', href: `/months/${year}/1?mode=${view}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
+                    ]}/>
+                    {periodType !== 'year' ? <div className={periodType === 'quarter' ? 'btn-group month-report-month-nav month-report-quarter-nav' : 'btn-group month-report-month-nav'} aria-label={periodType === 'month' ? 'Seleziona mese' : 'Seleziona trimestre'}>
+                        {(periodType === 'month' ? monthNavOptions : quarterNavOptions).map((option) => {
+                            const optionValue = 'month' in option ? option.month : option.quarter;
+                            const isActive = optionValue === (periodType === 'month' ? month : quarter);
+                            return option.disabled
+                                ? <button className="btn-lg btn-action month-report-month-button" type="button" disabled key={optionValue}>{option.label}</button>
+                                : <Link scroll={false} className={isActive ? 'btn-lg btn-action btn-active month-report-month-button' : 'btn-lg btn-action month-report-month-button'} href={option.href} aria-current={isActive ? 'page' : undefined} key={optionValue}>{option.label}</Link>;
+                        })}
+                    </div> : null}
+                </div>
             </div>
 
             <div className={`month-report-title${periodType === 'year' ? ' annual-report-title' : ''}`}>
@@ -295,12 +303,6 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                         </div> : null}
                     </div>
                 </div>
-                <ReportPeriodTypeSwitch value={view} className="month-report-mode-toggle" ariaLabel="Modalità report"
-                    options={[
-                        {value: 'overall', label: 'Complessivo', href: `/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                        {value: 'fiscal', label: 'Fiscale', href: `/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                        {value: 'vat', label: 'IVA', href: `/months/${year}/${month}?mode=vat${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
-                    ]}/>
             </div>
             {periodType !== 'month' ? <div className={`report-period-scope${periodType === 'year' ? ' annual-report-period-scope' : ''}`}>
                 <span className="muted">{lastReportPeriod
