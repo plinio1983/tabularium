@@ -55,7 +55,15 @@ function Plot({points, annual, quarterly, index, onSelect}: Props) {
     if (nearest !== index) onSelect(nearest);
   }
 
-  return <svg ref={ref} className="receipt-mobile-plot" role="img"
+  return <svg ref={ref} className="receipt-mobile-plot" role="slider" tabIndex={0}
+    aria-valuemin={1} aria-valuemax={points.length} aria-valuenow={index + 1}
+    aria-valuetext={`${date.format(new Date(points[index].day + 'T12:00:00'))} · ${euro(points[index].total)}`}
+    onKeyDown={event => {
+      const next = {ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1, ArrowUp: index + 1, Home: 0, End: last};
+      if (!Object.hasOwn(next, event.key)) return;
+      event.preventDefault();
+      onSelect(Math.max(0, Math.min(last, next[event.key as keyof typeof next])));
+    }}
     aria-label={annual ? 'Incasso mensile' : 'Incasso giornaliero'}
     onPointerDown={event => {
       if (!event.isPrimary || event.button !== 0) {
@@ -137,7 +145,7 @@ function ReceiptChart(props: Props) {
   </>;
 }
 
-export default function MobileReceiptTrend({headerActions, emptyMessage, ...props}: Props & {
+export default function ReceiptTrend({headerActions, emptyMessage, ...props}: Props & {
   headerActions?: ReactNode; emptyMessage?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -146,7 +154,7 @@ export default function MobileReceiptTrend({headerActions, emptyMessage, ...prop
 
   return <>
     {chart && <div className="receipt-mobile">
-      <button className="receipt-expand" type="button" aria-haspopup="dialog" onClick={() => {
+      <button className="chart-expand-action hidden-sm-up" type="button" aria-haspopup="dialog" onClick={() => {
         setExpanded(true);
         dialog.current?.showModal();
       }}>

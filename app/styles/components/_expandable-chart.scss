@@ -143,7 +143,7 @@ body:has(.report-chart-dialog[open]) { overflow: hidden; }
 
 // A phone turned sideways can exceed the desktop breakpoint.
 @media (orientation: landscape) and (pointer: coarse) and (hover: none) and (max-height: 500px) {
-  :is(.quarter-report-trend, .income-channel-trend-card.dashboard-anchor-section) .chart-expand-action.hidden-sm-up { display: flex !important; }
+  :is(.quarter-report-trend, .income-channel-trend-card.dashboard-anchor-section, .cash-register-trend-card) .chart-expand-action.hidden-sm-up { display: flex !important; }
 }
 
 .income-channel-trend-card.dashboard-anchor-section .report-chart-dialog[open] {

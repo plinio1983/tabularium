@@ -853,6 +853,7 @@
 
 .cash-register-trend-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 18px;
 }
@@ -911,31 +912,9 @@
   white-space: nowrap;
 }
 
-.cash-register-trend-chart-scroll {
-  overflow-x: auto;
-}
-
-.cash-register-trend-chart {
-  display: block;
-  width: 100%;
-  min-width: 720px;
-  height: auto;
-}
-
 .cash-register-trend-grid {
   stroke: #e2e8f0;
   stroke-width: 1;
-}
-
-.cash-register-trend-axis-label,
-.cash-register-trend-day-label {
-  fill: #64748b;
-  font-size: 10px;
-  font-weight: 750;
-
-  .cash-register-trend-chart.is-quarter & {
-    font-size: 14px;
-  }
 }
 
 .cash-register-trend-area {
@@ -950,36 +929,10 @@
   stroke-linejoin: round;
 }
 
-.cash-register-trend-point {
-  cursor: pointer;
-  outline: none;
-}
-
-.cash-register-trend-point.has-data {
-  fill: #fff;
-  stroke: #2563eb;
-  stroke-width: 3;
-}
-
-.cash-register-trend-point.is-empty {
-  fill: #cbd5e1;
-}
-
-.cash-register-trend-point.is-selected,
-.cash-register-trend-point:focus {
-  fill: #2563eb;
-  stroke: #bfdbfe;
-  stroke-width: 5;
-}
-
 .cash-register-trend-selection {
   display: grid;
   grid-template-columns: 1.4fr repeat(3, minmax(100px, 1fr));
   gap: 8px;
-}
-
-.cash-register-trend-selection.is-empty > div:not(:first-child) {
-  background: #f8fafc;
 }
 
 .cash-register-receipt-list {
