@@ -56,12 +56,12 @@ export default function IncomeCreationSwitcher(props: Props) {
         salesChannels={props.salesChannels} customers={props.customers} onSwitchToRecurring={() => changeType('recurring')} />;
 
   if (skipTypeStep) return form;
-  return <div className={confirmed ? 'expense-creation-stage is-confirmed' : 'expense-creation-stage'}>
-    <EntryTypeStep title={tr('incomeType')} totalSteps={selected === 'single' ? 8 : selected === 'recurring' ? 6 : 1} confirmed={confirmed}>
+  return <>
+    {!confirmed && <EntryTypeStep className="income-mobile-wizard" title={tr('incomeType')} totalSteps={selected === 'single' ? 8 : selected === 'recurring' ? 6 : 1} confirmed={confirmed}>
       <IncomeTypeChoice title={tr('selectIncomeType')} selected={selected} onSelect={selectType} onSelectCounter={() => selectType('counter')} />
-      {!confirmed && <MobileFormStickyActions currentStep={1} submitStep={2} onBack={() => undefined}
-        onNext={confirmType} onCancel={props.onCancel} cancelHref={cancelHref} submitLabel={tr('next')} />}
-    </EntryTypeStep>
-    <div className="expense-creation-form-stage">{form}</div>
-  </div>;
+      <MobileFormStickyActions currentStep={1} submitStep={2} onBack={() => undefined}
+        onNext={confirmType} onCancel={props.onCancel} cancelHref={cancelHref} submitLabel={tr('next')} />
+    </EntryTypeStep>}
+    {form}
+  </>;
 }

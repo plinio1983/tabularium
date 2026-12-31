@@ -481,7 +481,7 @@ export default function IncomeForm({
     const stepLabel = tr('stepOf', {v0: displayStep, v1: totalSteps});
 
     return (
-        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}${mobileStepOffset ? " expense-type-step-external" : ""}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
+        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}${mobileStepOffset ? " expense-type-step-external" : ""}${mobileStepOffset && hideMobileActions ? " hidden-md-down" : ""}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
             {accountingOnly && <>
                 <input type="hidden" name="bulkAction" value="change_accounting"/>
                 <input type="hidden" name="ids" value={initialIncome?.id ?? ""}/>

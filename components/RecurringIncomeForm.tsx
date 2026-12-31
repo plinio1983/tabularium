@@ -6,7 +6,7 @@ import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
 import {BillingPeriodChoices, CadenceChoices, WeekdayChoices} from '@/components/RecurringScheduleChoices';
 import {weekdayLabel, weekdayFromDate} from '@/lib/recurring-cadence';
-import {FormEvent, useRef, useState} from 'react';
+import {FormEvent, useLayoutEffect, useRef, useState} from 'react';
 import {usePathname, useRouter} from 'next/navigation';
 import MobileFormStickyActions from '@/components/MobileFormStickyActions';
 import {CurrencyInput} from '@/components/CurrencyInput';
@@ -91,6 +91,10 @@ export default function RecurringIncomeForm({
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 
+    useLayoutEffect(() => {
+        if (formRef.current) formRef.current.scrollTop = 0;
+    }, [step, hideMobileActions]);
+
     function goNext() {
         if (step === 3) {
             const value = Number(amount.replace(/\./g, '').replace(',', '.'));
@@ -169,7 +173,7 @@ export default function RecurringIncomeForm({
     const totalSteps = 5 + mobileStepOffset;
     const stepLabel = tr('stepOf', {v0: displayStep, v1: totalSteps});
 
-    return <form ref={formRef} className={`form income-form app-record-form recurring-record-form recurring-income-form app-form-wizard income-mobile-wizard recurring-form-wizard app-form-wizard-current-${step}${mobileStepOffset ? " expense-type-step-external" : ""}`} action={editId ? undefined : action} method="post" onSubmit={submit}>
+    return <form ref={formRef} className={`form income-form app-record-form recurring-record-form recurring-income-form app-form-wizard income-mobile-wizard recurring-form-wizard app-form-wizard-current-${step}${mobileStepOffset ? " expense-type-step-external" : ""}${mobileStepOffset && hideMobileActions ? " hidden-md-down" : ""}`} action={editId ? undefined : action} method="post" onSubmit={submit}>
         <div className="app-form-wizard-header full">
             <div className="app-form-wizard-heading">
                 <span>{stepLabel}</span><strong>{labels[step - 1]}</strong></div>

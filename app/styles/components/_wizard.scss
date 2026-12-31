@@ -2310,6 +2310,7 @@
 @media (max-width: 900px) {
   .expense-creation-type-step {
     display: grid;
+    align-content: start;
     gap: 16px;
   }
 }
