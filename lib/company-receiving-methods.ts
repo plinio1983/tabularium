@@ -1,6 +1,5 @@
 import {z} from 'zod';
 
-export const suggestedLabels = ['Beneficiario','Banca','IBAN','BIC/SWIFT','Email','Telefono','Link di pagamento','Causale','Codice identificativo'];
 export const fieldsSchema = z.array(z.object({
   label: z.string().trim().min(1).max(80),
   value: z.string().trim().min(1).max(500)

@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,8 +15,10 @@ const controls: any = {};
 const controlsCode = ts.transpileModule(readFileSync(new URL('../components/InvoiceControls.tsx', import.meta.url), 'utf8'), {
   compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}
 }).outputText;
-runInNewContext(controlsCode, {exports: controls, require});
+runInNewContext(controlsCode, {exports: controls, require: (id: string) => id === 'next-intl' ? testIntl : require(id)});
 runInNewContext(code, {exports, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
   if (name === '@/components/FormControls') return {FormField: 'FormField', MonthField: 'MonthField'};
   if (name === '@/components/InvoiceControls') return controls;
   return require(name);

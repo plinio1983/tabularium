@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import RemovePayment from './RemovePayment';
 import {hasWorkspaceRole, requireWorkspace, workspaceManagementRoles} from '@/lib/auth';
@@ -26,6 +27,7 @@ function ProfileItems({items}: {items: Item[]}) {
 }
 
 export default async function CompanyProfilePage() {
+  const tr = await getTranslations('settings');
   const {company, membership} = await requireWorkspace('/settings/company');
   const {id, updatedAt, name, legalName, vatNumber, taxCode, pec, sdiCode, phone, mobile, email, website, address} = company;
   const locations = companyLocations(company);
@@ -39,27 +41,27 @@ export default async function CompanyProfilePage() {
   ]);
   const options = orderPaymentMethods(available,'INCOME');
   const sections: {title: string; items: Item[]}[] = [
-    {title: 'Anagrafica e dati fiscali', items: [
-      ['Ragione sociale', legalName], ['Partita IVA', vatNumber], ['Codice fiscale', taxCode],
-      ['Codice SDI', sdiCode], ['PEC', pec, 'mailto:'+pec]
+    {title: tr('companyAndTaxDetails'), items: [
+      [tr('businessName'), legalName], [tr('vatNumber'), vatNumber], [tr('taxId'), taxCode],
+      [tr('sdiCode'), sdiCode], ['PEC', pec, 'mailto:'+pec]
     ]},
-    {title: 'Sedi e indirizzi', items: locations.map(site => [site.label, formatLocation(site)])},
-    {title: 'Contatti', items: [
-      ['Telefono', phone, 'tel:'+phone], ['Cellulare', mobile, 'tel:'+mobile],
-      ['Email', email, 'mailto:'+email], ['Sito web', website, website && websiteUrl(website)]
+    {title: tr('locationsAndAddresses'), items: locations.map((site,index) => [index ? site.label : tr('registeredOffice'), formatLocation(site)])},
+    {title: tr('contactDetails'), items: [
+      [tr('phone'), phone, 'tel:'+phone], [tr('mobile'), mobile, 'tel:'+mobile],
+      [tr('email'), email, 'mailto:'+email], [tr('website'), website, website && websiteUrl(website)]
     ]},
   ];
   const text = [name, ...sections.map(({items}) =>
     items.filter(([,value]) => value).map(([label,value]) => `${label}: ${value}`).join('\n')
   )].filter(Boolean).join('\n\n');
   return <div className="grid admin-page settings-admin-page company-profile">
-    <div className="toolbar-card"><h2>Dati azienda</h2><DetailBackButton href="/"/></div>
+    <div className="toolbar-card"><h2>{tr('companyDetails')}</h2><DetailBackButton href="/"/></div>
     <article className="record-detail-document">
-      <MobileRecordViews kind="company" title="Dati di pagamento" linkLabel="Dati di pagamento" count={methods.length} summary={
+      <MobileRecordViews kind="company" title={tr('paymentDetails')} linkLabel={tr('paymentDetails')} count={methods.length} summary={
         <div className="company-summary record-detail-document">
           <header>
-            <div><span className="record-detail-kicker">Società in uso</span><h2>{name}</h2></div>
-            <CopyValueButton label="nome breve" value={name}/>
+            <div><span className="record-detail-kicker">{tr('activeCompany')}</span><h2>{name}</h2></div>
+            <CopyValueButton label={tr('shortName2')} value={name}/>
           </header>
           <div className="company-profile-actions">
             <ShareCompanyProfile title={name} text={text} methods={methods}/>
@@ -75,12 +77,12 @@ export default async function CompanyProfilePage() {
         </div>
       }>
         <div className="mobile-record-list-header">
-          <h2>Dati di pagamento</h2>
+          <h2>{tr('paymentDetails')}</h2>
           <MobileRecordCloseButton/>
         </div>
         <section className="record-detail-section">
           <div className="record-detail-section-heading company-payments-heading">
-            <h2>Dati di pagamento</h2>
+            <h2>{tr('paymentDetails')}</h2>
             {canEdit && <CompanyProfileEditor key={id} id={id} version={updatedAt.toISOString()}
               payments={{item:null,options}} save={saveCompanyPayment}/>}
           </div>
@@ -98,7 +100,7 @@ export default async function CompanyProfilePage() {
             <ProfileItems items={item.fields.map(field => [field.label,field.value])}/>
             {item.notes && <p>{item.notes}</p>}
           </div>)
-            : <p className="muted">Nessun metodo di pagamento.{canEdit && ' Usa “Aggiungi” per inserirne uno.'}</p>}
+            : <p className="muted">{tr('noPaymentMethods')}{canEdit && tr('selectAddToCreateOne')}</p>}
         </section>
       </MobileRecordViews>
     </article>

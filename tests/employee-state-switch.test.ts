@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -20,6 +21,7 @@ for (const success of [true, false]) {
     runInNewContext(compile('../components/EmployeeStateSwitch.tsx'), {exports, FormData, fetch: (_url: string, options: any) => {request = options; return response;}, require: (name: string) => {
       if (name === 'react') return {useState(initial: unknown) {const slot = index++; if (!(slot in states)) states[slot] = initial; return [states[slot], (value: unknown) => {states[slot] = value;}];}, useRef: () => sending, useEffect() {}};
       if (name === 'next/navigation') return {useRouter: () => ({refresh: () => {refreshed++;}})};
+      if (name === 'next-intl') return testIntl;
       return require(name);
     }});
     const render = () => {index = 0; return nodes(exports.default({id: 42, active: true}));};

@@ -1,8 +1,10 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {latestTrackingDocumentDate, trackingDocumentAge, trackingDocumentAgeClass} from '../lib/tracking-document-age';
+import {latestTrackingDocumentDate, trackingDocumentAge as getAge, trackingDocumentAgeClass} from '../lib/tracking-document-age';
 import {dateInputInTimeZone} from '../lib/company-time';
 
+const trackingDocumentAge = (value: string | null, date: string) => getAge(value, date, testIntl.useTranslations('tracking'));
 const today = '2026-10-20';
 const dateAgo = (days: number) => new Date(Date.parse(`${today}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
 

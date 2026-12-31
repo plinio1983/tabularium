@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from "react";
 import RecurringExpenseForm from "@/components/RecurringExpenseForm";
 
@@ -66,6 +67,7 @@ type Props = {
 };
 
 export default function RecurringExpenseDetailEditModalController({ categories, banks, paymentMethods, suppliers, employees = [], returnTo }: Props) {
+  const tr = useTranslations('records');
   const [expense, setExpense] = useState<EditRecurringExpense | null>(null);
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -76,11 +78,11 @@ export default function RecurringExpenseDetailEditModalController({ categories, 
 
     try {
       const response = await fetch(`/api/recurring-expenses/${id}/edit-data`, { cache: "no-store" });
-      if (!response.ok) throw new Error("Impossibile caricare la spesa ricorrente.");
+      if (!response.ok) throw new Error(tr('unableToLoadRecurringExpense'));
       const payload = await response.json();
       setExpense(payload.expense as EditRecurringExpense);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore nel caricamento della spesa ricorrente.");
+      setError(err instanceof Error ? err.message : tr('errorLoadingRecurringExpense'));
     } finally {
       setLoadingId(null);
     }
@@ -107,17 +109,17 @@ export default function RecurringExpenseDetailEditModalController({ categories, 
   }, []);
 
   return <>
-    {loadingId ? <div className="inline-modal-loading">Caricamento spesa ricorrente #{loadingId}…</div> : null}
+    {loadingId ? <div className="inline-modal-loading">{tr('loadingRecurringExpense')}{loadingId}…</div> : null}
     {error ? <div className="inline-modal-error">{error}</div> : null}
 
-    {expense ? <div className="modal-backdrop app-form-modal edit-expense-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={`Modifica spesa ricorrente ${expense.id}`} onMouseDown={() => setExpense(null)}>
+    {expense ? <div className="modal-backdrop app-form-modal edit-expense-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={tr('editRecurringExpense', {v0: expense.id})} onMouseDown={() => setExpense(null)}>
       <div className="modal-card modal-card-wide app-wizard-modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-title">
           <div>
-            <h3>Modifica spesa ricorrente #{expense.id}</h3>
-            <p className="muted">Aggiorna la definizione della regola di spesa ricorrente.</p>
+            <h3>{tr('editRecurringExpense2')}{expense.id}</h3>
+            <p className="muted">{tr('updateTheRecurringExpenseRule')}</p>
           </div>
-          <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setExpense(null)}><span className="btn-icon">×</span></button>
+          <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setExpense(null)}><span className="btn-icon">×</span></button>
         </div>
         <RecurringExpenseForm
           categories={categories}

@@ -37,10 +37,10 @@ export function trackingFlags(record: TrackingSummaryRecord, cutoff: Date) {
   };
 }
 export const trackingIndicators = [
-  {key: 'missingInvoice', label: 'Tracciamenti senza fattura'},
-  {key: 'missingTracking', label: 'Tracciamenti senza allegato di tracciamento'},
-  {key: 'oldInvoice', label: 'Ultima fattura oltre 6 mesi'},
-  {key: 'oldEntry', label: 'Ingresso oltre 6 mesi'},
+  {key: 'missingInvoice', label: 'withoutInvoice'},
+  {key: 'missingTracking', label: 'withoutDocument'},
+  {key: 'oldInvoice', label: 'latestInvoiceOver6MonthsOld'},
+  {key: 'oldEntry', label: 'arrivalOver6MonthsAgo'},
 ] as const;
 
 /** All selected filters combine, including an empty entry date and a date range. */

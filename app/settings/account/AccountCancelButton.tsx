@@ -1,8 +1,10 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useRouter} from 'next/navigation';
 
 export default function AccountCancelButton() {
+  const t = useTranslations('common');
   const router = useRouter();
   return <button
     type="button"
@@ -15,6 +17,6 @@ export default function AccountCancelButton() {
       }
     }}
   >
-    <span className="btn-icon">×</span> Annulla
+    <span className="btn-icon">×</span> {t('cancel')}
   </button>;
 }

@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,7 +19,7 @@ function harness(initialValue = '') {
   const source = ts.transpileModule(readFileSync(new URL('../components/EmployeeAutocomplete.tsx', import.meta.url), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
-  runInNewContext(source, {exports, require: (id: string) => id === 'react' ? {
+  runInNewContext(source, {exports, require: (id: string) => id === 'next-intl' ? testIntl : id === 'next-intl/server' ? testServerIntl : id === 'react' ? {
     useState(initial: any) {const index = cursor++; if (!(index in state)) state[index] = initial; return [state[index], (next: any) => {state[index] = typeof next === 'function' ? next(state[index]) : next;}];},
     useRef(initial: any) {const index = refCursor++; return refs[index] ?? (refs[index] = {current: initial});},
     useMemo: (fn: any) => fn(), useEffect() {}, useId: () => 'employees',

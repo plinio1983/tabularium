@@ -34,3 +34,13 @@ test('import identity is company scoped and does not change on re-export', () =>
   assert.equal(receiptOrigin({id: 123, workspaceId: 1, companyId: 3, cashRegisterRequestId: key}), sample.origin);
   assert.equal(receiptOrigin({id: 123, workspaceId: 1, companyId: 3, cashRegisterRequestId: 'abc'}), 'request:abc');
 });
+
+test('English receipt files reimport with the same amounts, text and tax flags as Italian files', () => {
+  for (const row of [sample, {...sample, category: 'Spese', lines: [{amount: 12.50, isFiscal: true, vatRate: 0}]}]) {
+    const english = exportReceiptCsv([row], 'en');
+    assert.match(english, /"Version";"Source ID";"Date and time"/);
+    assert.match(english, /"12.50";"Yes"/);
+    assert.deepEqual(parseReceiptCsv(english)[0].row, row);
+    assert.deepEqual(parseReceiptCsv(english), parseReceiptCsv(exportReceiptCsv([row])));
+  }
+});

@@ -82,3 +82,19 @@ export function applyReductionKey(value: string, key: string) {
   const next = value === '0' ? key : value + key;
   return /^\d{1,10}(,\d{0,2})?$/.test(next) ? next : value;
 }
+
+// Keep the existing ungrouped comma value for form state. Only the displayed separator varies.
+export function currencyDecimal(locale: string) {
+  return new Intl.NumberFormat(locale).formatToParts(1.5).find(part => part.type === 'decimal')?.value ?? ',';
+}
+
+export function currencyFromPaste(text: string, locale: string) {
+  const value = text.replace(/[\s€]/g, '');
+  const comma = value.lastIndexOf(',');
+  const dot = value.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) {
+    return formatCurrencyInput(value.replace(comma > dot ? /\./g : /,/g, ''));
+  }
+  const grouped = currencyDecimal(locale) === '.' ? /^\d{1,3}(,\d{3})+$/ : /^\d{1,3}(\.\d{3})+$/;
+  return formatCurrencyInput(grouped.test(value) ? value.replace(/[.,]/g, '') : value);
+}

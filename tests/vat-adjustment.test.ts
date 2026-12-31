@@ -13,6 +13,10 @@ test('rettifica IVA in centesimi, importi F24 italiani e importi non validi', ()
   assert.equal(parseVatReference('5.245,32'), 524532);
   assert.equal(parseVatReference('5245.32'), 524532);
   assert.equal(parseVatReference('0'), 0);
+  assert.equal(parseVatReference('5,245.32', '.'), 524532);
+  assert.equal(parseVatReference('3,000', '.'), 300000);
+  assert.equal(parseVatReference('3.000', '.'), null);
+  assert.equal(parseVatReference('3.00', '.'), 300);
   for (const bad of ['', '-10', '1,234', '3.2.1', 'Infinity', '1e3']) assert.equal(parseVatReference(bad), null);
   assert.equal(vatCents(-1.005), -101);
   assert.equal(vatBalance(8500, 3200, 5245.32, -54.68), 0);

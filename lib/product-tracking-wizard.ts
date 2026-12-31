@@ -1,7 +1,7 @@
 export const trackingWizardSteps = [
-  {title: 'Merce', description: 'Riferimento, lotto, anno, nome e data ingresso.'},
-  {title: 'Documenti di tracciamento', description: 'Aggiungi fino a 5 documenti di tracciamento oppure prosegui senza allegati.'},
-  {title: 'Fatture', description: 'Aggiungi e conferma le fatture, poi salva la tracciatura.'},
+  {title: 'product', description: 'productStep'},
+  {title: 'trackingFiles', description: 'documentStep'},
+  {title: 'invoices', description: 'invoiceStep'},
 ] as const;
 
 export function normalizeTrackingStep(value: unknown) {

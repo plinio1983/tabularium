@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 export type InvoiceType = 'electronic' | 'pdf' | 'none';
 
 type InvoiceTypeSwitchProps = {
@@ -10,12 +11,13 @@ type InvoiceTypeSwitchProps = {
 };
 
 export function InvoiceTypeSwitch({value, disabled = false, allowNone = true, onChange}: InvoiceTypeSwitchProps) {
+  const tr = useTranslations('records');
   const options: Array<{value: InvoiceType; label: string}> = [
-    {value: 'electronic', label: 'Elettronica'},
+    {value: 'electronic', label: tr('electronic')},
     {value: 'pdf', label: 'PDF'},
-    ...(allowNone || value === 'none' ? [{value: 'none' as const, label: 'Non prevista'}] : []),
+    ...(allowNone || value === 'none' ? [{value: 'none' as const, label: tr('notRequired')}] : []),
   ];
-  return <div className="trend-mode-toggle report-sliding-toggle expense-invoice-type-toggle" role="group" aria-label="Fattura">
+  return <div className="trend-mode-toggle report-sliding-toggle expense-invoice-type-toggle" role="group" aria-label={tr('invoice')}>
     {options.map(option => <button key={option.value} type="button"
       className={`trend-mode-button${value === option.value ? ' is-active' : ''}`}
       disabled={disabled || (!allowNone && option.value === 'none')} aria-pressed={value === option.value}
@@ -36,17 +38,18 @@ type InvoiceStatusButtonsProps = {
 };
 
 export function InvoiceStatusButtons({kind = 'expense', value, disabled = false, includeNotExpected = false, notExpectedDisabled = false, partialDisabled = false, onChange}: InvoiceStatusButtonsProps) {
+  const tr = useTranslations('records');
   const options = kind === 'income' ? [
-    {value: 'NON_INVIATA', tone: 'IN_ATTESA', label: 'Non inviata'},
-    {value: 'PARZIALE', tone: 'PARZIALE', label: 'Fatturato parzialmente'},
-    {value: 'EMESSA', tone: 'RICEVUTA', label: 'Emessa'},
+    {value: 'NON_INVIATA', tone: 'IN_ATTESA', label: tr('notSent')},
+    {value: 'PARZIALE', tone: 'PARZIALE', label: tr('partiallyInvoiced')},
+    {value: 'EMESSA', tone: 'RICEVUTA', label: tr('issued')},
   ] : [
-    ...(includeNotExpected ? [{value: 'NON_PREVISTA', tone: 'NON_PREVISTA', label: 'Non prevista'}] : []),
-    {value: 'IN_ATTESA', tone: 'IN_ATTESA', label: 'In attesa'},
-    {value: 'PARZIALE', tone: 'PARZIALE', label: 'Fatturato parzialmente'},
-    {value: 'RICEVUTA', tone: 'RICEVUTA', label: 'Emessa'},
+    ...(includeNotExpected ? [{value: 'NON_PREVISTA', tone: 'NON_PREVISTA', label: tr('notRequired')}] : []),
+    {value: 'IN_ATTESA', tone: 'IN_ATTESA', label: tr('pending')},
+    {value: 'PARZIALE', tone: 'PARZIALE', label: tr('partiallyInvoiced')},
+    {value: 'RICEVUTA', tone: 'RICEVUTA', label: tr('issued')},
   ];
-  return <div className="expense-invoice-status-options" role="group" aria-label="Stato fattura">
+  return <div className="expense-invoice-status-options" role="group" aria-label={tr('invoiceStatus')}>
     {options.map(option => {
       const unavailable = disabled || (partialDisabled && option.value === 'PARZIALE') ||
         (notExpectedDisabled && option.value === 'NON_PREVISTA');

@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import {settingsRights,type SettingsRights} from '@/lib/access-profile';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
@@ -13,15 +14,6 @@ import {
     updateIncomeEntityAction
 } from './actions';
 import DetailBackButton from '@/components/DetailBackButton';
-
-const errors: Record<string, string> = {
-    invalid: 'Compila correttamente tutti i campi.',
-    icon_invalid: 'Seleziona un’icona valida.',
-    not_found: 'Entità non trovata.',
-    in_use: 'Entità usata da entrate esistenti: riassegnale prima di rimuoverla.',
-    cash_register_in_use: 'Entità configurata nel registratore di cassa: seleziona prima un altro valore.',
-    fallback_delete: 'Il canale di fallback Predefinito non può essere eliminato.'
-};
 
 function EntitySection({title, kind, entities, rights}: {
     rights: SettingsRights;
@@ -54,6 +46,15 @@ export const dynamic = 'force-dynamic';
 export default async function IncomeCategoriesSettingsPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('settings');
+    const errors: Record<string, string> = {
+        invalid: tr('fillInAllFieldsCorrectly'),
+        icon_invalid: tr('selectAValidIcon'),
+        not_found: tr('entryNotFound'),
+        in_use: tr('thisEntryIsInUseReassignThe'),
+        cash_register_in_use: tr('thisEntryIsUsedByTheCash'),
+        fallback_delete: tr('theDefaultFallbackChannelCannotBeDeleted')
+    };
     const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/categories/incomes');
   const rights=settingsRights(current.membership,'channels');
     await ensureWorkspaceDefaults(current.workspace.id);
@@ -71,27 +72,27 @@ export default async function IncomeCategoriesSettingsPage({searchParams}: {
     ]);
     return <div className="grid admin-page settings-admin-page categories-settings-page">
         <div className="toolbar-card">
-            <div><div className="info-title-row"><h2>Canali di vendita</h2><InfoHint compactOnly title="Canali di vendita">Gestisci i canali e la posizione con cui vengono mostrati nelle select. I valori più bassi compaiono per primi.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci i canali e la posizione con cui vengono mostrati nelle select. I valori più bassi compaiono per primi.</p>
+            <div><div className="info-title-row"><h2>{tr('salesChannels')}</h2><InfoHint compactOnly title={tr('salesChannels')}>{tr('manageSalesChannelsAndTheirOrderIn')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('manageSalesChannelsAndTheirOrderIn')}</p>
             </div>
             <DetailBackButton href="/settings"/></div>
-        <ActionFeedbackBanner searchParams={params} errorMessages={errors} usageLabel="Entrate collegate"
-          defaultSavedMessage="Configurazione aggiornata." defaultErrorMessage="Impossibile aggiornare la configurazione."/>
-        <EntitySection rights={rights} title="Canali di vendita" kind="channel" entities={channels}/>
+        <ActionFeedbackBanner searchParams={params} errorMessages={errors} usageLabel={tr('linkedIncome')}
+          defaultSavedMessage={tr('settingsUpdated')} defaultErrorMessage={tr('couldNotUpdateSettings')}/>
+        <EntitySection rights={rights} title={tr('salesChannels')} kind="channel" entities={channels}/>
         {rights.edit && <form action={updateCashRegisterIncomeDefaultsAction} className="card form cash-register-settings-form sales-channel-register-card">
             <div className="sales-channel-register-title">
                 <span className="vat-settlement-category-icon" aria-hidden="true">▣</span>
                 <div>
-                    <div className="info-title-row"><h3>Registratore di cassa</h3><InfoHint compactOnly title="Canale predefinito">Canale predefinito applicato agli incassi da banco.</InfoHint></div><p className="muted info-hint-desktop-text">Canale predefinito applicato agli incassi da banco.</p>
+                    <div className="info-title-row"><h3>{tr('cashRegister')}</h3><InfoHint compactOnly title={tr('defaultChannel')}>{tr('defaultChannelForCounterSales')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('defaultChannelForCounterSales')}</p>
                 </div>
             </div>
-            <label className="app-form-field">Canale predefinito
+            <label className="app-form-field">{tr('defaultChannel')}
                 <select name="cashRegisterSalesChannelId" defaultValue={workspaceSettings?.cashRegisterSalesChannelId ?? ''} required>
-                    <option value="">Seleziona</option>
+                    <option value="">{tr('select')}</option>
                     {channels.map(channel =>
                         <option value={channel.id} key={channel.id}>{channel.icon ?? ''} {channel.name}</option>)}
                 </select>
             </label>
-            <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva configurazione</button>
+            <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> {tr('saveSettings')}</button>
         </form>}
     </div>;
 }

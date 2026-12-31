@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import IncomeForm from '@/components/IncomeForm';
@@ -5,6 +6,7 @@ import { requireWorkspace } from '@/lib/auth';
 import { orderBanks, orderPaymentMethods } from '@/lib/workspace-defaults';
 
 export default async function EditIncomePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const tr = await getTranslations('records');
   const current = await requireWorkspace('/incomes');
   const { id } = await params;
   const query = (await searchParams) ?? {};
@@ -32,9 +34,9 @@ export default async function EditIncomePage({ params, searchParams }: { params:
         credits: income.credits.map(credit => ({...credit, amount: credit.amount.toString()}))
       }}
       action={`/api/incomes/${income.id}?returnTo=${encodedReturnTo}`}
-      title={`Modifica entrata #${income.id}`}
+      title={tr('editIncome', {v0: income.id})}
       cancelHref={returnTo}
-      submitLabel="Salva modifiche"
+      submitLabel={tr('saveChanges')}
       banks={orderedBanks.map(bank => ({ id: bank.id, name: bank.name, icon: bank.icon, isFallback: bank.isFallback, isPrimary: bank.id === current.company.primaryBankId }))}
       paymentMethods={incomePaymentMethods.map(method => ({ id: method.id, name: method.name, icon: method.icon, kind: method.kind, isFallback: method.isFallback }))}
       salesChannels={salesChannels}

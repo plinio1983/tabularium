@@ -1,8 +1,9 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import InfoHint from '@/components/InfoHint';
 import { type ReactNode, useId, useRef } from 'react';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 
 type FormFieldProps = {
   label: string;
@@ -28,6 +29,7 @@ export function FormField({ label, icon, hint, className = '', htmlFor, children
 }
 
 export function SupplierFormField({ label, icon, hint, className = '', htmlFor, children, onCreate }: FormFieldProps & { onCreate: () => void }) {
+  const t = useTranslations('common');
   return <div className={`app-form-field ${className}`.trim()}>
     {hint ? <div className="info-field-heading"><label className="app-form-field-label" htmlFor={htmlFor}>
       {icon ? <span className="app-form-field-icon" aria-hidden="true">{icon}</span> : null}
@@ -41,7 +43,7 @@ export function SupplierFormField({ label, icon, hint, className = '', htmlFor, 
           className="btn btn-lg btn-link"
           onClick={onCreate}
       >
-          <span className="btn-icon btn-icon-add">＋</span> Nuovo
+          <span className="btn-icon btn-icon-add">＋</span> {t('new')}
       </button>
     {children}
     {hint ? <small className="info-hint-desktop-text">{hint}</small> : null}
@@ -105,22 +107,24 @@ type DateFieldProps = {
   children?: ReactNode;
 };
 
-function datePresentation(value: string) {
+function datePresentation(value: string, locale: string) {
   if (!value) return null;
   const [year, month, day] = value.split('-').map(Number);
   if (!year || !month || !day) return null;
   const date = new Date(year, month - 1, day, 12);
   return {
-    weekday: new Intl.DateTimeFormat('it-IT', { weekday: 'long' }).format(date),
-    date: formatItalianCompactDate(value)
+    weekday: new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(date),
+    date: formatCompactDate(value, locale)
   };
 }
 
 export function DateField({ openOnClick, label, name, value, onChange, hint, className = '', required, min, max, children }: DateFieldProps) {
+  const locale = useLocale();
+  const t = useTranslations('common');
   const generatedId = useId();
   const id = `${name}-${generatedId.replaceAll(':', '')}`;
   const inputRef = useRef<HTMLInputElement>(null);
-  const presentation = datePresentation(value);
+  const presentation = datePresentation(value, locale);
 
   return <FormField label={label} icon="◷" hint={hint} className={`app-date-field ${className}`.trim()} htmlFor={id}>
     <div className="app-date-control">
@@ -146,13 +150,13 @@ export function DateField({ openOnClick, label, name, value, onChange, hint, cla
         max={max}
       />
       <div className="app-date-presentation" aria-hidden="true">
-        <strong>{presentation?.date ?? 'Seleziona una data'}</strong>
-        <span>{presentation?.weekday ?? 'Calendario'}</span>
+        <strong>{presentation?.date ?? t('selectDate')}</strong>
+        <span>{presentation?.weekday ?? t('calendar')}</span>
       </div>
       <button
         type="button"
         className="app-date-picker-button"
-        aria-label={`Apri calendario per ${label}`}
+        aria-label={t('openCalendar', {label})}
         onClick={() => {
           inputRef.current?.focus();
           inputRef.current?.showPicker?.();
@@ -166,22 +170,24 @@ export function DateField({ openOnClick, label, name, value, onChange, hint, cla
 type MonthFieldProps = Omit<DateFieldProps, 'children'>;
 
 export function MonthField({ label, name, value, onChange, hint, className = '', required }: MonthFieldProps) {
+  const locale = useLocale();
+  const t = useTranslations('common');
   const generatedId = useId();
   const id = `${name}-${generatedId.replaceAll(':', '')}`;
   const inputRef = useRef<HTMLInputElement>(null);
   const [year, month] = value.split('-').map(Number);
   const presentation = year && month
-    ? new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1, 12))
-    : 'Seleziona il periodo';
+    ? new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1, 12))
+    : t('selectPeriod');
 
   return <FormField label={label} icon="▦" hint={hint} className={`app-date-field app-month-field ${className}`.trim()} htmlFor={id}>
     <div className="app-date-control app-month-picker-control">
       <input ref={inputRef} id={id} type="month" name={name} value={value} onChange={event => onChange(event.currentTarget.value)} required={required}/>
       <div className="app-date-presentation" aria-hidden="true">
         <strong>{presentation}</strong>
-        <span>Seleziona mese e anno</span>
+        <span>{t('selectMonth')}</span>
       </div>
-      <button type="button" className="app-date-picker-button" aria-label={`Apri datepicker mese e anno per ${label}`} onClick={() => {
+      <button type="button" className="app-date-picker-button" aria-label={t('openMonth', {label})} onClick={() => {
         inputRef.current?.focus();
         inputRef.current?.showPicker?.();
       }}><span className="btn-icon">▦</span></button>

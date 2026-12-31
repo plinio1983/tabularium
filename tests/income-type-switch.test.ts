@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,6 +19,7 @@ for (const filter of ['receipts', 'fiscal'] as const) {
       compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
     }).outputText;
     runInNewContext(source, {exports, URLSearchParams, require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
       if (name === 'react') return {useOptimistic: (base: boolean) => [optimistic ?? base, (next: boolean) => {optimistic = next;}], useTransition: () => [false, (fn: Function) => fn()]};
       if (name === 'next/navigation') return {useSearchParams: () => query, useRouter: () => ({push: (url: string) => {stateAtNavigation = optimistic; navigated = url;}})};
       return require(name);
@@ -43,6 +45,7 @@ test('current-month report switch changes before navigation finishes', () => {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
   runInNewContext(source, {exports, require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
     if (name === 'react') return {useOptimistic: (base: boolean) => [optimistic ?? base, (next: boolean) => {optimistic = next;}], useTransition: () => [false, (fn: Function) => fn()]};
     if (name === 'next/navigation') return {usePathname: () => '/months/2026/12', useSearchParams: () => new URLSearchParams('period=year'), useRouter: () => ({replace: () => {stateAtNavigation = optimistic;}})};
     if (name.startsWith('@/')) return require(name.replace('@/', '../'));

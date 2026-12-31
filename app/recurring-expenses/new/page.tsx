@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import RecurringExpenseForm from '@/components/RecurringExpenseForm';
@@ -5,6 +6,7 @@ import { requireWorkspace } from '@/lib/auth';
 import { orderBanks, orderExpenseCategories, orderPaymentMethods } from '@/lib/workspace-defaults';
 
 export default async function NewRecurringExpensePage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const tr = await getTranslations('records');
   const current = await requireWorkspace('/recurring-expenses/new');
   const params = (await searchParams) ?? {};
   const rawReturnTo = Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo;
@@ -26,8 +28,8 @@ export default async function NewRecurringExpensePage({ searchParams }: { search
   return <div className="modal-page-wrap">
     <div className="modal-card modal-card-wide modal-page-card recurring-wizard-page-card">
       <div className="toolbar-card modal-toolbar-card">
-        <div><h2>Spesa ricorrente</h2><p className="muted">Configura una regola ricorrente.</p></div>
-        <Link data-page-transition="backward" className="btn btn-lg btn-default" href={returnTo}><span className="btn-icon">×</span> Annulla</Link>
+        <div><h2>{tr('recurringExpense2')}</h2><p className="muted">{tr('setUpARecurringRule')}</p></div>
+        <Link data-page-transition="backward" className="btn btn-lg btn-default" href={returnTo}><span className="btn-icon">×</span> {tr('cancel')}</Link>
       </div>
       <RecurringExpenseForm
         categories={orderedCategories.map(c => ({ id: c.id, code: c.code, name: c.name, icon: c.icon }))}

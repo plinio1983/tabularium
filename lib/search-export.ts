@@ -41,7 +41,7 @@ export async function searchExportCsv(entity: 'expenses' | 'incomes' | 'receipts
     ? [search.billingPeriodFromFilter, search.billingPeriodToFilter]
     : [search.creditDateFromFilter, search.creditDateToFilter];
   if (entity === 'receipts') {
-    return exportSet('receipts', results.filter(record => record.incomeType === 'CASH_REGISTER'), rows => validatedReceiptCsv(rows, receiptToCsvRow), period);
+    return exportSet('receipts', results.filter(record => record.incomeType === 'CASH_REGISTER'), (rows, language) => validatedReceiptCsv(rows, receiptToCsvRow, language), period);
   }
   return exportSet('incomes', results, incomesCsv, period);
 }

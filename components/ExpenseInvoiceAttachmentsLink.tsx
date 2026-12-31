@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -10,6 +11,7 @@ type InvoiceAttachment = {
 };
 
 export default function ExpenseInvoiceAttachmentsLink({attachments, endpointBase = '/api/attachments'}: {attachments?: InvoiceAttachment[]; endpointBase?: string}) {
+  const tr = useTranslations('records');
   const invoices = attachments ?? [];
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -44,14 +46,14 @@ export default function ExpenseInvoiceAttachmentsLink({attachments, endpointBase
     <div className="modal-backdrop invoice-attachments-modal-backdrop" role="presentation" onMouseDown={() => setOpen(false)}>
       <section className="modal-card invoice-attachments-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-attachments-modal-title" onMouseDown={event => event.stopPropagation()}>
         <div className="modal-title">
-          <div><h3 id="invoice-attachments-modal-title">Fatture allegate</h3><p className="muted">Seleziona il documento da aprire o scaricare.</p></div>
-          <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setOpen(false)} aria-label="Chiudi"><span className="btn-icon">×</span></button>
+          <div><h3 id="invoice-attachments-modal-title">{tr('attachedInvoices')}</h3><p className="muted">{tr('selectADocumentToOpenOrDownload')}</p></div>
+          <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setOpen(false)} aria-label={tr('close')}><span className="btn-icon">×</span></button>
         </div>
         <div className="invoice-attachments-modal-list">
           {invoices.map(attachment => <a href={`${endpointBase}/${attachment.id}`} target="_blank" rel="noreferrer" key={attachment.id} onClick={() => setOpen(false)}>
             <span className="btn-icon" aria-hidden="true">📎</span>
             <strong>{attachment.originalName}</strong>
-            <small>{attachment.sizeBytes ? `${Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB` : 'Apri documento'}</small>
+            <small>{attachment.sizeBytes ? `${Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB` : tr('openDocument')}</small>
             <span className="btn-icon" aria-hidden="true">↗</span>
           </a>)}
         </div>
@@ -62,8 +64,8 @@ export default function ExpenseInvoiceAttachmentsLink({attachments, endpointBase
 
   return <>
     <span className="expense-invoice-attachment-link" role="link" tabIndex={0}
-          aria-label={invoices.length === 1 ? `Apri fattura allegata ${invoices[0].originalName}` : `Apri elenco di ${invoices.length} fatture allegate`}
-          title={invoices.length === 1 ? 'Apri fattura allegata' : `${invoices.length} fatture allegate`}
+          aria-label={invoices.length === 1 ? tr('openAttachedInvoice', {v0: invoices[0].originalName}) : tr('openListOfAttachedInvoices', {v0: invoices.length})}
+          title={invoices.length === 1 ? tr('openAttachedInvoice2') : tr('attachedInvoices2', {v0: invoices.length})}
           onClick={activate}
           onKeyDown={event => {
             if (event.key === 'Enter' || event.key === ' ') activate(event);

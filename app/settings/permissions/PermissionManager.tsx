@@ -1,10 +1,11 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {Fragment,useState, type ReactNode} from 'react';
 import {FormField,SelectField} from '@/components/FormControls';
 import InfoHint from '@/components/InfoHint';
 import SettingsModal,{SettingsSection} from '../payment-credit/PaymentCreditModal';
-import {grants,grantKeys,requiresView,type Grant} from '@/lib/access-profile';
+import {grantKeys,requiresView,type Grant} from '@/lib/access-profile';
 import {assignProfile,saveProfile} from './actions';
 
 type Profile = {id:number; name:string; permissions:string[]};
@@ -16,17 +17,6 @@ type Member = {
 };
 type Data = {profiles:Profile[]; members:Member[]; companies:Company[]};
 type Editor = {kind:'profile'; profile?:CountedProfile; invite?:boolean} | {kind:'user'|'suspend'; member?:Member};
-const roles:Record<string,string> = {OWNER:'Proprietario',ADMIN:'Amministratore',VIEWER:'Lettore',ACCOUNTANT:'Contabile'};
-const groups:[string,Grant[]][] = [
-  ['Report IVA',['vatAdjustments']],
-  ['Registratore di cassa',['register','receiptViewOwn','receiptEditOwn','receiptDeleteOwn','receiptViewOthers','receiptEditOthers','receiptDeleteOthers']],
-  ['Tracking prodotti',['tracking','trackingCreate','trackingEdit','trackingDelete']],
-  ['Liste in sola lettura',['expenses','incomes','recurringExpenses','recurringIncomes','clients','suppliers']],
-  ['Categorie di spesa',['categoriesView', 'categoriesCreate', 'categoriesEdit', 'categoriesDelete']],
-  ['Canali di vendita',['channelsView', 'channelsCreate', 'channelsEdit', 'channelsDelete']],
-  ['Pagamento e accredito',['paymentsView', 'paymentsCreate', 'paymentsEdit', 'paymentsDelete', 'registerSettings']],
-  ['Enti fiscali',['authoritiesView', 'authoritiesCreate', 'authoritiesEdit', 'authoritiesArchive']],
-];
 
 function List({title,button,onAdd,children}: {title:string;button:string;onAdd:()=>void;children:ReactNode}) {
   return <section className="card settings-entity-list-card">
@@ -41,9 +31,10 @@ function List({title,button,onAdd,children}: {title:string;button:string;onAdd:(
 }
 
 function Edit({name,onClick}: {name:string;onClick:()=>void}) {
+  const tr = useTranslations('settings');
   return <div className="settings-entity-actions">
-    <button type="button" className="btn btn-lg btn-primary" aria-label={'Modifica '+name} aria-haspopup="dialog" onClick={onClick}>
-      <span className="btn-icon" aria-hidden="true">✎</span> Modifica
+    <button type="button" className="btn btn-lg btn-primary" aria-label={tr('edit2', {name})} aria-haspopup="dialog" onClick={onClick}>
+      <span className="btn-icon" aria-hidden="true">✎</span> {tr('edit')}
     </button>
   </div>;
 }
@@ -62,7 +53,24 @@ function Option({label,accessibleLabel=label,hint,name,value,checked,change}:{
 
 const saveIcon = <span className="btn-icon" aria-hidden="true">✓</span>;
 
+type SettingsTranslator = ReturnType<typeof useTranslations<'settings'>>;
+
+function summary(profile: Profile, tr: SettingsTranslator) {
+  return grantKeys.filter(key => profile.permissions.includes(key)).map(key => tr(`grant_${key}`)).join(' · ');
+}
+
 function ProfileForm({profile,invite,close}: {profile?:CountedProfile;invite?:boolean;close:()=>void}) {
+  const tr = useTranslations('settings');
+  const groups:[string,Grant[]][] = [
+    [tr('vatReport'),['vatAdjustments']],
+    [tr('cashRegister'),['register','receiptViewOwn','receiptEditOwn','receiptDeleteOwn','receiptViewOthers','receiptEditOthers','receiptDeleteOthers']],
+    [tr('productTracking'),['tracking','trackingCreate','trackingEdit','trackingDelete']],
+    [tr('readOnlyLists'),['expenses','incomes','recurringExpenses','recurringIncomes','clients','suppliers']],
+    [tr('expenseCategories'),['categoriesView', 'categoriesCreate', 'categoriesEdit', 'categoriesDelete']],
+    [tr('salesChannels'),['channelsView', 'channelsCreate', 'channelsEdit', 'channelsDelete']],
+    [tr('paymentsAndIncomingPayments'),['paymentsView', 'paymentsCreate', 'paymentsEdit', 'paymentsDelete', 'registerSettings']],
+    [tr('taxAuthorities'),['authoritiesView', 'authoritiesCreate', 'authoritiesEdit', 'authoritiesArchive']],
+  ];
   const [selected,setSelected] = useState(profile?.permissions ?? []);
   function toggle(key:Grant) {
     const next = new Set(selected);
@@ -76,30 +84,31 @@ function ProfileForm({profile,invite,close}: {profile?:CountedProfile;invite?:bo
     }
     setSelected([...next]);
   }
-  return <SettingsModal title={profile?'Modifica profilo':invite?'Crea il primo profilo':'Nuovo profilo'}
+  return <SettingsModal title={profile?tr('editProfile'):invite?tr('createTheFirstProfile'):tr('newProfile')}
     onClose={close} action={saveProfile} submitDisabled={!selected.length}
-    submitLabel={<>{saveIcon} {invite?'Salva e continua':'Salva profilo'}</>}>
+    submitLabel={<>{saveIcon} {invite?tr('saveAndContinue'):tr('saveProfile')}</>}>
     {profile && <input type="hidden" name="id" value={profile.id}/>}
     {invite && <input type="hidden" name="invite" value="yes"/>}
-    <SettingsSection title="Profilo di accesso">
-      {invite && <p className="full muted">Prima scegli i permessi. Poi inserirai l’email della persona da invitare.</p>}
-      <FormField className="full" htmlFor="profile-name" label="Nome profilo" icon="✎">
-        <input id="profile-name" name="name" required maxLength={60} pattern=".*\S.*" defaultValue={profile?.name} placeholder="Es. Magazzino"/>
+    <SettingsSection title={tr('accessProfile')}>
+      {invite && <p className="full muted">{tr('choosePermissionsFirstThenEnterTheEmail')}</p>}
+      <FormField className="full" htmlFor="profile-name" label={tr('profileName')} icon="✎">
+        <input id="profile-name" name="name" required maxLength={60} pattern=".*\S.*" defaultValue={profile?.name} placeholder={tr('eGWarehouse')}/>
       </FormField>
-      <p className="full muted" aria-live="polite">{selected.length ? 'Permessi selezionati: '+selected.length : 'Seleziona almeno un permesso.'}
-        {!!profile?.count && ' Le modifiche valgono per tutti gli utenti del profilo.'}</p>
+      <p className="full muted" aria-live="polite">{selected.length ? tr('selectedPermissions', {count: selected.length}) : tr('selectAtLeastOnePermission')}
+        {!!profile?.count && tr('changesApplyToEveryoneWithThisProfile')}</p>
     </SettingsSection>
     {groups.map(([title,keys])=><SettingsSection key={title} title={title+' · '+keys.filter(k=>selected.includes(k)).length+'/'+keys.length} initiallyOpen={false}>
-      {keys[0].endsWith('View') && <p className="full muted info-hint-desktop-text">Queste impostazioni sono condivise da tutte le società del workspace.</p>}
-      {title==='Tracking prodotti' && <p className="full muted info-hint-desktop-text">Attiva solo la visualizzazione per consentire la consultazione senza modifiche.</p>}
+      {keys[0].endsWith('View') && <p className="full muted info-hint-desktop-text">{tr('theseSettingsAreSharedAcrossAllCompanies')}</p>}
+      {keys[0]==='tracking' && <p className="full muted info-hint-desktop-text">{tr('enableViewingOnlyToAllowReadOnly')}</p>}
       {keys.map(key=>{
         const receipt=key.startsWith('receipt');
-        const label=receipt ? grants[key][0].split(' ')[0] : grants[key][0];
+        const fullLabel = tr(`grant_${key}`);
+        const label = receipt ? tr(key.startsWith('receiptView') ? 'viewReceipt' : key.startsWith('receiptEdit') ? 'editReceipt' : 'deleteReceipt') : fullLabel;
         return <Fragment key={key}>
-          {key==='receiptViewOwn' && <h4 className="full receipt-scope-title">Scontrini propri</h4>}
-          {key==='receiptViewOthers' && <h4 className="full receipt-scope-title">Scontrini di altri utenti</h4>}
-          <Option label={label} accessibleLabel={grants[key][0]}
-            hint={grants[key][1]+(keys[0].endsWith('View')?' Vale per tutte le società.':'')}
+          {key==='receiptViewOwn' && <h4 className="full receipt-scope-title">{tr('ownReceipts')}</h4>}
+          {key==='receiptViewOthers' && <h4 className="full receipt-scope-title">{tr('otherUsersReceipts')}</h4>}
+          <Option label={label} accessibleLabel={fullLabel}
+            hint={tr(`help_${key}`)+(keys[0].endsWith('View')?tr('appliesToAllCompanies'):'')}
             name="permission" value={key} checked={selected.includes(key)} change={()=>toggle(key)}/>
         </Fragment>;
       })}
@@ -110,48 +119,47 @@ function ProfileForm({profile,invite,close}: {profile?:CountedProfile;invite?:bo
 function UserForm({profiles,companies,member,close,suspend}:Pick<Data,'profiles'|'companies'> & {
   member?:Member;close:()=>void;suspend:()=>void
 }) {
+  const tr = useTranslations('settings');
+
   const [profile,setProfile]=useState(String(member?.profileId ?? (profiles.length===1 ? profiles[0].id : '')));
   const [ids,setIds]=useState(companies.filter(c=>member ? member.companyIds.includes(c.id) : companies.length===1).map(c=>c.id));
   const current=profiles.find(p=>String(p.id)===profile);
-  return <SettingsModal title={member?'Modifica accesso':'Invita utente'} action={assignProfile} onClose={close}
-    submitDisabled={!ids.length || !profile} submitLabel={<>{saveIcon} {member?'Salva accesso':'Invia invito'}</>}>
-    <SettingsSection title="Dati utente">
+  return <SettingsModal title={member?tr('editAccess'):tr('inviteUser')} action={assignProfile} onClose={close}
+    submitDisabled={!ids.length || !profile} submitLabel={<>{saveIcon} {member?tr('saveAccess'):tr('sendInvitation')}</>}>
+    <SettingsSection title={tr('userDetails')}>
       {member ? <>
         <input type="hidden" name="member" value={member.id}/>
         <p className="full"><strong>{member.name}</strong> · {member.email}</p>
-        {!member.profileId && <p className="full muted">Il profilo sostituirà i permessi del ruolo attuale.</p>}
+        {!member.profileId && <p className="full muted">{tr('thisProfileWillReplaceThePermissionsOf')}</p>}
       </> : <>
-        <FormField className="full" label="Email" icon="✉" htmlFor="member-email" hint="Chi ha già un account può accettare direttamente da Workspace. Chi è nuovo deve registrarsi con questa email. L’invito vale 7 giorni.">
+        <FormField className="full" label={tr('email')} icon="✉" htmlFor="member-email" hint={tr('existingUsersCanAcceptDirectlyInWorkspace')}>
           <input id="member-email" name="email" type="email" required autoComplete="off"/>
         </FormField>
       </>}
-      <SelectField className="full" label="Profilo di accesso" name="profile" icon="▤" value={profile} onChange={setProfile} required
-        options={[{value:'',label:'Seleziona profilo',disabled:true},...profiles.map(p=>({value:p.id,label:p.name}))]}/>
-      {current && <p className="full muted">{summary(current)}</p>}
+      <SelectField className="full" label={tr('accessProfile')} name="profile" icon="▤" value={profile} onChange={setProfile} required
+        options={[{value:'',label:tr('selectProfile'),disabled:true},...profiles.map(p=>({value:p.id,label:p.name}))]}/>
+      {current && <p className="full muted">{summary(current,tr)}</p>}
     </SettingsSection>
-    <SettingsSection title="Società autorizzate">
-      {!ids.length && <p className="full muted">{companies.length?'Seleziona almeno una società.':'Nessuna società attiva.'}</p>}
+    <SettingsSection title={tr('authorisedCompanies')}>
+      {!ids.length && <p className="full muted">{companies.length?tr('selectAtLeastOneCompany'):tr('noActiveCompanies')}</p>}
       {companies.map(c=><Option key={c.id} label={c.name} name="company" value={c.id} checked={ids.includes(c.id)}
         change={()=>setIds(ids.includes(c.id)?ids.filter(id=>id!==c.id):[...ids,c.id])}/>)}
     </SettingsSection>
     {member?.profileId && member.companyIds.length>0 &&
-      <button type="button" className="btn btn-default text-critical" onClick={suspend}>Sospendi accesso</button>}
+      <button type="button" className="btn btn-default text-critical" onClick={suspend}>{tr('suspendAccess')}</button>}
   </SettingsModal>;
 }
 
-function summary(profile:Profile) {
-  return groups.flatMap(([,keys])=>keys).filter(k=>profile.permissions.includes(k)).map(k=>grants[k][0]).join(' · ');
-}
-
 export function ProfileManager({profiles}:{profiles:CountedProfile[]}) {
+  const tr = useTranslations('settings');
   const [editor,setEditor]=useState<Extract<Editor,{kind:'profile'}>|null>(null);
   return <>
-    <List title="Profili di accesso" button="Nuovo profilo" onAdd={()=>setEditor({kind:'profile'})}>
-      {!profiles.length && <p className="muted">Crea il primo profilo per scegliere quali funzioni assegnare agli utenti.</p>}
+    <List title={tr('accessProfiles')} button={tr('newProfile')} onAdd={()=>setEditor({kind:'profile'})}>
+      {!profiles.length && <p className="muted">{tr('createTheFirstProfileToChooseWhich')}</p>}
       {profiles.map(p=><article className="settings-entity-item" key={p.id}>
         <span className="settings-entity-icon" aria-hidden="true">▤</span>
         <div className="settings-entity-copy">
-          <strong>{p.name}</strong><span><b>{p.count} {p.count===1?'utente':'utenti'}</b> · {summary(p)}</span>
+          <strong>{p.name}</strong><span><b>{p.count} {tr('userCount', {count:p.count})}</b> · {summary(p,tr)}</span>
         </div>
         <Edit name={p.name} onClick={()=>setEditor({kind:'profile',profile:p})}/>
       </article>)}
@@ -161,18 +169,20 @@ export function ProfileManager({profiles}:{profiles:CountedProfile[]}) {
 }
 
 export function UserManager({profiles,companies,members,invite}:Data & {invite:boolean}) {
+  const tr = useTranslations('settings');
+  const roles:Record<string,string> = {OWNER:tr('owner'),ADMIN:tr('administrator'),VIEWER:tr('viewer'),ACCOUNTANT:tr('accountant')};
   const [editor,setEditor]=useState<Editor|null>(invite && profiles.length ? {kind:'user'} : null);
   const close=()=>setEditor(null);
   return <>
-    <List title="Utenti del workspace" button="Invita utente" onAdd={()=>setEditor(profiles.length?{kind:'user'}:{kind:'profile',invite:true})}>
+    <List title={tr('workspaceUsers')} button={tr('inviteUser')} onAdd={()=>setEditor(profiles.length?{kind:'user'}:{kind:'profile',invite:true})}>
       {members.map(m=>{
         const profile=profiles.find(p=>p.id===m.profileId);
         const names=companies.filter(c=>m.companyIds.includes(c.id)).map(c=>c.name);
-        const state=!m.active?'Disattivato':profile && !names.length?'Sospeso':m.pending?'In attesa di attivazione':'';
+        const state=!m.active?tr('disabled2'):profile && !names.length?tr('suspended'):m.pending?tr('awaitingActivation'):'';
         return <article className="settings-entity-item" key={m.id}>
           <span className="settings-entity-icon" aria-hidden="true">👤</span>
           <div className="settings-entity-copy">
-            <strong>{m.name}{m.self?' (tu)':''}</strong>
+            <strong>{m.name}{m.self && tr('currentUser')}</strong>
             {m.email!==m.name && <span>{m.email}</span>}
             <span><b>{profile?.name ?? roles[m.role]}</b>{state && ' · '+state}{profile && names.length>0 && ' · '+names.join(', ')}</span>
           </div>
@@ -183,10 +193,10 @@ export function UserManager({profiles,companies,members,invite}:Data & {invite:b
     {editor?.kind==='profile' && <ProfileForm {...editor} close={close}/>}
     {editor?.kind==='user' && <UserForm profiles={profiles} companies={companies} member={editor.member} close={close}
       suspend={()=>setEditor({kind:'suspend',member:editor.member})}/>}
-    {editor?.kind==='suspend' && editor.member && <SettingsModal title="Sospendi accesso" danger submitLabel="Sospendi" action={assignProfile} onClose={close}>
+    {editor?.kind==='suspend' && editor.member && <SettingsModal title={tr('suspendAccess')} danger submitLabel={tr('suspend')} action={assignProfile} onClose={close}>
       <input type="hidden" name="member" value={editor.member.id}/>
       <input type="hidden" name="action" value="suspend"/>
-      <p>{editor.member.name} perderà l’accesso a tutte le società del workspace. Potrai riattivarlo selezionando di nuovo le società.</p>
+      <p>{editor.member.name} {tr('willLoseAccessToEveryCompanyIn')}</p>
     </SettingsModal>}
   </>;
 }

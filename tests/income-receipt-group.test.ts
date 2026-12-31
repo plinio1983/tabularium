@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -19,7 +20,7 @@ function setup() {
   runInNewContext(source, {exports, Event,
     sessionStorage: {getItem: (key: string) => stored.get(key), setItem: (key: string, value: string) => stored.set(key, value)},
     window: {addEventListener: (_: string, fn: Function) => listeners.add(fn), removeEventListener() {}, dispatchEvent: () => listeners.forEach(fn => fn())},
-    require: (name: string) => name === 'react' ? {
+    require: (name: string) => name === 'next-intl' ? testIntl : name === 'react' ? {
       useRef: () => ({current: null}), useLayoutEffect: (fn: Function) => fn(),
       useState: () => {const key = instance; return [states.get(key) || false, (value: boolean) => states.set(key, value)];},
       useEffect: (fn: Function) => {if (!mounted.has(instance)) {mounted.add(instance); fn();}},

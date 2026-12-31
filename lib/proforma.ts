@@ -53,18 +53,18 @@ export function fiscalDocument(value: Proforma, fiscal: boolean): Proforma {
   return fiscal ? value : {...value, lines:value.lines.map(line => ({...line, rate:0}))};
 }
 
-export function lineError(line: Line, included: boolean) {
+export function lineError(line: Line, included: boolean, tr?: import('@/i18n/record-status').RecordTranslator) {
   const result = lineSchema.safeParse(line);
   if (!result.success) {
     switch (result.error.issues[0].path[0]) {
-      case 'description': return {field:'description', message:'Inserisci una descrizione.'};
-      case 'unit': return {field:'unit', message:'Indica un’unità di misura valida.'};
-      case 'quantity': return {field:'quantity', message:'Inserisci una quantità con massimo 4 decimali.'};
-      default: return {field:'price', message:'Inserisci un prezzo con massimo 4 decimali.'};
+      case 'description': return {field:'description', message:tr?.('lineDescription') ?? 'Inserisci una descrizione.'};
+      case 'unit': return {field:'unit', message:tr?.('lineUnit') ?? 'Indica un’unità di misura valida.'};
+      case 'quantity': return {field:'quantity', message:tr?.('lineQuantity') ?? 'Inserisci una quantità con massimo 4 decimali.'};
+      default: return {field:'price', message:tr?.('linePrice') ?? 'Inserisci un prezzo con massimo 4 decimali.'};
     }
   }
-  if (!Number(result.data.quantity)) return {field:'quantity', message:'La quantità deve essere maggiore di zero.'};
-  if (!lineTotals(line,included)) return {field:'price', message:'Controlla il prezzo. Il totale della voce deve essere compreso tra 0,01 € e 9.999.999.999,99 €.'};
+  if (!Number(result.data.quantity)) return {field:'quantity', message:tr?.('positiveQuantity') ?? 'La quantità deve essere maggiore di zero.'};
+  if (!lineTotals(line,included)) return {field:'price', message:tr?.('lineRange') ?? 'Controlla il prezzo. Il totale della voce deve essere compreso tra 0,01 € e 9.999.999.999,99 €.'};
   return null;
 }
 
@@ -97,7 +97,7 @@ export function parseProforma(value: unknown) {
 export function proformaRates(value: unknown) {
   return [...new Set((value as Proforma | null)?.lines?.map(line => line.rate))];
 }
-export const euroCents = (n: number) => (n/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+export const euroCents = (n: number, locale = 'it-IT') => (n/100).toLocaleString(locale,{style:'currency',currency:'EUR'});
 
 // A new document must not silently reuse bank details from a historical snapshot.
 export function copyProforma(input: unknown) {

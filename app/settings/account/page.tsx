@@ -1,26 +1,25 @@
+import {getTranslations} from 'next-intl/server';
+import {getLayoutSession} from '@/i18n/session';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
 import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/auth';
+import {availableLanguages, languages, resolveLanguage} from '@/i18n/config';
 import { revokeOtherSessionsAction, updateAccountAction } from './actions';
 import AccountCancelButton from './AccountCancelButton';
 import { prisma } from '@/lib/prisma';
 import DetailBackButton from '@/components/DetailBackButton';
 import Link from 'next/link';
 
-const errorMessages: Record<string, string> = {
-  invalid: 'Compila email e password attuale.',
-  password: 'La password attuale non è corretta.',
-  password_short: 'La nuova password deve contenere almeno 10 caratteri.',
-  password_mismatch: 'La nuova password e la conferma non coincidono.',
-  email_exists: 'Esiste già un utente con questa email.'
-};
-
 export const dynamic = 'force-dynamic';
 
 export default async function AccountSettingsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
-  const current = await getCurrentSession();
+  const current = await getLayoutSession();
   if (!current) redirect('/login?next=/settings/account');
+  const [t, common] = await Promise.all([getTranslations('account'), getTranslations('common')]);
+  const errorMessages = {
+    invalid: t('invalidEmail'), email_exists: t('emailExists'), language: t('invalidLanguage')
+  };
+  const options = availableLanguages();
   const params = (await searchParams) ?? {};
   const sessionsRevoked = Array.isArray(params.sessionsRevoked) ? params.sessionsRevoked[0] : params.sessionsRevoked;
   const activeSessions = await prisma.authSession.count({
@@ -30,60 +29,72 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
   return <div className="grid admin-page settings-admin-page account-settings-page">
     <div className="toolbar-card">
       <div>
-        <div className="info-title-row"><h2>Account</h2><InfoHint compactOnly title="Account">Gestisci le informazioni di accesso del tuo utente.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le informazioni di accesso del tuo utente.</p>
+        <div className="info-title-row"><h2>{t('title')}</h2><InfoHint compactOnly title={t('title')}>{t('intro')}</InfoHint></div><p className="muted info-hint-desktop-text">{t('intro')}</p>
       </div>
-      <DetailBackButton href="/settings" />
+      <DetailBackButton label={common('back')} href="/settings" />
     </div>
 
     <form action={updateAccountAction} className="card form app-record-form account-settings-form account-styled-form">
       <div className="account-form-intro full">
         <span className="account-form-intro-icon" aria-hidden="true">◎</span>
         <div>
-          <div className="info-title-row"><h3>Profilo e accesso</h3><InfoHint compactOnly title="Dati personali">Aggiorna i dati personali e, se necessario, modifica la password.</InfoHint></div><p className="muted info-hint-desktop-text">Aggiorna i dati personali e, se necessario, modifica la password.</p>
+          <div className="info-title-row"><h3>{t('profile')}</h3><InfoHint compactOnly title={t('personal')}>{t('profileHint')}</InfoHint></div><p className="muted info-hint-desktop-text">{t('profileHint')}</p>
         </div>
       </div>
-      <ActionFeedbackBanner searchParams={params} errorMessages={errorMessages}
-        defaultSavedMessage="Account aggiornato." defaultErrorMessage="Impossibile aggiornare l’account."/>
+      <ActionFeedbackBanner closeLabel={common('closeNotification')} searchParams={params} errorMessages={errorMessages}
+        defaultSavedMessage={t('saved')} defaultErrorMessage={t('failed')}/>
 
       <details className="form-section full account-form-section" open>
         <summary>
-          <span>Dati account</span>
-          <small>Nome ed email utilizzati per il tuo profilo</small>
+          <span>{t('details')}</span>
+          <small>{t('detailsHint')}</small>
         </summary>
         <div className="form-section-grid account-form-section-grid">
           <div className="app-form-field">
             <label className="app-form-field-label" htmlFor="account-name">
               <span className="app-form-field-icon" aria-hidden="true">◎</span>
-              <span>Nome</span>
+              <span>{t('name')}</span>
             </label>
             <input id="account-name" name="name" defaultValue={current.user.name ?? ''} autoComplete="name" />
           </div>
           <div className="app-form-field">
             <label className="app-form-field-label" htmlFor="account-email">
               <span className="app-form-field-icon" aria-hidden="true">@</span>
-              <span>Email</span>
+              <span>{t('email')}</span>
             </label>
             <input id="account-email" name="email" type="email" defaultValue={current.user.email} autoComplete="email" required />
           </div>
+          {options.length > 1 && <div className="app-form-field full">
+            <label className="app-form-field-label" htmlFor="account-language">
+              <span className="app-form-field-icon" aria-hidden="true">◎</span>
+              <span>{t('language')}</span>
+            </label>
+            <span className="app-select-control">
+              <select id="account-language" name="language" defaultValue={resolveLanguage(current.user.language)} required>
+                {options.map(code => <option key={code} value={code} lang={code}>{languages[code].flag} {languages[code].name}</option>)}
+              </select>
+              <span className="app-select-caret" aria-hidden="true">⌄</span>
+            </span>
+          </div>}
         </div>
       </details>
 
       <div className="actions-row full form-actions-row account-form-actions">
         <AccountCancelButton />
-        <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> Salva account</button>
+        <button type="submit" className="btn btn-lg btn-primary"><span className="btn-icon">✓</span> {t('save')}</button>
       </div>
     </form>
     <section className="card account-sessions-card account-password-link-card">
       <div className="account-sessions-heading">
         <span className="account-form-intro-icon" aria-hidden="true">●</span>
         <div>
-          <h3>Password</h3>
+          <h3>{t('password')}</h3>
           <p className="muted">{current.user.passwordHash
-            ? 'Aggiorna la password usata per accedere al tuo account.'
-            : 'Aggiungi una password per poter accedere anche senza Google.'}</p>
+            ? t('passwordHint')
+            : t('googleHint')}</p>
         </div>
         <Link className="btn btn-lg btn-primary" href="/settings/account/password">
-          <span className="btn-icon" aria-hidden="true">✦</span> Cambia password
+          <span className="btn-icon" aria-hidden="true">✦</span> {t('change')}
         </Link>
       </div>
     </section>
@@ -91,14 +102,14 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
       <div className="account-sessions-heading">
         <span className="account-form-intro-icon" aria-hidden="true">⌁</span>
         <div>
-          <div className="info-title-row"><h3>Sessioni attive</h3><InfoHint compactOnly title="Sessioni di accesso">Controlla l’accesso dell’account sugli altri dispositivi.</InfoHint></div><p className="muted info-hint-desktop-text">Controlla l’accesso dell’account sugli altri dispositivi.</p>
+          <div className="info-title-row"><h3>{t('sessions')}</h3><InfoHint compactOnly title={t('sessionsTitle')}>{t('sessionsHint')}</InfoHint></div><p className="muted info-hint-desktop-text">{t('sessionsHint')}</p>
         </div>
-        <span className="badge">{activeSessions} {activeSessions === 1 ? 'sessione' : 'sessioni'}</span>
+        <span className="badge">{t('count', {count: activeSessions})}</span>
       </div>
-      {sessionsRevoked !== undefined ? <div className="form-summary"><strong>Sessioni revocate: {sessionsRevoked}.</strong></div> : null}
+      {sessionsRevoked && /^\d+$/.test(sessionsRevoked) ? <div className="form-summary"><strong>{t('revoked', {count: Number(sessionsRevoked)})}</strong></div> : null}
       <form action={revokeOtherSessionsAction}>
         <button type="submit" className="btn btn-lg btn-default" disabled={activeSessions <= 1}>
-          <span className="btn-icon" aria-hidden="true">↪</span> Disconnetti gli altri dispositivi
+          <span className="btn-icon" aria-hidden="true">↪</span> {t('disconnect')}
         </button>
       </form>
     </section>

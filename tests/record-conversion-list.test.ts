@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -18,6 +19,8 @@ function setup() {
     const calls: Array<{url: string; signal: AbortSignal}> = [];
     let response: ((value: unknown) => void) | undefined;
     runInNewContext(code, {exports, AbortController, Error, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
         if (name === 'react') return {
             useState(initial: unknown) {
                 const index = stateIndex++;

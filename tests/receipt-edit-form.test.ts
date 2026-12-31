@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,6 +14,7 @@ function setup(ok: boolean, mobile = true) {
   runInNewContext(ts.transpileModule(readFileSync(new URL('../components/CashRegisterReceiptEditModal.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
     exports, window: {matchMedia: () => ({matches: mobile})}, fetch: async (url: string, init: any) => {requests.push({url, ...init}); return {ok, json: async () => ({error: 'Errore di salvataggio'})};},
     require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
       if (name === 'react') return {useState: (initial: any) => {const key = index++; if (!(key in state)) state[key] = typeof initial === 'function' ? initial() : initial; return [state[key], (next: any) => {state[key] = typeof next === 'function' ? next(state[key]) : next;}];}, useRef: (initial: any) => {const key = index++; if (!(key in state)) state[key] = {current: initial}; return state[key];}, useEffect() {}};
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
       if (name.startsWith('@/components/')) return {default: name, FormField: 'field', DateField: 'date', SelectField: 'select', CurrencyInput: 'currency'};

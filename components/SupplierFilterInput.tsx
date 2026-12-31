@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {matchesEntityQuickSearch} from '@/lib/entity-quick-search';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
@@ -14,6 +15,7 @@ type SupplierOption = {
 export type EmployeeFilterOption = {id: number; firstName: string; lastName: string; employeeCode?: string | null};
 
 export default function SupplierFilterInput({ initialValue = '', employees = [] }: { initialValue?: string; employees?: EmployeeFilterOption[] }) {
+  const tr = useTranslations('records');
   const [query, setQuery] = useState(initialValue);
   const [suppliers, setResults] = useState<SupplierOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export default function SupplierFilterInput({ initialValue = '', employees = [] 
   }
 
   return <div className="supplier-filter-label app-form-field record-filter-field">
-    <span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">◎</span>Esercente</span>
+    <span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">◎</span>{tr('merchant')}</span>
     <div className="entity-autocomplete filter-entity-autocomplete" ref={containerRef}>
       <input
         name="merchant"
@@ -90,7 +92,7 @@ export default function SupplierFilterInput({ initialValue = '', employees = [] 
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        placeholder="Cerca fornitore, alias o dipendente"
+        placeholder={tr('searchSupplierAliasOrEmployee')}
         autoComplete="off"
       />
       {open && <div className="entity-autocomplete-results filter-entity-autocomplete-results" role="listbox">
@@ -105,9 +107,9 @@ export default function SupplierFilterInput({ initialValue = '', employees = [] 
           }}
         >
           <strong>{supplier.businessName}</strong>
-          {supplier.kind === 'employee' && <small>Dipendente{supplier.employeeCode ? ` · ${supplier.employeeCode}` : ''}</small>}
-          {supplier.alias && <small>Referente: {supplier.alias}</small>}
-        </button>) : <div className="entity-autocomplete-empty">Nessun fornitore o dipendente trovato.</div>}
+          {supplier.kind === 'employee' && <small>{tr('employee')}{supplier.employeeCode ? ` · ${supplier.employeeCode}` : ''}</small>}
+          {supplier.alias && <small>{tr('contact')} {supplier.alias}</small>}
+        </button>) : <div className="entity-autocomplete-empty">{tr('noSupplierOrEmployeeFound')}</div>}
       </div>}
     </div>
   </div>;

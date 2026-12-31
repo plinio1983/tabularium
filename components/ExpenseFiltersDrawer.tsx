@@ -1,10 +1,11 @@
 'use client';
 
+import {accountingMonthRange, recordPeriodOptions} from '@/lib/period-selector';
+import {useTranslations} from 'next-intl';
 import LinkedListContextFields from '@/components/LinkedListContextFields';
 import {prepareRecordFilterReset} from '@/lib/live-search';
 import {resetRecordListHref} from '@/lib/linked-record-list';
 
-import {accountingMonthRange} from '@/lib/period-selector';
 
 import { useId, useState, type ReactNode } from "react";
 import FilterDrawer from "./FilterDrawer";
@@ -29,63 +30,6 @@ type Props = {
   billingPeriodToFilter: string;
   listAction?: boolean;
 };
-
-const paymentStatusOptions = [
-  ["with_payments", "Con pagamenti"],
-  ["overdue", "Scaduto"],
-  ["DA_PAGARE", "Non pagato"],
-  ["COMPLETATO", "Completato"],
-  ["PAGATO_PARZIALMENTE", "Pagato parzialmente"],
-];
-
-const invoiceStatusOptions = [
-  ["received", "Fatture ricevute"],
-  ["not_received", "Fatture non ricevute"],
-  ["NON_PREVISTA", "Non prevista"],
-  ["IN_ATTESA", "In attesa"],
-  ["CONTESTAZIONE", "Contestazione"],
-  ["PARZIALE", "Fatturato parzialmente"],
-  ["RICEVUTA", "Emessa"],
-];
-
-const monthQuickOptions = [
-  ["month_01", "Gennaio"],
-  ["month_02", "Febbraio"],
-  ["month_03", "Marzo"],
-  ["month_04", "Aprile"],
-  ["month_05", "Maggio"],
-  ["month_06", "Giugno"],
-  ["month_07", "Luglio"],
-  ["month_08", "Agosto"],
-  ["month_09", "Settembre"],
-  ["month_10", "Ottobre"],
-  ["month_11", "Novembre"],
-  ["month_12", "Dicembre"],
-];
-
-const quarterQuickOptions = [
-  ["quarter_1", "T.1 [ Gen - Mar ]"],
-  ["quarter_2", "T.2 [ Apr - Giu ]"],
-  ["quarter_3", "T.3 [ Lug - Set ]"],
-  ["quarter_4", "T.4 [ Ott - Dic ]"],
-];
-
-const quickDateOptions = [
-  ["all", "Tutti i periodi"],
-  ["last_30_days", "Ultimi 30 giorni"],
-  ["last_90_days", "Ultimi 90 giorni"],
-  ["year_to_date", "Anno intero"],
-  ...monthQuickOptions,
-  ...quarterQuickOptions,
-];
-
-const quickBillingPeriodOptions = [
-  ["this_month", "Mese in corso"],
-  ["last_3_months", "Mese in corso e 2 precedenti"],
-  ["year_to_date", "Anno intero"],
-  ...monthQuickOptions,
-  ...quarterQuickOptions,
-];
 
 function inputDefault(filters: Record<string, string | string[] | undefined>, key: string) {
   const value = filters[key];
@@ -172,6 +116,24 @@ export default function ExpenseFiltersDrawer({
   billingPeriodToFilter,
   listAction = false,
 }: Props) {
+  const tr = useTranslations('records');
+  const paymentStatusOptions = [
+    ["with_payments", tr('withPayments')],
+    ["overdue", tr('overdue')],
+    ["DA_PAGARE", tr('unpaid')],
+    ["COMPLETATO", tr('completed')],
+    ["PAGATO_PARZIALMENTE", tr('partiallyPaid')],
+  ];
+  const invoiceStatusOptions = [
+    ["received", tr('invoicesReceived')],
+    ["not_received", tr('invoicesNotReceived')],
+    ["NON_PREVISTA", tr('notRequired')],
+    ["IN_ATTESA", tr('pending')],
+    ["CONTESTAZIONE", tr('disputed')],
+    ["PARZIALE", tr('partiallyInvoiced')],
+    ["RICEVUTA", tr('issued')],
+  ];
+  const {quickDateOptions, quickBillingPeriodOptions} = recordPeriodOptions(tr, 'expense');
   const timeZone = useCompanyTimeZone();
   const companyNow = civilDateInTimeZone(timeZone);
   const [open, setOpen] = useState(false);
@@ -264,8 +226,8 @@ export default function ExpenseFiltersDrawer({
     clearFields(form, ["dateQuick", "billingPeriodFrom", "billingPeriodTo", "billingPeriodQuick"]);
   }
 
-  const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title="Filtri spese"
-    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel="Filtra" onReset={() => {
+  const drawer = <FilterDrawer open={open} onClose={() => setOpen(false)} title={tr('expenseFilters')}
+    actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)} submitLabel={tr('filter')} onReset={() => {
       const href = resetRecordListHref('/expenses', filters, listAction);
       prepareRecordFilterReset(href);
       setOpen(false);
@@ -273,84 +235,84 @@ export default function ExpenseFiltersDrawer({
     }}/>}>
       <form id={formId} key={JSON.stringify(filters)} className="record-filters recurring-drawer-filters record-styled-drawer-filters expense-drawer-filters" action="/expenses" method="get" onSubmit={handleFiltersSubmit} onChange={handleFiltersChange}>
         <LinkedListContextFields filters={filters}/>
-        {inputDefault(filters, "accountingYear") && <FilterField label="Anno contabile" icon="▦">
+        {inputDefault(filters, "accountingYear") && <FilterField label={tr('accountingYear')} icon="▦">
           <input name="accountingYear" type="number" min="1" max="9999" defaultValue={inputDefault(filters, "accountingYear")}/>
         </FilterField>}
         <input type="hidden" name="mobileList" value={listAction ? "1" : ""}/>
         <input type="hidden" name="supplierQuick" value={inputDefault(filters, "supplierQuick")}/>
         <input type="hidden" name="mobileSort" value={inputDefault(filters, "mobileSort")}/>
         <fieldset className="filter-group filter-group-fiscal">
-          <legend>Periodo fiscale</legend>
-          <FilterField label="Periodo fiscale rapido" icon="▦"><select id="billingPeriodQuick" name="billingPeriodQuick" defaultValue={quickBillingPeriodFilter} onChange={handleBillingQuickChange}>
-            <option value="">Periodo personalizzato</option>
+          <legend>{tr('taxPeriod')}</legend>
+          <FilterField label={tr('quickTaxPeriod')} icon="▦"><select id="billingPeriodQuick" name="billingPeriodQuick" defaultValue={quickBillingPeriodFilter} onChange={handleBillingQuickChange}>
+            <option value="">{tr('customPeriod')}</option>
             {quickBillingPeriodOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></FilterField>
-          <FilterField label="Periodo fatturazione da" icon="◷"><input id="billingPeriodFrom" name="billingPeriodFrom" type="month" defaultValue={billingPeriodFromFilter} onChange={handleBillingPeriodInputChange} /></FilterField>
-          <FilterField label="Periodo fatturazione a" icon="◷"><input id="billingPeriodTo" name="billingPeriodTo" type="month" defaultValue={billingPeriodToFilter} onChange={handleBillingPeriodInputChange} /></FilterField>
+          <FilterField label={tr('billingPeriodFrom2')} icon="◷"><input id="billingPeriodFrom" name="billingPeriodFrom" type="month" defaultValue={billingPeriodFromFilter} onChange={handleBillingPeriodInputChange} /></FilterField>
+          <FilterField label={tr('billingPeriodTo2')} icon="◷"><input id="billingPeriodTo" name="billingPeriodTo" type="month" defaultValue={billingPeriodToFilter} onChange={handleBillingPeriodInputChange} /></FilterField>
         </fieldset>
 
         <fieldset className="filter-group filter-group-order-date">
-          <legend>Date ordine</legend>
-          <FilterField label="Selezione rapida data" icon="⌁"><select id="dateQuick" name="dateQuick" defaultValue={quickDateFilter} onChange={handleOrderDateQuickChange}>
-            <option value="">Periodo personalizzato</option>
+          <legend>{tr('orderDates')}</legend>
+          <FilterField label={tr('quickDateSelection')} icon="⌁"><select id="dateQuick" name="dateQuick" defaultValue={quickDateFilter} onChange={handleOrderDateQuickChange}>
+            <option value="">{tr('customPeriod')}</option>
             {quickDateOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></FilterField>
-          <FilterField label="Data ordine da" icon="◷"><input id="orderDateFrom" name="orderDateFrom" type="date" defaultValue={orderDateFromDefault} onChange={handleOrderDateInputChange} /></FilterField>
-          <FilterField label="Data ordine a" icon="◷"><input id="orderDateTo" name="orderDateTo" type="date" defaultValue={orderDateToDefault} onChange={handleOrderDateInputChange} /></FilterField>
+          <FilterField label={tr('orderDateFrom')} icon="◷"><input id="orderDateFrom" name="orderDateFrom" type="date" defaultValue={orderDateFromDefault} onChange={handleOrderDateInputChange} /></FilterField>
+          <FilterField label={tr('orderDateTo')} icon="◷"><input id="orderDateTo" name="orderDateTo" type="date" defaultValue={orderDateToDefault} onChange={handleOrderDateInputChange} /></FilterField>
         </fieldset>
 
-        <FilterField label="Categoria" icon="◇"><select name="category" defaultValue={inputDefault(filters, "category")}>
-          <option value="">Tutte</option>
+        <FilterField label={tr('category')} icon="◇"><select name="category" defaultValue={inputDefault(filters, "category")}>
+          <option value="">{tr('all2')}</option>
           {categories.map(category => <option key={category.id} value={category.name}>{category.code} - {category.name}</option>)}
         </select></FilterField>
 
-        <FilterField label="Tipo spesa" icon="●"><select name="expenseType" defaultValue={inputDefault(filters, "expenseType")}>
-          <option value="">Tutte</option>
-          <option value="single">Singola</option>
-          <option value="recurring">Ricorrente</option>
-          <option value="vat_settlement">Saldo IVA</option>
-          <option value="tax_contribution">Imposte - non IVA</option>
-          <option value="payroll">Stipendio</option>
-          <option value="counter">Banco</option>
+        <FilterField label={tr('expenseType')} icon="●"><select name="expenseType" defaultValue={inputDefault(filters, "expenseType")}>
+          <option value="">{tr('all2')}</option>
+          <option value="single">{tr('oneOff')}</option>
+          <option value="recurring">{tr('recurring')}</option>
+          <option value="vat_settlement">{tr('vatSettlement')}</option>
+          <option value="tax_contribution">{tr('taxesExcludingVat')}</option>
+          <option value="payroll">{tr('salary')}</option>
+          <option value="counter">{tr('counter')}</option>
         </select></FilterField>
 
         <SupplierFilterInput employees={employees} initialValue={inputDefault(filters, "merchant")} />
-        <FilterField label="Descrizione" icon="≡"><input name="product" defaultValue={inputDefault(filters, "product")} /></FilterField>
-        <FilterField label="Importo" icon="€"><input name="amount" inputMode="decimal" defaultValue={inputDefault(filters, "amount")} /></FilterField>
+        <FilterField label={tr('description')} icon="≡"><input name="product" defaultValue={inputDefault(filters, "product")} /></FilterField>
+        <FilterField label={tr('amount')} icon="€"><input name="amount" inputMode="decimal" defaultValue={inputDefault(filters, "amount")} /></FilterField>
 
-        <FilterField label="Stato pagamento" icon="✓"><select name="paymentStatus" defaultValue={inputDefault(filters, "paymentStatus")}>
-          <option value="">Tutti</option>
+        <FilterField label={tr('paymentStatus')} icon="✓"><select name="paymentStatus" defaultValue={inputDefault(filters, "paymentStatus")}>
+          <option value="">{tr('all')}</option>
           {paymentStatusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></FilterField>
 
-        <FilterField label="Residuo" icon="◐"><select name="residual" defaultValue={inputDefault(filters, "residual")}>
-          <option value="">Tutti</option>
-          <option value="open">Con residuo</option>
-          <option value="closed">Saldato</option>
+        <FilterField label={tr('remaining')} icon="◐"><select name="residual" defaultValue={inputDefault(filters, "residual")}>
+          <option value="">{tr('all')}</option>
+          <option value="open">{tr('withBalanceDue')}</option>
+          <option value="closed">{tr('settled')}</option>
         </select></FilterField>
 
-        <FilterField label="Fattura elettronica" icon="▤"><select name="electronicInvoice" defaultValue={inputDefault(filters, "electronicInvoice")}>
-          <option value="">Tutte</option>
-          <option value="yes">Si</option>
-          <option value="no">No</option>
+        <FilterField label={tr('electronicInvoice')} icon="▤"><select name="electronicInvoice" defaultValue={inputDefault(filters, "electronicInvoice")}>
+          <option value="">{tr('all2')}</option>
+          <option value="yes">{tr('yes')}</option>
+          <option value="no">{tr('no')}</option>
         </select></FilterField>
 
-        <FilterField label="Stato fattura" icon="▣"><select name="invoiceStatus" defaultValue={inputDefault(filters, "invoiceStatus") || inputDefault(filters, "invoiceStatusMode")}>
-          <option value="">Tutti</option>
+        <FilterField label={tr('invoiceStatus')} icon="▣"><select name="invoiceStatus" defaultValue={inputDefault(filters, "invoiceStatus") || inputDefault(filters, "invoiceStatusMode")}>
+          <option value="">{tr('all')}</option>
           {invoiceStatusOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></FilterField>
 
-        <FilterField label="Incidenza utile fiscale" icon="%"><select name="declared" defaultValue={inputDefault(filters, "declared")}>
-          <option value="">Tutte</option>
-          <option value="yes">Incide</option>
-          <option value="no">Non incide</option>
-          {inputDefault(filters, 'declared') === 'undeclared' && <option value="undeclared">Spese non dichiarate</option>}
+        <FilterField label={tr('impactOnTaxableProfit')} icon="%"><select name="declared" defaultValue={inputDefault(filters, "declared")}>
+          <option value="">{tr('all2')}</option>
+          <option value="yes">{tr('included')}</option>
+          <option value="no">{tr('excluded')}</option>
+          {inputDefault(filters, 'declared') === 'undeclared' && <option value="undeclared">{tr('undeclaredExpenses')}</option>}
         </select></FilterField>
 
-        <FilterField label="Allegati" icon="⌕"><select name="attachments" defaultValue={inputDefault(filters, "attachments")}>
-          <option value="">Tutti</option>
-          <option value="with">Con allegati</option>
-          <option value="without">Senza allegati</option>
+        <FilterField label={tr('attachments')} icon="⌕"><select name="attachments" defaultValue={inputDefault(filters, "attachments")}>
+          <option value="">{tr('all')}</option>
+          <option value="with">{tr('withAttachments')}</option>
+          <option value="without">{tr('withoutAttachments')}</option>
         </select></FilterField>
 
       </form>
@@ -363,9 +325,9 @@ export default function ExpenseFiltersDrawer({
       onClick={() => setOpen(true)}
       data-period-filter-source={!listAction ? "expense" : undefined}
       data-bulk-filter={listAction ? "true" : undefined}
-      aria-label="Filtri"
+      aria-label={tr('filters')}
     >
-      <span className="btn-icon"><FilterIcon /></span> <span className="app-filter-trigger-text">Filtri</span>
+      <span className="btn-icon"><FilterIcon /></span> <span className="app-filter-trigger-text">{tr('filters')}</span>
     </button>
     {drawer}
   </>;

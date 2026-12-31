@@ -1,5 +1,7 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
+
 import Link from 'next/link';
 import {useEffect, useState, Suspense} from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -53,6 +55,7 @@ function filterSearch(search: string) {
 }
 
 function MainNavContent() {
+  const t = useTranslations('navigation');
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const [savedFilters, setSavedFilters] = useState<Record<string, string>>({});
@@ -60,11 +63,11 @@ function MainNavContent() {
   const reportPeriod = lastCompletedMonthInTimeZone(timeZone);
   const currentMonthHref = `/months/${reportPeriod.year}/${reportPeriod.month}?mode=overall&returnTo=${encodeURIComponent('/')}`;
   const navigationLinks = [
-      { href: '/', label: 'Dashboard', shortLabel: 'Home', icon: '⌂', match: (pathname: string) => pathname === '/' },
-      { href: '/expenses', label: 'Spese', shortLabel: 'Spese', icon: '−', match: (pathname: string) => isDocumentNavigationActive(pathname, '/expenses') },
-      { href: '/incomes', label: 'Entrate', shortLabel: 'Entrate', icon: '+', match: (pathname: string) => isDocumentNavigationActive(pathname, '/incomes') },
-      { href: currentMonthHref, label: 'Report', shortLabel: 'Report', icon: <MonthlyReportIcon/>, match: (currentPathname: string) => currentPathname.startsWith('/months/') },
-      { href: '/incomes/cash-register', label: 'Scontrini', shortLabel: 'Scontrini', icon: <CashRegisterIcon/>, match: (pathname: string) => pathname === '/incomes/cash-register' || pathname === '/incomes/cash-register/', isMonthLink: true },
+      { href: '/', label: t('dashboard'), shortLabel: t('home'), icon: '⌂', match: (pathname: string) => pathname === '/' },
+      { href: '/expenses', label: t('expenses'), shortLabel: t('expenses'), icon: '−', match: (pathname: string) => isDocumentNavigationActive(pathname, '/expenses') },
+      { href: '/incomes', label: t('incomes'), shortLabel: t('incomes'), icon: '+', match: (pathname: string) => isDocumentNavigationActive(pathname, '/incomes') },
+      { href: currentMonthHref, label: t('report'), shortLabel: t('report'), icon: <MonthlyReportIcon/>, match: (currentPathname: string) => currentPathname.startsWith('/months/') },
+      { href: '/incomes/cash-register', label: t('receipts'), shortLabel: t('receipts'), icon: <CashRegisterIcon/>, match: (pathname: string) => pathname === '/incomes/cash-register' || pathname === '/incomes/cash-register/', isMonthLink: true },
   ];
   const navigationMobileLinks = [
       navigationLinks[0],
@@ -110,7 +113,7 @@ function MainNavContent() {
 
   return (
     <>
-      <div className="nav-links" aria-label="Menu principale">
+      <div className="nav-links" aria-label={t('main')}>
         {navigationLinks.map((link) => {
           const isActive = link.match(pathname);
           return (
@@ -127,7 +130,7 @@ function MainNavContent() {
           );
         })}
       </div>
-      <nav className="mobile-bottom-nav" aria-label="Menu mobile principale">
+      <nav className="mobile-bottom-nav" aria-label={t('mobile')}>
         {navigationMobileLinks.map((link) => {
           const isActive = link.match(pathname);
           return (

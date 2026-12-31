@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations, useLocale} from 'next-intl';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import BackTrigger from '@/components/BackTrigger';
 import {Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
@@ -23,6 +24,8 @@ type Props = {
 };
 
 export default function CounterExpenseForm({categories, banks, paymentMethods, initialExpense, initialDate, mobileStepOffset = 0, hideMobileActions, onBackToType, onCancel, onSaved, onSubmitData, submitLabel, lockPayment, lockPaymentDate, cancelHref = '/expenses', typeChoice}: Props) {
+  const tr = useTranslations('records');
+  const locale = useLocale();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const timeZone = useCompanyTimeZone();
@@ -62,7 +65,7 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
   const updatePayment = (index: number, changes: Partial<typeof payments[number]>) => setPayments(rows => rows.map((row, i) => i === index ? {...row, ...changes} : row));
   function validFirstStep() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || numericAmount <= 0 || numericAmount > 999999999.99) {
-      setError('Inserisci data e un importo valido.');
+      setError(tr('enterADateAndAValidAmount'));
       return false;
     }
     setError('');
@@ -92,18 +95,18 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
     if (busyRef.current) return;
     if (window.matchMedia('(max-width: 900px)').matches && step === 1) { next(); return; }
     if (!validFirstStep()) { setStep(1); return; }
-    if (!category) { setError('Seleziona la categoria.'); setStep(2); return; }
-    if (payments.some(row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date))) { setError('Inserisci una data valida per ogni pagamento.'); return; }
+    if (!category) { setError(tr('selectACategory')); setStep(2); return; }
+    if (payments.some(row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date))) { setError(tr('enterAValidDateForEachPayment')); return; }
     const rows = payments.map(row => ({
       id: row.id, amount: payments.length === 1 ? numericAmount : Number(row.amount.replace(',', '.')),
       paymentDate: (onSubmitData ? new Date(date) : zonedMidnightUtc(row.date, timeZone)).toISOString(),
       paymentMethodId: Number(row.method), bankId: methods.find(method => method.id === Number(row.method))?.systemRole === 'CASH' ? null : Number(row.bank) || null
     }));
     if (rows.some(row => !row.paymentMethodId || !Number.isFinite(row.amount) || row.amount <= 0 || (methods.find(method => method.id === row.paymentMethodId)?.systemRole !== 'CASH' && !row.bankId))) {
-      setError('Completa importo, metodo e banca dei pagamenti.'); return;
+      setError(tr('completeTheAmountMethodAndBankFor')); return;
     }
     if (Math.round(rows.reduce((sum, row) => sum + row.amount, 0) * 100) !== Math.round(numericAmount * 100)) {
-      setError('Il totale dei pagamenti deve corrispondere all’importo della spesa.'); return;
+      setError(tr('paymentsMustAddUpToTheExpense')); return;
     }
     busyRef.current = true; setBusy(true); setError('');
     try {
@@ -122,50 +125,50 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
         body: JSON.stringify(initialExpense?.id ? {...base, id: initialExpense.id, snapshot: initialExpense.counterSnapshot, payments: rows} : {...base, paymentMethodId: rows[0].paymentMethodId, bankId: rows[0].bankId, requestId: requestId.current})
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Salvataggio non riuscito.');
+      if (!response.ok) throw new Error(result.error || tr('saveFailed2'));
       if (onSaved) onSaved(); else { router.push(cancelHref); router.refresh(); }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Salvataggio non riuscito.'); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : tr('saveFailed2')); }
     finally { busyRef.current = false; setBusy(false); }
   }
   function amountControl() {
     return <label className="expense-wizard-amount-field">
-      <div className="app-form-field-label switch-toggle-field-label"><span className="app-form-field-icon">€</span><span>Costo IVA inclusa</span></div>
+      <div className="app-form-field-label switch-toggle-field-label"><span className="app-form-field-icon">€</span><span>{tr('costIncludingVat')}</span></div>
       <div className="amount-input-row">
-      <div className="money-input"><span>€</span><CurrencyInput aria-label="Importo spesa" disabled={busy} value={amount} onValueChange={setAmount} clearable suppressSoftKeyboard onClear={() => {keyState.current.separatorDigits = null;}}/></div>
-        <div className="expense-amount-vat-excluded amount-input-net" aria-live="polite"><div className="text-muted net-label hidden-sm-down">Netto:</div><strong>{new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(fiscal ? numericAmount / (1 + vat / 100) : numericAmount)}</strong></div>
+      <div className="money-input"><span>€</span><CurrencyInput aria-label={tr('expenseAmount')} disabled={busy} value={amount} onValueChange={setAmount} clearable suppressSoftKeyboard onClear={() => {keyState.current.separatorDigits = null;}}/></div>
+        <div className="expense-amount-vat-excluded amount-input-net" aria-live="polite"><div className="text-muted net-label hidden-sm-down">{tr('net')}</div><strong>{new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR'}).format(fiscal ? numericAmount / (1 + vat / 100) : numericAmount)}</strong></div>
       </div>
     </label>;
   }
   return <form ref={formRef} className={`form app-record-form single-expense-form counter-expense-form app-form-wizard app-form-wizard-current-${step}`} onSubmit={save} noValidate>
     <div className="app-form-wizard-header full">
-      <div className="app-form-wizard-heading"><span>Passaggio {displayedStep} di {totalSteps}</span><strong><span>{step === 1 ? 'Dati della spesa' : 'Dettagli e pagamento'}</span></strong></div>
-      <div className="app-form-wizard-progress" aria-label={`Passaggio ${displayedStep} di ${totalSteps}`}><span style={{width: `${displayedStep / totalSteps * 100}%`}}/></div>
+      <div className="app-form-wizard-heading"><span>{tr('step')} {displayedStep} {tr('of')} {totalSteps}</span><strong><span>{step === 1 ? tr('expenseDetails') : tr('detailsAndPayment')}</span></strong></div>
+      <div className="app-form-wizard-progress" aria-label={tr('stepOf', {v0: displayedStep, v1: totalSteps})}><span style={{width: `${displayedStep / totalSteps * 100}%`}}/></div>
     </div>
     {typeChoice ? <div className="full hidden-md-down">{typeChoice}</div> : null}
     <details className="form-section full app-form-wizard-split-section app-form-wizard-step app-form-wizard-step-1" open>
-      <summary><span>Dati della spesa</span></summary>
+      <summary><span>{tr('expenseDetails')}</span></summary>
       <div className="form-section-grid">
         <fieldset disabled={busy || lockPaymentDate} style={{border: 0, padding: 0, margin: 0}}>
-          <DateField label="Data" name="counterDate" value={date} openOnClick={Boolean(onSubmitData)} required
+          <DateField label={tr('date')} name="counterDate" value={date} openOnClick={Boolean(onSubmitData)} required
             onChange={value => {setDate(value); if (payments.length === 1) updatePayment(0, {date: value});}}/>
-          {lockPaymentDate && <small className="muted">La conversione di una spesa ricorrente conserva la data del pagamento.</small>}
+          {lockPaymentDate && <small className="muted">{tr('convertingARecurringExpensePreservesThePayment')}</small>}
         </fieldset>
-        <SelectField label="Categoria" icon="▦" name="counterCategory" className="hidden-md-down" value={category} onChange={setCategory} disabled={busy} options={categories.map(item => ({value: item.id, label: `${item.icon ?? ''} ${item.name}`}))}/>
+        <SelectField label={tr('category')} icon="▦" name="counterCategory" className="hidden-md-down" value={category} onChange={setCategory} disabled={busy} options={categories.map(item => ({value: item.id, label: `${item.icon ?? ''} ${item.name}`}))}/>
         <div className="full hidden-md-up amount-fiscal-layout">
           <div className="expense-wizard-amount-entry amount-fiscal-entry">
             <div className="expense-amount-control amount-fiscal-control">
               {amountControl()}
             </div>
           </div>
-          <div className="app-amount-keypad full" aria-label="Tastiera numerica">
-            {['1','2','3','4','5','6','7','8','9',',','0','backspace'].map(value => <button type="button" key={value} disabled={busy} onMouseDown={event => event.preventDefault()} onClick={() => key(value)} aria-label={value === 'backspace' ? 'Cancella ultima cifra' : value}>{value === 'backspace' ? <span className="btn-icon">⌫</span> : value}</button>)}
+          <div className="app-amount-keypad full" aria-label={tr('numberPad')}>
+            {['1','2','3','4','5','6','7','8','9',',','0','backspace'].map(value => <button type="button" key={value} disabled={busy} onMouseDown={event => event.preventDefault()} onClick={() => key(value)} aria-label={value === 'backspace' ? tr('deleteLastDigit') : value}>{value === 'backspace' ? <span className="btn-icon">⌫</span> : value}</button>)}
           </div>
           <AmountFiscalOptions mobile fiscal={fiscal} vatRate={fiscal ? vat : 0} disabled={busy} onFiscalChange={setFiscal} onVatChange={value => setVat(Number(value))}/>
         </div>
       </div>
     </details>
     <details className="form-section full hidden-md-down" open>
-      <summary><span>Importo e IVA</span></summary>
+      <summary><span>{tr('amountAndVat')}</span></summary>
       <div className="form-section-grid">
         <div className="amount-vat-row full amount-fiscal-layout">
           <div className="expense-wizard-amount-entry amount-fiscal-entry">
@@ -178,22 +181,22 @@ export default function CounterExpenseForm({categories, banks, paymentMethods, i
       </div>
     </details>
     <details className="form-section full app-form-wizard-split-section app-form-wizard-step app-form-wizard-step-2" open>
-      <summary><span>Descrizione e pagamento</span></summary>
+      <summary><span>{tr('descriptionAndPayment')}</span></summary>
       <div className="form-section-grid">
-        <SelectField label="Categoria" icon="▦" name="counterCategoryMobile" className="full hidden-md-up" value={category} onChange={setCategory} disabled={busy} options={categories.map(item => ({value: item.id, label: `${item.icon ?? ''} ${item.name}`}))}/>
+        <SelectField label={tr('category')} icon="▦" name="counterCategoryMobile" className="full hidden-md-up" value={category} onChange={setCategory} disabled={busy} options={categories.map(item => ({value: item.id, label: `${item.icon ?? ''} ${item.name}`}))}/>
         {payments.map((row, index) => <Fragment key={row.id ?? index}>
-            {payments.length > 1 ? <><FormField label={`Importo pagamento ${index + 1}`} icon="€"><div className="money-input"><span>€</span><CurrencyInput disabled={busy} clearable value={row.amount} onValueChange={value => updatePayment(index, {amount: value})}/></div></FormField><DateField label="Data pagamento" name={`counterPaymentDate${index}`} value={row.date} onChange={value => updatePayment(index, {date: value})}/></> : null}
-            <SelectField label="Modalità di pagamento" icon="▣" name={`counterMethod${index}`} value={row.method} disabled={busy || lockPayment} onChange={value => updatePayment(index, {method: value, bank: defaultBank(value)})} options={[{value: '', label: 'Seleziona modalità'}, ...methods.map(method => ({value: method.id, label: `${method.icon ?? ''} ${method.name}`}))]}/>
-            <SelectField label="Canale di addebito" icon="▥" name={`counterBank${index}`} value={isCash(row.method) ? String(cashBank?.id ?? '') : row.bank} disabled={busy || lockPayment || isCash(row.method) || !row.method} onChange={value => updatePayment(index, {bank: value})} options={[{value: '', label: isCash(row.method) ? 'Cassa' : 'Seleziona conto'}, ...(isCash(row.method) ? cashBank ? [cashBank] : [] : availableBanks).map(bank => ({value: bank.id, label: `${bank.icon ?? ''} ${bank.name}`}))]}/>
+            {payments.length > 1 ? <><FormField label={tr('paymentAmount3', {v0: index + 1})} icon="€"><div className="money-input"><span>€</span><CurrencyInput disabled={busy} clearable value={row.amount} onValueChange={value => updatePayment(index, {amount: value})}/></div></FormField><DateField label={tr('paymentDate')} name={`counterPaymentDate${index}`} value={row.date} onChange={value => updatePayment(index, {date: value})}/></> : null}
+            <SelectField label={tr('paymentMethod3')} icon="▣" name={`counterMethod${index}`} value={row.method} disabled={busy || lockPayment} onChange={value => updatePayment(index, {method: value, bank: defaultBank(value)})} options={[{value: '', label: tr('selectMode')}, ...methods.map(method => ({value: method.id, label: `${method.icon ?? ''} ${method.name}`}))]}/>
+            <SelectField label={tr('debitChannel')} icon="▥" name={`counterBank${index}`} value={isCash(row.method) ? String(cashBank?.id ?? '') : row.bank} disabled={busy || lockPayment || isCash(row.method) || !row.method} onChange={value => updatePayment(index, {bank: value})} options={[{value: '', label: isCash(row.method) ? 'Cassa' : tr('selectAccount')}, ...(isCash(row.method) ? cashBank ? [cashBank] : [] : availableBanks).map(bank => ({value: bank.id, label: `${bank.icon ?? ''} ${bank.name}`}))]}/>
         </Fragment>)}
-        <FormField label="Descrizione (opzionale)" icon="≡" className="full" htmlFor="counter-description"><input id="counter-description" disabled={busy} value={description} placeholder="Spesa da banco" maxLength={initialExpense?.id ? 2000 : 200} onChange={event => setDescription(event.target.value)}/></FormField>
+        <FormField label={tr('descriptionOptional')} icon="≡" className="full" htmlFor="counter-description"><input id="counter-description" disabled={busy} value={description} placeholder={tr('counterExpense')} maxLength={initialExpense?.id ? 2000 : 200} onChange={event => setDescription(event.target.value)}/></FormField>
       </div>
     </details>
     {error ? <p className="text-critical full" role="alert">{error}</p> : null}
     <div className="actions-row full form-actions-row form-sticky-actions hidden-md-down">
-      {onCancel ? <button className="btn btn-lg btn-default" type="button" disabled={busy} onClick={onCancel}><span className="btn-icon">×</span>Annulla</button> : <BackTrigger size="lg" href={cancelHref}>Indietro</BackTrigger>}
-      <button className="btn btn-lg btn-primary" disabled={busy} type="submit"><span className="btn-icon">✓</span>{busy ? 'Salvataggio…' : submitLabel ?? (initialExpense?.id ? 'Salva modifiche' : 'Paga')}</button>
+      {onCancel ? <button className="btn btn-lg btn-default" type="button" disabled={busy} onClick={onCancel}><span className="btn-icon">×</span>{tr('cancel')}</button> : <BackTrigger size="lg" href={cancelHref}>{tr('back')}</BackTrigger>}
+      <button className="btn btn-lg btn-primary" disabled={busy} type="submit"><span className="btn-icon">✓</span>{busy ? tr('saving') : submitLabel ?? (initialExpense?.id ? tr('saveChanges') : tr('pay'))}</button>
     </div>
-    {!hideMobileActions ? <MobileFormStickyActions currentStep={displayedStep} submitStep={totalSteps} onBack={back} onNext={next} onCancel={onCancel} cancelHref={cancelHref} isSubmitting={busy} submitLabel={submitLabel ?? (initialExpense?.id ? 'Salva modifiche' : 'Paga')}/> : null}
+    {!hideMobileActions ? <MobileFormStickyActions currentStep={displayedStep} submitStep={totalSteps} onBack={back} onNext={next} onCancel={onCancel} cancelHref={cancelHref} isSubmitting={busy} submitLabel={submitLabel ?? (initialExpense?.id ? tr('saveChanges') : tr('pay'))}/> : null}
   </form>;
 }

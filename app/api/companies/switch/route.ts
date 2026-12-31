@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {getWorkspaceContext} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
-import {pathFromUrl} from '@/lib/redirect';
+import {pathFromUrl, redirectToPath} from '@/lib/redirect';
 import {writeAuditLog} from '@/lib/audit';
 
 export async function POST(request: Request) {
@@ -36,5 +36,5 @@ export async function POST(request: Request) {
     if (request.headers.get('accept')?.includes('application/json')) {
         return NextResponse.json({ok: true, activeCompanyId: company.id}, {headers: {'Cache-Control': 'no-store'}});
     }
-    return NextResponse.redirect(new URL(returnTo, request.url), 303);
+    return redirectToPath(/^\/(?![\/\\])/.test(returnTo) ? returnTo : '/');
 }

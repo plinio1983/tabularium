@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,6 +11,7 @@ const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : 
 const exports: any = {};
 const source = ts.transpileModule(readFileSync(new URL('../components/IncomesList.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
 runInNewContext(source, {exports, URLSearchParams, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
   if (name.startsWith('@/components/')) return {default: 'stub', DesktopReceiptDescription: 'description-link'};
   if (name === 'next/link') return {default: 'a'};
   return require(name.startsWith('@/lib/') ? name.replace('@/', '../') : name);

@@ -1,3 +1,5 @@
+import {statusText, type RecordTranslator} from '@/i18n/record-status';
+import {getTranslations, getLocale} from 'next-intl/server';
 import {remainingToInvoice} from '@/lib/expense-invoice';
 import {expenseTypeLabel} from '@/lib/record-type-label';
 import InfoHint from '@/components/InfoHint';
@@ -36,39 +38,39 @@ import {
     yesNoStyles
 } from '@/lib/expense-ui';
 
-function dateLabel(value?: Date | null) {
-    if (!value) return '-';
-    const formatted = new Intl.DateTimeFormat('it-IT', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-    }).format(value);
-    return formatted.replace(
-        /\b([a-zàèéìòù])/,
-        (match) => match.toUpperCase()
-    );
-}
-
 function booleanBadge(value: boolean) {
     const item = value ? yesNoStyles.yes : yesNoStyles.no;
     return <span className={badgeClass(item.className)}>{item.icon} {item.label}</span>;
 }
 
-function fiscalLabel(value: boolean) {
+function fiscalLabel(value: boolean, tr: RecordTranslator) {
     const item = value ? yesNoStyles.yes : yesNoStyles.no;
-    return <div className="">{item.icon} {item.label}</div>;
-}
-
-function fiscalBadge(value: boolean) {
-    const item = value ? yesNoStyles.yes : yesNoStyles.no;
-    const label = value ? '✓ Fiscale' : '× Non dich.';
-    return <span className={badgeClass(item.className)}>{label}</span>;
+    return <div className="">{item.icon} {value ? tr('yes') : tr('no')}</div>;
 }
 
 export default async function ExpenseDetailPage({params, searchParams}: {
     params: Promise<{ id: string }>;
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    function dateLabel(value?: Date | null) {
+        if (!value) return '-';
+        const formatted = new Intl.DateTimeFormat(locale, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        }).format(value);
+        return formatted.replace(
+            /\b([a-zàèéìòù])/,
+            (match) => match.toUpperCase()
+        );
+    }
+    function fiscalBadge(value: boolean) {
+        const item = value ? yesNoStyles.yes : yesNoStyles.no;
+        const label = value ? '✓ ' + tr('taxRelated') : tr('undecl');
+        return <span className={badgeClass(item.className)}>{label}</span>;
+    }
     const current = await requireWorkspace('/expenses');
     const {id} = await params;
     const query = (await searchParams) ?? {};
@@ -105,9 +107,9 @@ export default async function ExpenseDetailPage({params, searchParams}: {
     if (!expense) notFound();
 
     const conversionUnavailableReason = !hasWorkspaceRole(current.membership.role, workspaceOperationalRoles)
-        ? 'Non hai i permessi necessari per convertire questa spesa.'
+        ? tr('youDoNotHavePermissionToConvert')
         : !canConvertExpense(expense)
-            ? 'La conversione non è disponibile per le spese di tipo Saldo IVA.'
+            ? tr('vatSettlementExpensesCannotBeConverted')
             : null;
 
     const orderedBanks = orderBanks(banks);
@@ -134,23 +136,23 @@ export default async function ExpenseDetailPage({params, searchParams}: {
     const todayDay = calendarDayNumber(new Date(), current.company.timeZone);
     const isOverdue = residual > 0 && dueDay !== null && todayDay !== null && dueDay < todayDay;
     const heroStatus = isOverdue ? paymentStatusStyles.SCADUTO : paymentStyle;
-    const paymentHeroLabel = `${heroStatus.icon} ${heroStatus.label}`;
+    const paymentHeroLabel = `${heroStatus.icon} ${statusText(isOverdue ? 'SCADUTO' : expense.paymentStatus, tr)}`;
     const paidPercent = amount > 0 ? Math.min((paid / amount) * 100, 100) : 0;
     const flashMessages = {
         savedMessages: {
-            created: 'Spesa creata.',
-            updated: 'Spesa aggiornata.',
-            recurrence_updated: 'Ricorrenza aggiornata.',
-            invoice_emitted: 'Fattura impostata come emessa.',
-            deleted: 'Spesa rimossa.'
+            created: tr('expenseCreated'),
+            updated: tr('expenseUpdated'),
+            recurrence_updated: tr('recurrenceUpdated'),
+            invoice_emitted: tr('invoiceMarkedAsIssued'),
+            deleted: tr('expenseRemoved')
         },
         errorMessages: {
-            invalid: 'Controlla i campi della spesa.',
-            invoice_not_eligible: 'Lo stato attuale della spesa non consente di impostare la fattura come emessa.',
-            invalid_attachment: 'Allegato non valido. Usa PDF, JPG, PNG, WebP, XML o P7M fino a 10 MB.',
-            supplier_not_found: 'Fornitore non trovato. Aggiungilo prima con il pulsante Nuovo nel campo Esercente, poi salva la spesa.',
-            not_found: 'Spesa non trovata.',
-            in_use: 'La spesa è collegata ad altri movimenti.'
+            invalid: tr('checkTheExpenseFields'),
+            invoice_not_eligible: tr('theCurrentExpenseStatusPreventsMarkingThe'),
+            invalid_attachment: tr('invalidAttachmentUsePdfJpgPngWebp'),
+            supplier_not_found: tr('supplierNotFoundUseNewInThe'),
+            not_found: tr('expenseNotFound'),
+            in_use: tr('thisExpenseIsLinkedToOtherTransactions')
         }
     };
 
@@ -214,8 +216,8 @@ export default async function ExpenseDetailPage({params, searchParams}: {
             searchParams={query}
             savedMessages={flashMessages.savedMessages}
             errorMessages={flashMessages.errorMessages}
-            defaultSavedMessage="Operazione completata."
-            defaultErrorMessage="Impossibile completare l’operazione."
+            defaultSavedMessage={tr('operationCompleted')}
+            defaultErrorMessage={tr('unableToCompleteTheOperation')}
         />
 
         <div className="record-detail-shell">
@@ -236,7 +238,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                    type="button"
                                                                                                                    data-expense-detail-edit-id={expense.id}>
                                                                                                                    <span
-                                                                                                                       className="btn-icon">✎</span> Modifica
+                                                                                                                       className="btn-icon">✎</span> {tr('edit')}
                                                                                                                </button>
                                                                                                                <button
                                                                                                                    className="btn btn-lg btn-option"
@@ -245,7 +247,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                    data-expense-copy-id={expense.id}>
                                                                                                                    <span
                                                                                                                        className="btn-icon">⧉</span>
-                                                                                                                   Copia
+                                                                                                                   {tr('copy')}
                                                                                                                </button>
                                                                                                                <button
                                                                                                                    className="btn btn-lg btn-option detail-action-primary"
@@ -253,14 +255,13 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                    data-expense-detail-payment-id={expense.id}
                                                                                                                    disabled={residual <= 0}>
                                                                                                                    <span
-                                                                                                                       className="btn-icon">€</span> Aggiungi
-                                                                                                                   pagamento
+                                                                                                                       className="btn-icon">€</span> {tr('addPayment')}
                                                                                                                </button>
                                                                                                            </>}
                                                                                                            secondary={<>
                                                                                                                {recurringExpenseId ? <button className="btn btn-lg btn-option" type="button"
                                                                                                                    data-recurring-expense-detail-edit-id={recurringExpenseId}>
-                                                                                                                   <span className="btn-icon" aria-hidden="true">↻</span> Modifica ricorrenza
+                                                                                                                   <span className="btn-icon" aria-hidden="true">↻</span> {tr('editRecurrence')}
                                                                                                                </button> : null}
                                                                                                                {conversionUnavailableReason ?
                                                                                                                    <div>
@@ -270,8 +271,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                            disabled
                                                                                                                            aria-describedby="expense-conversion-unavailable">
                                                                                                                            <span
-                                                                                                                               className="btn-icon">⇄</span> Converti
-                                                                                                                           tipo
+                                                                                                                               className="btn-icon">⇄</span> {tr('convertType')}
                                                                                                                        </button>
                                                                                                                    </div> :
                                                                                                                    <Link
@@ -280,8 +280,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                        scroll={false}
                                                                                                                        aria-haspopup="dialog"><span
                                                                                                                        className="btn-icon">⇄</span>
-                                                                                                                       Converti
-                                                                                                                       tipo</Link>}
+                                                                                                                       {tr('convertType')}</Link>}
                                                                                                                {hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canMarkExpenseInvoiceEmitted(expense) ?
                                                                                                                    <form
                                                                                                                        action={'/api/expenses/' + expense.id + '?returnTo=' + encodedCurrentDetailReturnTo}
@@ -295,8 +294,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                            data-expense-accounting-id={expense.id}
                                                                                                                            type="submit">
                                                                                                                            <span
-                                                                                                                               className="btn-icon">✓</span> Fattura
-                                                                                                                           emessa
+                                                                                                                               className="btn-icon">✓</span> {tr('invoiceIssued')}
                                                                                                                        </button>
                                                                                                                    </form> : null}
                                                                                                                <button
@@ -304,8 +302,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                    type="button"
                                                                                                                    data-expense-detail-attachments-id={expense.id}>
                                                                                                                    <span
-                                                                                                                       className="btn-icon">📎</span> Modifica
-                                                                                                                   allegati
+                                                                                                                       className="btn-icon">📎</span> {tr('editAttachments')}
                                                                                                                </button>
                                                                                                                <BulkExpenseAttachmentsModal
                                                                                                                    formId="expense-detail-download"
@@ -313,10 +310,10 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                                                                                                                    disabled={!expense.attachments.length}/>
                                                                                                                <DeleteActionButton
                                                                                                                    action={'/api/expenses/' + expense.id}
-                                                                                                                   confirmMessage="Confermi la rimozione della spesa? L’operazione non può essere annullata."
+                                                                                                                   confirmMessage={tr('removeThisExpenseThisActionCannotBe')}
                                                                                                                    className="btn btn-lg btn-option detail-actions-delete"><span
                                                                                                                    className="btn-icon">🗑</span>
-                                                                                                                   Elimina</DeleteActionButton>
+                                                                                                                   {tr('delete')}</DeleteActionButton>
                                                                                                            </>}
                                                                                                        />
                                                                                                    </div>
@@ -326,15 +323,15 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     <div>
                         <div className="record-detail-title-block">
                             <p className="record-detail-kicker">
-                                <span>Spesa #{expense.id}</span>
+                                <span>{tr('expense')}{expense.id}</span>
                                 <span
-                                    className={isVatSettlement ? 'badge vat-settlement-expense-badge' : isTaxContribution || isPayroll ? 'badge tone-neutral' : expense.isRecurring ? 'badge recurring-expense-badge' : 'badge single-expense-badge'}>{expense.isRecurring || expense.recurringExpenseId ? expenseTypeLabel(expense) : isVatSettlement ? 'Saldo IVA' : isTaxContribution ? 'Imposte - non IVA' : isPayroll ? 'Stipendio' : expenseTypeLabel(expense)}</span>
+                                    className={isVatSettlement ? 'badge vat-settlement-expense-badge' : isTaxContribution || isPayroll ? 'badge tone-neutral' : expense.isRecurring ? 'badge recurring-expense-badge' : 'badge single-expense-badge'}>{expense.isRecurring || expense.recurringExpenseId ? expenseTypeLabel(expense) : isVatSettlement ? tr('vatSettlement') : isTaxContribution ? tr('taxesExcludingVat') : isPayroll ? tr('salary') : expenseTypeLabel(expense)}</span>
                             </p>
                             <div className="expense-detail-title">
                                 <strong>{expense.description}</strong>
                             </div>
                             <div className="record-detail-meta-line">
-                                <span>{expense.category ? categoryLabel(expense.category, expense.category.name) : 'Senza categoria'}</span>
+                                <span>{expense.category ? categoryLabel(expense.category, expense.category.name) : tr('uncategorised')}</span>
                                 <strong className="text-accent">{isPayroll && expense.employeeId ? <Link
                                     href={`/employees/${expense.employeeId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : expense.supplierId ?
                                     <Link
@@ -349,96 +346,96 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                         <RecordDetailAmount amount={amount} residual={residual} tone={heroStatus.className}/>
                         <div className="record-detail-amount-panel-header-row">
                             <span
-                                className="record-detail-amount-panel-header">{isVatSettlement ? 'Importo interamente IVA' : isTaxContribution ? 'Importo versamento' : isPayroll ? 'Netto da corrispondere' : 'IVA inclusa'} </span>
+                                className="record-detail-amount-panel-header">{isVatSettlement ? tr('fullAmountIsVat') : isTaxContribution ? tr('paymentAmount') : isPayroll ? tr('netAmountPayable') : tr('vatIncluded')} </span>
                             {!isNoVatExpense ?
-                                <span className={badgeClass(vatStyle.className)}>{vatStyle.label}</span> : null}
+                                <span className={badgeClass(vatStyle.className)}>{vatStyle.label.replace('IVA', tr('vat'))}</span> : null}
                         </div>
                         <div className="record-detail-badge-row">
               <span className={badgeClass(heroStatus.className)}>
                 {paymentHeroLabel}
               </span>
                             {!isNoVatExpense ? <span
-                                className={badgeClass(invoiceStyle.className)}>{invoiceStyle.icon} Fatt. {invoiceStyle.label}</span> : null}
+                                className={badgeClass(invoiceStyle.className)}>{invoiceStyle.icon} {tr('inv')} {statusText(expense.invoiceStatus, tr)}</span> : null}
                         </div>
                     </aside>
                 </section>
 
-                <div className="expense-detail-mobile-primary-actions" role="group" aria-label="Azioni spesa">
+                <div className="expense-detail-mobile-primary-actions" role="group" aria-label={tr('expenseActions')}>
                     <button className="btn btn-lg btn-primary expense-detail-mobile-edit" type="button"
-                            data-expense-detail-edit-id={expense.id} aria-label="Modifica spesa" title="Modifica spesa">
+                            data-expense-detail-edit-id={expense.id} aria-label={tr('editExpense')} title={tr('editExpense')}>
                         <span className="btn-icon" aria-hidden="true">✎</span><span
-                        className="expense-detail-edit-label">Modifica</span>
+                        className="expense-detail-edit-label">{tr('edit')}</span>
                     </button>
                     {expense.invoiceStatus !== 'NON_PREVISTA' ? <ExpenseInvoiceEmittedButton expenseId={expense.id}
                         action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}
-                        label="Fatturazione"
+                        label={tr('invoicing')}
                         disabled={!hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) || !canMarkExpenseInvoiceEmitted(expense)}/> : null}
                     <button className="btn btn-lg btn-default" type="button"
                             data-expense-detail-payment-id={expense.id} disabled={residual <= 0}>
                         <span className="btn-icon" aria-hidden="true">€</span>
-                        <span className="expense-detail-payment-label-full">Aggiungi pagamento</span>
-                        <span className="expense-detail-payment-label-short">Pagamento</span>
+                        <span className="expense-detail-payment-label-full">{tr('addPayment')}</span>
+                        <span className="expense-detail-payment-label-short">{tr('payment')}</span>
                     </button>
                 </div>
                 <section className="record-detail-status-strip expense-detail-overview">
                     <div>
-                        <span>Pagato</span>
-                        <strong>{euro(paid)}</strong>
+                        <span>{tr('paid')}</span>
+                        <strong>{euro(paid, locale)}</strong>
                     </div>
                     <div>
-                        <span>Residuo</span>
-                        <strong className={residual > 0 ? 'text-warning' : 'text-ok'}>{euro(residual)}</strong>
+                        <span>{tr('remaining')}</span>
+                        <strong className={residual > 0 ? 'text-warning' : 'text-ok'}>{euro(residual, locale)}</strong>
                     </div>
                     <div className="record-detail-payment span-2">
                         {/*<div className="record-detail-payment-icon">{paymentStyle.icon}</div>*/}
-                        <span>Stato pagamento</span>
+                        <span>{tr('paymentStatus')}</span>
                         {/*<strong className={badgeClass(isOverdue ? paymentStatusStyles.SCADUTO.className : paymentStyle.className)}>{/*{paymentHeroLabel}}</strong>*/}
-                        <strong>{paymentStyle.icon} {paymentStyle.label}</strong>
+                        <strong>{paymentStyle.icon} {statusText(expense.paymentStatus, tr)}</strong>
                     </div>
                 </section>
                 <div className="record-detail-progress"
-                     aria-label={`Pagamento completato al ${paidPercent.toFixed(0)}%`}>
+                     aria-label={tr('paid2', {v0: paidPercent.toFixed(0)})}>
                     <span style={{width: `${paidPercent}%`}}/>
                 </div>
                 <section className="record-detail-status-strip expense-detail-data">
                     <div>
-                        <span>{isPayroll ? 'Fine periodo lavorato' : isVatSettlement ? 'Data ricezione' : 'Data riferimento'}</span>
+                        <span>{isPayroll ? tr('endOfWorkPeriod') : isVatSettlement ? tr('dateReceived') : tr('referenceDate')}</span>
                         <strong>{dateLabel(expense.receivedDate)}</strong>
                     </div>
                     <div>
-                        <span>Scadenza</span>
+                        <span>{tr('dueDate')}</span>
                         <strong>{dateLabel(expense.dueDate)}</strong>
                     </div>
                     {!isNoVatExpense ? <div>
-                        <span>Stato fattura</span>
-                        <strong>{invoiceStyle.icon} {invoiceStyle.label}</strong>
+                        <span>{tr('invoiceStatus')}</span>
+                        <strong>{invoiceStyle.icon} {statusText(expense.invoiceStatus, tr)}</strong>
                         {/*{hasWorkspaceRole(current.membership.role, workspaceOperationalRoles) && canMarkExpenseInvoiceEmitted(expense)*/}
                         {/*    ? <ExpenseInvoiceEmittedButton*/}
                         {/*        action={`/api/expenses/${expense.id}?returnTo=${encodedCurrentDetailReturnTo}`}/>*/}
                         {/*    : null}*/}
                     </div> : null}
                     {!isNoVatExpense && expense.isDeclared && expense.invoiceStatus === 'PARZIALE' && <>
-                        <div><span>Fatturato</span><strong>{expense.invoicedAmount == null ? 'Importo non indicato' : euro(Number(expense.invoicedAmount))}</strong></div>
-                        <div><span>Da fatturare</span><strong>{expense.invoicedAmount == null ? '—' : euro(remainingToInvoice(amount, Number(expense.invoicedAmount)))}</strong></div>
+                        <div><span>{tr('invoiced')}</span><strong>{expense.invoicedAmount == null ? tr('amountUnspecified') : euro(Number(expense.invoicedAmount), locale)}</strong></div>
+                        <div><span>{tr('toInvoice')}</span><strong>{expense.invoicedAmount == null ? '—' : euro(remainingToInvoice(amount, Number(expense.invoicedAmount)), locale)}</strong></div>
                     </>}
                     <div>
-                        <span>Periodo contabile</span>
-                        <strong>{formatPeriod(expense.month, expense.year)}</strong>
+                        <span>{tr('accountingPeriod')}</span>
+                        <strong>{formatPeriod(expense.month, expense.year, locale)}</strong>
                     </div>
                     {!isNoVatExpense ? <div>
-                        <span>Fiscale</span>
-                        <strong>{fiscalLabel(expense.isDeclared)}</strong>
+                        <span>{tr('taxRelated')}</span>
+                        <strong>{fiscalLabel(expense.isDeclared, tr)}</strong>
                     </div> : null}
                     {isTaxContribution || isPayroll ? <div>
-                        <span>Utile fiscale</span>
-                        <strong>{expense.affectsFiscalProfit ? 'Incide' : 'Non incide'}</strong>
+                        <span>{tr('taxableProfit')}</span>
+                        <strong>{expense.affectsFiscalProfit ? tr('included') : tr('excluded')}</strong>
                     </div> : null}
                     <div>
-                        <span>IVA</span>
-                        <strong>{isVatSettlement ? euro(paidVat) : isTaxContribution || isPayroll ? 'Non applicabile' : vatStyle.label}</strong>
+                        <span>{tr('vat')}</span>
+                        <strong>{isVatSettlement ? euro(paidVat, locale) : isTaxContribution || isPayroll ? tr('notApplicable') : vatStyle.label.replace('IVA', tr('vat'))}</strong>
                     </div>
                     <div>
-                        <span>{isPayroll ? 'Dipendente' : 'Fornitore'}</span>
+                        <span>{isPayroll ? tr('employee') : tr('supplier')}</span>
                         <strong className="">{isPayroll && expense.employeeId ? <Link
                             href={`/employees/${expense.employeeId}?returnTo=${encodedCurrentDetailReturnTo}`}>{supplierName}</Link> : expense.supplierId ?
                             <Link
@@ -446,24 +443,24 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                     </div>
                     {isPayroll ? <>
                         <div>
-                            <span>Periodo lavorato</span><strong>{expense.payrollPeriodStart && expense.payrollPeriodEnd ? `${dateLabel(expense.payrollPeriodStart)} – ${dateLabel(expense.payrollPeriodEnd)}` : 'Non indicato'}</strong>
+                            <span>{tr('workPeriod')}</span><strong>{expense.payrollPeriodStart && expense.payrollPeriodEnd ? `${dateLabel(expense.payrollPeriodStart)} – ${dateLabel(expense.payrollPeriodEnd)}` : tr('notSpecified')}</strong>
                         </div>
                         <div>
-                            <span>Netto cedolino</span><strong>{euro(expense.payrollNetAmount?.toString() ?? '0')}</strong>
+                            <span>{tr('netPay')}</span><strong>{euro(expense.payrollNetAmount?.toString() ?? '0', locale)}</strong>
                         </div>
                         <div>
-                            <span>Compensi extra</span><strong>{euro(expense.payrollExtraCompensation?.toString() ?? '0')}</strong>
+                            <span>{tr('extraPay')}</span><strong>{euro(expense.payrollExtraCompensation?.toString() ?? '0', locale)}</strong>
                         </div>
                         <div>
-                            <span>Lordo cedolino · informativo</span><strong>{expense.payrollGrossAmount != null ? euro(expense.payrollGrossAmount.toString()) : 'Non indicato'}</strong>
+                            <span>{tr('grossPayForInformation')}</span><strong>{expense.payrollGrossAmount != null ? euro(expense.payrollGrossAmount.toString(), locale) : tr('notSpecified')}</strong>
                         </div>
                         <div>
-                            <span>Costo aziendale · informativo</span><strong>{expense.payrollEmployerCost != null ? euro(expense.payrollEmployerCost.toString()) : 'Non indicato'}</strong>
+                            <span>{tr('employerCostForInformation')}</span><strong>{expense.payrollEmployerCost != null ? euro(expense.payrollEmployerCost.toString(), locale) : tr('notSpecified')}</strong>
                         </div>
                     </> : null}
                     <div className="expense-detail-description-row">
-                        <span>Descrizione</span>
-                        <strong className="">{expense.description ?? 'Spesa senza descrizione'}</strong>
+                        <span>{tr('description')}</span>
+                        <strong className="">{expense.description ?? tr('expenseWithoutDescription')}</strong>
                     </div>
 
                     {/*<div>*/}
@@ -475,17 +472,17 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div>
-                            <h2>Pagamenti</h2>
-                            <p>{expense.payments.length ? 'Movimenti registrati per questa spesa.' : 'Nessun movimento registrato.'}</p>
+                            <h2>{tr('payments')}</h2>
+                            <p>{expense.payments.length ? tr('transactionsRecordedForThisExpense') : tr('noTransactionsRecorded')}</p>
                         </div>
                         <div className="record-detail-section-heading-actions">
-                            <span className="badge hidden-mobile">{expense.payments.length} record</span>
+                            <span className="badge hidden-mobile">{tr('recordsCount', {count: expense.payments.length})}</span>
                             <button className="btn btn-lg btn-primary expense-payment-add-desktop" type="button"
                                     data-expense-detail-payment-id={expense.id}>
-                                <span className="btn-icon" aria-hidden="true">€</span> Aggiungi pagamento
+                                <span className="btn-icon" aria-hidden="true">€</span> {tr('addPayment')}
                             </button>
                             <button className="btn btn-lg btn-circle btn-primary expense-payment-add-mobile" type="button"
-                                    data-expense-detail-payment-id={expense.id} aria-label="Aggiungi pagamento" title="Aggiungi pagamento">
+                                    data-expense-detail-payment-id={expense.id} aria-label={tr('addPayment')} title={tr('addPayment')}>
                                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>
                             </button>
                         </div>
@@ -494,53 +491,52 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                         {expense.payments.map(payment => <article className="payment-row payment-summary-row"
                                                                   key={payment.id}>
                             <div className="payment-summary-primary">
-                                <span className="payment-summary-kicker">Pagamento effettuato</span>
-                                <strong className="payment-summary-amount">{euro(payment.amount.toString())}</strong>
+                                <span className="payment-summary-kicker">{tr('paymentMade')}</span>
+                                <strong className="payment-summary-amount">{euro(payment.amount.toString(), locale)}</strong>
                             </div>
                             <div className="payment-summary-date">
-                                <span>Data pagamento</span>
+                                <span>{tr('paymentDate')}</span>
                                 <strong>{dateLabel(payment.paymentDate)}</strong>
                             </div>
                             <div className="payment-summary-meta">
                                 <div>
-                                    <span>Metodo</span>
+                                    <span>{tr('method')}</span>
                                     <strong>{payment.paymentMethod.icon ?? '•'} {payment.paymentMethod.name}</strong>
                                 </div>
                                 <div>
-                                    <span>Banca</span>
-                                    <strong>{payment.bank ? `${payment.bank.icon ?? '•'} ${payment.bank.name}` : 'Non impostata'}</strong>
+                                    <span>{tr('bank')}</span>
+                                    <strong>{payment.bank ? `${payment.bank.icon ?? '•'} ${payment.bank.name}` : tr('notSet')}</strong>
                                 </div>
                             </div>
                             <div className="payment-row-actions">
                                 <button className="btn btn-lg btn-default" type="button"
                                         data-expense-id={expense.id}
                                         data-expense-detail-payment-edit-id={payment.id}>
-                                    <span className="btn-icon">✎</span> Modifica
+                                    <span className="btn-icon">✎</span> {tr('edit')}
                                 </button>
                                 <DeleteActionButton
                                     action={`/api/expenses/${expense.id}/payments/${payment.id}`}
-                                    confirmMessage="Eliminare questo pagamento?"
-                                    ariaLabel={`Elimina pagamento di ${euro(payment.amount.toString())}`}
+                                    confirmMessage={tr('deleteThisPayment')}
+                                    ariaLabel={tr('deletePaymentOf', {v0: euro(payment.amount.toString(), locale)})}
                                     className="btn btn-lg btn-danger"
-                                ><span className="btn-icon">🗑️</span> Elimina</DeleteActionButton>
+                                ><span className="btn-icon">🗑️</span> {tr('delete')}</DeleteActionButton>
                             </div>
                         </article>)}
-                    </div> : <div className="record-empty-state">Nessun pagamento registrato.</div>}
+                    </div> : <div className="record-empty-state">{tr('noPaymentsRecorded')}</div>}
 
                 </section>
 
                 {expense.notes?.trim() ? <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div className="flex-grow">
-                            <div className="info-title-row"><h2>Altre Informazioni</h2><InfoHint compactOnly
-                                                                                                 title="Altre Informazioni">Altri
-                                dati della spesa.</InfoHint></div>
-                            <p className="muted info-hint-desktop-text">Altri dati della spesa.</p>
+                            <div className="info-title-row"><h2>{tr('otherInformation')}</h2><InfoHint compactOnly
+                                                                                                 title={tr('otherInformation')}>{tr('otherExpenseDetails')}</InfoHint></div>
+                            <p className="muted info-hint-desktop-text">{tr('otherExpenseDetails')}</p>
                         </div>
                     </div>
                     <div className="">
                         <div className="record-detail-item record-detail-item-wide">
-                            <span>Note</span>
+                            <span>{tr('notes')}</span>
                             <strong className="displayed-notes">{expense.notes}</strong>
                         </div>
                     </div>
@@ -549,14 +545,14 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div>
-                            <h2>Allegati</h2>
-                            <p>{expense.attachments.length ? 'Documenti associati alla spesa.' : 'Nessun documento caricato.'}</p>
+                            <h2>{tr('attachments')}</h2>
+                            <p>{expense.attachments.length ? tr('documentsLinkedToTheExpense') : tr('noDocumentsUploaded')}</p>
                         </div>
                         <div className="record-detail-section-heading-actions">
                             <span className="badge">{expense.attachments.length}</span>
                             <button className="btn btn-lg btn-default" type="button"
                                     data-expense-detail-attachments-id={expense.id}>
-                                <span className="btn-icon">✎</span> Modifica
+                                <span className="btn-icon">✎</span> {tr('edit')}
                             </button>
                         </div>
                     </div>
@@ -567,10 +563,10 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                             <span>📎</span>
                             <strong>{attachment.originalName}</strong>
                             <span
-                                className={`record-attachment-type record-attachment-type-${attachment.type.toLowerCase().replace('_', '-')}`}>{attachment.type === 'INVOICE' ? 'Fattura' : attachment.type === 'PAYMENT_RECEIPT' ? 'Ricevuta pagamento' : 'Documento'}</span>
+                                className={`record-attachment-type record-attachment-type-${attachment.type.toLowerCase().replace('_', '-')}`}>{attachment.type === 'INVOICE' ? tr('invoice') : attachment.type === 'PAYMENT_RECEIPT' ? tr('paymentReceipt') : tr('document')}</span>
                             <small>{attachment.sizeBytes ? `${Math.round(attachment.sizeBytes / 1024)} KB` : ''}</small>
                         </a>)}
-                    </div> : <div className="record-empty-state">Nessun allegato caricato.</div>}
+                    </div> : <div className="record-empty-state">{tr('noAttachmentsUploaded')}</div>}
                 </section>
 
                 {/*<section className="record-detail-section record-detail-section-actions">*/}

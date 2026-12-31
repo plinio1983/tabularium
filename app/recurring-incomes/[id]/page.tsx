@@ -1,3 +1,4 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import {weekdayLabel} from '@/lib/recurring-cadence';
@@ -17,22 +18,23 @@ import DetailBackButton from '@/components/DetailBackButton';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import IncomesList from '@/components/IncomesList';
 
-const cadenceLabels: Record<string, string> = {
-    WEEKLY: 'Settimanale', MONTHLY: 'Ogni mese', EVERY_2_MONTHS: 'Ogni 2 mesi', EVERY_3_MONTHS: 'Ogni 3 mesi',
-    EVERY_6_MONTHS: 'Ogni 6 mesi', YEARLY: 'Annuale', EVERY_2_YEARS: 'Ogni 2 anni'
-};
-const billingLabels: Record<string, string> = {
-    SAME_MONTH: 'Stesso mese', NEXT_MONTH: 'Mese successivo', CUSTOM_MONTH: 'Mese impostato'
-};
-const months = ['', 'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-function dateLabel(value: Date) {
-    return new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(value);
-}
-
 export default async function RecurringIncomeDetailPage({params, searchParams}: {
     params: Promise<{id: string}>;
     searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const cadenceLabels: Record<string, string> = {
+        WEEKLY: tr('weekly'), MONTHLY: tr('monthly'), EVERY_2_MONTHS: tr('every2Months'), EVERY_3_MONTHS: tr('every3Months'),
+        EVERY_6_MONTHS: tr('every6Months'), YEARLY: tr('yearly'), EVERY_2_YEARS: tr('every2Years')
+    };
+    const billingLabels: Record<string, string> = {
+        SAME_MONTH: tr('sameMonth'), NEXT_MONTH: tr('nextMonth'), CUSTOM_MONTH: tr('specifiedMonth')
+    };
+    const months = ['', tr('january'), tr('february'), tr('march'), tr('april'), tr('may'), tr('june'), tr('july'), tr('august'), tr('september'), tr('october'), tr('november'), tr('december')];
+    function dateLabel(value: Date) {
+        return new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'}).format(value);
+    }
     const current = await requireWorkspace('/recurring-incomes');
     const id = Number((await params).id);
     if (!Number.isSafeInteger(id) || id <= 0) notFound();
@@ -68,7 +70,7 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
     const editableItem = {...rule, amount: item.amount.toString(), vatRate: item.vatRate.toString()};
     const stateProps = {kind: 'income' as const, id, active: item.isActive, archived: Boolean(item.archivedAt)};
     const cadence = cadenceLabels[item.cadence] ?? item.cadence;
-    const creditDay = item.cadence === 'WEEKLY' ? weekdayLabel(item.creditDay) : item.creditMonth ? `${item.creditDay ?? '-'} ${months[item.creditMonth]}` : item.creditDay ? `Giorno ${item.creditDay}` : '-';
+    const creditDay = item.cadence === 'WEEKLY' ? weekdayLabel(item.creditDay, locale) : item.creditMonth ? `${item.creditDay ?? '-'} ${months[item.creditMonth]}` : item.creditDay ? tr('day', {v0: item.creditDay}) : '-';
     const billing = `${billingLabels[item.billingPeriodMode] ?? item.billingPeriodMode}${item.billingMonth ? ` · ${months[item.billingMonth]}` : ''}`;
     const generatedTotal = generatedIncomes.reduce((sum, income) => sum + Number(income.amount), 0);
     const actions = <>
@@ -76,21 +78,21 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
         <div className="right-side">
             <RecurringStateToggle {...stateProps} returnTo={encodedDetailHref}/>
             <RecurringDetailActionsMenu>
-                <summary className="btn btn-lg btn-default" aria-label="Azioni entrata ricorrente" title="Azioni entrata ricorrente">
+                <summary className="btn btn-lg btn-default" aria-label={tr('recurringIncomeActions')} title={tr('recurringIncomeActions')}>
                     <span className="btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
                 </summary>
                 <div className="recurring-detail-actions-panel">
-                    <button className="btn btn-lg btn-option" type="button" data-recurring-income-edit-id={id}><span className="btn-icon">✎</span> Modifica</button>
+                    <button className="btn btn-lg btn-option" type="button" data-recurring-income-edit-id={id}><span className="btn-icon">✎</span> {tr('edit')}</button>
                     <DeleteActionButton action={`/api/recurring-incomes/${id}?returnTo=${encodeURIComponent(returnTo)}`}
-                        confirmMessage="Confermi la rimozione dell’entrata ricorrente? L’operazione non può essere annullata. Le entrate già generate saranno mantenute."
-                        className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                        confirmMessage={tr('removeThisRecurringIncomeThisActionCannot')}
+                        className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                 </div>
             </RecurringDetailActionsMenu>
             <div className="recurring-detail-actions-inline">
-                <button className="btn btn-lg btn-default" type="button" data-recurring-income-edit-id={id}><span className="btn-icon">✎</span> Modifica</button>
+                <button className="btn btn-lg btn-default" type="button" data-recurring-income-edit-id={id}><span className="btn-icon">✎</span> {tr('edit')}</button>
                     <DeleteActionButton action={`/api/recurring-incomes/${id}?returnTo=${encodeURIComponent(returnTo)}`}
-                        confirmMessage="Confermi la rimozione dell’entrata ricorrente? L’operazione non può essere annullata. Le entrate già generate saranno mantenute."
-                        className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                        confirmMessage={tr('removeThisRecurringIncomeThisActionCannot')}
+                        className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
             </div>
         </div>
     </>;
@@ -98,62 +100,62 @@ export default async function RecurringIncomeDetailPage({params, searchParams}: 
         <RecurringIncomeEditModal items={[editableItem]} channels={channels} customers={customers} methods={methods} banks={banks}>
             <div className="grid record-detail-page recurring-record-detail-page recurring-income-detail-page">
                 <ActionFeedbackBanner searchParams={query}
-                    savedMessages={{updated: 'Entrata ricorrente aggiornata.', activated: 'Ricorrenza attivata.', deactivated: 'Ricorrenza disattivata.'}}
-                    errorMessages={{invalid_state: 'Impossibile cambiare stato: aggiorna la data di fine delle ricorrenze scadute prima di riattivarle.', invalid: 'Controlla i dati inseriti.'}}/>
+                    savedMessages={{updated: tr('recurringIncomeUpdated'), activated: tr('recurrenceEnabled'), deactivated: tr('recurrenceDisabled')}}
+                    errorMessages={{invalid_state: tr('unableToChangeStatusUpdateExpiredEnd'), invalid: tr('checkTheDetailsEntered')}}/>
                 <div className="record-detail-shell">
                     <article className="record-detail-document recurring-detail-document">
                     <div className="record-detail-action-row hidden-sm-up">{actions}</div>
-                <MobileRecordViews kind="income" title="Entrate generate" linkLabel="Visualizza entrate generate" count={generatedIncomes.length} summary={<>
+                <MobileRecordViews kind="income" title={tr('generatedIncome')} linkLabel={tr('viewGeneratedIncome')} count={generatedIncomes.length} summary={<>
                         <div className="record-detail-action-row hidden-sm-down">{actions}</div>
                         <section className="record-detail-hero">
                             <div className="record-detail-title-block">
-                                <p className="record-detail-kicker"><span>Entrata ricorrente #{id}</span></p>
+                                <p className="record-detail-kicker"><span>{tr('recurringIncome2')}{id}</span></p>
                                 <p className="record-detail-kicker"><RecurringDetailState {...stateProps} variant="badge"/></p>
                                 <h1>{customer?.businessName ?? item.description}</h1>
                                 <div className="record-detail-meta-line"><span>{salesChannel.name}</span><span className="recurring-income-description">{item.description}</span></div>
                             </div>
                             <aside className="record-detail-amount-panel">
-                                <div className="record-detail-amount-panel-header-row"><span className="record-detail-amount-panel-header">Importo ricorrente</span></div>
-                                <strong>{euro(item.amount.toString())}</strong>
+                                <div className="record-detail-amount-panel-header-row"><span className="record-detail-amount-panel-header">{tr('recurringAmount')}</span></div>
+                                <strong>{euro(item.amount.toString(), locale)}</strong>
                                 <div className="record-detail-badge-row"><RecurringDetailState {...stateProps} variant="summary"/><span className="badge">{cadence}</span></div>
                             </aside>
                         </section>
                         <section className="record-detail-status-strip income-detail-overview">
-                            <div><span>Cadenza</span><strong>{cadence}</strong></div>
-                            <div><span>Giorno incasso</span><strong>{creditDay}</strong></div>
-                            <div><span>Fatturazione</span><strong>{billing}</strong></div>
-                            <div><span>Incasso</span><strong>{item.isAutomaticCredit ? 'Automatico' : 'Manuale'}</strong></div>
+                            <div><span>{tr('frequency')}</span><strong>{cadence}</strong></div>
+                            <div><span>{tr('collectionDay')}</span><strong>{creditDay}</strong></div>
+                            <div><span>{tr('invoicing')}</span><strong>{billing}</strong></div>
+                            <div><span>{tr('collection')}</span><strong>{item.isAutomaticCredit ? tr('automatic') : tr('manual')}</strong></div>
                         </section>
                         <RecurringDetailState {...stateProps} variant="progress"/>
                         <section className="record-detail-section">
-                            <div className="record-detail-section-heading"><div><div className="info-title-row"><h2>Dati ricorrenza</h2><InfoHint compactOnly title="Dati ricorrenza">Dati e impostazioni della regola.</InfoHint></div><p className="muted info-hint-desktop-text">Dati e impostazioni della regola.</p></div></div>
+                            <div className="record-detail-section-heading"><div><div className="info-title-row"><h2>{tr('recurrenceDetails')}</h2><InfoHint compactOnly title={tr('recurrenceDetails')}>{tr('ruleDetailsAndSettings')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('ruleDetailsAndSettings')}</p></div></div>
                             <div className="record-detail-status-strip recurring-income-data">
-                                <div><span>Descrizione</span><strong>{item.description}</strong></div>
-                                <div><span>Cliente</span><strong>{customer?.businessName ?? '-'}</strong></div>
-                                <div><span>Canale di vendita</span><strong>{salesChannel.name}</strong></div>
-                                <div><span>Categoria</span><strong>{incomeCategory.name}</strong></div>
-                                <div><span>Data inizio</span><strong>{dateLabel(item.startDate)}</strong></div>
-                                <div><span>Data di fine</span><strong>{item.endDate ? dateLabel(item.endDate) : 'Senza scadenza'}</strong></div>
-                                <div><span>Stato</span><RecurringDetailState {...stateProps} variant="text"/></div>
-                                <div><span>Fiscale</span><strong>{item.isFiscal ? '✓ Si' : '× No'}</strong></div>
-                                <div><span>IVA</span><strong>{item.vatRate.toString()}%</strong></div>
+                                <div><span>{tr('description')}</span><strong>{item.description}</strong></div>
+                                <div><span>{tr('customer')}</span><strong>{customer?.businessName ?? '-'}</strong></div>
+                                <div><span>{tr('salesChannel2')}</span><strong>{salesChannel.name}</strong></div>
+                                <div><span>{tr('category')}</span><strong>{incomeCategory.name}</strong></div>
+                                <div><span>{tr('startDate')}</span><strong>{dateLabel(item.startDate)}</strong></div>
+                                <div><span>{tr('endDate')}</span><strong>{item.endDate ? dateLabel(item.endDate) : tr('noEndDate')}</strong></div>
+                                <div><span>{tr('status')}</span><RecurringDetailState {...stateProps} variant="text"/></div>
+                                <div><span>{tr('taxRelated')}</span><strong>{item.isFiscal ? '✓ ' + tr('yes') : tr('no2')}</strong></div>
+                                <div><span>{tr('vat')}</span><strong>{item.vatRate.toString()}%</strong></div>
                             </div>
                         </section>
                         <section className="record-detail-section">
-                            <div className="record-detail-section-heading"><div><div className="info-title-row"><h2>Regola di incasso</h2><InfoHint compactOnly title="Regola di incasso">Metodo e banca configurati per la ricorrenza.</InfoHint></div><p className="muted info-hint-desktop-text">Metodo e banca configurati per la ricorrenza.</p></div></div>
+                            <div className="record-detail-section-heading"><div><div className="info-title-row"><h2>{tr('collectionRule')}</h2><InfoHint compactOnly title={tr('collectionRule')}>{tr('methodAndBankForThisRecurrence')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('methodAndBankForThisRecurrence')}</p></div></div>
                             <div className="record-detail-status-strip recurring-income-data">
-                                <div><span>Metodo di incasso</span><strong>{paymentMethod?.name ?? '-'}</strong></div>
-                                <div><span>Banca</span><strong>{bank?.name ?? '-'}</strong></div>
-                                <div><span>Incasso automatico</span><strong>{item.isAutomaticCredit ? '✓ Si' : '× No'}</strong></div>
-                                <div><span>Giorno incasso</span><strong>{creditDay}</strong></div>
+                                <div><span>{tr('collectionMethod')}</span><strong>{paymentMethod?.name ?? '-'}</strong></div>
+                                <div><span>{tr('bank')}</span><strong>{bank?.name ?? '-'}</strong></div>
+                                <div><span>{tr('automaticCollection')}</span><strong>{item.isAutomaticCredit ? '✓ ' + tr('yes') : tr('no2')}</strong></div>
+                                <div><span>{tr('collectionDay')}</span><strong>{creditDay}</strong></div>
                             </div>
                         </section>
-                        <section className="record-detail-section"><div className="record-detail-item record-detail-item-wide"><span>Note</span><strong className="displayed-notes">{item.notes ?? '-'}</strong></div></section>
+                        <section className="record-detail-section"><div className="record-detail-item record-detail-item-wide"><span>{tr('notes')}</span><strong className="displayed-notes">{item.notes ?? '-'}</strong></div></section>
                         </>}>
                 <section className="record-detail-section record-list-card record-list-grid recurring-generated-list">
-                            <div className="record-detail-section-heading mobile-record-list-header"><div><div className="info-title-row"><h2>Entrate generate</h2><InfoHint compactOnly title="Entrate generate">Ultime entrate create da questa regola ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Ultime entrate create da questa regola ricorrente.</p></div><span className="badge">{generatedIncomes.length} record · {euro(generatedTotal)}</span>
+                            <div className="record-detail-section-heading mobile-record-list-header"><div><div className="info-title-row"><h2>{tr('generatedIncome')}</h2><InfoHint compactOnly title={tr('generatedIncome')}>{tr('latestIncomeGeneratedByThisRule')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('latestIncomeGeneratedByThisRule')}</p></div><span className="badge">{generatedIncomes.length} {tr('records')} {euro(generatedTotal, locale)}</span>
                         <MobileRecordCloseButton/></div>
-                            <IncomesList incomes={generatedIncomes} returnTo={encodeURIComponent(`${detailHref}&mobileList=1`)} banks={banks} paymentMethods={methods} salesChannels={channels} customers={customers} timeZone={current.company.timeZone} emptyMessage="Nessuna entrata generata da questa ricorrenza."/>
+                            <IncomesList incomes={generatedIncomes} returnTo={encodeURIComponent(`${detailHref}&mobileList=1`)} banks={banks} paymentMethods={methods} salesChannels={channels} customers={customers} timeZone={current.company.timeZone} emptyMessage={tr('thisRecurrenceHasNotGeneratedAnyIncome')}/>
                         </section>
                     </MobileRecordViews>
             </article>

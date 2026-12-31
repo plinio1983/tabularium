@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import Link from 'next/link';
 import {linkedListReturnHref} from '@/lib/linked-record-list';
@@ -9,6 +10,7 @@ import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 export default function MobileRecordViews({summary, children, title, count, kind = 'expense', linkLabel, linkedListHref, mobileListAction}: {
   summary: ReactNode; children: ReactNode; title: string; count: number; kind?: 'expense' | 'income' | 'company'; linkLabel?: string; linkedListHref?: string; mobileListAction?: ReactNode;
 }) {
+  const tr = useTranslations('records');
   const pathname = usePathname();
   const params = useSearchParams();
   const open = !linkedListHref && params.get('mobileList') === '1';
@@ -56,7 +58,7 @@ export default function MobileRecordViews({summary, children, title, count, kind
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); showList();
         }}>
-        <span>{linkLabel ?? `Visualizza ${kind === 'income' ? 'entrate' : 'spese'}`} · {count}</span><strong aria-hidden="true">→</strong>
+        <span>{linkLabel ?? tr('view', {v0: kind === 'income' ? tr('income6') : tr('expenses2')})} · {count}</span><strong aria-hidden="true">→</strong>
       </Link>
       {mobile && mobileListAction}
     </div>
@@ -69,6 +71,7 @@ export default function MobileRecordViews({summary, children, title, count, kind
 }
 
 export function MobileRecordCloseButton() {
+  const tr = useTranslations('records');
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -81,7 +84,7 @@ export function MobileRecordCloseButton() {
     window.history.replaceState(null, '', `${pathname}${next.size ? `?${next}` : ''}`);
   }
   return <button type="button" className="btn btn-neutral btn-icon-only modal-close-button mobile-record-close"
-    aria-label={company ? 'Torna ai dati azienda' : origin === '/incomes/cash-register' ? 'Chiudi lista e torna al registratore di cassa' : origin ? "Chiudi lista e torna al dettaglio" : "Chiudi lista e torna al riepilogo"} data-page-transition-back={origin || undefined} onClick={closeList}>
+    aria-label={company ? tr('backToCompanyDetails') : origin === '/incomes/cash-register' ? tr('closeListAndReturnToCashRegister') : origin ? tr('closeListAndReturnToDetails') : tr('closeListAndReturnToSummary')} data-page-transition-back={origin || undefined} onClick={closeList}>
     <span className="btn-icon">×</span>
   </button>;
 }

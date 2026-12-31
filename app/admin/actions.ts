@@ -1,5 +1,8 @@
 'use server';
 
+import {authTranslator} from '@/i18n/auth';
+import {preferredLanguage} from '@/i18n/preference';
+import {resolveLanguage} from '@/i18n/config';
 import {loginDestination, type SessionArea} from '@/lib/session-area';
 import {workspaceLanding} from '@/lib/workspace-access';
 import { redirect } from 'next/navigation';
@@ -45,6 +48,7 @@ export async function setupFirstAdminAction(formData: FormData) {
       email,
       name,
       isSystemAdmin: true,
+      language: await preferredLanguage(),
       emailVerifiedAt: new Date(),
       passwordHash: hashPassword(password)
     }
@@ -101,7 +105,9 @@ export async function registerAction(formData: FormData) {
   const email = normalizeEmail(value(formData, 'email'));
   const password = value(formData, 'password');
   const name = value(formData, 'name') || null;
-  const workspaceName = value(formData, 'workspaceName') || (name ? `Workspace di ${name}` : 'Il mio workspace');
+  const language = await preferredLanguage();
+  const t = await authTranslator(language);
+  const workspaceName = value(formData, 'workspaceName') || (name ? t('personalWorkspace', {name}) : t('myWorkspace'));
   const throttle = await checkAuthRateLimit(email);
   if (!throttle.allowed) redirect('/register?error=rate_limited');
 
@@ -120,6 +126,7 @@ export async function registerAction(formData: FormData) {
     data: {
       email,
       name,
+      language,
       passwordHash: hashPassword(password)
     }
   });
@@ -178,7 +185,9 @@ export async function systemCreateUserAction(formData: FormData) {
   const email = normalizeEmail(value(formData, 'email'));
   const password = value(formData, 'password');
   const name = value(formData, 'name') || null;
-  const workspaceName = value(formData, 'workspaceName') || (name ? `Workspace di ${name}` : 'Workspace utente');
+  const language = resolveLanguage(value(formData, 'language'));
+  const t = await authTranslator(language);
+  const workspaceName = value(formData, 'workspaceName') || (name ? t('personalWorkspace', {name}) : t('userWorkspace'));
   const isSystemAdmin = value(formData, 'isSystemAdmin') === 'on';
 
   if (!email || !email.includes('@') || password.length < 10) {
@@ -193,6 +202,7 @@ export async function systemCreateUserAction(formData: FormData) {
       email,
       name,
       isSystemAdmin,
+      language,
       passwordHash: hashPassword(password)
     }
   });

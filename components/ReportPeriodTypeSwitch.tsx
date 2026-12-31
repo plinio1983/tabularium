@@ -1,12 +1,14 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import Link from 'next/link';
 import {useEffect, useRef, useState} from 'react';
 import {useRouter} from 'next/navigation';
 
 type Option = {value: string; label: string; mobileLabel?: string; href: string};
 
-export default function ReportPeriodTypeSwitch({value, options, ariaLabel = 'Tipo di periodo', className = 'report-period-type-toggle'}: {value: string; options: Option[]; ariaLabel?: string; className?: string}) {
+export default function ReportPeriodTypeSwitch({value, options, ariaLabel, className = 'report-period-type-toggle'}: {value: string; options: Option[]; ariaLabel?: string; className?: string}) {
+    const t = useTranslations('analytics');
     const router = useRouter();
     const [selected, setSelected] = useState(value);
     const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -15,7 +17,7 @@ export default function ReportPeriodTypeSwitch({value, options, ariaLabel = 'Tip
         if (pending.current) clearTimeout(pending.current);
     }, []);
 
-    return <div className={`trend-mode-toggle report-sliding-toggle ${className}`.trim()} role="group" aria-label={ariaLabel}>
+    return <div className={`trend-mode-toggle report-sliding-toggle ${className}`.trim()} role="group" aria-label={ariaLabel ?? t('periodType')}>
         {options.map(option => <Link key={option.value} scroll={false} href={option.href}
             className={`btn-lg trend-mode-button${selected === option.value ? ' is-active' : ''}`}
             aria-current={selected === option.value ? 'page' : undefined}

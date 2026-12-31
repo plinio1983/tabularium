@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {Fragment, useSyncExternalStore, type ReactNode} from 'react';
 
 function subscribe(onChange: () => void) {
@@ -13,9 +14,10 @@ function viewport(): 'mobile' | 'desktop' {
 
 /** Do not display an incorrect viewport list while the page is hydrating. */
 export default function ResponsiveIncomeList({desktop, mobile}: {desktop: ReactNode; mobile: ReactNode}) {
+  const tr = useTranslations('records');
   const currentViewport = useSyncExternalStore(subscribe, viewport, (): null => null);
-  if (currentViewport === null) return <div className="stable-list-placeholder" role="status" aria-busy="true" aria-label="Caricamento lista entrate">
-    <span className="sr-only">Caricamento lista entrate…</span>
+  if (currentViewport === null) return <div className="stable-list-placeholder" role="status" aria-busy="true" aria-label={tr('loadingIncomeList')}>
+    <span className="sr-only">{tr('loadingIncomeList2')}</span>
     <span aria-hidden="true"/><span aria-hidden="true"/><span aria-hidden="true"/>
   </div>;
   return <Fragment key={currentViewport}>{currentViewport === 'mobile' ? mobile : desktop}</Fragment>;

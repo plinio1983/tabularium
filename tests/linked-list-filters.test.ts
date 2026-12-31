@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,6 +14,8 @@ function load(file: string, navigation: string[]) {
   runInNewContext(ts.transpileModule(readFileSync(new URL(`../components/${file}.tsx`, import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
     exports,
     require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
+      if (name === 'next-intl/server') return testServerIntl;
       if (name === 'react') return {useId: () => 'filters', useState: (value: any) => [value, () => {}]};
       if (name === 'next/navigation') return {useRouter: () => ({push: (href: string) => navigation.push(href)})};
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};

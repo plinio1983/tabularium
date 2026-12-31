@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ const require = createRequire(import.meta.url);
 const nodes = (tree: any): any[] => Array.isArray(tree) ? tree.flatMap(nodes) : tree?.props ? [tree, ...nodes(tree.props.children)] : [];
 const exports: any = {};
 runInNewContext(ts.transpileModule(readFileSync('components/RecurringScheduleChoices.tsx', 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
-  exports, require: (id: string) => id.endsWith('FormControls') ? {FormField: 'Field'} : id.endsWith('recurring-cadence') ? cadence : require(id),
+  exports, require: (id: string) => id === 'next-intl' ? testIntl : id === 'next-intl/server' ? testServerIntl : id.endsWith('FormControls') ? {FormField: 'Field'} : id.endsWith('recurring-cadence') ? cadence : require(id),
 });
 test('cadence buttons preserve all stored values and indicate the selected option', () => {
   let selected = 'MONTHLY';

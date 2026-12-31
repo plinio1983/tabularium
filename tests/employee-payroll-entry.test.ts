@@ -1,3 +1,5 @@
+import * as recordStatus from '../i18n/record-status';
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,6 +14,8 @@ function render(name: string, props: Record<string, unknown>) {
     compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
   runInNewContext(code, {exports, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
+    if (name === '@/i18n/record-status') return recordStatus;
     if (name === 'react') return {useState: (initial: any) => [typeof initial === 'function' ? initial() : initial, () => undefined], useEffect() {}, useId: () => 'payroll'};
     if (name === 'next/navigation') return {useRouter: () => ({refresh() {}})};
     if (name === 'react/jsx-runtime') return require(name);
@@ -40,7 +44,7 @@ test('employee payroll creation bypasses type choice and starts its form at step
   assert.equal(form.props.mobileStepOffset, 0);
   assert.equal(form.props.onBackToType, undefined);
   assert.equal(form.props.hideTypeChoice, true);
-  assert.equal(nodes(tree).some(node => node.type === './ExpenseTypeStep'), false);
+  assert.equal(nodes(tree).some(node => node.type === './EntryTypeStep'), false);
 });
 
 test('normal expense creation retains its type choice and original step numbering', () => {

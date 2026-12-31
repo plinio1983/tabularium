@@ -1,7 +1,9 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from "react";
 import {createPortal} from "react-dom";
+import type {IncomeSelection} from './IncomeTypeChoice';
 import IncomeCreationSwitcher from '@/components/IncomeCreationSwitcher';
 import { flashParamNames } from '@/lib/flash';
 
@@ -20,15 +22,18 @@ export default function NewIncomePanel({ initialOpen = false, initialType = 'sin
   customers: CustomerOption[];
   initialCustomerId?: number;
 }) {
+  const tr = useTranslations('records');
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const [creationType, setCreationType] = useState<'single' | 'recurring'>(initialType);
+  const [creationType, setCreationType] = useState<IncomeSelection>(initialType);
   const [creationKey, setCreationKey] = useState(0);
   const [returnAction, setReturnAction] = useState('/api/incomes');
-  const modalCopy = creationType === 'recurring'
-    ? { title: 'Nuova entrata ricorrente', description: 'Configura una nuova entrata ricorrente.' }
-    : { title: 'Nuova entrata singola', description: 'Inserisci una nuova entrata singola.' };
+  const modalCopy = creationType === 'counter'
+    ? { title: tr('counterSale'), description: tr('enterReceipts') }
+    : creationType === 'recurring'
+    ? { title: tr('newRecurringIncome'), description: tr('setUpNewRecurringIncome') }
+    : { title: tr('newOneOffIncome'), description: tr('enterNewOneOffIncome') };
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -58,11 +63,11 @@ export default function NewIncomePanel({ initialOpen = false, initialType = 'sin
     <div className="grid">
       {showToolbar ? <div className="toolbar-card">
         <div>
-          <h2>Entrate</h2>
-          <p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
+          <h2>{tr('income4')}</h2>
+          <p className="muted">{tr('manageTaxableAndNonTaxableIncome')}</p>
         </div>
         <button className="btn btn-lg btn-primary income-add-btn" type="button" data-income-new>
-          <span className="btn-icon btn-icon-add">＋</span>Inserisci entrata
+          <span className="btn-icon btn-icon-add">＋</span>{tr('enterIncome')}
         </button>
       </div> : null}
 
@@ -73,9 +78,9 @@ export default function NewIncomePanel({ initialOpen = false, initialType = 'sin
               <h3>{modalCopy.title}</h3>
               <p className="muted">{modalCopy.description}</p>
             </div>
-            <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
+            <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
           </div>
-          <IncomeCreationSwitcher key={creationKey} initialType={creationType} onTypeChange={setCreationType} initialIncome={initialCustomerId ? { customerId: initialCustomerId } : undefined} incomeAction={returnAction} recurringAction={returnAction.replace('/api/incomes', '/api/recurring-incomes')} onCancel={() => setIsOpen(false)} banks={banks} paymentMethods={paymentMethods} salesChannels={salesChannels} customers={customers} />
+          <IncomeCreationSwitcher key={creationKey} initialType={creationType === 'counter' ? 'single' : creationType} onTypeChange={setCreationType} initialIncome={initialCustomerId ? { customerId: initialCustomerId } : undefined} incomeAction={returnAction} recurringAction={returnAction.replace('/api/incomes', '/api/recurring-incomes')} onCancel={() => setIsOpen(false)} banks={banks} paymentMethods={paymentMethods} salesChannels={salesChannels} customers={customers} />
         </div>
       </div>, document.body) : null}
     </div>

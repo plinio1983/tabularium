@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useLayoutEffect, useState} from 'react';
 import FloatingFeedback from '@/components/FloatingFeedback';
 import ReceiptBulkEditModal from '@/components/ReceiptBulkEditModal';
@@ -7,6 +8,7 @@ import CashRegisterReceiptDetailModal from '@/components/CashRegisterReceiptDeta
 import CashRegisterReceiptEditModal from '@/components/CashRegisterReceiptEditModal';
 
 export default function IncomeReceiptSelectionController({returnTo, receiptsOnly = false}: {returnTo: string; receiptsOnly?: boolean}) {
+  const tr = useTranslations('records');
   const [view, setView] = useState<{id: number; mode: 'detail' | 'edit'} | {mode: 'bulk'; ids: number[]} | {mode: 'saved'; count: number} | null>(null);
   useLayoutEffect(() => {
     const inputs = () => Array.from(document.querySelectorAll<HTMLInputElement>('input[name="ids"][form="incomeBulkForm"], input[name="ids"][form="cashRegisterReceiptBulkForm"]'));
@@ -33,8 +35,8 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
       document.querySelectorAll<HTMLInputElement>('.bulk-select-all[data-bulk-target="incomeBulkForm"], .bulk-select-all[data-bulk-target="cashRegisterReceiptBulkForm"]').forEach(input => {
         if (input.dataset.incomeListHeader !== undefined) {
           input.dataset.bulkTarget = showReceipts ? 'cashRegisterReceiptBulkForm' : 'incomeBulkForm';
-          input.setAttribute('aria-label', showReceipts ? 'Seleziona tutti gli scontrini'
-            : hasReceipts && !incomeSelected ? 'Seleziona tutti gli ordini o gli scontrini' : 'Seleziona tutti gli ordini');
+          input.setAttribute('aria-label', showReceipts ? tr('selectAllReceipts')
+            : hasReceipts && !incomeSelected ? tr('selectAllOrdersOrReceipts') : tr('selectAllOrders'));
         }
         input.disabled = input.dataset.bulkTarget === 'incomeBulkForm' ? !hasOrders || receiptSelected : !hasReceipts || incomeSelected;
       });
@@ -101,7 +103,7 @@ export default function IncomeReceiptSelectionController({returnTo, receiptsOnly
     return () => window.clearTimeout(timeout);
   }, [view]);
   if (!view) return null;
-  if (view.mode === 'saved') return <FloatingFeedback onClose={() => setView(null)}>{view.count === 1 ? '1 scontrino aggiornato.' : view.count + ' scontrini aggiornati.'}</FloatingFeedback>;
+  if (view.mode === 'saved') return <FloatingFeedback onClose={() => setView(null)}>{view.count === 1 ? tr('label1ReceiptUpdated') : view.count + tr('receiptsUpdated')}</FloatingFeedback>;
   if (view.mode === 'bulk') return <ReceiptBulkEditModal ids={view.ids} onClose={() => setView(null)}
     onSaved={count => setView({mode: 'saved', count})}/>;
   return view.mode === 'edit'

@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -19,6 +20,8 @@ test('new recurring expense opens its complete form outside the hidden mobile to
   runInNewContext(code, {exports, URL, window: {location: {href: 'https://example.test/recurring-expenses'}}, document: {
     body, addEventListener: (name: string, handler: Function) => listeners.set(name, handler), removeEventListener() {}
   }, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {useState(initial: unknown) {const i = index++; if (!(i in states)) states[i] = initial; return [states[i], (value: unknown) => {states[i] = value;}];}, useEffect(fn: Function) {fn();}};
     if (name === 'react-dom') return {createPortal(tree: any, target: unknown) {portals.push({tree, target}); return tree;}};
     if (name.endsWith('RecurringExpenseForm')) return {default: 'RecurringExpenseForm'};

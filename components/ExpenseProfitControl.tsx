@@ -1,11 +1,13 @@
+import {useTranslations} from 'next-intl';
 type Props = {checked: boolean; onChange: (value: boolean) => void};
 
 export default function ExpenseProfitControl({checked, onChange}: Props) {
+    const tr = useTranslations('records');
     return <div className="form-fiscal-control-wrap">
         <label className="switch-toggle-field switch-inline wide expense-profit-control">
             <span className="app-form-field-label switch-toggle-field-label">
                 <span className="app-form-field-icon" aria-hidden="true">%</span>
-                <span>Incide sull’utile fiscale</span>
+                <span>{tr('affectsTaxableProfit')}</span>
             </span>
             <input type="hidden" name="affectsFiscalProfit" value={String(checked)}/>
             <span className="switch">

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {testServerIntl} from './intl';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -32,7 +33,7 @@ function route(file: string, db: Record<string, unknown>, denied = false, extra:
     ...extra,
   };
   const exports: Record<string, (...args: any[]) => Promise<Response>> = {};
-  runInNewContext(compiled, {exports, require: (name: string) => mocks[name] ?? require(name), URL, Response, Error, Uint8Array, File});
+  runInNewContext(compiled, {exports, require: (name: string) => name === 'next-intl/server' ? testServerIntl : mocks[name] ?? require(name), URL, Response, Error, Uint8Array, File});
   return exports;
 }
 

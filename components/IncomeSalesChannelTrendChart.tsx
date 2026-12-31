@@ -1,7 +1,8 @@
 "use client";
+import {useTranslations, useLocale} from 'next-intl';
 
 import ExpandableChart, {ChartExpanded, ChartTitle} from './ExpandableChart';
-import {compactEuro, euro, monthName} from '@/lib/money';
+import {shortMonthName, compactEuroFor, euro, monthName} from '@/lib/money';
 import InfoHint from '@/components/InfoHint';
 import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
 import {useContext, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
@@ -22,7 +23,7 @@ type Period = 'year' | 'q1' | 'q2' | 'q3' | 'q4';
 type ComparisonMode = 'index' | 'amount';
 
 const colors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0f766e', '#db2777', '#64748b', '#0891b2', '#9333ea'];
-const money = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+
 
 function rangeHref(from: string, to: string, channel?: string) {
   const params = new URLSearchParams({creditDateFrom: from, creditDateTo: to, view: 'andamento'});
@@ -41,6 +42,9 @@ function ChannelComparisonPlot({buckets, series, channelColors, monthlyBuckets, 
   onHover: (index: number) => void;
   onTogglePin: (index: number) => void;
 }) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
+  const money = new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
   const scrollRef = useRef<HTMLDivElement>(null);
   const expanded = useContext(ChartExpanded);
   const [size, setSize] = useState({width: 0, height: 240});
@@ -81,12 +85,12 @@ function ChannelComparisonPlot({buckets, series, channelColors, monthlyBuckets, 
   return <>
     <svg width="70" height={size.height} aria-hidden="true">
       {ticks.map(tick => <text key={tick} className="income-channel-comparison-axis-label" x="64" y={y(tick) + 4} textAnchor="end">
-        {mode === 'amount' ? compactEuro.format(tick) : tick.toFixed(0)}
+        {mode === 'amount' ? compactEuroFor(locale).format(tick) : tick.toFixed(0)}
       </text>)}
     </svg>
     <div ref={scrollRef} className="income-channel-comparison-scroll">
       <svg className="income-channel-comparison-chart" width={width} height={size.height} role="group"
-           aria-label={mode === 'amount' ? 'Entrate per canale in euro' : 'Andamento per canale, indice base 100'}>
+           aria-label={mode === 'amount' ? t('incomeByChannelInEuros') : t('channelTrendsBaseIndex100')}>
         {ticks.map(tick => <line key={tick} className="income-channel-comparison-grid" x1={0} x2={width} y1={y(tick)} y2={y(tick)}/>)}
         {mode === 'index' && <line className="income-channel-comparison-baseline" x1={0} x2={width} y1={y(100)} y2={y(100)}/>}
         {selectedIndex !== null && <line className="income-channel-comparison-crosshair" x1={x(selectedIndex)} x2={x(selectedIndex)} y1={8} y2={bottom}/>}
@@ -107,7 +111,7 @@ function ChannelComparisonPlot({buckets, series, channelColors, monthlyBuckets, 
           <text className="income-channel-comparison-bucket-label" x={x(index)} y={size.height - 10} textAnchor="middle">{bucket.label}</text>
           {available.has(index) && <rect className="income-channel-comparison-hit" x={step * index} y={0}
             width={step} height={size.height} tabIndex={0} role="button" aria-pressed={selectedIndex === index}
-            aria-label={`Mostra dettaglio ${bucket.label}`} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(index); }}
+            aria-label={t('showDetailsFor', {v0: bucket.label})} onPointerEnter={event => { if (event.pointerType === 'mouse') onHover(index); }}
             onFocus={() => onHover(index)} onClick={() => onTogglePin(index)}
             onKeyDown={event => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -126,6 +130,9 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
   availableYears: number[];
   reportPeriod?: ReportChartPeriod;
 }) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
+  const money = new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
   const [data, setData] = useState(initialData);
   const filter = useChannelFilter(data.channels);
   const filteredChannelIds = filter.selected;
@@ -158,7 +165,10 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
   const today = new Date().toISOString().slice(0, 10);
   const currentYear = Number(today.slice(0, 4));
   const periodBuckets = !reportPeriod && data.year === currentYear ? rawBuckets.filter(bucket => bucket.from <= today) : rawBuckets;
-  const buckets = filterIncomeChannelBuckets(periodBuckets, filteredChannelIds);
+  const selectedBuckets = filterIncomeChannelBuckets(periodBuckets, filteredChannelIds);
+  const buckets = monthlyBuckets ? selectedBuckets.map(bucket => ({
+    ...bucket, label: shortMonthName(bucket.month, locale)
+  })) : selectedBuckets;
   const filteredChannels = filteredChannelIds === null ? data.channels : data.channels.filter(channel => filteredChannelIds.has(channel.id));
   const periodTotal = buckets.reduce((sum, bucket) => sum + bucket.total, 0);
   const periodCount = buckets.reduce((sum, bucket) => sum + bucket.count, 0);
@@ -187,11 +197,11 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
     setError('');
     try {
       const response = await fetch(`/api/incomes/channel-trend?year=${year}`, {cache: 'no-store'});
-      if (!response.ok) throw new Error('Impossibile caricare il grafico.');
+      if (!response.ok) throw new Error(t('unableToLoadChart'));
       const nextData: IncomeChannelTrendData = await response.json();
       setData(nextData);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Impossibile caricare il grafico.');
+      setError(reason instanceof Error ? reason.message : t('unableToLoadChart'));
     } finally {
       setLoading(false);
     }
@@ -212,65 +222,65 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
   }
 
   const comparisonHint = comparisonMode === 'index'
-    ? 'Ogni canale parte da 100 nel primo intervallo con entrate. Un indice di 120 indica una crescita del 20%.'
-    : 'Confronta gli importi in euro dei canali.';
+    ? t('eachChannelStartsAt100In')
+    : t('compareChannelAmountsInEuros');
   const description = !reportPeriod
-    ? 'Confronto mensile degli incassi per data di accredito.'
+    ? t('monthlyComparisonOfCollectionsByCredit')
     : reportPeriod.mode === 'fiscal'
-      ? 'Entrate fiscali per mese di fatturazione.'
-      : 'Entrate per mese di fatturazione, comprese quelle ancora da accreditare.';
+      ? t('taxableSalesByInvoiceMonth')
+      : t('incomeByInvoiceMonthIncludingOutstanding');
 
   return <ExpandableChart chart="channels" enabled={!!reportPeriod} id="incassi" className="income-channel-trend-card sales-channel-report dashboard-anchor-section" aria-labelledby="income-channel-trend-title">
     <div className="income-channel-trend-heading">
       <div>
         <ChartTitle><div className="info-title-row">
-          <h2 id="income-channel-trend-title">Andamento {reportPeriod ? 'delle entrate' : 'degli incassi'} per canale di vendita</h2>
-          <InfoHint compactOnly title="Confronto dei canali di vendita">{description}</InfoHint>
+          <h2 id="income-channel-trend-title">{reportPeriod ? t('incomeChannelTrend') : t('collectionChannelTrend')}</h2>
+          <InfoHint compactOnly title={t('salesChannelComparison')}>{description}</InfoHint>
         </div></ChartTitle>
         <p className="muted info-hint-desktop-text">{description}</p>
       </div>
       <div className="income-channel-trend-controls">
-        <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle" role="group" aria-label="Visualizzazione grafico">
-          <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>Totale</button>
-          <button type="button" className={`trend-mode-button ${view === 'channels' ? 'is-active' : ''}`} aria-pressed={view === 'channels'} onClick={() => setView('channels')}>Per canale</button>
+        <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle" role="group" aria-label={t('chartView')}>
+          <button type="button" className={`trend-mode-button ${view === 'total' ? 'is-active' : ''}`} aria-pressed={view === 'total'} onClick={() => setView('total')}>{t('total')}</button>
+          <button type="button" className={`trend-mode-button ${view === 'channels' ? 'is-active' : ''}`} aria-pressed={view === 'channels'} onClick={() => setView('channels')}>{t('byChannel')}</button>
         </div>
         <ChannelFilterButton filter={filter} disabled={loading}/>
-        {!reportPeriod ? <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle income-channel-period-toggle" role="group" aria-label="Periodo grafico">
-          {([['year', 'Anno'], ['q1', 'Tri 1'], ['q2', 'Tri 2'], ['q3', 'Tri 3'], ['q4', 'Tri 4']] as const).map(([value, label]) =>
+        {!reportPeriod ? <div className="trend-mode-toggle report-sliding-toggle chart-mode-toggle income-channel-period-toggle" role="group" aria-label={t('chartPeriod')}>
+          {([['year', t('year')], ['q1', t('q1')], ['q2', t('q2')], ['q3', t('q3')], ['q4', t('q4')]] as const).map(([value, label]) =>
             <button type="button" key={value} className={`trend-mode-button ${period === value ? 'is-active' : ''}`} aria-pressed={period === value} onClick={() => setPeriod(value)}>{label}</button>)}
         </div> : null}
-        {availableYears.length > 1 ? <select aria-label="Anno del grafico" value={data.year} disabled={loading} onChange={event => void changeYear(Number(event.currentTarget.value))}>
+        {availableYears.length > 1 ? <select aria-label={t('chartYear')} value={data.year} disabled={loading} onChange={event => void changeYear(Number(event.currentTarget.value))}>
           {availableYears.map(year => <option value={year} key={year}>{year}</option>)}
         </select> : null}
       </div>
     </div>
 
     <div className="income-channel-trend-kpis">
-      <div><span>Totale periodo</span><strong>{money.format(periodTotal)}</strong></div>
-      <div><span>{reportPeriod ? 'Numero di entrate' : 'Numero di incassi'}</span><strong>{periodCount}</strong></div>
-      <div><span>Canale principale</span><strong>{leading ? `${leading.icon ?? '•'} ${leading.name}` : '—'}</strong></div>
-      <div><span>{monthlyBuckets ? 'Mese migliore' : 'Settimana migliore'}</span><strong>{peak && peak.total > 0 ? `${peak.label} · ${money.format(peak.total)}` : '—'}</strong></div>
+      <div><span>{t('periodTotal')}</span><strong>{money.format(periodTotal)}</strong></div>
+      <div><span>{reportPeriod ? t('incomeEntries') : t('collections')}</span><strong>{periodCount}</strong></div>
+      <div><span>{t('leadingChannel')}</span><strong>{leading ? `${leading.icon ?? '•'} ${leading.name}` : '—'}</strong></div>
+      <div><span>{monthlyBuckets ? t('bestMonth') : t('bestWeek')}</span><strong>{peak && peak.total > 0 ? `${peak.label} · ${money.format(peak.total)}` : '—'}</strong></div>
     </div>
 
     {error ? <p className="inline-warning">{error}</p> : null}
     {view === 'channels' ? <>
       <div className="income-channel-comparison-toolbar">
         <div className="info-label-row">
-        <div className="trend-mode-toggle report-sliding-toggle segmented-switch income-channel-comparison-mode" role="group" aria-label="Unità di confronto dei canali">
-          <button type="button" className={`trend-mode-button ${comparisonMode === 'amount' ? 'is-active' : ''}`} aria-pressed={comparisonMode === 'amount'} onClick={() => setComparisonMode('amount')}>Importi €</button>
-          <button type="button" className={`trend-mode-button ${comparisonMode === 'index' ? 'is-active' : ''}`} aria-pressed={comparisonMode === 'index'} onClick={() => setComparisonMode('index')}>Indice 100</button>
+        <div className="trend-mode-toggle report-sliding-toggle segmented-switch income-channel-comparison-mode" role="group" aria-label={t('channelComparisonUnit')}>
+          <button type="button" className={`trend-mode-button ${comparisonMode === 'amount' ? 'is-active' : ''}`} aria-pressed={comparisonMode === 'amount'} onClick={() => setComparisonMode('amount')}>{t('amounts')}</button>
+          <button type="button" className={`trend-mode-button ${comparisonMode === 'index' ? 'is-active' : ''}`} aria-pressed={comparisonMode === 'index'} onClick={() => setComparisonMode('index')}>{t('index100')}</button>
         </div>
-        <InfoHint compactOnly title="Confronto dei canali di vendita">{comparisonHint} Seleziona un intervallo per fissare il dettaglio o un canale nella legenda per evidenziarlo.</InfoHint></div>
+        <InfoHint compactOnly title={t('salesChannelComparison')}>{comparisonHint} {t('selectAnIntervalToPinIts')}</InfoHint></div>
         <p className="muted info-hint-desktop-text">{comparisonHint}</p>
       </div>
       <div className={loading ? 'income-channel-comparison-wrap is-loading' : 'income-channel-comparison-wrap'}>
         {comparisonSeries.length ? <ChannelComparisonPlot buckets={buckets} series={comparisonSeries} channelColors={channelColors} monthlyBuckets={monthlyBuckets} mode={comparisonMode}
-          selectedIndex={displayedBucketIndex} highlighted={highlighted} onHover={hoverBucket} onTogglePin={togglePinnedBucket}/> : <p className="muted income-channel-comparison-empty">Seleziona almeno un canale disponibile nel periodo.</p>}
+          selectedIndex={displayedBucketIndex} highlighted={highlighted} onHover={hoverBucket} onTogglePin={togglePinnedBucket}/> : <p className="muted income-channel-comparison-empty">{t('selectAtLeastOneChannelAvailable')}</p>}
       </div>
-      {selectedBucket && comparisonSeries.length > 0 && <div className="income-channel-comparison-legend" role="group" aria-label="Evidenzia un canale">
+      {selectedBucket && comparisonSeries.length > 0 && <div className="income-channel-comparison-legend" role="group" aria-label={t('highlightAChannel')}>
         <div className="income-channel-comparison-detail-period" aria-live="polite">
-          <strong>{monthlyBuckets ? monthName(selectedBucket.month) : selectedBucket.label} {data.year}</strong>
-          <strong>{euro(selectedBucket.total)}</strong>
+          <strong>{monthlyBuckets ? monthName(selectedBucket.month, locale) : selectedBucket.label} {data.year}</strong>
+          <strong>{euro(selectedBucket.total, locale)}</strong>
         </div>
         {comparisonSeries.map(channel => {
           const point = channel.points.find(item => item.bucketIndex === displayedBucketIndex);
@@ -281,14 +291,14 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
                          onClick={() => setHighlighted(active ? null : channel.id)}>
             <span style={{background: channelColors.get(channel.id)}} aria-hidden="true"/>
             <strong>{channel.icon} {channel.name}</strong>
-            <b>{euro(point.amount)}</b>
-            <small>{comparisonMode === 'index' ? `Indice ${point.indexValue?.toLocaleString('it-IT', {maximumFractionDigits: 1}) ?? '—'}`
-              : `${share.toLocaleString('it-IT', {minimumFractionDigits: 1, maximumFractionDigits: 1})}%`}</small>
+            <b>{euro(point.amount, locale)}</b>
+            <small>{comparisonMode === 'index' ? t('index', {v0: point.indexValue?.toLocaleString(locale, {maximumFractionDigits: 1}) ?? '—'})
+              : `${share.toLocaleString(locale, {minimumFractionDigits: 1, maximumFractionDigits: 1})}%`}</small>
           </button>;
         })}
       </div>}
     </> : <div ref={scrollRef} className={`income-channel-trend-scroll ${loading ? 'is-loading' : ''}`}>
-      <div className={`income-channel-trend-plot ${monthlyBuckets ? '' : 'is-quarter'} ${reportPeriod?.type === 'quarter' ? 'is-report-quarter' : ''}`} role="img" aria-label={`Andamento delle entrate ${data.year}, ${period === 'year' ? 'anno' : period}`}>
+      <div className={`income-channel-trend-plot ${monthlyBuckets ? '' : 'is-quarter'} ${reportPeriod?.type === 'quarter' ? 'is-report-quarter' : ''}`} role="img" aria-label={t('incomeTrend', {v0: data.year, v1: period === 'year' ? t('yearLower') : period})}>
         {buckets.map(bucket => <div className="income-channel-month" key={bucket.from}>
           <strong className="income-channel-month-value">{money.format(bucket.total)}</strong>
           <div className="income-channel-bar-stage">{bucket.total > 0 ? <Link href={detailHref(bucket.from, bucket.to)} className="income-channel-stacked-bar income-channel-total-stacked" style={{height: `${bucket.total / max * 100}%`}} aria-label={`${bucket.label}: ${money.format(bucket.total)}`}>
@@ -300,11 +310,11 @@ export default function IncomeSalesChannelTrendChart({initialData, availableYear
               return <span key={channel.id} className="income-channel-stack-segment" style={{height: `${share}%`, background: channelColors.get(channel.id)}} title={label} aria-label={label}/>;
             })}
           </Link> : null}</div>
-          <span>{bucket.label}</span><small>{bucket.count} mov.</small>
+          <span>{bucket.label}</span><small>{bucket.count} {t('txns')}</small>
         </div>)}
       </div>
     </div>}
-      {view === 'total' && <div className="income-channel-trend-legend income-channel-basic-legend" role="list" aria-label="Legenda canali di vendita">
+      {view === 'total' && <div className="income-channel-trend-legend income-channel-basic-legend" role="list" aria-label={t('salesChannelLegend')}>
         {comparisonSeries.map(channel => <div key={channel.id} role="listitem">
           <span style={{background: channelColors.get(channel.id)}} aria-hidden="true"/>
           <strong>{channel.icon ?? '•'} {channel.name}</strong>

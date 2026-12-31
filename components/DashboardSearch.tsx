@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import Link from 'next/link';
 import {createPortal} from 'react-dom';
@@ -8,6 +9,7 @@ import SearchIcon from '@/components/SearchIcon';
 import type {DashboardSearchGroup, DashboardSearchItem} from '@/lib/dashboard-search';
 
 export default function DashboardSearch() {
+  const t = useTranslations('analytics');
     const id = useId();
     const router = useRouter();
     const pathname = usePathname();
@@ -93,13 +95,13 @@ export default function DashboardSearch() {
                     signal: controller.signal,
                     cache: 'no-store'
                 });
-                if (!result.ok) throw new Error('Ricerca non disponibile. Riprova.');
+                if (!result.ok) throw new Error(t('searchUnavailableTryAgain'));
                 const data = await result.json();
                 if (!cancelled) setResponse({query, groups: data.groups});
             } catch {
                 if (!cancelled) {
                     setResponse({query, groups: []});
-                    setError('Ricerca non disponibile. Riprova.');
+                    setError(t('searchUnavailableTryAgain'));
                 }
             } finally {
                 if (!cancelled) setPending(false);
@@ -122,7 +124,7 @@ export default function DashboardSearch() {
         <div className="app-autocomplete-control dashboard-search-control">
             <span className="app-autocomplete-search-icon" aria-hidden="true"><SearchIcon/></span>
             <input ref={input} id={id} type="text" enterKeyHint="search" role="combobox" autoComplete="off" maxLength={120}
-                   placeholder="Cerca nell'app" aria-label="Cerca nell’app"
+                   placeholder={t('searchTheApp')} aria-label={t('searchAppLabel')}
                    value={value} aria-autocomplete="list" aria-expanded={visible}
                    aria-controls={visible ? `${id}-results` : undefined}
                    aria-activedescendant={visible && active >= 0 && items[active] ? `${id}-option-${active}` : undefined}
@@ -153,7 +155,7 @@ export default function DashboardSearch() {
                        }
                    }}/>
             {value &&
-                <button type="button" className="app-autocomplete-clear" aria-label="Cancella ricerca" onClick={() => {
+                <button type="button" className="app-autocomplete-clear" aria-label={t('clearSearch')} onClick={() => {
                     setValue('');
                     setOpen(false);
                     setActive(-1);
@@ -162,11 +164,10 @@ export default function DashboardSearch() {
         </div>
         {visible && createPortal(
             <div ref={results} className="entity-autocomplete-results dashboard-search-results" id={`${id}-results`} role="listbox"
-                 aria-label="Risultati ricerca" aria-busy={loading}>
-                {loading ? <div className="entity-autocomplete-empty" role="status">Ricerca in corso…</div> : error ?
+                 aria-label={t('searchResults')} aria-busy={loading}>
+                {loading ? <div className="entity-autocomplete-empty" role="status">{t('searching')}</div> : error ?
                     <div className="entity-autocomplete-empty" role="status">{error}</div> : !items.length ?
-                        <div className="entity-autocomplete-empty" role="status">Nessun risultato
-                            trovato.</div> : groups.map(group => <div key={group.key} role="group"
+                        <div className="entity-autocomplete-empty" role="status">{t('noResultsFound')}</div> : groups.map(group => <div key={group.key} role="group"
                                                                       aria-labelledby={`${id}-${group.key}`}>
                             <div className="dashboard-search-group-label" id={`${id}-${group.key}`}>{group.label}</div>
                             {group.items.map(item => {
@@ -182,6 +183,6 @@ export default function DashboardSearch() {
                         </div>)}
             </div>, document.body)}
         <span className="sr-only" role="status"
-              aria-live="polite">{visible && !loading && !error ? `${items.length} risultati mostrati, massimo 5 per categoria.` : ''}</span>
+              aria-live="polite">{visible && !loading && !error ? t('resultsShownUpTo5Per', {v0: items.length}) : ''}</span>
     </div>;
 }

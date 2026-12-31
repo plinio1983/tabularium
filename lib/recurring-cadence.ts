@@ -4,8 +4,15 @@ export const weekdayOptions = [
   {value: 7, label: 'Domenica'}
 ];
 
-export function weekdayLabel(day?: number | string | null) {
-  return weekdayOptions.find(option => option.value === Number(day))?.label ?? '—';
+export function localizedWeekdays(locale: string) {
+  if (locale === 'it-IT') return weekdayOptions;
+  const formatter = new Intl.DateTimeFormat(locale, {weekday: 'long', timeZone: 'UTC'});
+  // 1 January 2024 was a Monday, ISO weekday 1.
+  return weekdayOptions.map(({value}) => ({value, label: formatter.format(Date.UTC(2024, 0, value))}));
+}
+
+export function weekdayLabel(day?: number | string | null, locale = 'it-IT') {
+  return localizedWeekdays(locale).find(option => option.value === Number(day))?.label ?? '—';
 }
 
 export function weekdayFromDate(date: string) {

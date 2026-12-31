@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import {useEffect, useLayoutEffect, useRef, useState, type FormEvent} from 'react';
 import {createPortal} from 'react-dom';
 import {useRouter} from 'next/navigation';
@@ -9,33 +10,22 @@ import {euro} from '@/lib/money';
 import type {ReceiptChange, ReceiptOptions, ReceiptTaxChange, ReceiptTaxPreview} from '@/lib/receipt-bulk-edit';
 
 const endpoint = '/api/cash-register/receipts/bulk';
-const fields = [
-  {kind: 'date', icon: '📅', label: 'Data', hint: 'Cambia il giorno mantenendo gli orari originali.'},
-  {kind: 'channel', icon: '🏪', label: 'Canale di vendita', hint: 'Assegna un canale e scegli se ricalcolare i conti.'},
-  {kind: 'payment', icon: '💳', label: 'Pagamento e accredito', hint: 'Modifica il metodo, il conto o entrambi.'},
-  {kind: 'tax', icon: '%', label: 'Fiscalità e IVA', hint: 'Modifica le aliquote o la natura fiscale delle voci.'},
-  {kind: 'description', icon: '📝', label: 'Descrizione', hint: 'Sostituisci la descrizione senza modificare le singole voci.'}
-] as const;
-
-const taxModes = [
-  {value: 'vat', label: 'Solo IVA', hint: 'Sostituisci le aliquote delle sole voci fiscali. Le voci non fiscali restano invariate.'},
-  {value: 'fiscal', label: 'Fiscale', hint: 'Rendi fiscali tutte le voci e applica a ciascuna la stessa aliquota.'},
-  {value: 'nonFiscal', label: 'Non fiscale', hint: 'Rendi tutte le voci non fiscali e azzera l’IVA. È ammesso solo il pagamento in contanti.'}
-] as const;
 
 function TaxSummary({preview, mode, rate}: {preview: ReceiptTaxPreview; mode: ReceiptTaxChange['mode']; rate: ReceiptTaxChange['vatRate']}) {
-  return <section className="bulk-edit-date-card receipt-tax-summary" aria-label="Riepilogo modifiche">
-    <strong>{mode === 'nonFiscal' ? 'Tutte le voci non fiscali' : mode === 'fiscal' ? 'Tutte le voci fiscali · IVA ' + rate + '%' : 'Solo voci fiscali · IVA ' + rate + '%'}</strong>
-    <span>{preview.changed === 1 ? '1 scontrino' : preview.changed + ' scontrini'} · {preview.lines === 1 ? '1 voce da modificare' : preview.lines + ' voci da modificare'}</span>
+  const tr = useTranslations('records');
+  const locale = useLocale();
+  return <section className="bulk-edit-date-card receipt-tax-summary" aria-label={tr('changeSummary')}>
+    <strong>{mode === 'nonFiscal' ? tr('allItemsNonTaxable') : mode === 'fiscal' ? tr('allItemsTaxableVat') + rate + '%' : tr('taxableItemsOnlyVat') + rate + '%'}</strong>
+    <span>{tr('receiptCount', {count: preview.changed})} · {preview.lines === 1 ? tr('label1ItemToEdit') : preview.lines + tr('itemsToEdit')}</span>
     <table className={preview.total >= 1000000 ? 'receipt-tax-large' : undefined}>
-      <caption>Totali della selezione</caption>
-      <thead><tr><th scope="col">Importi</th><th scope="col">Prima</th><th scope="col">Dopo</th></tr></thead>
+      <caption>{tr('selectionTotals')}</caption>
+      <thead><tr><th scope="col">{tr('amounts')}</th><th scope="col">{tr('before')}</th><th scope="col">{tr('after')}</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Fiscale</th><td>{euro(preview.fiscalBefore)}</td><td>{euro(preview.fiscalAfter)}</td></tr>
-        <tr><th scope="row">IVA</th><td>{euro(preview.vatBefore)}</td><td>{euro(preview.vatAfter)}</td></tr>
+        <tr><th scope="row">{tr('taxRelated')}</th><td>{euro(preview.fiscalBefore, locale)}</td><td>{euro(preview.fiscalAfter, locale)}</td></tr>
+        <tr><th scope="row">{tr('vat')}</th><td>{euro(preview.vatBefore, locale)}</td><td>{euro(preview.vatAfter, locale)}</td></tr>
       </tbody>
     </table>
-    <small>Totale invariato · {euro(preview.total)}</small>
+    <small>{tr('totalUnchanged')} {euro(preview.total, locale)}</small>
   </section>;
 }
 
@@ -49,12 +39,24 @@ function Toggle({title, hint, checked, onChange}: {title: string; hint: string; 
   </div>;
 }
 
-function choices(items: ReceiptOptions['channels']) {
-  return [{value: '', label: items.length ? 'Seleziona…' : 'Nessuna opzione disponibile'},
-    ...items.map(item => ({value: String(item.id), label: [item.icon, item.name].filter(Boolean).join(' ')}))];
-}
-
 export default function ReceiptBulkEditModal({ids, onClose, onSaved}: {ids: number[]; onClose: () => void; onSaved: (count: number) => void}) {
+  const tr = useTranslations('records');
+  const fields = [
+    {kind: 'date', icon: '📅', label: tr('date'), hint: tr('changeTheDayKeepingTheOriginalTimes')},
+    {kind: 'channel', icon: '🏪', label: tr('salesChannel2'), hint: tr('assignAChannelAndChooseWhetherTo')},
+    {kind: 'payment', icon: '💳', label: tr('paymentAndReceipt'), hint: tr('changeTheMethodAccountOrBoth')},
+    {kind: 'tax', icon: '%', label: tr('taxTreatmentAndVat'), hint: tr('changeRatesOrTaxTreatmentOfItems')},
+    {kind: 'description', icon: '📝', label: tr('description'), hint: tr('replaceTheDescriptionWithoutChangingIndividualItems')}
+  ] as const;
+  const taxModes = [
+    {value: 'vat', label: tr('vatOnly'), hint: tr('replaceVatRatesForTaxableItemsOnly')},
+    {value: 'fiscal', label: tr('taxRelated'), hint: tr('makeAllItemsTaxableAndApplyThe')},
+    {value: 'nonFiscal', label: tr('nonTax2'), hint: tr('makeAllItemsNonTaxableAndClear')}
+  ] as const;
+  function choices(items: ReceiptOptions['channels']) {
+    return [{value: '', label: items.length ? tr('select2') : tr('noOptionsAvailable')},
+      ...items.map(item => ({value: String(item.id), label: [item.icon, item.name].filter(Boolean).join(' ')}))];
+  }
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -119,7 +121,7 @@ export default function ReceiptBulkEditModal({ids, onClose, onSaved}: {ids: numb
       const data = await response.json();
       if (!controller.signal.aborted) setOptions(data);
     }).catch(() => {
-      if (!controller.signal.aborted) setError('Impossibile caricare le opzioni.');
+      if (!controller.signal.aborted) setError(tr('unableToLoadOptions'));
     });
     return () => controller.abort();
   }, [needsOptions, options, retry]);
@@ -153,12 +155,12 @@ export default function ReceiptBulkEditModal({ids, onClose, onSaved}: {ids: numb
       }
       if (!response.ok || previewing || result.updated !== (preview?.changed ?? ids.length)) {
         if (response.status === 409) setPreview(undefined);
-        setError(result.error || 'Salvataggio non riuscito.');
+        setError(result.error || tr('saveFailed2'));
         setBusy(false);
         return;
       }
     } catch {
-      setError(previewing ? 'Impossibile caricare il riepilogo. Riprova.' : 'Impossibile verificare il salvataggio. Aggiorna la lista prima di riprovare.');
+      setError(previewing ? tr('unableToLoadSummaryTryAgain') : tr('unableToVerifySaveRefreshTheList'));
       setBusy(false);
       return;
     }
@@ -178,11 +180,11 @@ export default function ReceiptBulkEditModal({ids, onClose, onSaved}: {ids: numb
     aria-labelledby="receipt-bulk-title" onCancel={event => {event.preventDefault(); if (!busy) onClose();}}>
     <div className="modal-toolbar-card toolbar-card">
       <div className="bulk-edit-toolbar-copy">
-        <span className="bulk-edit-toolbar-kicker">Modifica multipla</span>
-        <h2 tabIndex={-1} ref={title} id="receipt-bulk-title">{preview ? 'Riepilogo modifiche' : field?.label ?? 'Modifica scontrini'}</h2>
-        <p className="muted"><strong>{ids.length}</strong> scontrini selezionati</p>
+        <span className="bulk-edit-toolbar-kicker">{tr('bulkEdit')}</span>
+        <h2 tabIndex={-1} ref={title} id="receipt-bulk-title">{preview ? tr('changeSummary') : field?.label ?? tr('editReceipts')}</h2>
+        <p className="muted"><strong>{ids.length}</strong> {tr('selectedReceipts')}</p>
       </div>
-      <button type="button" className="btn btn-neutral btn-icon-only modal-close-button bulk-edit-close-button" aria-label="Chiudi modifica multipla"
+      <button type="button" className="btn btn-neutral btn-icon-only modal-close-button bulk-edit-close-button" aria-label={tr('closeBulkEditor')}
         disabled={busy} onClick={onClose}><span className="btn-icon">×</span></button>
     </div>
     <div key={preview ? "preview" : step} className={'bulk-edit-step bulk-edit-step-' + (step ? 'forward' : 'back')}>
@@ -194,21 +196,21 @@ export default function ReceiptBulkEditModal({ids, onClose, onSaved}: {ids: numb
             <span className="bulk-edit-field-status"><span className="btn-icon">›</span></span>
           </button>)}
         </div>
-        <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-default" onClick={onClose}>Annulla</button></div>
+        <div className="bulk-edit-actions"><button type="button" className="btn btn-lg btn-default" onClick={onClose}>{tr('cancel')}</button></div>
       </div> : <form className="bulk-edit-form" onSubmit={submit}>
         <div className="bulk-edit-dates-content" onChange={() => setError('')}>
           {error && <p ref={alert} role="alert" className="inline-form-error">{error}</p>}
-          {needsOptions && !options && (error ? <button type="button" className="btn btn-default" onClick={() => {setError(''); setRetry(retry + 1);}}>Riprova</button> : <p role="status">Caricamento…</p>)}
+          {needsOptions && !options && (error ? <button type="button" className="btn btn-default" onClick={() => {setError(''); setRetry(retry + 1);}}>{tr('tryAgain')}</button> : <p role="status">{tr('loading')}</p>)}
           <fieldset disabled={busy} className="receipt-bulk-controls">
             {preview && <TaxSummary preview={preview} mode={taxMode} rate={rate}/>}
             {previewing && <section className="bulk-edit-date-card receipt-tax-options">
-              <div className="receipt-tax-modes report-sliding-toggle" role="group" aria-label="Tipo di modifica fiscale">
+              <div className="receipt-tax-modes report-sliding-toggle" role="group" aria-label={tr('taxChangeType')}>
                 {taxModes.map(item => <button key={item.value} type="button" className={'trend-mode-button' + (taxMode === item.value ? ' is-active' : '')} aria-pressed={taxMode === item.value}
                   onClick={() => {setTaxMode(item.value); setError('');}}>{item.label}</button>)}
               </div>
               <small className="bulk-edit-dates-hint">{taxModes.find(item => item.value === taxMode)?.hint}</small>
-              {taxMode !== 'nonFiscal' && <FormField icon="%" label="Aliquota IVA">
-                <div className="receipt-tax-rates" role="group" aria-label="Aliquota IVA">
+              {taxMode !== 'nonFiscal' && <FormField icon="%" label={tr('vatRate')}>
+                <div className="receipt-tax-rates" role="group" aria-label={tr('vatRate')}>
                   {([0, 4, 10, 22] as const).map(value => <button key={value} type="button"
                     className={'btn btn-lg ' + (value === rate ? 'btn-primary' : 'btn-default')} aria-pressed={value === rate}
                     onClick={() => {setRate(value); setError('');}}>{value}%</button>)}
@@ -216,38 +218,38 @@ export default function ReceiptBulkEditModal({ids, onClose, onSaved}: {ids: numb
               </FormField>}
             </section>}
             {step === 'date' && <section className="bulk-edit-date-card app-form-wizard">
-              <DateField label="Nuova data" name="date" min="1000-01-01" max="9999-12-31" value={date} onChange={setDate} required/>
+              <DateField label={tr('newDate')} name="date" min="1000-01-01" max="9999-12-31" value={date} onChange={setDate} required/>
               <small className="bulk-edit-dates-hint">{field?.hint}</small>
             </section>}
             {step === 'description' && <section className="bulk-edit-date-card app-form-wizard">
-              <FormField label="Nuova descrizione" icon="📝" htmlFor="receipt-bulk-description">
+              <FormField label={tr('newDescription')} icon="📝" htmlFor="receipt-bulk-description">
                 <AutoGrowTextarea id="receipt-bulk-description" required maxLength={200} value={description} onChange={e => setDescription(e.target.value)}/>
               </FormField>
               <small className="bulk-edit-dates-hint">{field?.hint}</small>
             </section>}
             {step === 'channel' && options && <section className="bulk-edit-date-card app-form-wizard">
-              <SelectField icon="🏪" name="channel" label="Canale di vendita" value={channel} options={choices(options.channels)} onChange={setChannel} required/>
-              <Toggle title="Ricalcola conto di accredito" hint={recalculate ? 'Applica le regole del nuovo canale per ogni metodo.' : 'Mantieni i conti attuali.'}
+              <SelectField icon="🏪" name="channel" label={tr('salesChannel2')} value={channel} options={choices(options.channels)} onChange={setChannel} required/>
+              <Toggle title={tr('recalculateReceivingAccount')} hint={recalculate ? tr('applyNewChannelRulesForEachMethod') : tr('keepCurrentAccounts')}
                 checked={recalculate} onChange={setRecalculate}/>
             </section>}
             {step === 'payment' && options && <>
               <section className={'bulk-edit-date-card' + (editMethod ? ' is-active' : '')}>
-                <Toggle title="Metodo di pagamento" hint={editMethod ? 'Usa lo stesso metodo per tutti gli scontrini.' : 'Mantieni i metodi attuali.'}
+                <Toggle title={tr('paymentMethod4')} hint={editMethod ? tr('useTheSameMethodForAllReceipts') : tr('keepCurrentMethods')}
                   checked={editMethod} onChange={value => {setEditMethod(value); setMethod('');}}/>
-                {editMethod && <SelectField icon="💳" name="method" label="Nuovo metodo" value={method} options={choices(options.methods)}
+                {editMethod && <SelectField icon="💳" name="method" label={tr('newMethod')} value={method} options={choices(options.methods)}
                   onChange={setMethod} required/>}
               </section>
               <section className={'bulk-edit-date-card' + (editBank ? ' is-active' : '')}>
-                <Toggle title="Conto di accredito" hint={editBank ? (cash ? (selectedBank ? 'I contanti vengono accreditati in Cassa.' : 'Configura il conto Cassa nelle impostazioni.') : 'Usa lo stesso conto per tutti gli scontrini.') : editMethod ? 'Il conto sarà ricalcolato per il nuovo metodo e il canale di ogni scontrino.' : 'Mantieni i conti attuali.'}
+                <Toggle title={tr('receivingAccount')} hint={editBank ? (cash ? (selectedBank ? tr('cashIsCreditedToTheCashAccount') : tr('setUpTheCashAccountInSettings')) : tr('useTheSameAccountForAllReceipts')) : editMethod ? tr('theAccountWillBeRecalculatedForEach') : tr('keepCurrentAccounts')}
                   checked={editBank} onChange={value => {setEditBank(value); setBank('');}}/>
-                {editBank && <SelectField icon="🏦" name="bank" label="Nuovo conto" value={selectedBank} disabled={!!cash} options={choices(options.banks.filter(b => !cash || b.isFallback))} onChange={setBank} required/>}
+                {editBank && <SelectField icon="🏦" name="bank" label={tr('newAccount')} value={selectedBank} disabled={!!cash} options={choices(options.banks.filter(b => !cash || b.isFallback))} onChange={setBank} required/>}
               </section>
             </>}
           </fieldset>
         </div>
         <div className="bulk-edit-actions">
-          <button type="button" className="btn btn-lg btn-ghost" disabled={busy} onClick={() => {setError(''); if (preview) setPreview(undefined); else setStep(null);}}><span className="btn-icon">‹</span> Indietro</button>
-          <button type="submit" className="btn btn-lg btn-primary" disabled={busy || !selectedChange()}>{previewing ? (busy ? 'Calcolo…' : 'Riepilogo ›') : (busy ? 'Salvataggio…' : '✓ Conferma')}</button>
+          <button type="button" className="btn btn-lg btn-ghost" disabled={busy} onClick={() => {setError(''); if (preview) setPreview(undefined); else setStep(null);}}><span className="btn-icon">‹</span> {tr('back')}</button>
+          <button type="submit" className="btn btn-lg btn-primary" disabled={busy || !selectedChange()}>{previewing ? (busy ? tr('calculating') : tr('summary3')) : (busy ? tr('saving') : '✓ Conferma')}</button>
         </div>
       </form>}
     </div>

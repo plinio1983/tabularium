@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,7 @@ const exports: any = {};
 const code = ts.transpileModule(readFileSync(new URL('../components/AmountFiscalOptions.tsx', import.meta.url), 'utf8'), {
   compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}
 }).outputText;
-runInNewContext(code, {exports, require: (name: string) => name === '@/components/FormControls' ? {FormField: 'FormField'} : require(name)});
+runInNewContext(code, {exports, require: (name: string) => name === 'next-intl' ? testIntl : name === 'next-intl/server' ? testServerIntl : name === '@/components/FormControls' ? {FormField: 'FormField'} : require(name)});
 function nodes(tree: any): any[] {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);

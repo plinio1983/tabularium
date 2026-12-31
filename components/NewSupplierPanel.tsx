@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useState} from 'react';
 import {flashParamNames} from '@/lib/flash';
 import SupplierCreateModal from '@/components/SupplierCreateModal';
@@ -7,6 +8,7 @@ import SupplierCreateModal from '@/components/SupplierCreateModal';
 type CategoryOption = { id: number; name: string; icon?: string | null };
 
 export default function NewSupplierPanel({initialOpen = false, categories = []}: { initialOpen?: boolean; categories?: CategoryOption[] }) {
+    const tr = useTranslations('records');
     const [isOpen, setIsOpen] = useState(initialOpen);
     const [action, setAction] = useState('/api/suppliers');
 
@@ -33,7 +35,7 @@ export default function NewSupplierPanel({initialOpen = false, categories = []}:
 
     return <>
         <button className="btn btn-lg btn-primary btn-stretch" type="button" data-supplier-new>
-            <span className="btn-icon btn-icon-add">＋</span>Nuovo fornitore
+            <span className="btn-icon btn-icon-add">＋</span>{tr('newSupplier')}
         </button>
         <SupplierCreateModal
             open={isOpen}

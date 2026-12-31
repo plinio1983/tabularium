@@ -37,6 +37,8 @@ COPY --from=builder --chown=nextjs:nextjs /app/app ./app
 COPY --from=builder --chown=nextjs:nextjs /app/components ./components
 COPY --from=builder --chown=nextjs:nextjs /app/generated ./generated
 COPY --from=builder --chown=nextjs:nextjs /app/lib ./lib
+COPY --from=builder --chown=nextjs:nextjs /app/i18n ./i18n
+COPY --from=builder --chown=nextjs:nextjs /app/messages ./messages
 COPY --from=builder --chown=nextjs:nextjs /app/middleware.ts ./middleware.ts
 COPY --from=builder --chown=nextjs:nextjs /app/next.config.mjs ./next.config.mjs
 COPY --from=builder --chown=nextjs:nextjs /app/prisma.config.ts ./prisma.config.ts

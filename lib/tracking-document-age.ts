@@ -1,3 +1,4 @@
+import type {useTranslations} from 'next-intl';
 import {calendarDateInput} from './company-time';
 
 type DocumentDate = Date | string | null | undefined;
@@ -22,21 +23,21 @@ export function latestTrackingDocumentDate(values: DocumentDate[]) {
   }, null);
 }
 
-export function trackingDocumentAge(value: DocumentDate, today: string) {
+export function trackingDocumentAge(value: DocumentDate, today: string, tr: ReturnType<typeof useTranslations<'tracking'>>) {
   const date = validCalendarDate(value);
   const current = validCalendarDate(today);
-  if (!date || !current) return {date, days: null, label: 'Data mancante'};
+  if (!date || !current) return {date, days: null, label: tr('missingDate')};
   // These are calendar dates, not elapsed 24-hour intervals across DST changes.
   const days = Math.round((Date.parse(`${current}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000);
   let label: string;
-  if (days < 0) label = 'Data futura';
-  else if (days <= 14) label = `${days} ${days === 1 ? 'giorno' : 'giorni'}`;
-  else if (days < 21) label = '<3 sett';
-  else if (days <= 28) label = `${Math.floor(days / 7)} sett`;
-  else if (days < 30) label = '<1 Mese';
+  if (days < 0) label = tr('futureDate');
+  else if (days <= 14) label = tr('dayAge', {days});
+  else if (days < 21) label = '<' + tr('weekAge', {weeks: 3});
+  else if (days <= 28) label = tr('weekAge', {weeks: Math.floor(days / 7)});
+  else if (days < 30) label = '<' + tr('monthAge', {months: 1});
   else {
     const months = Math.floor(days / 30);
-    label = days % 30 >= 15 ? `<${months + 1} mesi` : `${months} ${months === 1 ? 'Mese' : 'mesi'}`;
+    label = days % 30 >= 15 ? '<' + tr('monthAge', {months: months + 1}) : tr('monthAge', {months});
   }
   return {date, days, label};
 }

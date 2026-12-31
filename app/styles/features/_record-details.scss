@@ -2116,7 +2116,15 @@ body.invoice-attachments-modal-open {
     font-size: 12px;
     line-height: 12px;
     font-weight: 500;
-    color: var(--muted);
+
+    &:not(.text-primary) {
+      color: var(--muted);
+    }
+
+    &.text-primary {
+      font-size: 13px;
+      line-height: 13px;
+    }
   }
 }
 

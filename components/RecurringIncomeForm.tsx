@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import AmountFiscalOptions from '@/components/AmountFiscalOptions';
 import Link from 'next/link';
 import InfoHint from '@/components/InfoHint';
@@ -15,15 +16,14 @@ import CustomerAutocomplete from '@/components/CustomerAutocomplete';
 import DescriptionAutocomplete from '@/components/DescriptionAutocomplete';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {dateInputInTimeZone, zonedCalendarParts} from '@/lib/company-time';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 import {resolveCustomerSalesChannelId} from '@/lib/customer-defaults';
 import IncomeTypeChoice from '@/components/IncomeTypeChoice';
 
 type Option = { id: number; name: string; icon?: string | null; isDefault?: boolean | null; isFallback?: boolean | null };
 type Customer = { id: number; businessName: string; alias?: string | null; systemRole?: string | null; defaultSalesChannelId?: number | null };
 type Initial = Record<string, any>;
-const labels = ['Ricorrenza', 'Dettagli', 'Importo', 'Accredito', 'Riepilogo'];
-const monthOptions = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+
 const dayOptions = Array.from({length: 30}, (_, index) => ({value: index + 1, label: String(index + 1)}));
 
 export default function RecurringIncomeForm({
@@ -32,6 +32,9 @@ export default function RecurringIncomeForm({
                                                 onCancel,
                                                 onSaved,
                                                 onSwitchToSingle,
+                                                mobileStepOffset = 0,
+                                                onBackToType,
+                                                hideMobileActions = false,
                                                 channels,
                                                 customers,
                                                 methods,
@@ -43,6 +46,9 @@ export default function RecurringIncomeForm({
     cancelHref: string;
     onCancel?: () => void;
     onSaved?: () => void;
+    mobileStepOffset?: number;
+    onBackToType?: () => void;
+    hideMobileActions?: boolean;
     onSwitchToSingle?: () => void;
     channels: Option[];
     customers: Customer[];
@@ -51,6 +57,10 @@ export default function RecurringIncomeForm({
     initial?: Initial;
     editId?: number;
 }) {
+    const tr = useTranslations('records');
+    const locale = useLocale();
+    const labels = [tr('recurrence'), tr('details'), tr('amount'), tr('incomingPayment'), tr('summary2')];
+    const monthOptions = [tr('january'), tr('february'), tr('march'), tr('april'), tr('may'), tr('june'), tr('july'), tr('august'), tr('september'), tr('october'), tr('november'), tr('december')];
     const timeZone = useCompanyTimeZone();
     const today = dateInputInTimeZone(timeZone);
     const currentParts = zonedCalendarParts(new Date(), timeZone);
@@ -85,7 +95,7 @@ export default function RecurringIncomeForm({
         if (step === 3) {
             const value = Number(amount.replace(/\./g, '').replace(',', '.'));
             const valid = Number.isFinite(value) && value > 0;
-            amountRef.current?.setCustomValidity(valid ? '' : 'Inserisci un importo maggiore di zero.');
+            amountRef.current?.setCustomValidity(valid ? '' : tr('enterAnAmountGreaterThanZero'));
             if (!valid) {
                 amountRef.current?.reportValidity();
                 amountRef.current?.focus();
@@ -114,7 +124,7 @@ export default function RecurringIncomeForm({
     }
 
     const amountValue = Number(amount.replace(/\./g, '').replace(',', '.')) || 0;
-    const formatEuro = (value: number) => new Intl.NumberFormat('it-IT', {
+    const formatEuro = (value: number) => new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: 'EUR'
     }).format(value);
@@ -123,7 +133,7 @@ export default function RecurringIncomeForm({
         if (!(amountValue > 0)) {
             event.preventDefault();
             setStep(3);
-            amountRef.current?.setCustomValidity('Inserisci un importo maggiore di zero.');
+            amountRef.current?.setCustomValidity(tr('enterAnAmountGreaterThanZero'));
             requestAnimationFrame(() => {
                 amountRef.current?.reportValidity();
                 amountRef.current?.focus();
@@ -141,7 +151,7 @@ export default function RecurringIncomeForm({
             });
             if (!response.ok) {
                 const body = await response.json().catch(() => null);
-                throw new Error(body?.error ?? 'Salvataggio non riuscito');
+                throw new Error(body?.error ?? tr('saveFailed'));
             }
             if (onSaved) onSaved();
             else {
@@ -149,58 +159,61 @@ export default function RecurringIncomeForm({
                 router.refresh();
             }
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Salvataggio non riuscito');
+            setError(cause instanceof Error ? cause.message : tr('saveFailed'));
         } finally {
             setSubmitting(false);
         }
     }
 
-    return <form ref={formRef} className={`form income-form app-record-form recurring-record-form recurring-income-form app-form-wizard income-mobile-wizard recurring-form-wizard app-form-wizard-current-${step}`} action={editId ? undefined : action} method="post" onSubmit={submit}>
+    const displayStep = step + mobileStepOffset;
+    const totalSteps = 5 + mobileStepOffset;
+    const stepLabel = tr('stepOf', {v0: displayStep, v1: totalSteps});
+
+    return <form ref={formRef} className={`form income-form app-record-form recurring-record-form recurring-income-form app-form-wizard income-mobile-wizard recurring-form-wizard app-form-wizard-current-${step}${mobileStepOffset ? " expense-type-step-external" : ""}`} action={editId ? undefined : action} method="post" onSubmit={submit}>
         <div className="app-form-wizard-header full">
             <div className="app-form-wizard-heading">
-                <span>Passaggio {step} di 5</span><strong>{labels[step - 1]}</strong></div>
-            <InfoHint compactOnly title="Informazioni sul passaggio">{["Data iniziale, frequenza e giorno previsto. La cadenza settimanale genera un’occorrenza ogni sette giorni.", "Cliente, canale e descrizione.", "Importo, fiscalità e IVA.", "Automazione dell’accredito, metodo e banca.", "Controlla i dati prima di salvare."][step - 1]}</InfoHint>
-                <div className="app-form-wizard-progress"><span style={{width: `${step / 5 * 100}%`}}/></div>
+                <span>{stepLabel}</span><strong>{labels[step - 1]}</strong></div>
+            <InfoHint compactOnly title={tr('stepInformation')}>{[tr('startDateFrequencyAndScheduledDayWeekly2'), tr('customerChannelAndDescription'), tr('amountTaxTreatmentAndVat'), tr('automaticReceiptMethodAndBank'), tr('reviewTheDetailsBeforeSaving')][step - 1]}</InfoHint>
+                <div className="app-form-wizard-progress" aria-label={stepLabel}><span style={{width: `${displayStep / totalSteps * 100}%`}}/></div>
         </div>
         {!fromRecurringIncomes && <IncomeTypeChoice
             selected="recurring"
             className="app-form-wizard-step app-form-wizard-step-1"
             disabled={Boolean(editId)}
             onSelect={type => type === 'single' && onSwitchToSingle?.()}
-            onSelectCounter={() => window.location.assign(`/incomes/cash-register?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
         />}
 
         <details className="form-section full recurring-form-section recurring-document-section recurring-dates-section recurring-income-step-1 app-form-wizard-step app-form-wizard-step-1" open>
-            <summary><span className="info-label-row"><span>Ricorrenza e scadenza</span><InfoHint compactOnly title="Ricorrenza e scadenza">Data iniziale, frequenza e giorno previsto</InfoHint></span><small className="info-hint-desktop-text">Data iniziale, frequenza e giorno previsto</small>
+            <summary><span className="info-label-row"><span>{tr('recurrenceAndDueDate')}</span><InfoHint compactOnly title={tr('recurrenceAndDueDate')}>{tr('startDateFrequencyAndScheduledDay2')}</InfoHint></span><small className="info-hint-desktop-text">{tr('startDateFrequencyAndScheduledDay2')}</small>
             </summary>
             <div className="form-section-grid recurring-form-section-grid">
 
-                {initial ? <p className="muted full">Per passare da o a settimanale, o cambiarne il giorno, imposta la data iniziale da oggi in avanti. Le occorrenze già generate restano invariate.</p> : null}
-                <DateField label="Data iniziale" name="startDate" value={startDate} onChange={setStartDate} required/>
-                <CadenceChoices label="Frequenza" hint={cadence === 'WEEKLY' ? 'La prima occorrenza cade nel giorno scelto a partire dalla data iniziale, poi ogni 7 giorni.' : undefined} value={cadence} onChange={next => {
+                {initial ? <p className="muted full">{tr('toSwitchToOrFromWeeklyOr2')}</p> : null}
+                <DateField label={tr('startDate2')} name="startDate" value={startDate} onChange={setStartDate} required/>
+                <CadenceChoices label={tr('frequency3')} hint={cadence === 'WEEKLY' ? tr('theFirstEntryFallsOnTheChosen') : undefined} value={cadence} onChange={next => {
                     if ((next === 'WEEKLY') !== (cadence === 'WEEKLY')) setCreditDay(String(next === 'WEEKLY' ? weekdayFromDate(startDate || today) : 1));
                     setCadence(next);
                 }}/>
                 {cadence === 'WEEKLY' ? <WeekdayChoices name="creditDay" value={creditDay} onChange={setCreditDay}/> :
-                    <SelectField label="Giorno accredito" icon="№" name="creditDay" value={creditDay} onChange={setCreditDay} required options={dayOptions}/>}
+                    <SelectField label={tr('receiptDay')} icon="№" name="creditDay" value={creditDay} onChange={setCreditDay} required options={dayOptions}/>}
                 {['YEARLY', 'EVERY_2_YEARS'].includes(cadence) ?
-                    <SelectField label="Mese accredito" icon="▦" name="creditMonth" value={creditMonth} onChange={setCreditMonth} required options={monthOptions.map((label, index) => ({
+                    <SelectField label={tr('receiptMonth')} icon="▦" name="creditMonth" value={creditMonth} onChange={setCreditMonth} required options={monthOptions.map((label, index) => ({
                         value: index + 1,
                         label
                     }))}/> : null}
                 <div className="switch-toggle-field switch-inline wide push-down">
                     <div className="switch-toggle-field-label app-form-field-label">
-                        <span className="app-form-field-icon" aria-hidden="true">◷</span><span className="app-form-label">Imposta data fine</span>
+                        <span className="app-form-field-icon" aria-hidden="true">◷</span><span className="app-form-label">{tr('setEndDate')}</span>
                     </div>
                     <label className="switch"><input type="checkbox" checked={hasEndDate} onChange={event => setHasEndDate(event.currentTarget.checked)}/><span className="slider"/></label>
                 </div>
                 {hasEndDate ?
-                    <DateField label="Data di fine" name="endDate" value={endDate} onChange={setEndDate} min={startDate} required/> : null}
+                    <DateField label={tr('endDate')} name="endDate" value={endDate} onChange={setEndDate} min={startDate} required/> : null}
             </div>
         </details>
 
         <details className="form-section full recurring-form-section income-form-section income-document-section recurring-document-section recurring-details-section recurring-income-step-2 app-form-wizard-step app-form-wizard-step-2" open>
-            <summary><span className="info-label-row"><span>Cliente e dettagli</span><InfoHint compactOnly title="Cliente e dettagli">Cliente, canale e descrizione</InfoHint></span><small className="info-hint-desktop-text">Cliente, canale e descrizione</small></summary>
+            <summary><span className="info-label-row"><span>{tr('customerAndDetails')}</span><InfoHint compactOnly title={tr('customerAndDetails')}>{tr('customerChannelAndDescription2')}</InfoHint></span><small className="info-hint-desktop-text">{tr('customerChannelAndDescription2')}</small></summary>
             <div className="form-section-grid recurring-form-section-grid">
                 <CustomerAutocomplete customers={customers} salesChannels={channels} initialCustomerId={initial?.customerId}
                                       onValueChange={setCustomerName}
@@ -208,22 +221,22 @@ export default function RecurringIncomeForm({
                                           if (!customer) return;
                                           setChannelId(String(resolveCustomerSalesChannelId(channels, customer.defaultSalesChannelId) ?? ''));
                                       }} wizardStepClass="app-form-wizard-step app-form-wizard-step-2"/>
-                <SelectField label="Canale di vendita" icon="▣" name="salesChannelId" value={channelId} onChange={setChannelId} required options={channels.map(option => ({
+                <SelectField label={tr('salesChannel2')} icon="▣" name="salesChannelId" value={channelId} onChange={setChannelId} required options={channels.map(option => ({
                     value: option.id,
                     label: option.name
                 }))}/>
-                <DescriptionAutocomplete endpoint="/api/income-descriptions" label="Descrizione" placeholder="Descrizione dell'entrata" initialValue={initial?.description ?? ''} onValueChange={setDescription} required className="full"/>
+                <DescriptionAutocomplete endpoint="/api/income-descriptions" label={tr('description')} placeholder={tr('incomeDescription')} initialValue={initial?.description ?? ''} onValueChange={setDescription} required className="full"/>
             </div>
         </details>
 
         <details className="form-section full recurring-form-section income-form-section recurring-document-section income-amount-section recurring-income-step-3 app-form-wizard-step app-form-wizard-step-3" open>
-            <summary><span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly title="Importo e IVA">Fiscalità, importo e aliquota IVA</InfoHint></span><small className="info-hint-desktop-text">Fiscalità, importo e aliquota IVA</small></summary>
+            <summary><span className="info-label-row"><span>{tr('amountAndVat')}</span><InfoHint compactOnly title={tr('amountAndVat')}>{tr('taxTreatmentAmountAndVatRate')}</InfoHint></span><small className="info-hint-desktop-text">{tr('taxTreatmentAmountAndVatRate')}</small></summary>
             <div className="form-section-grid recurring-form-section-grid">
                 <div className="amount-vat-row full recurring-wizard-amount amount-fiscal-layout">
                     <div className="recurring-wizard-amount-entry full amount-fiscal-entry">
                         <input type="hidden" name="isFiscal" value={String(fiscal)}/>
                         <div className="recurring-amount-control flex-grow amount-fiscal-control">
-                            <label className="recurring-wizard-amount-field"><span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">€</span><span>Importo IVA inclusa</span></span>
+                            <label className="recurring-wizard-amount-field"><span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">€</span><span>{tr('amountIncludingVat')}</span></span>
                                 <div>
                                     <div className="amount-input-row">
                                     <div className="money-input">
@@ -231,9 +244,9 @@ export default function RecurringIncomeForm({
                                                                     onClear={() => resetCurrencyInput(amountKeyStateRef.current)} onValueChange={value => {
                                         amountRef.current?.setCustomValidity('');
                                         setAmount(value);
-                                    }} required aria-label="Importo entrata ricorrente"/></div>
+                                    }} required aria-label={tr('recurringIncomeAmount')}/></div>
                                         <div className="amount-input-net amount-net-mobile-only" aria-live="polite">
-                                            <div className="text-muted net-label hidden-sm-down">Netto:</div>
+                                            <div className="text-muted net-label hidden-sm-down">{tr('net')}</div>
                                             <strong>{formatEuro(fiscal ? amountValue / (1 + Number(vatRate || 0) / 100) : amountValue)}</strong>
                                         </div>
                                     </div>
@@ -244,92 +257,94 @@ export default function RecurringIncomeForm({
                         </div>
                     </div>
                     <input type="hidden" name="vatRate" value={fiscal ? vatRate : '0'}/>
-                    <div className="app-amount-keypad full" aria-label="Tastiera numerica">{['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'backspace'].map(key =>
-                        <button type="button" key={key} aria-label={key === 'backspace' ? 'Cancella ultima cifra' : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === 'backspace' ? <span className="btn-icon">⌫</span> : key}</button>)}</div>
+                    <div className="app-amount-keypad full" aria-label={tr('numberPad')}>{['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'backspace'].map(key =>
+                        <button type="button" key={key} aria-label={key === 'backspace' ? tr('deleteLastDigit') : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === 'backspace' ? <span className="btn-icon">⌫</span> : key}</button>)}</div>
                     <AmountFiscalOptions mobile disabled={submitting} fiscal={fiscal} vatRate={vatRate} onFiscalChange={value => {setFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                 </div>
             </div>
         </details>
 
         <details className="form-section full recurring-form-section income-form-section income-payment-section recurring-payment-section recurring-income-step-4 app-form-wizard-step app-form-wizard-step-4" open>
-            <summary><span className="info-label-row"><span>Accredito</span><InfoHint compactOnly title="Accredito">Automazione, metodo, banca e competenza</InfoHint></span><small className="info-hint-desktop-text">Automazione, metodo, banca e competenza</small></summary>
+            <summary><span className="info-label-row"><span>{tr('incomingPayment')}</span><InfoHint compactOnly title={tr('incomingPayment')}>{tr('automationMethodBankAndAccrualPeriod')}</InfoHint></span><small className="info-hint-desktop-text">{tr('automationMethodBankAndAccrualPeriod')}</small></summary>
             <div className="form-section-grid recurring-form-section-grid">
-                <BillingPeriodChoices label="Periodo di competenza" customLabel="Mese specifico" value={billingMode} onChange={setBillingMode}/>
+                <BillingPeriodChoices label={tr('accrualPeriod2')} customLabel={tr('specificMonth')} value={billingMode} onChange={setBillingMode}/>
                 {billingMode === 'CUSTOM_MONTH' ?
-                    <SelectField label="Mese competenza" icon="▦" name="billingMonth" value={billingMonth} onChange={setBillingMonth} required options={[{
+                    <SelectField label={tr('accrualMonth2')} icon="▦" name="billingMonth" value={billingMonth} onChange={setBillingMonth} required options={[{
                         value: '',
-                        label: 'Seleziona mese',
+                        label: tr('selectMonth'),
                         disabled: true
                     }, ...monthOptions.map((label, index) => ({value: index + 1, label}))]}/> : null}
                 <div className="app-form-field switch-toggle-field recurring-accrual-toggle switch-inline wide push-down">
                     <div className="switch-toggle-field-label app-form-field-label">
-                        <span className="app-form-field-icon">⇆</span><span className="app-form-label">Accredito automatico</span>
+                        <span className="app-form-field-icon">⇆</span><span className="app-form-label">{tr('automaticReceipt')}</span>
                     </div>
                     <label className="switch"><input type="checkbox" name="isAutomaticCredit" checked={automatic} onChange={e => setAutomatic(e.target.checked)}/><span className="slider"/></label>
                 </div>
-                <SelectField label="Metodo di accredito" icon="▣" name="paymentMethodId" value={methodId} onChange={setMethodId} disabled={!automatic} required={automatic} options={[{
+                <SelectField label={tr('receivingMethod')} icon="▣" name="paymentMethodId" value={methodId} onChange={setMethodId} disabled={!automatic} required={automatic} options={[{
                     value: '',
-                    label: 'Seleziona metodo'
+                    label: tr('selectMethod')
                 }, ...methods.map(x => ({value: x.id, label: x.name}))]}/>
-                <SelectField label="Banca" icon="▥" name="bankId" value={bankId} onChange={setBankId} disabled={!automatic} required={automatic} options={[{
+                <SelectField label={tr('bank')} icon="▥" name="bankId" value={bankId} onChange={setBankId} disabled={!automatic} required={automatic} options={[{
                     value: '',
-                    label: 'Seleziona banca'
+                    label: tr('selectBank')
                 }, ...banks.map(x => ({value: x.id, label: x.name}))]}/>
             </div>
         </details>
 
-        <section className="expense-review-step record-review-step full recurring-income-step-5 app-form-wizard-step app-form-wizard-step-5" aria-label="Riepilogo entrata ricorrente">
+        <section className="expense-review-step record-review-step full recurring-income-step-5 app-form-wizard-step app-form-wizard-step-5" aria-label={tr('recurringIncomeSummary')}>
             <div className="record-review-heading">
-                <div><span className="record-review-kicker">Controlla prima di salvare</span>
-                    <h3>Riepilogo dell’entrata ricorrente</h3></div>
+                <div><span className="record-review-kicker">{tr('reviewBeforeSaving')}</span>
+                    <h3>{tr('recurringIncomeSummary2')}</h3></div>
                 <strong>{formatEuro(amountValue)}</strong>
             </div>
             <div className="record-review-grid">
-                        <div className="record-review-item"><i aria-hidden="true">↻</i><span>Ricorrenza<strong>{({
-                            WEEKLY: 'Settimanale', MONTHLY: 'Ogni mese',
-                            EVERY_2_MONTHS: 'Ogni 2 mesi',
-                            EVERY_3_MONTHS: 'Ogni 3 mesi',
-                            EVERY_6_MONTHS: 'Ogni 6 mesi',
-                            YEARLY: 'Annuale',
-                            EVERY_2_YEARS: 'Ogni 2 anni'
-                        } as Record<string, string>)[cadence]} · {cadence === "WEEKLY" ? weekdayLabel(creditDay) : `giorno ${creditDay}`}</strong></span></div>
+                        <div className="record-review-item"><i aria-hidden="true">↻</i><span>{tr('recurrence')}<strong>{({
+                            WEEKLY: tr('weekly'), MONTHLY: tr('monthly'),
+                            EVERY_2_MONTHS: tr('every2Months'),
+                            EVERY_3_MONTHS: tr('every3Months'),
+                            EVERY_6_MONTHS: tr('every6Months'),
+                            YEARLY: tr('yearly'),
+                            EVERY_2_YEARS: tr('every2Years')
+                        } as Record<string, string>)[cadence]} · {cadence === "WEEKLY" ? weekdayLabel(creditDay, locale) : tr('recordDay', {day: creditDay})}</strong></span></div>
                         <div className="record-review-item">
-                            <i aria-hidden="true">◷</i><span>Data iniziale<strong>{startDate ? formatItalianCompactDate(startDate) : 'Non indicata'}</strong></span>
+                            <i aria-hidden="true">◷</i><span>{tr('startDate2')}<strong>{startDate ? formatCompactDate(startDate, locale) : tr('notSpecified2')}</strong></span>
                         </div>
                         <div className="record-review-item">
-                            <i aria-hidden="true">⌛</i><span>Data di fine<strong>{hasEndDate && endDate ? formatItalianCompactDate(endDate) : 'Senza scadenza'}</strong></span>
+                            <i aria-hidden="true">⌛</i><span>{tr('endDate')}<strong>{hasEndDate && endDate ? formatCompactDate(endDate, locale) : tr('noEndDate')}</strong></span>
                         </div>
                         <div className="record-review-item wide">
-                            <i aria-hidden="true">◎</i><span>Cliente<strong>{customerName || 'Non indicato'}</strong></span>
+                            <i aria-hidden="true">◎</i><span>{tr('customer')}<strong>{customerName || tr('notSpecified')}</strong></span>
                         </div>
                         <div className="record-review-item wide">
-                            <i aria-hidden="true">≡</i><span>Descrizione<strong>{description || 'Non indicata'}</strong></span>
+                            <i aria-hidden="true">≡</i><span>{tr('description')}<strong>{description || tr('notSpecified2')}</strong></span>
                         </div>
                         <div className="record-review-item">
-                            <i aria-hidden="true">▤</i><span>Fiscale / IVA<strong>{fiscal ? `Sì · ${vatRate}%` : 'No · 0%'}</strong></span>
+                            <i aria-hidden="true">▤</i><span>{tr('taxVat')}<strong>{fiscal ? tr('yes2', {v0: vatRate}) : tr('no0')}</strong></span>
                         </div>
                         <div className="record-review-item">
-                            <i aria-hidden="true">▦</i><span>Competenza<strong>{billingMode === 'SAME_MONTH' ? 'Stesso mese' : billingMode === 'NEXT_MONTH' ? 'Mese successivo' : monthOptions[Number(billingMonth) - 1] || 'Mese specifico'}</strong></span>
+                            <i aria-hidden="true">▦</i><span>{tr('accrualPeriod3')}<strong>{billingMode === 'SAME_MONTH' ? tr('sameMonth') : billingMode === 'NEXT_MONTH' ? tr('nextMonth') : monthOptions[Number(billingMonth) - 1] || tr('specificMonth')}</strong></span>
                         </div>
                         <div className="record-review-item wide">
-                            <i aria-hidden="true">€</i><span>Accredito<strong>{automatic ? `${methods.find(method => String(method.id) === methodId)?.name ?? 'Metodo non indicato'} · ${banks.find(bank => String(bank.id) === bankId)?.name ?? 'Banca non indicata'}` : 'Manuale'}</strong></span>
+                            <i aria-hidden="true">€</i><span>{tr('incomingPayment')}<strong>{automatic ? `${methods.find(method => String(method.id) === methodId)?.name ?? tr('methodUnspecified')} · ${banks.find(bank => String(bank.id) === bankId)?.name ?? tr('bankUnspecified')}` : tr('manual')}</strong></span>
                         </div>
             </div>
             <label className="card full expense-review-notes expense-review-notes-mobile">
-                Note
+                {tr('notes')}
                 <textarea name="notes" rows={3} defaultValue={initial?.notes ?? ''}/>
             </label>
             {editId ? <div className="switch-toggle-field">
-                <div className="switch-toggle-field-label"><label>Regola attiva</label></div>
+                <div className="switch-toggle-field-label"><label>{tr('activeRule')}</label></div>
                 <label className="switch"><input type="checkbox" name="isActive" defaultChecked={initial?.isActive ?? true}/><span className="slider"/></label>
             </div> : null}
         </section>
 
-        <MobileFormStickyActions currentStep={step} submitStep={5} onBack={() => setStep(value => Math.max(1, value - 1))} onNext={goNext} onCancel={onCancel} cancelHref={cancelHref} submitLabel="Salva entrata" isSubmitting={submitting} error={error}/>
+        {!hideMobileActions && <MobileFormStickyActions currentStep={displayStep} submitStep={totalSteps}
+            onBack={step === 1 && onBackToType ? onBackToType : () => setStep(value => Math.max(1, value - 1))}
+            onNext={goNext} onCancel={onCancel} cancelHref={cancelHref} submitLabel={tr('saveIncome')} isSubmitting={submitting} error={error}/>}
         <div className="actions-row full form-actions-row form-sticky-actions">{error ?
             <p className="inline-warning full">{error}</p> : null}
-            <button className="btn btn-lg btn-primary" type="submit" disabled={submitting}><span className="btn-icon">✓</span> {submitting ? 'Salvataggio...' : 'Salva entrata'}</button>
-            {onCancel ? <button className="btn btn-lg btn-default" type="button" onClick={onCancel}><span className="btn-icon">×</span> Annulla</button> :
-                <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>}</div>
+            <button className="btn btn-lg btn-primary" type="submit" disabled={submitting}><span className="btn-icon">✓</span> {submitting ? tr('saving2') : tr('saveIncome')}</button>
+            {onCancel ? <button className="btn btn-lg btn-default" type="button" onClick={onCancel}><span className="btn-icon">×</span> {tr('cancel')}</button> :
+                <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> {tr('cancel')}</Link>}</div>
     </form>;
 }

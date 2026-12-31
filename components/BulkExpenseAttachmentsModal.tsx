@@ -1,16 +1,11 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 
 type Filter = 'ALL' | 'INVOICES' | 'PAYMENTS';
 type Summary = { selectedExpenses: number; matchedExpenses: number; attachmentCount: number; totalBytes: number };
-
-const filters: Array<{ value: Filter; label: string; icon: string }> = [
-    {value: 'ALL', label: 'Tutti', icon: '📎'},
-    {value: 'INVOICES', label: 'Solo fatture', icon: '▤'},
-    {value: 'PAYMENTS', label: 'Solo pagamenti', icon: '✓'}
-];
 
 function selectedIds(formId: string) {
     const selector = `input[name="ids"][form="${CSS.escape(formId)}"]:checked, form#${CSS.escape(formId)} input[name="ids"]:checked`;
@@ -35,6 +30,12 @@ export default function BulkExpenseAttachmentsModal({
     recordIds?: number[];
     disabled?: boolean
 }) {
+    const tr = useTranslations('records');
+    const filters: Array<{ value: Filter; label: string; icon: string }> = [
+        {value: 'ALL', label: tr('all'), icon: '📎'},
+        {value: 'INVOICES', label: tr('invoicesOnly'), icon: '▤'},
+        {value: 'PAYMENTS', label: tr('paymentsOnly'), icon: '✓'}
+    ];
     const [open, setOpen] = useState(false);
     const [ids, setIds] = useState<number[]>([]);
     const [filter, setFilter] = useState<Filter>('ALL');
@@ -64,12 +65,12 @@ export default function BulkExpenseAttachmentsModal({
             body: JSON.stringify({ids, filter, action: 'SUMMARY'}), signal: controller.signal
         }).then(async response => {
             const body = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(body?.error ?? 'Impossibile verificare gli allegati');
+            if (!response.ok) throw new Error(body?.error ?? tr('unableToCheckAttachments'));
             setSummary(body as Summary);
         }).catch(cause => {
             if (cause instanceof DOMException && cause.name === 'AbortError') return;
             setSummary(null);
-            setError(cause instanceof Error ? cause.message : 'Verifica non riuscita');
+            setError(cause instanceof Error ? cause.message : tr('checkFailed'));
         }).finally(() => setBusy(current => current === 'SUMMARY' ? null : current));
         return () => controller.abort();
     }, [open, ids, filter, endpoint]);
@@ -97,18 +98,18 @@ export default function BulkExpenseAttachmentsModal({
             });
             if (!response.ok) {
                 const body = await response.json().catch(() => null);
-                throw new Error(body?.error ?? 'Operazione non riuscita');
+                throw new Error(body?.error ?? tr('operationFailed'));
             }
             const blob = await response.blob();
             const filename = `allegati-${subject}-${new Date().toISOString().slice(0, 10)}.zip`;
             const file = new File([blob], filename, {type: 'application/zip'});
             if (action === 'SHARE' && navigator.share && (!navigator.canShare || navigator.canShare({files: [file]}))) {
                 await navigator.share({
-                    title: `Allegati ${subject === 'incassi' ? 'entrate' : 'spese'}`,
-                    text: `Allegati degli elementi selezionati`,
+                    title: tr('attachments2', {v0: subject === 'incassi' ? tr('income6') : tr('expenses2')}),
+                    text: tr('attachmentsForSelectedItems'),
                     files: [file]
                 });
-                setNotice('Archivio condiviso.');
+                setNotice(tr('archiveShared'));
             } else {
                 const url = URL.createObjectURL(blob);
                 const link = document.createElement('a');
@@ -116,11 +117,11 @@ export default function BulkExpenseAttachmentsModal({
                 link.download = filename;
                 link.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                setNotice(action === 'SHARE' ? 'Condivisione non disponibile: archivio scaricato.' : 'Download avviato.');
+                setNotice(action === 'SHARE' ? tr('sharingUnavailableArchiveDownloaded') : tr('downloadStarted'));
             }
         } catch (cause) {
             if (cause instanceof DOMException && cause.name === 'AbortError') return;
-            setError(cause instanceof Error ? cause.message : 'Operazione non riuscita');
+            setError(cause instanceof Error ? cause.message : tr('operationFailed'));
         } finally {
             setBusy(null);
         }
@@ -128,7 +129,7 @@ export default function BulkExpenseAttachmentsModal({
 
     async function sendEmail() {
         if (!email.trim()) {
-            setError('Inserisci l’indirizzo email del destinatario.');
+            setError(tr('enterTheRecipientSEmailAddress'));
             return;
         }
         setBusy('EMAIL');
@@ -140,10 +141,10 @@ export default function BulkExpenseAttachmentsModal({
                 body: JSON.stringify({ids, filter, action: 'EMAIL', email: email.trim()})
             });
             const body = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(body?.error ?? 'Invio email non riuscito');
-            setNotice(`Email inviata a ${email.trim()}.`);
+            if (!response.ok) throw new Error(body?.error ?? tr('unableToSendEmail'));
+            setNotice(tr('emailSentTo', {v0: email.trim()}));
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Invio email non riuscito');
+            setError(cause instanceof Error ? cause.message : tr('unableToSendEmail'));
         } finally {
             setBusy(null);
         }
@@ -157,15 +158,15 @@ export default function BulkExpenseAttachmentsModal({
                      aria-labelledby={`${formId}-attachments-title`}>
                 <div className="modal-title bulk-attachments-modal-header">
                     <div>
-                        <h2 id={`${formId}-attachments-title`}>Scarica allegati</h2>
-                        <p className="muted">Scegli quali documenti includere per i {ids.length} record selezionati.</p>
+                        <h2 id={`${formId}-attachments-title`}>{tr('downloadAttachments')}</h2>
+                        <p className="muted">{tr('chooseWhichDocumentsToIncludeForThe')} {ids.length} {tr('selectedRecords3')}</p>
                     </div>
                     <button className="btn btn-neutral btn-icon-only modal-close-button" type="button"
-                            onClick={() => setOpen(false)} aria-label="Chiudi"><span className="btn-icon">×</span>
+                            onClick={() => setOpen(false)} aria-label={tr('close')}><span className="btn-icon">×</span>
                     </button>
                 </div>
 
-                <div className="btn-group bulk-attachment-filter-group" role="group" aria-label="Tipo allegati">
+                <div className="btn-group bulk-attachment-filter-group" role="group" aria-label={tr('attachmentType')}>
                     {filters.map(option => <button type="button"
                                                    className={filter === option.value ? 'is-selected' : ''}
                                                    aria-pressed={filter === option.value} key={option.value}
@@ -173,47 +174,46 @@ export default function BulkExpenseAttachmentsModal({
                                                        setFilter(option.value);
                                                        setNotice('');
                                                    }}><span className="btn-icon"
-                        aria-hidden="true">{option.icon}</span>{subject === 'incassi' && option.value === 'PAYMENTS' ? 'Solo accrediti' : option.label}
+                        aria-hidden="true">{option.icon}</span>{subject === 'incassi' && option.value === 'PAYMENTS' ? tr('incomingPaymentsOnly') : option.label}
                     </button>)}
                 </div>
 
                 <div className="bulk-attachments-summary" aria-live="polite">
-                    {busy === 'SUMMARY' ? <p>Verifica degli allegati…</p> : summary ? <>
-                        <div><span>Record selezionati</span><strong>{summary.selectedExpenses}</strong></div>
-                        <div><span>Con allegati</span><strong>{summary.matchedExpenses}</strong></div>
-                        <div><span>Documenti</span><strong>{summary.attachmentCount}</strong></div>
+                    {busy === 'SUMMARY' ? <p>{tr('checkingAttachments')}</p> : summary ? <>
+                        <div><span>{tr('selectedRecords4')}</span><strong>{summary.selectedExpenses}</strong></div>
+                        <div><span>{tr('withAttachments')}</span><strong>{summary.matchedExpenses}</strong></div>
+                        <div><span>{tr('documents')}</span><strong>{summary.attachmentCount}</strong></div>
                         <div>
-                            <span>Dimensione</span><strong>{summary.totalBytes ? formatBytes(summary.totalBytes) : '—'}</strong>
+                            <span>{tr('size')}</span><strong>{summary.totalBytes ? formatBytes(summary.totalBytes) : '—'}</strong>
                         </div>
                     </> : null}
                 </div>
 
                 <label className="app-form-field bulk-attachments-email-field">
                     <span className="app-form-field-label"><span className="app-form-field-icon"
-                                                                 aria-hidden="true">@</span>Destinatario email</span>
+                                                                 aria-hidden="true">@</span>{tr('recipientEmail')}</span>
                     <input type="email" value={email} onChange={event => setEmail(event.currentTarget.value)}
-                           placeholder="nome@azienda.it" autoComplete="email"/>
+                           placeholder={tr('nameCompanyCom')} autoComplete="email"/>
                 </label>
 
                 {error ? <p className="inline-warning bulk-attachments-feedback" role="alert">{error}</p> : null}
                 {notice ? <p className="inline-success bulk-attachments-feedback" role="status">{notice}</p> : null}
                 {!busy && summary && !summary.attachmentCount ?
-                    <p className="inline-warning bulk-attachments-feedback">Nessun allegato del tipo
-                        selezionato.</p> : null}
+                    <p className="inline-warning bulk-attachments-feedback">{tr('noAttachmentsOfTheSelectedType')}</p> : null}
 
                 <div className="actions-row form-actions-row bulk-attachments-actions">
                     <button className="btn btn-lg btn-default btn-cancel" type="button" disabled={Boolean(busy)}
-                            onClick={() => setOpen(false)}><span className="btn-icon">×</span> Annulla
+                            onClick={() => setOpen(false)}><span className="btn-icon">×</span> {tr('cancel')}
                     </button>
                     <button className="btn btn-lg btn-default" type="button" disabled={!available || !email.trim()}
                             onClick={sendEmail}><span
-                        className="btn-icon">✉</span>{busy === 'EMAIL' ? 'Invio…' : 'Invia mail'}</button>
+                        className="btn-icon">✉</span>{busy === 'EMAIL' ? tr('sending') : tr('sendEmail')}</button>
                     <button className="btn btn-lg btn-default" type="button" disabled={!available}
                             onClick={() => archive('SHARE')}><span
-                        className="btn-icon">↗</span>{busy === 'SHARE' ? 'Preparazione…' : 'Condividi'}</button>
+                        className="btn-icon">↗</span>{busy === 'SHARE' ? tr('preparing') : tr('share')}</button>
                     <button className="btn btn-lg btn-primary" type="button" disabled={!available}
                             onClick={() => archive('DOWNLOAD')}><span
-                        className="btn-icon">⇩</span>{busy === 'DOWNLOAD' ? 'Preparazione…' : 'Scarica'}</button>
+                        className="btn-icon">⇩</span>{busy === 'DOWNLOAD' ? tr('preparing') : tr('download')}</button>
                 </div>
             </section>
         </div>, document.body
@@ -221,7 +221,7 @@ export default function BulkExpenseAttachmentsModal({
 
     return <>
         <button className="btn btn-lg btn-option" type="button" onClick={showModal} disabled={disabled} data-bulk-download-attachments>
-            <span className="btn-icon">📎</span><span className={recordIds ? undefined : "hidden-sm-down"}>Scarica allegati</span>
+            <span className="btn-icon">📎</span><span className={recordIds ? undefined : "hidden-sm-down"}>{tr('downloadAttachments')}</span>
         </button>
         {modal}
     </>;

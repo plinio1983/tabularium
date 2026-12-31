@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import InfoHint from '@/components/InfoHint';
 import {type ReactNode, useState} from 'react';
 import {calendarDateInput} from '@/lib/company-time';
@@ -39,6 +40,7 @@ function dateValue(value?: string | Date | null) {
 }
 
 export default function EmployeeFormFields({employee}: { employee?: EmployeeFormValues }) {
+    const tr = useTranslations('records');
     const [hiredAt, setHiredAt] = useState(dateValue(employee?.hiredAt));
     const [terminatedAt, setTerminatedAt] = useState(dateValue(employee?.terminatedAt));
     const [active, setActive] = useState(employee?.status !== 'INACTIVE');
@@ -48,27 +50,27 @@ export default function EmployeeFormFields({employee}: { employee?: EmployeeForm
             <summary>
                 <span className="info-label-row"><span>
                     <span className="entity-form-section-icon" aria-hidden="true">♙</span>
-                    Anagrafica
-                </span><InfoHint compactOnly title="Anagrafica">Identità e contatti del dipendente</InfoHint></span><small className="info-hint-desktop-text">Identità e contatti del dipendente</small>
+                    {tr('details2')}
+                </span><InfoHint compactOnly title={tr('details2')}>{tr('employeeIdentityAndContactDetails')}</InfoHint></span><small className="info-hint-desktop-text">{tr('employeeIdentityAndContactDetails')}</small>
             </summary>
             <div className="form-section-grid entity-form-section-grid">
-                <Field name="firstName" label="Nome" icon="♙">
-                    <input id="employee-firstName" name="firstName" defaultValue={employee?.firstName ?? ''} placeholder="Es. Mario" autoComplete="given-name" maxLength={100} required autoFocus/>
+                <Field name="firstName" label={tr('firstName')} icon="♙">
+                    <input id="employee-firstName" name="firstName" defaultValue={employee?.firstName ?? ''} placeholder={tr('eGMario')} autoComplete="given-name" maxLength={100} required autoFocus/>
                 </Field>
-                <Field name="lastName" label="Cognome" icon="♙">
-                    <input id="employee-lastName" name="lastName" defaultValue={employee?.lastName ?? ''} placeholder="Es. Rossi" autoComplete="family-name" maxLength={100} required/>
+                <Field name="lastName" label={tr('surname')} icon="♙">
+                    <input id="employee-lastName" name="lastName" defaultValue={employee?.lastName ?? ''} placeholder={tr('eGRossi')} autoComplete="family-name" maxLength={100} required/>
                 </Field>
-                <Field name="employeeCode" label="Matricola" icon="#">
-                    <input id="employee-employeeCode" name="employeeCode" defaultValue={employee?.employeeCode ?? ''} placeholder="Es. DIP-001" maxLength={40} autoComplete="off"/>
+                <Field name="employeeCode" label={tr('employeeId2')} icon="#">
+                    <input id="employee-employeeCode" name="employeeCode" defaultValue={employee?.employeeCode ?? ''} placeholder={tr('eGEmp001')} maxLength={40} autoComplete="off"/>
                 </Field>
-                <Field name="taxCode" label="Codice fiscale" icon="▤">
-                    <input id="employee-taxCode" name="taxCode" defaultValue={employee?.taxCode ?? ''} placeholder="Es. RSSMRA80A01H501U" maxLength={32} autoComplete="off"/>
+                <Field name="taxCode" label={tr('taxId')} icon="▤">
+                    <input id="employee-taxCode" name="taxCode" defaultValue={employee?.taxCode ?? ''} placeholder={tr('eGRssmra80a01h501u')} maxLength={32} autoComplete="off"/>
                 </Field>
-                <Field name="email" label="Email" icon="@">
-                    <input id="employee-email" name="email" type="email" defaultValue={employee?.email ?? ''} placeholder="mario.rossi@azienda.it" maxLength={160} autoComplete="email"/>
+                <Field name="email" label={tr('email')} icon="@">
+                    <input id="employee-email" name="email" type="email" defaultValue={employee?.email ?? ''} placeholder={tr('marioRossiExampleCom')} maxLength={160} autoComplete="email"/>
                 </Field>
-                <Field name="phone" label="Telefono" icon="☎">
-                    <input id="employee-phone" name="phone" type="tel" defaultValue={employee?.phone ?? ''} placeholder="Es. +39 333 1234567" maxLength={40} autoComplete="tel"/>
+                <Field name="phone" label={tr('phone')} icon="☎">
+                    <input id="employee-phone" name="phone" type="tel" defaultValue={employee?.phone ?? ''} placeholder={tr('eG393331234567')} maxLength={40} autoComplete="tel"/>
                 </Field>
                 <Field name="iban" label="IBAN" icon="▥" className="span-2">
                     <input id="employee-iban" name="iban" defaultValue={employee?.iban ?? ''} placeholder="IT60 X054 2811 1010 0000 0123 456" maxLength={64} autoComplete="off"/>
@@ -79,20 +81,20 @@ export default function EmployeeFormFields({employee}: { employee?: EmployeeForm
             <summary>
                 <span className="info-label-row"><span>
                     <span className="entity-form-section-icon" aria-hidden="true">◷</span>
-                    Rapporto
-                </span><InfoHint compactOnly title="Rapporto">Periodo e stato del rapporto di lavoro</InfoHint></span><small className="info-hint-desktop-text">Periodo e stato del rapporto di lavoro</small>
+                    {tr('employment')}
+                </span><InfoHint compactOnly title={tr('employment')}>{tr('employmentDatesAndStatus')}</InfoHint></span><small className="info-hint-desktop-text">{tr('employmentDatesAndStatus')}</small>
             </summary>
             <div className="form-section-grid entity-form-section-grid">
-                <DateField label="Data assunzione" name="hiredAt" value={hiredAt} onChange={setHiredAt}/>
-                <DateField label="Data cessazione" name="terminatedAt" value={terminatedAt} onChange={setTerminatedAt} min={hiredAt || undefined}/>
+                <DateField label={tr('hireDate3')} name="hiredAt" value={hiredAt} onChange={setHiredAt}/>
+                <DateField label={tr('endDate3')} name="terminatedAt" value={terminatedAt} onChange={setTerminatedAt} min={hiredAt || undefined}/>
                 <div className="switch-toggle-field switch-inline wide span-2">
                     <div className="switch-toggle-field-label app-form-field-label">
                         <span className="app-form-field-icon" aria-hidden="true">●</span>
-                        <span className="app-form-label">Stato dipendente</span>
+                        <span className="app-form-label">{tr('employeeStatus')}</span>
                     </div>
                     <input type="hidden" name="status" value={active ? 'ACTIVE' : 'INACTIVE'}/>
-                    <label className="switch" aria-label={active ? 'Dipendente attivo' : 'Dipendente inattivo'}>
-                        <small className="text-muted">{active ? 'Attivo' : 'Inattivo'}</small>
+                    <label className="switch" aria-label={active ? tr('activeEmployee') : tr('inactiveEmployee')}>
+                        <small className="text-muted">{active ? tr('active3') : tr('inactive')}</small>
                         <input type="checkbox" checked={active} onChange={event => setActive(event.currentTarget.checked)}/>
                         <span className="slider"/>
                     </label>
@@ -103,11 +105,11 @@ export default function EmployeeFormFields({employee}: { employee?: EmployeeForm
             <summary>
                 <span className="info-label-row"><span>
                     <span className="entity-form-section-icon" aria-hidden="true">≡</span>
-                    Note
-                </span><InfoHint compactOnly title="Note">Informazioni operative riservate</InfoHint></span><small className="info-hint-desktop-text">Informazioni operative riservate</small>
+                    {tr('notes')}
+                </span><InfoHint compactOnly title={tr('notes')}>{tr('confidentialOperationalInformation')}</InfoHint></span><small className="info-hint-desktop-text">{tr('confidentialOperationalInformation')}</small>
             </summary>
             <div className="form-section-stack">
-                <Field name="internalNotes" label="Note interne" icon="≡" className="full"><textarea id="employee-internalNotes" name="internalNotes" rows={4} maxLength={2000} defaultValue={employee?.internalNotes ?? ''} placeholder="Inserisci eventuali informazioni operative sul dipendente…"/></Field>
+                <Field name="internalNotes" label={tr('internalNotes')} icon="≡" className="full"><textarea id="employee-internalNotes" name="internalNotes" rows={4} maxLength={2000} defaultValue={employee?.internalNotes ?? ''} placeholder={tr('enterAnyOperationalInformationAboutTheEmployee')}/></Field>
             </div>
         </details>
     </>;

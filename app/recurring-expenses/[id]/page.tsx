@@ -1,3 +1,4 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import InfoHint from '@/components/InfoHint';
 import MobileRecordViews, {MobileRecordCloseButton} from '@/components/MobileRecordViews';
 import {weekdayLabel} from '@/lib/recurring-cadence';
@@ -20,67 +21,62 @@ import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/wor
 import {stripFlashParams} from '@/lib/flash';
 import {badgeClass, categoryLabel, categoryTone, vatKey, vatStyles, yesNoStyles} from '@/lib/expense-ui';
 
-const cadenceLabels: Record<string, string> = {
-    WEEKLY: 'Settimanale', MONTHLY: 'Ogni mese',
-    EVERY_2_MONTHS: 'Ogni 2 mesi',
-    EVERY_3_MONTHS: 'Ogni 3 mesi',
-    EVERY_6_MONTHS: 'Ogni 6 mesi',
-    YEARLY: 'Annuale',
-    EVERY_2_YEARS: 'Ogni 2 anni'
-};
-
-const billingLabels: Record<string, string> = {
-    SAME_MONTH: 'Stesso mese',
-    NEXT_MONTH: 'Mese successivo',
-    CUSTOM_MONTH: 'Mese impostato'
-};
-
-const generationTimingLabels: Record<string, string> = {
-    FIRST_OF_MONTH: 'Il primo del mese',
-    DAYS_7_BEFORE: '7 giorni prima della scadenza',
-    DAYS_10_BEFORE: '10 giorni prima della scadenza',
-    DAYS_15_BEFORE: '15 giorni prima della scadenza',
-    DAYS_30_BEFORE: '30 giorni prima della scadenza',
-    ON_DUE_DATE: 'Il giorno di scadenza'
-};
-const expenseTypeLabels: Record<string, string> = {
-    STANDARD: 'Singola',
-    TAX_CONTRIBUTION: 'Imposte',
-    PAYROLL: 'Stipendio'
-};
-
-const months = ['', 'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-
-function dateLabel(value?: Date | null) {
-    if (!value) return '-';
-    const formatted = new Intl.DateTimeFormat('it-IT', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-    }).format(value);
-    return formatted.replace(/\b([a-zàèéìòù])/, match => match.toUpperCase());
-}
-
 function booleanBadge(value: boolean) {
     const item = value ? yesNoStyles.yes : yesNoStyles.no;
     return <span className={badgeClass(item.className)}>{item.icon} {item.label}</span>;
-}
-
-function dueLabel(item: { cadence?: string; dueDay?: number | null; dueMonth?: number | null }) {
-    if (item.cadence === 'WEEKLY') return weekdayLabel(item.dueDay);
-    if (item.dueMonth) return `${item.dueDay ?? '-'} ${months[item.dueMonth] ?? ''}`;
-    if (item.dueDay) return `Giorno ${item.dueDay}`;
-    return '-';
-}
-
-function billingLabel(item: { billingPeriodMode: string; billingMonth?: number | null }) {
-    return `${billingLabels[item.billingPeriodMode] ?? item.billingPeriodMode}${item.billingMonth ? ` · ${months[item.billingMonth]}` : ''}`;
 }
 
 export default async function RecurringExpenseDetailPage({params, searchParams}: {
     params: Promise<{ id: string }>;
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const cadenceLabels: Record<string, string> = {
+        WEEKLY: tr('weekly'), MONTHLY: tr('monthly'),
+        EVERY_2_MONTHS: tr('every2Months'),
+        EVERY_3_MONTHS: tr('every3Months'),
+        EVERY_6_MONTHS: tr('every6Months'),
+        YEARLY: tr('yearly'),
+        EVERY_2_YEARS: tr('every2Years')
+    };
+    const billingLabels: Record<string, string> = {
+        SAME_MONTH: tr('sameMonth'),
+        NEXT_MONTH: tr('nextMonth'),
+        CUSTOM_MONTH: tr('specifiedMonth')
+    };
+    const generationTimingLabels: Record<string, string> = {
+        FIRST_OF_MONTH: tr('firstOfTheMonth'),
+        DAYS_7_BEFORE: tr('label7DaysBeforeDueDate'),
+        DAYS_10_BEFORE: tr('label10DaysBeforeDueDate'),
+        DAYS_15_BEFORE: tr('label15DaysBeforeDueDate'),
+        DAYS_30_BEFORE: tr('label30DaysBeforeDueDate'),
+        ON_DUE_DATE: tr('onTheDueDate')
+    };
+    const expenseTypeLabels: Record<string, string> = {
+        STANDARD: tr('oneOff'),
+        TAX_CONTRIBUTION: tr('taxes'),
+        PAYROLL: tr('salary')
+    };
+    const months = ['', tr('january'), tr('february'), tr('march'), tr('april'), tr('may'), tr('june'), tr('july'), tr('august'), tr('september'), tr('october'), tr('november'), tr('december')];
+    function dateLabel(value?: Date | null) {
+        if (!value) return '-';
+        const formatted = new Intl.DateTimeFormat(locale, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+        }).format(value);
+        return formatted.replace(/\b([a-zàèéìòù])/, match => match.toUpperCase());
+    }
+    function dueLabel(item: { cadence?: string; dueDay?: number | null; dueMonth?: number | null }) {
+        if (item.cadence === 'WEEKLY') return weekdayLabel(item.dueDay, locale);
+        if (item.dueMonth) return `${item.dueDay ?? '-'} ${months[item.dueMonth] ?? ''}`;
+        if (item.dueDay) return tr('day', {v0: item.dueDay});
+        return '-';
+    }
+    function billingLabel(item: { billingPeriodMode: string; billingMonth?: number | null }) {
+        return `${billingLabels[item.billingPeriodMode] ?? item.billingPeriodMode}${item.billingMonth ? ` · ${months[item.billingMonth]}` : ''}`;
+    }
     const current = await requireWorkspace('/recurring-expenses');
     const {id} = await params;
     const query = (await searchParams) ?? {};
@@ -131,7 +127,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
     const vatStyle = vatStyles[vatKey(item.vatRate)] ?? vatStyles['22'];
     const generatedTotal = item.generatedExpenses.reduce((sum, expense) => sum + Number(expense.amount.toString()), 0);
     const merchant = payrollDetailName(item, employees) || item.supplier?.businessName || item.merchant;
-    const expenseTypeLabel = expenseTypeLabels[item.expenseType] ?? 'Singola';
+    const expenseTypeLabel = expenseTypeLabels[item.expenseType] ?? tr('oneOff');
     const orderedCategories = orderExpenseCategories(categories);
     const orderedBanks = orderBanks(banks);
     const expensePaymentMethods = orderPaymentMethods(paymentMethods, 'EXPENSE');
@@ -140,15 +136,15 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
     const encodedRecurringDetailHref = encodeURIComponent(`${recurringDetailHref}?${new URLSearchParams({returnTo, mobileList: '1'})}`);
     const flashMessages = {
         savedMessages: {
-            created: 'Spesa ricorrente creata.',
-            updated: 'Spesa ricorrente aggiornata.',
-            deleted: 'Spesa ricorrente rimossa.'
+            created: tr('recurringExpenseCreated'),
+            updated: tr('recurringExpenseUpdated'),
+            deleted: tr('recurringExpenseRemoved')
         },
         errorMessages: {
-            invalid: 'Controlla i dati della spesa ricorrente.',
-            supplier_not_found: 'Fornitore non trovato. Aggiungilo prima con il pulsante Nuovo nel campo Esercente, poi salva la spesa ricorrente.',
-            not_found: 'Spesa ricorrente non trovata.',
-            in_use: 'La spesa ricorrente è collegata ad altri movimenti.'
+            invalid: tr('checkTheRecurringExpenseDetails'),
+            supplier_not_found: tr('supplierNotFoundUseNewInThe2'),
+            not_found: tr('recurringExpenseNotFound'),
+            in_use: tr('thisRecurringExpenseIsLinkedToOther')
         }
     };
 
@@ -200,8 +196,8 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
             searchParams={query}
             savedMessages={flashMessages.savedMessages}
             errorMessages={flashMessages.errorMessages}
-            defaultSavedMessage="Operazione completata."
-            defaultErrorMessage="Impossibile completare l’operazione."
+            defaultSavedMessage={tr('operationCompleted')}
+            defaultErrorMessage={tr('unableToCompleteTheOperation')}
         />
 
         <div className="record-detail-shell">
@@ -213,34 +209,34 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                 <div className="right-side">
                     <RecurringStateToggle kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={encodedCurrentDetailReturnTo}/>
                     <RecurringDetailActionsMenu>
-                        <summary className="btn btn-lg btn-default btn-ghost" aria-label="Azioni spesa ricorrente" title="Azioni spesa ricorrente">
+                        <summary className="btn btn-lg btn-default btn-ghost" aria-label={tr('recurringExpenseActions')} title={tr('recurringExpenseActions')}>
                             <span className="btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
                         </summary>
                         <div className="recurring-detail-actions-panel">
                             <button className="btn btn-lg btn-option" type="button" data-recurring-expense-detail-edit-id={item.id}>
-                                <span className="btn-icon">✎</span> Modifica
+                                <span className="btn-icon">✎</span> {tr('edit')}
                             </button>
                             <DeleteActionButton
                                 action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
-                                confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
-                                className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina
+                                confirmMessage={tr('removeThisRecurringExpenseThisActionCannot')}
+                                className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> {tr('delete')}
                             </DeleteActionButton>
                         </div>
                     </RecurringDetailActionsMenu>
                     <div className="recurring-detail-actions-inline">
                             <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}>
-                                <span className="btn-icon">✎</span> Modifica
+                                <span className="btn-icon">✎</span> {tr('edit')}
                             </button>
                             <DeleteActionButton
                                 action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
-                                confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
-                                className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> Elimina
+                                confirmMessage={tr('removeThisRecurringExpenseThisActionCannot')}
+                                className="btn btn-lg btn-danger"><span className="btn-icon">🗑</span> {tr('delete')}
                             </DeleteActionButton>
                         </div>
                 </div>
             </div>
 
-                <MobileRecordViews kind="expense" title="Spese generate" linkLabel="Visualizza spese generate" count={item.generatedExpenses.length} summary={<>
+                <MobileRecordViews kind="expense" title={tr('generatedExpenses')} linkLabel={tr('viewGeneratedExpenses')} count={item.generatedExpenses.length} summary={<>
                 <div className="record-detail-action-row hidden-sm-down">
                     <div className="left-side">
                         <DetailBackButton href={returnTo}/>
@@ -248,28 +244,28 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                     <div className="right-side">
                     <RecurringStateToggle kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={encodedCurrentDetailReturnTo}/>
                         <RecurringDetailActionsMenu>
-                        <summary className="btn btn-lg btn-default btn-ghost" aria-label="Azioni spesa ricorrente" title="Azioni spesa ricorrente">
+                        <summary className="btn btn-lg btn-default btn-ghost" aria-label={tr('recurringExpenseActions')} title={tr('recurringExpenseActions')}>
                             <span className="btn-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
                         </summary>
                         <div className="recurring-detail-actions-panel">
-                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> {tr('edit')}</button>
                         <DeleteActionButton
                             action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
-                            confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
+                            confirmMessage={tr('removeThisRecurringExpenseThisActionCannot')}
                             className="btn btn-lg btn-danger"
                         >
-                            <span className="btn-icon">🗑</span> Elimina
+                            <span className="btn-icon">🗑</span> {tr('delete')}
                         </DeleteActionButton>
                         </div>
                     </RecurringDetailActionsMenu>
                     <div className="recurring-detail-actions-inline">
-                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> Modifica</button>
+                            <button className="btn btn-lg btn-default" type="button" data-recurring-expense-detail-edit-id={item.id}><span className="btn-icon">✎</span> {tr('edit')}</button>
                         <DeleteActionButton
                             action={`/api/recurring-expenses/${item.id}?returnTo=${encodeURIComponent(returnTo)}`}
-                            confirmMessage="Confermi la rimozione della spesa ricorrente? L’operazione non può essere annullata."
+                            confirmMessage={tr('removeThisRecurringExpenseThisActionCannot')}
                             className="btn btn-lg btn-danger"
                         >
-                            <span className="btn-icon">🗑</span> Elimina
+                            <span className="btn-icon">🗑</span> {tr('delete')}
                         </DeleteActionButton>
                         </div>
                     </div>
@@ -279,7 +275,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                     <div>
                         <div className="record-detail-title-block">
                             <p className="record-detail-kicker">
-                                <span>Spesa ricorrente #{item.id}</span>
+                                <span>{tr('recurringExpense')}{item.id}</span>
                             </p>
                             <p className="record-detail-kicker">
                                 <span className={badgeClass('tone-neutral')}>{expenseTypeLabel}</span>
@@ -288,18 +284,18 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                             <h1>{item.supplierId ?
                                 <Link href={`/suppliers/${item.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{merchant}</Link> : merchant}</h1>
                             <div className="record-detail-meta-line">
-                                <span>{item.category ? categoryLabel(item.category, item.category.name) : 'Senza categoria'}</span>
-                                <span className="recurring-detail-description">{item.description ?? 'Spesa ricorrente senza descrizione'}</span>
+                                <span>{item.category ? categoryLabel(item.category, item.category.name) : tr('uncategorised')}</span>
+                                <span className="recurring-detail-description">{item.description ?? tr('recurringExpenseWithoutDescription')}</span>
                             </div>
                         </div>
                     </div>
 
                     <aside className="record-detail-amount-panel">
                         <div className="record-detail-amount-panel-header-row">
-                            <span className="record-detail-amount-panel-header">Importo ricorrente</span>
+                            <span className="record-detail-amount-panel-header">{tr('recurringAmount')}</span>
                             {/*{item.expenseType === 'STANDARD' ? <span className={badgeClass(vatStyle.className)}>{vatStyle.label}</span> : null}*/}
                         </div>
-                        <strong>{euro(item.amount.toString())}</strong>
+                        <strong>{euro(item.amount.toString(), locale)}</strong>
                         <div className="record-detail-badge-row">
                             <RecurringDetailState id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} variant="summary"/>
                             <span className="badge">{cadenceLabels[item.cadence] ?? item.cadence}</span>
@@ -309,23 +305,23 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
 
                 <section className="record-detail-status-strip recurring-expense-overview">
                     <div>
-                        <span>Cadenza</span>
+                        <span>{tr('frequency')}</span>
                         <strong>{cadenceLabels[item.cadence] ?? item.cadence}</strong>
                     </div>
                     <div>
-                        <span>Scadenza</span>
+                        <span>{tr('dueDate')}</span>
                         <strong>{dueLabel(item)}</strong>
                     </div>
                     <div>
-                        <span>Fatturazione</span>
+                        <span>{tr('invoicing')}</span>
                         <strong>{billingLabel(item)}</strong>
                     </div>
                     <div>
-                        <span>Pagamento</span>
-                        <strong>{item.isAutomaticPayment ? 'Automatico' : 'Manuale'}</strong>
+                        <span>{tr('payment')}</span>
+                        <strong>{item.isAutomaticPayment ? tr('automatic') : tr('manual')}</strong>
                     </div>
                     <div>
-                        <span>Generazione</span>
+                        <span>{tr('generation')}</span>
                         <strong>{generationTimingLabels[item.generationTiming] ?? item.generationTiming}</strong>
                     </div>
                 </section>
@@ -334,43 +330,43 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div>
-                            <div className="info-title-row"><h2>Dati ricorrenza</h2><InfoHint compactOnly title="Dati ricorrenza">Dati specifici, categoria e impostazioni della regola.</InfoHint></div><p className="muted info-hint-desktop-text">Dati specifici, categoria e impostazioni della regola.</p>
+                            <div className="info-title-row"><h2>{tr('recurrenceDetails')}</h2><InfoHint compactOnly title={tr('recurrenceDetails')}>{tr('ruleDetailsCategoryAndSettings')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('ruleDetailsCategoryAndSettings')}</p>
                         </div>
                     </div>
                     <div className="record-detail-status-strip recurring-expense-data">
                         <div className="recurring-expense-description-row">
-                            <span>Descrizione</span>
+                            <span>{tr('description')}</span>
                             <strong>{item.description ?? '-'}</strong>
                         </div>
                         <div>
-                            <span>{item.expenseType === 'PAYROLL' ? 'Dipendente' : item.expenseType === 'TAX_CONTRIBUTION' ? 'Ente fiscale' : 'Fornitore'}</span>
+                            <span>{item.expenseType === 'PAYROLL' ? tr('employee') : item.expenseType === 'TAX_CONTRIBUTION' ? tr('taxAuthority') : tr('supplier')}</span>
                             <strong>{item.supplierId ?
                                 <Link href={`/suppliers/${item.supplierId}?returnTo=${encodedCurrentDetailReturnTo}`}>{merchant}</Link> : merchant}</strong>
                         </div>
                         <div>
-                            <span>Categoria</span>
-                            <strong>{item.category ? categoryLabel(item.category, item.category.name) : 'Senza categoria'}</strong>
+                            <span>{tr('category')}</span>
+                            <strong>{item.category ? categoryLabel(item.category, item.category.name) : tr('uncategorised')}</strong>
                         </div>
                         <div>
-                            <span>Data inizio</span>
+                            <span>{tr('startDate')}</span>
                             <strong>{dateLabel(item.startDate)}</strong>
                         </div>
                         <div>
-                            <span>Data di fine</span>
-                            <strong>{item.endDate ? dateLabel(item.endDate) : 'Senza scadenza'}</strong>
+                            <span>{tr('endDate')}</span>
+                            <strong>{item.endDate ? dateLabel(item.endDate) : tr('noEndDate')}</strong>
                         </div>
                         <div>
-                            <span>Stato</span>
+                            <span>{tr('status')}</span>
                             <RecurringDetailState id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} variant="text"/>
                         </div>
                         <div>
-                            <span>Detrazione</span>
-                            <strong>{item.isDeclared ? '✓ Si' : '✕ No' }</strong>
+                            <span>{tr('deduction')}</span>
+                            <strong>{item.isDeclared ? '✓ ' + tr('yes') : '✕ No' }</strong>
                             {/*<strong>{booleanBadge(item.isDeclared)}</strong>*/}
                         </div>
                         <div>
-                            <span>F. elettronica</span>
-                            <strong>{item.hasElectronicInvoice ? '✓ Si' : '✕ No' }</strong>
+                            <span>{tr('eInvoice')}</span>
+                            <strong>{item.hasElectronicInvoice ? '✓ ' + tr('yes') : '✕ No' }</strong>
                             {/*<strong>{booleanBadge(item.hasElectronicInvoice)}</strong>*/}
                         </div>
                     </div>
@@ -379,24 +375,24 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div>
-                            <div className="info-title-row"><h2>Regola di pagamento</h2><InfoHint compactOnly title="Regola di pagamento">Metodo, banca e note configurate per la ricorrenza.</InfoHint></div><p className="muted info-hint-desktop-text">Metodo, banca e note configurate per la ricorrenza.</p>
+                            <div className="info-title-row"><h2>{tr('paymentRule')}</h2><InfoHint compactOnly title={tr('paymentRule')}>{tr('paymentMethodBankAndNotesForThis')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('paymentMethodBankAndNotesForThis')}</p>
                         </div>
                     </div>
                     <div className="record-detail-status-strip recurring-expense-data">
                         <div>
-                            <span>Canale pagamento</span>
+                            <span>{tr('paymentChannel')}</span>
                             <strong>{paymentChannelName ? `${item.paymentMethod?.icon ?? ' • '} ${paymentChannelName}` : '-'}</strong>
                         </div>
                         <div>
-                            <span>Banca</span>
+                            <span>{tr('bank')}</span>
                             <strong>{item.bank ? `${item.bank.icon ?? ' • '} ${item.bank.name}` : '-'}</strong>
                         </div>
                         <div>
-                            <span>Pagamento automatico</span>
-                            <strong>{Boolean(paymentChannelName || item.bankId) ? '✓ Si' : '× No'}</strong>
+                            <span>{tr('automaticPayment')}</span>
+                            <strong>{Boolean(paymentChannelName || item.bankId) ? '✓ ' + tr('yes') : tr('no2')}</strong>
                         </div>
                         <div>
-                            <span>Giorno scadenza</span>
+                            <span>{tr('dueDay')}</span>
                             <strong>{dueLabel(item)}</strong>
                         </div>
                     </div>
@@ -404,7 +400,7 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
 
                 <section className="record-detail-section">
                     <div className="record-detail-item record-detail-item-wide">
-                        <span>Note</span>
+                        <span>{tr('notes')}</span>
                         <strong className="displayed-notes">{item.notes ?? '-'}</strong>
                     </div>
                 </section>
@@ -413,9 +409,9 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                 <section className="record-detail-section record-list-card record-list-grid recurring-generated-list">
                     <div className="record-detail-section-heading mobile-record-list-header">
                         <div>
-                            <div className="info-title-row"><h2>Spese generate</h2><InfoHint compactOnly title="Spese generate">Ultime spese create da questa regola ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Ultime spese create da questa regola ricorrente.</p>
+                            <div className="info-title-row"><h2>{tr('generatedExpenses')}</h2><InfoHint compactOnly title={tr('generatedExpenses')}>{tr('latestExpensesGeneratedByThisRule')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('latestExpensesGeneratedByThisRule')}</p>
                         </div>
-                        <span className="badge">{item.generatedExpenses.length} record · {euro(generatedTotal)}</span>
+                        <span className="badge">{item.generatedExpenses.length} {tr('records')} {euro(generatedTotal, locale)}</span>
                         <MobileRecordCloseButton/>
                     </div>
 
@@ -463,8 +459,8 @@ export default async function RecurringExpenseDetailPage({params, searchParams}:
                                 defaultVatRate: supplier.defaultVatRate?.toString() ?? null,
                                 systemRole: supplier.systemRole
                             }))}
-                            mobileLabel="Spese generate mobile"
-                            emptyMessage="Nessuna spesa generata da questa ricorrenza."
+                            mobileLabel={tr('generatedExpensesOnMobile')}
+                            emptyMessage={tr('thisRecurrenceHasNotGeneratedAnyExpenses')}
                         />
                     </div>
                 </section>

@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -8,6 +9,7 @@ export default function FilterDrawer({open, onClose, title, panelClassName = 're
   open: boolean; onClose: () => void; title: string; panelClassName?: string;
   actions: ReactNode; children: ReactNode;
 }) {
+  const t = useTranslations('common');
   const [mounted, setMounted] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -40,7 +42,7 @@ export default function FilterDrawer({open, onClose, title, panelClassName = 're
     <aside ref={panelRef} className={`filter-drawer-panel filter-drawer-with-footer ${panelClassName}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className="filter-drawer-header">
         <h3>{title}</h3>
-        <button ref={closeRef} className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label="Chiudi filtri" onClick={onClose}><span className="btn-icon">×</span></button>
+        <button ref={closeRef} className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label={t('closeFilters')} onClick={onClose}><span className="btn-icon">×</span></button>
       </div>
       {children}
       {actions}

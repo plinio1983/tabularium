@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -32,10 +33,13 @@ export default function BulkChangeCategoryModal({
   action,
   fieldName,
   categories,
-  title = "Cambia categoria",
-  selectLabel = "Categoria",
+  title: providedTitle,
+  selectLabel: providedSelectLabel,
   hideTrigger = false,
 }: Props) {
+  const tr = useTranslations('records');
+  const title = providedTitle ?? tr('changeCategory');
+  const selectLabel = providedSelectLabel ?? tr('category');
   const [isOpen, setIsOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -64,7 +68,7 @@ export default function BulkChangeCategoryModal({
       <div className="modal-toolbar-card toolbar-card">
         <div>
           <h2 id={`${formId}-category-modal-title`}>{title}</h2>
-          <p className="muted">Record selezionati: <strong>{selectedIds.length}</strong></p>
+          <p className="muted">{tr('selectedRecords')} <strong>{selectedIds.length}</strong></p>
         </div>
         {/*<button type="button" className="btn btn-lg btn-default" onClick={() => setIsOpen(false)}>× Annulla</button>*/}
       </div>
@@ -72,14 +76,14 @@ export default function BulkChangeCategoryModal({
         <input type="hidden" name="bulkAction" value="change_category" />
         {selectedIds.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
         <label>{selectLabel}<select name={fieldName} required defaultValue="">
-          <option value="" disabled>Seleziona categoria</option>
+          <option value="" disabled>{tr('selectCategory')}</option>
           {categories.map(category => <option key={category.value} value={category.value}>
             {category.icon ? `${category.icon} ${category.label}` : category.label}
           </option>)}
         </select></label>
         <div className="actions-row form-actions-row">
-          <button type="button" className="btn btn-lg btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> Annulla</button>
-          <button type="submit" className="btn btn-lg btn-primary">Salva</button>
+          <button type="button" className="btn btn-lg btn-default" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span> {tr('cancel')}</button>
+          <button type="submit" className="btn btn-lg btn-primary">{tr('save')}</button>
         </div>
       </form>
     </div>
@@ -87,7 +91,7 @@ export default function BulkChangeCategoryModal({
 
   return <>
     {!hideTrigger ? <button className="btn btn-lg btn-default" type="button" onClick={openModal} data-bulk-change-category>
-      <span className="btn-icon">🏷</span><span className="bulk-label">Cambia categoria</span>
+      <span className="btn-icon">🏷</span><span className="bulk-label">{tr('changeCategory')}</span>
     </button> : null}
     {modal ? createPortal(modal, document.body) : null}
   </>;

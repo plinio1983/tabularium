@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,6 +15,8 @@ function render(query: string, pathname = '/expenses', kind = 'expense', linkedL
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
   runInNewContext(source, {exports, URLSearchParams, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {useState: () => [true, () => {}], useRef: (value: unknown) => ({current: value}), useEffect() {}, useLayoutEffect() {}};
     if (name === 'next/navigation') return {usePathname: () => pathname, useSearchParams: () => new URLSearchParams(query), useRouter: () => ({replace: (href: string) => history.push({method: 'router-replace', href})})};
     if (name === 'next/link') return {default: 'a'};

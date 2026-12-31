@@ -1,3 +1,4 @@
+import {authTranslator} from '@/i18n/auth';
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { enqueueEmail } from '@/lib/email';
@@ -18,7 +19,24 @@ function escapeHtml(value: string) {
   })[character] || character);
 }
 
-export async function issueEmailVerification(user: { id: number; email: string; name?: string | null }) {
+type EmailUser = {id: number; email: string; name?: string | null; language: string};
+
+async function sendAccountLink(user: EmailUser, link: string, purpose: 'verification' | 'reset') {
+  const t = await authTranslator(user.language);
+  const greeting = t('greeting', {name: user.name || user.email});
+  const intro = t(`${purpose}Intro`);
+  const action = t(`${purpose}Link`);
+  const expiry = t(`${purpose}Expiry`);
+  const ignore = t(`${purpose}Ignore`);
+  await enqueueEmail({
+    recipient: user.email,
+    subject: t(`${purpose}Subject`),
+    textBody: [greeting, intro, action, link, expiry, ignore].join('\n\n'),
+    htmlBody: `<p>${escapeHtml(greeting)}</p><p>${escapeHtml(intro)}</p><p><a href="${escapeHtml(link)}">${escapeHtml(action)}</a></p><p>${escapeHtml(expiry)}</p><p>${escapeHtml(ignore)}</p>`
+  });
+}
+
+export async function issueEmailVerification(user: EmailUser) {
   const token = randomBytes(32).toString('hex');
   await prisma.$transaction([
     prisma.emailVerificationToken.deleteMany({ where: { userId: user.id, usedAt: null } }),
@@ -31,13 +49,7 @@ export async function issueEmailVerification(user: { id: number; email: string; 
     })
   ]);
   const link = `${appUrl()}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
-  const displayName = escapeHtml(user.name || user.email);
-  await enqueueEmail({
-    recipient: user.email,
-    subject: 'Verifica il tuo indirizzo email — Tabularium',
-    textBody: `Ciao ${user.name || user.email},\n\nverifica il tuo indirizzo aprendo questo link entro 24 ore:\n${link}\n\nSe non hai richiesto tu la registrazione, ignora questa email.`,
-    htmlBody: `<p>Ciao ${displayName},</p><p>verifica il tuo indirizzo email per attivare Tabularium.</p><p><a href="${link}">Verifica indirizzo email</a></p><p>Il link scade tra 24 ore.</p>`
-  });
+  await sendAccountLink(user, link, 'verification');
 }
 
 export async function consumeEmailVerification(token: string) {
@@ -57,7 +69,7 @@ export async function consumeEmailVerification(token: string) {
   });
 }
 
-export async function issuePasswordReset(user: { id: number; email: string; name?: string | null }) {
+export async function issuePasswordReset(user: EmailUser) {
   const token = randomBytes(32).toString('hex');
   await prisma.$transaction([
     prisma.passwordResetToken.deleteMany({ where: { userId: user.id, usedAt: null } }),
@@ -70,13 +82,7 @@ export async function issuePasswordReset(user: { id: number; email: string; name
     })
   ]);
   const link = `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`;
-  const displayName = escapeHtml(user.name || user.email);
-  await enqueueEmail({
-    recipient: user.email,
-    subject: 'Reimposta la password — Tabularium',
-    textBody: `Ciao ${user.name || user.email},\n\npuoi impostare una nuova password aprendo questo link entro 45 minuti:\n${link}\n\nSe non hai richiesto tu il reset, ignora questa email.`,
-    htmlBody: `<p>Ciao ${displayName},</p><p>abbiamo ricevuto una richiesta di reimpostazione della password.</p><p><a href="${link}">Imposta una nuova password</a></p><p>Il link scade tra 45 minuti.</p>`
-  });
+  await sendAccountLink(user, link, 'reset');
 }
 
 export async function consumePasswordReset(token: string, passwordHash: string) {
@@ -105,12 +111,15 @@ export async function notifyWorkspaceInvitation(email:string, workspaceName:stri
   // The link is only navigation. Acceptance requires a verified session for this address.
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASSWORD) return false;
   const link = appUrl()+'/account/workspace';
-  const notice = 'Accedi con questo indirizzo email oppure registrati e verificalo. Puoi accettare o rifiutare entro 7 giorni nella sezione Workspace.';
+  const recipient = await prisma.user.findUnique({where: {email}, select: {language: true}});
+  const t = await authTranslator(recipient?.language);
+  const intro = t('inviteIntro', {name: workspaceName});
+  const notice = t('inviteNotice');
   await enqueueEmail({
-    recipient:email,
-    subject:'Invito a un workspace di Tabularium',
-    textBody:`Hai ricevuto un invito al workspace «${workspaceName}».\n\n${notice}\n${link}`,
-    htmlBody:`<p>Hai ricevuto un invito al workspace <strong>${escapeHtml(workspaceName)}</strong>.</p><p>${notice}</p><p><a href="${escapeHtml(link)}">Apri gli inviti</a></p>`
+    recipient: email,
+    subject: t('inviteSubject'),
+    textBody: [intro, notice, link].join('\n\n'),
+    htmlBody: `<p>${escapeHtml(intro)}</p><p>${escapeHtml(notice)}</p><p><a href="${escapeHtml(link)}">${escapeHtml(t('openInvitations'))}</a></p>`
   });
   return true;
 }

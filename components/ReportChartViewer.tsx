@@ -1,30 +1,31 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {slidePage, transitionSnapshot} from '@/lib/page-transition';
 import {createContext, useCallback, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 
 export const titles = {
-  summary: 'Riepilogo economico',
-  movements: 'IVA e composizione dei movimenti',
-  indicators: 'Indicatori fiscali',
-  comparison: 'Confronto mesi',
-  composition: 'Composizione e impatto delle spese',
-  fiscal: 'Panoramica fiscale e non fiscale',
-  results: 'Andamento e report mensile',
-  suppliers: 'Incidenza economica · Fornitori',
-  customers: 'Incidenza economica · Clienti',
-  employees: 'Incidenza economica · Dipendenti',
-  vatSummary: 'Situazione IVA',
-  vatBalance: 'Composizione del saldo IVA',
-  vatDetails: 'Dettaglio IVA per periodo',
-  vatReconciliation: 'Riconciliazioni IVA',
-  margin: 'Entrate, spese e risultato mensile',
-  channels: 'Entrate per canale di vendita',
-  receipts: 'Andamento scontrini',
-  expenses: 'Spese per categoria',
-  monthlyIncome: 'Entrate per canale di vendita',
-  monthlyExpense: 'Spese per categoria',
-};
+  summary: 'financialSummary',
+  movements: 'vatAndTransactionBreakdown',
+  indicators: 'taxIndicators',
+  comparison: 'monthComparison',
+  composition: 'expenseBreakdownAndImpact',
+  fiscal: 'taxAndNonTaxOverview',
+  results: 'monthlyTrendAndReport',
+  suppliers: 'financialImpactSuppliers',
+  customers: 'financialImpactCustomers',
+  employees: 'financialImpactEmployees',
+  vatSummary: 'vatPosition',
+  vatBalance: 'vatBalanceBreakdown',
+  vatDetails: 'vatDetailsByPeriod',
+  vatReconciliation: 'vatReconciliations',
+  margin: 'incomeExpensesAndMonthlyResult',
+  channels: 'incomeBySalesChannel',
+  receipts: 'receiptTrends',
+  expenses: 'expensesByCategoryTitle',
+  monthlyIncome: 'incomeBySalesChannel',
+  monthlyExpense: 'expensesByCategoryTitle',
+} as const;
 
 export type ChartKind = keyof typeof titles;
 type Chart = {kind: ChartKind; section: HTMLElement};
@@ -81,6 +82,7 @@ function captureSlide(slide: HTMLElement) {
 }
 
 export default function ReportChartViewer({children, label}: {children: ReactNode; label: string}) {
+  const t = useTranslations('analytics');
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const [charts, setCharts] = useState<Chart[]>([]);
   const [active, setActive] = useState<ChartKind>();
@@ -284,23 +286,23 @@ export default function ReportChartViewer({children, label}: {children: ReactNod
         setIndexOpen(false);
       }}>
       {current && <div className="chart-dialog-actions">
-        <button type="button" className="btn btn-neutral btn-icon-only" aria-label="Sezione precedente"
+        <button type="button" className="btn btn-neutral btn-icon-only" aria-label={t('previousSection')}
           disabled={position === 0} onClick={() => open(charts[position - 1].kind)}>‹</button>
         <strong aria-live="polite" aria-atomic="true">{position + 1} / {charts.length}
-          <span className="sr-only"> {titles[current.kind]}</span>
+          <span className="sr-only"> {t(titles[current.kind])}</span>
         </strong>
         <button type="button" ref={indexButton} className="btn btn-lg btn-default" aria-expanded={indexOpen}
-          onClick={() => setIndexOpen(!indexOpen)}>Indice</button>
+          onClick={() => setIndexOpen(!indexOpen)}>{t('contents')}</button>
         <span>{label}</span>
-        <button type="button" className="btn btn-neutral btn-icon-only" aria-label="Sezione successiva"
+        <button type="button" className="btn btn-neutral btn-icon-only" aria-label={t('nextSection')}
           disabled={position === charts.length - 1} onClick={() => open(charts[position + 1].kind)}>›</button>
-        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi"
+        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={t('close')}
           onClick={close}><span className="btn-icon" aria-hidden="true">×</span></button>
       </div>}
-      {indexOpen && <nav aria-label="Indice del report">
+      {indexOpen && <nav aria-label={t('reportContents')}>
         {charts.map(({kind}, i) => <button key={kind} type="button" className="btn btn-lg btn-default"
           aria-current={kind === active ? 'step' : undefined} onClick={() => {closeIndex(); open(kind);}}>
-          {i + 1}. {titles[kind]}
+          {i + 1}. {t(titles[kind])}
         </button>)}
       </nav>}
     </dialog>

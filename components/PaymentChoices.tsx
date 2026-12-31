@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useId} from 'react';
 import {methodTitle, type ReceivingMethod} from '@/lib/company-receiving-methods';
 
@@ -8,9 +9,10 @@ export type PaymentChoice = Pick<ReceivingMethod,'method'|'name'|'fields'|'notes
 export default function PaymentChoices({methods,selected,onChange,multiple=false}: {
   methods:PaymentChoice[]; selected:number[]; onChange:(values:number[])=>void; multiple?:boolean
 }) {
+  const tr = useTranslations('records');
   const name = useId();
   return <fieldset className="payment-choices">
-    <legend>{multiple ? 'Includi dati di pagamento' : 'Scegli un metodo di pagamento'}</legend>
+    <legend>{multiple ? tr('includePaymentDetails') : tr('chooseAPaymentMethod')}</legend>
     {methods.map((method,i) => {
       const active = selected.includes(i);
       const field = method.fields.find(f => /^(iban|e-?mail|link di pagamento)/i.test(f.label)) ?? method.fields[0];

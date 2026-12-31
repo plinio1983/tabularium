@@ -1,3 +1,5 @@
+import {getTranslations, getLocale} from 'next-intl/server';
+import {useTranslations, useLocale} from 'next-intl';
 import RecordFiltersReset from '@/components/RecordFiltersReset';
 import {linkedListContextEntries, resetRecordListHref} from '@/lib/linked-record-list';
 import {incomeFiscalAmount, incomeVatAmount} from '@/lib/cash-register-lines';
@@ -28,60 +30,6 @@ import LiveSearch from '@/components/LiveSearch';
 import {incomeCreditState} from '@/lib/income-status';
 import {matchesEntityQuickSearch} from '@/lib/entity-quick-search';
 
-const invoiceStatusOptions = [
-    ['NON_INVIATA', 'Non inviata'],
-    ['PARZIALE', 'Fatturato parzialmente'],
-    ['EMESSA', 'Emessa'],
-    ['not_emitted', 'Non emesse']
-];
-
-const incomeMobileSortOptions = [
-    {value: 'orderDate_desc', label: 'Data ordine recente'},
-    {value: 'orderDate_asc', label: 'Data ordine meno recente'},
-    {value: 'creditDate_desc', label: 'Data accredito recente'},
-    {value: 'creditDate_asc', label: 'Data accredito meno recente'},
-    {value: 'billingPeriod_desc', label: 'Periodo fatt. recente'},
-    {value: 'billingPeriod_asc', label: 'Periodo fatt. meno recente'},
-    {value: 'salesChannel_asc', label: 'Canale vendita (A-Z)'},
-    {value: 'salesChannel_desc', label: 'Canale vendita (Z-A)'},
-    {value: 'description_asc', label: 'Descrizione (A-Z)'},
-    {value: 'description_desc', label: 'Descrizione (Z-A)'},
-    {value: 'notes_asc', label: 'Note (A-Z)'},
-    {value: 'amount_desc', label: 'Importo alto'},
-    {value: 'amount_asc', label: 'Importo basso'},
-    {value: 'paymentMethod_asc', label: 'Metodo pagamento (A-Z)'},
-    {value: 'creditChannel_asc', label: 'Canale accredito (A-Z)'},
-    {value: 'fiscal_desc', label: 'Fiscali prima'},
-    {value: 'invoiceStatus_asc', label: 'Stato fattura (A-Z)'},
-    {value: 'credited_desc', label: 'Accreditati prima'},
-    {value: 'vatRate_desc', label: 'IVA alta'},
-    // { value: 'createdAt_desc', label: 'Creazione recente' },
-    // { value: 'updatedAt_desc', label: 'Aggiornamento recente' },
-    // { value: 'id_desc', label: 'ID decrescente' },
-    // { value: 'id_asc', label: 'ID crescente' }
-];
-
-function dateLabel(value?: Date | null) {
-    return value
-        ? new Intl.DateTimeFormat('it-IT', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            timeZone: 'UTC'
-        }).format(value)
-        : '-';
-}
-
-function mobileDateLabel(value?: Date | null) {
-    return value
-        ? new Intl.DateTimeFormat('it-IT', {
-            day: 'numeric',
-            month: 'short',
-            timeZone: 'UTC'
-        }).format(value).replace('.', '')
-        : '-';
-}
-
 function dateSortValue(value?: Date | null) {
     return value ? String(new Date(value).getTime()) : '';
 }
@@ -107,149 +55,35 @@ function reportMonthFromRange(monthFrom: string, monthTo: string, dateFrom: stri
     return null;
 }
 
-function formatDateTextInputLabel(value: string) {
-    if (!value) return '';
-    const [year, month, day] = value.split('-');
-    if (!year || !month || !day) return value;
-    const date = new Date(Number(year), Number(month) - 1, Number(day));
-    const label = new Intl.DateTimeFormat('it-IT', {day: 'numeric', month: 'long', year: 'numeric'}).format(date);
-    return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function formatMonthInputLabel(value: string) {
-    if (!value) return '';
-    const [year, month] = value.split('-');
-    if (!year || !month) return value;
-    const date = new Date(Number(year), Number(month) - 1, 1);
-    const monthName = new Intl.DateTimeFormat('it-IT', {month: 'long'}).format(date);
-    return `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${year}`;
-}
-
-function periodTotalsLabel({
-                               useFiscalPeriodFilter,
-                               billingPeriodFromFilter,
-                               billingPeriodToFilter,
-                               creditDateFromDefault,
-                               creditDateToDefault,
-                           }: {
-    useFiscalPeriodFilter: boolean;
-    billingPeriodFromFilter: string;
-    billingPeriodToFilter: string;
-    creditDateFromDefault: string;
-    creditDateToDefault: string;
-}) {
-    if (useFiscalPeriodFilter) {
-        if (billingPeriodFromFilter && billingPeriodToFilter && billingPeriodFromFilter !== billingPeriodToFilter) {
-            return `Totali periodo fiscale dal ${formatMonthInputLabel(billingPeriodFromFilter)} al ${formatMonthInputLabel(billingPeriodToFilter)}`;
-        }
-        const value = billingPeriodFromFilter || billingPeriodToFilter;
-        return value ? `Totali periodo fiscale ${formatMonthInputLabel(value)}` : 'Totali periodo fiscale selezionato';
-    }
-
-    if (creditDateFromDefault && creditDateToDefault && creditDateFromDefault !== creditDateToDefault) {
-        return `Andamento complessivo\n dal ${formatDateTextInputLabel(creditDateFromDefault)} al ${formatDateTextInputLabel(creditDateToDefault)}`;
-    }
-    const value = creditDateFromDefault || creditDateToDefault;
-    return value ? `Andamento complessivo ${formatDateTextInputLabel(value)}` : 'Totali andamento date selezionate';
-}
-
-
-
-
-
-
-
-
-
-
-const monthQuickOptions = [
-    ['month_01', 'Gennaio'],
-    ['month_02', 'Febbraio'],
-    ['month_03', 'Marzo'],
-    ['month_04', 'Aprile'],
-    ['month_05', 'Maggio'],
-    ['month_06', 'Giugno'],
-    ['month_07', 'Luglio'],
-    ['month_08', 'Agosto'],
-    ['month_09', 'Settembre'],
-    ['month_10', 'Ottobre'],
-    ['month_11', 'Novembre'],
-    ['month_12', 'Dicembre']
-];
-
-const quarterQuickOptions = [
-    ['quarter_1', 'T.1 [ Gen - Mar ]'],
-    ['quarter_2', 'T.2 [ Apr - Giu ]'],
-    ['quarter_3', 'T.3 [ Lug - Set ]'],
-    ['quarter_4', 'T.4 [ Ott - Dic ]']
-];
-
-const quickDateOptions = [
-    ['all', 'Tutti i periodi'],
-    ['last_30_days', 'Ultimi 30 giorni'],
-    ['last_90_days', 'Ultimi 90 giorni'],
-    ['year_to_date', 'Anno intero'],
-    ...monthQuickOptions,
-    ...quarterQuickOptions
-];
-
-
-
-const quickBillingPeriodOptions = [
-    ['last_30_days', 'Ultimi 30 giorni'],
-    ['last_90_days', 'Ultimi 90 giorni'],
-    ['year_to_date', 'Anno intero'],
-    ...monthQuickOptions,
-    ...quarterQuickOptions
-];
-
-
 function vatAmountFromGross(amount: number, vatRate: number) {
     if (!vatRate) return 0;
     return amount * (vatRate / (100 + vatRate));
-}
-
-function formatPeriod(month: number, year: number) {
-    const monthName = new Intl.DateTimeFormat('it-IT', {month: 'short'}).format(new Date(year, month - 1, 1));
-    const normalized = monthName.charAt(0).toUpperCase() + monthName.slice(1).replace('.', '');
-    return `${normalized} ${year}`;
 }
 
 function periodInputValue(month: number, year: number) {
     return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-
-
-
-
-
-function fiscalBadge(value: boolean) {
-    const item = value ? fiscalStyles.yes : fiscalStyles.no;
-    const label = value ? '✓ Fis' : '✕ Nf';
-    return <span className={`${badgeClass(item.className)} income-badge-compact`}>{label}</span>;
-}
-
-
 function optionLabel(options: Array<string[]>, value: string) {
     return options.find(option => option[0] === value)?.[1] ?? value;
 }
-
 
 function IncomeBreakdownChart({title, description, data}: {
     title: string;
     description: string;
     data: Array<{ name: string; code: string; total: number }>
 }) {
+    const tr = useTranslations('records');
+    const locale = useLocale();
     const max = Math.max(...data.map(item => item.total), 0);
     const total = data.reduce((sum, item) => sum + item.total, 0);
 
     return <div className="card category-chart-card embedded-chart-card income-chart">
         <div className="card-heading-row">
             <div>
-                <div className="info-title-row"><h2>{title}</h2><InfoHint compactOnly title="Come leggere il grafico">{description}</InfoHint></div><p className="muted info-hint-desktop-text">{description}</p>
+                <div className="info-title-row"><h2>{title}</h2><InfoHint compactOnly title={tr('howToReadThisChart')}>{description}</InfoHint></div><p className="muted info-hint-desktop-text">{description}</p>
             </div>
-            <span className="badge">Totale {euro(total)}</span>
+            <span className="badge">{tr('total')} {euro(total, locale)}</span>
         </div>
         {data.length ? <div className="category-chart-list">
             {data.map(item => {
@@ -264,15 +98,15 @@ function IncomeBreakdownChart({title, description, data}: {
                         {/*  <small>{percentage.toFixed(1)}%</small>*/}
                         {/*</div>*/}
                     </div>
-                    <div className="category-chart-bar-wrap" aria-label={`${item.name}: ${euro(item.total)}`}>
+                    <div className="category-chart-bar-wrap" aria-label={`${item.name}: ${euro(item.total, locale)}`}>
                         <div className="category-chart-bar" style={{width: `${width}%`}}/>
                     </div>
                     <div className="category-chart-value">
-                        <strong className={moneyTone(item.total)}>{euro(item.total)}</strong><small>{percentage.toFixed(1)}%</small>
+                        <strong className={moneyTone(item.total)}>{euro(item.total, locale)}</strong><small>{percentage.toFixed(1)}%</small>
                     </div>
                 </div>;
             })}
-        </div> : <p className="muted">Nessuna entrata presente nei risultati filtrati.</p>}
+        </div> : <p className="muted">{tr('noIncomeInTheFilteredResults')}</p>}
     </div>;
 }
 
@@ -328,15 +162,17 @@ function IncomeVerticalBarChart({title, description, data}: {
     description: string;
     data: Array<{ name: string; code: string; total: number }>
 }) {
+    const tr = useTranslations('records');
+    const locale = useLocale();
     const max = Math.max(...data.map(item => item.total), 0);
     const total = data.reduce((sum, item) => sum + item.total, 0);
 
     return <div className="income-sales-channel-chart" aria-label={title}>
         <div className="card-heading-row">
             <div>
-                <div className="info-title-row"><h2>{title}</h2><InfoHint compactOnly title="Come leggere il grafico">{description}</InfoHint></div><p className="muted info-hint-desktop-text">{description}</p>
+                <div className="info-title-row"><h2>{title}</h2><InfoHint compactOnly title={tr('howToReadThisChart')}>{description}</InfoHint></div><p className="muted info-hint-desktop-text">{description}</p>
             </div>
-            <span className="badge">Totale {euro(total)}</span>
+            <span className="badge">{tr('total')} {euro(total, locale)}</span>
         </div>
         {data.length ? <div className="income-vertical-chart" role="list">
             {data.map(item => {
@@ -344,10 +180,10 @@ function IncomeVerticalBarChart({title, description, data}: {
                 const height = max ? Math.max((item.total / max) * 100, 6) : 0;
                 return <div className="income-vertical-chart-item" key={`${item.code}-${item.name}`} role="listitem">
                     <div className="income-vertical-chart-value">
-                        <strong className={moneyTone(item.total)}>{euro(item.total)}</strong>
+                        <strong className={moneyTone(item.total)}>{euro(item.total, locale)}</strong>
                         <small>{percentage.toFixed(1)}%</small>
                     </div>
-                    <div className="income-vertical-chart-bar-wrap" aria-label={`${item.name}: ${euro(item.total)}`}>
+                    <div className="income-vertical-chart-bar-wrap" aria-label={`${item.name}: ${euro(item.total, locale)}`}>
                         <div className="income-vertical-chart-bar" style={{height: `${height}%`}}/>
                     </div>
                     <div className="income-vertical-chart-label" title={item.name}>
@@ -356,13 +192,118 @@ function IncomeVerticalBarChart({title, description, data}: {
                     </div>
                 </div>;
             })}
-        </div> : <p className="muted">Nessuna entrata presente nei risultati filtrati.</p>}
+        </div> : <p className="muted">{tr('noIncomeInTheFilteredResults')}</p>}
     </div>;
 }
 
 export default async function IncomesPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const invoiceStatusOptions = [
+        ['NON_INVIATA', tr('notSent')],
+        ['PARZIALE', tr('partiallyInvoiced')],
+        ['EMESSA', tr('issued')],
+        ['not_emitted', tr('notIssued')]
+    ];
+    const incomeMobileSortOptions = [
+        {value: 'orderDate_desc', label: tr('newestOrderDate2')},
+        {value: 'orderDate_asc', label: tr('oldestOrderDate2')},
+        {value: 'creditDate_desc', label: tr('latestReceiptDate')},
+        {value: 'creditDate_asc', label: tr('earliestReceiptDate')},
+        {value: 'billingPeriod_desc', label: tr('latestBillingPeriod2')},
+        {value: 'billingPeriod_asc', label: tr('earliestBillingPeriod2')},
+        {value: 'salesChannel_asc', label: tr('salesChannelAZ')},
+        {value: 'salesChannel_desc', label: tr('salesChannelZA')},
+        {value: 'description_asc', label: tr('descriptionAZ')},
+        {value: 'description_desc', label: tr('descriptionZA')},
+        {value: 'notes_asc', label: tr('notesAZ')},
+        {value: 'amount_desc', label: tr('highestAmount2')},
+        {value: 'amount_asc', label: tr('lowestAmount2')},
+        {value: 'paymentMethod_asc', label: tr('paymentMethodAZ')},
+        {value: 'creditChannel_asc', label: tr('receivingChannelAZ')},
+        {value: 'fiscal_desc', label: tr('taxRelatedFirst2')},
+        {value: 'invoiceStatus_asc', label: tr('invoiceStatusAZ2')},
+        {value: 'credited_desc', label: tr('receivedFirst')},
+        {value: 'vatRate_desc', label: tr('highestVat')},
+        // { value: 'createdAt_desc', label: 'Creazione recente' },
+        // { value: 'updatedAt_desc', label: 'Aggiornamento recente' },
+        // { value: 'id_desc', label: 'ID decrescente' },
+        // { value: 'id_asc', label: 'ID crescente' }
+    ];
+    function dateLabel(value?: Date | null) {
+        return value
+            ? new Intl.DateTimeFormat(locale, {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                timeZone: 'UTC'
+            }).format(value)
+            : '-';
+    }
+    function mobileDateLabel(value?: Date | null) {
+        return value
+            ? new Intl.DateTimeFormat(locale, {
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC'
+            }).format(value).replace('.', '')
+            : '-';
+    }
+    function formatDateTextInputLabel(value: string) {
+        if (!value) return '';
+        const [year, month, day] = value.split('-');
+        if (!year || !month || !day) return value;
+        const date = new Date(Number(year), Number(month) - 1, Number(day));
+        const label = new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'long', year: 'numeric'}).format(date);
+        return label.charAt(0).toUpperCase() + label.slice(1);
+    }
+    function formatMonthInputLabel(value: string) {
+        if (!value) return '';
+        const [year, month] = value.split('-');
+        if (!year || !month) return value;
+        const date = new Date(Number(year), Number(month) - 1, 1);
+        const monthName = new Intl.DateTimeFormat(locale, {month: 'long'}).format(date);
+        return `${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} ${year}`;
+    }
+    function periodTotalsLabel({
+                                   useFiscalPeriodFilter,
+                                   billingPeriodFromFilter,
+                                   billingPeriodToFilter,
+                                   creditDateFromDefault,
+                                   creditDateToDefault,
+                               }: {
+        useFiscalPeriodFilter: boolean;
+        billingPeriodFromFilter: string;
+        billingPeriodToFilter: string;
+        creditDateFromDefault: string;
+        creditDateToDefault: string;
+    }) {
+        if (useFiscalPeriodFilter) {
+            if (billingPeriodFromFilter && billingPeriodToFilter && billingPeriodFromFilter !== billingPeriodToFilter) {
+                return tr('taxPeriodTotalsFromTo', {v0: formatMonthInputLabel(billingPeriodFromFilter), v1: formatMonthInputLabel(billingPeriodToFilter)});
+            }
+            const value = billingPeriodFromFilter || billingPeriodToFilter;
+            return value ? tr('taxPeriodTotals', {v0: formatMonthInputLabel(value)}) : tr('selectedTaxPeriodTotals');
+        }
+
+        if (creditDateFromDefault && creditDateToDefault && creditDateFromDefault !== creditDateToDefault) {
+            return tr('overallTrendFromTo', {v0: formatDateTextInputLabel(creditDateFromDefault), v1: formatDateTextInputLabel(creditDateToDefault)});
+        }
+        const value = creditDateFromDefault || creditDateToDefault;
+        return value ? tr('overallTrend', {v0: formatDateTextInputLabel(value)}) : tr('totalsForSelectedDates');
+    }
+    function formatPeriod(month: number, year: number) {
+        const monthName = new Intl.DateTimeFormat(locale, {month: 'short'}).format(new Date(year, month - 1, 1));
+        const normalized = monthName.charAt(0).toUpperCase() + monthName.slice(1).replace('.', '');
+        return `${normalized} ${year}`;
+    }
+    function fiscalBadge(value: boolean) {
+        const item = value ? fiscalStyles.yes : fiscalStyles.no;
+        const label = value ? tr('tax2') : tr('nt');
+        return <span className={`${badgeClass(item.className)} income-badge-compact`}>{label}</span>;
+    }
     const current = await requireWorkspace('/incomes');
     const companyNow = civilDateInTimeZone(current.company.timeZone);
     const rawFilters = (await searchParams) ?? {};
@@ -480,27 +421,27 @@ export default async function IncomesPage({searchParams}: {
     });
     const flashMessages = {
         savedMessages: {
-            created: 'Entrata creata.',
-            updated: 'Entrata aggiornata.',
-            deleted: 'Entrata rimossa.',
-            bulk_updated: 'Entrate aggiornate.',
-            bulk_deleted: 'Entrate rimosse.',
-            bulk_copied: 'Entrate copiate.'
+            created: tr('incomeCreated'),
+            updated: tr('incomeUpdated'),
+            deleted: tr('incomeRemoved'),
+            bulk_updated: tr('incomeUpdated2'),
+            bulk_deleted: tr('incomeRemoved2'),
+            bulk_copied: tr('incomeCopied')
         },
         errorMessages: {
-            export_empty: 'Nessun record da esportare per la ricerca corrente.',
-            export_failed: 'Esportazione non completata. Riprova.',
-            invalid: 'Controlla i campi dell’entrata.',
-            invalid_bulk_dates: 'Modifica non eseguita: controlla data ordine e scadenza delle entrate selezionate.',
-            invalid_bulk_customer: 'Seleziona un cliente valido. La modifica è disponibile soltanto per le entrate standard.',
-            invalid_bulk_sales_channel: 'Seleziona un canale di vendita valido. La modifica è disponibile soltanto per le entrate standard.',
-            invalid_bulk_accounting: 'Modifica non eseguita: controlla le informazioni fiscali e contabili selezionate.',
-            invalid_bulk_records: 'La modifica bulk è disponibile soltanto per le entrate standard.',
-            proforma_vat: 'Modifica fiscalità e IVA delle proforme nelle singole voci.',
-            invalid_bulk_copy_options: 'Copia non eseguita: controlla le opzioni per date e accrediti.',
-            invalid_attachment: 'Allegato non valido. Usa PDF, JPG, PNG, WebP, XML o P7M fino a 10 MB.',
-            not_found: 'Entrata non trovata.',
-            in_use: 'L’entrata è collegata ad altri movimenti.'
+            export_empty: tr('noRecordsToExportForThisSearch'),
+            export_failed: tr('exportFailedTryAgain'),
+            invalid: tr('checkTheIncomeFields'),
+            invalid_bulk_dates: tr('updateFailedCheckTheOrderAndDue2'),
+            invalid_bulk_customer: tr('selectAValidCustomerOnlyStandardIncome'),
+            invalid_bulk_sales_channel: tr('selectAValidSalesChannelOnlyStandard'),
+            invalid_bulk_accounting: tr('updateFailedCheckTheTaxAndAccounting'),
+            invalid_bulk_records: tr('bulkEditingIsAvailableOnlyForStandard'),
+            proforma_vat: tr('editTaxTreatmentAndVatForEach'),
+            invalid_bulk_copy_options: tr('copyFailedCheckDateAndIncomingPayment'),
+            invalid_attachment: tr('invalidAttachmentUsePdfJpgPngWebp'),
+            not_found: tr('incomeNotFound'),
+            in_use: tr('thisIncomeIsLinkedToOtherTransactions')
         }
     };
 
@@ -514,7 +455,7 @@ export default async function IncomesPage({searchParams}: {
     }, new Map<string, { name: string; code: string; total: number }>()).values()).sort((a, b) => b.total - a.total);
 
     const incomesByFiscalStatus = Array.from(filteredIncomes.reduce((map, income) => {
-        for (const [name, code, amount] of [['Dichiarato', 'FISC', incomeFiscalAmount(income)], ['Non dichiarato', 'NFISC', Number(income.amount) - incomeFiscalAmount(income)]] as const) {
+        for (const [name, code, amount] of [[tr('declared'), 'FISC', incomeFiscalAmount(income)], [tr('undeclared2'), 'NFISC', Number(income.amount) - incomeFiscalAmount(income)]] as const) {
             if (!amount) continue;
             const key = `${code}-${name}`;
             const current = map.get(key) ?? {name, code, total: 0};
@@ -539,29 +480,29 @@ export default async function IncomesPage({searchParams}: {
     const residualVatDebt = recoverableExpenseVat === null ? null : totals.vatDebt - recoverableExpenseVat;
 
     const activeFilterItems = [
-        search.accountingYearFilter && {label: 'Anno contabile', value: search.accountingYearFilter},
-        search.customerIdFilter !== null && {label: 'Cliente', value: customers.find(item => item.id === search.customerIdFilter)?.businessName ?? `#${search.customerIdFilter}`},
-        orderDateFromFilter && {label: 'Data ordine da', value: formatDateInputLabel(orderDateFromFilter)},
-        orderDateToFilter && {label: 'Data ordine a', value: formatDateInputLabel(orderDateToFilter)},
-        creditDateFromDefault && {label: quickDateFilter ? 'Data ordine da' : 'Data accredito da', value: formatDateInputLabel(creditDateFromDefault)},
-        creditDateToDefault && {label: quickDateFilter ? 'Data ordine a' : 'Data accredito a', value: formatDateInputLabel(creditDateToDefault)},
-        billingPeriodFromFilter && {label: 'Periodo fatt. da', value: billingPeriodFromFilter},
-        billingPeriodToFilter && {label: 'Periodo fatt. a', value: billingPeriodToFilter},
-        salesChannelFilter && {label: 'Canale vendita', value: salesChannelFilter},
-        search.receiptsOnly && {label: 'Tipo di entrata', value: 'Solo scontrini'},
-        amountFilterRaw && {label: 'Importo', value: amountFilterRaw},
-        paymentMethodFilter && {label: 'Metodo pagamento', value: paymentMethodFilter},
-        creditChannelFilter && {label: 'Canale accredito', value: creditChannelFilter},
-        customerQuickFilter && {label: 'Ricerca entrata', value: inputDefault(filters, 'customerQuick')},
-        fiscalFilter && {label: 'Fiscale', value: fiscalFilter === 'yes' ? 'Si' : 'No'},
+        search.accountingYearFilter && {label: tr('accountingYear'), value: search.accountingYearFilter},
+        search.customerIdFilter !== null && {label: tr('customer'), value: customers.find(item => item.id === search.customerIdFilter)?.businessName ?? `#${search.customerIdFilter}`},
+        orderDateFromFilter && {label: tr('orderDateFrom'), value: formatDateInputLabel(orderDateFromFilter)},
+        orderDateToFilter && {label: tr('orderDateTo'), value: formatDateInputLabel(orderDateToFilter)},
+        creditDateFromDefault && {label: quickDateFilter ? tr('orderDateFrom') : tr('receiptDateFrom'), value: formatDateInputLabel(creditDateFromDefault)},
+        creditDateToDefault && {label: quickDateFilter ? tr('orderDateTo') : tr('receiptDateTo'), value: formatDateInputLabel(creditDateToDefault)},
+        billingPeriodFromFilter && {label: tr('billingPeriodFrom'), value: billingPeriodFromFilter},
+        billingPeriodToFilter && {label: tr('billingPeriodTo'), value: billingPeriodToFilter},
+        salesChannelFilter && {label: tr('salesChannel'), value: salesChannelFilter},
+        search.receiptsOnly && {label: tr('incomeType'), value: tr('receiptsOnly')},
+        amountFilterRaw && {label: tr('amount'), value: amountFilterRaw},
+        paymentMethodFilter && {label: tr('paymentMethod'), value: paymentMethodFilter},
+        creditChannelFilter && {label: tr('receivingChannel'), value: creditChannelFilter},
+        customerQuickFilter && {label: tr('searchIncome'), value: inputDefault(filters, 'customerQuick')},
+        fiscalFilter && {label: tr('taxRelated'), value: fiscalFilter === 'yes' ? tr('yes') : tr('no')},
         (invoiceStatusFilter || invoiceStatusModeFilter) && {
-            label: 'Stato fattura',
+            label: tr('invoiceStatus'),
             value: optionLabel(invoiceStatusOptions, invoiceStatusFilter || invoiceStatusModeFilter)
         },
-        vatRateFilter && {label: 'IVA', value: `${vatRateFilter}%`},
-        dueDateFromFilter && {label: 'Scadenza da', value: formatDateInputLabel(dueDateFromFilter)},
-        dueDateToFilter && {label: 'Scadenza a', value: formatDateInputLabel(dueDateToFilter)},
-        creditStatusFilter && {label: 'Stato accredito', value: creditStatusFilter === 'not_complete' ? 'Con residuo da accreditare' : creditStatusFilter.replaceAll('_', ' ')}
+        vatRateFilter && {label: tr('vat'), value: `${vatRateFilter}%`},
+        dueDateFromFilter && {label: tr('dueDateFrom'), value: formatDateInputLabel(dueDateFromFilter)},
+        dueDateToFilter && {label: tr('dueDateTo'), value: formatDateInputLabel(dueDateToFilter)},
+        creditStatusFilter && {label: tr('receiptStatus'), value: creditStatusFilter === 'not_complete' ? tr('withOutstandingIncome') : creditStatusFilter.replaceAll('_', ' ')}
     ].filter(Boolean) as Array<{ label: string; value: string }>;
 
     const mobileSort = inputDefault(filters, 'mobileSort') || incomeMobileSortOptions[0].value;
@@ -627,18 +568,18 @@ export default async function IncomesPage({searchParams}: {
     return <div className="grid income-page-content">
         <div className="toolbar-card">
             <div>
-                <h2>Entrate</h2><p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
+                <h2>{tr('income4')}</h2><p className="muted">{tr('manageTaxableAndNonTaxableIncome')}</p>
 
             </div>
             <div className="toolbar-actions income-page-toolbar-actions">
                 {/*<Link className="btn btn-lg btn-default" href="/incomes/credits">Accrediti</Link>*/}
                 <Link className="btn btn-lg btn-secondary" href="/recurring-incomes">
                     <span className="btn-icon" aria-hidden="true">↻</span>
-                    <span className="hidden-xs-up">Ricorrenti</span>
-                    <span className="hidden-xs-down">Entrate ricorrenti</span>
+                    <span className="hidden-xs-up">{tr('recurring2')}</span>
+                    <span className="hidden-xs-down">{tr('recurringIncome')}</span>
                 </Link>
                 <button className="btn btn-lg btn-primary income-add-btn" type="button" data-income-new>
-                    <span className="btn-icon btn-icon-add">＋</span>Inserisci entrata
+                    <span className="btn-icon btn-icon-add">＋</span>{tr('enterIncome')}
                 </button>
             </div>
         </div>
@@ -647,15 +588,15 @@ export default async function IncomesPage({searchParams}: {
             searchParams={rawFilters}
             savedMessages={flashMessages.savedMessages}
             errorMessages={flashMessages.errorMessages}
-            defaultSavedMessage="Operazione completata."
-            defaultErrorMessage="Impossibile completare l’operazione."
+            defaultSavedMessage={tr('operationCompleted')}
+            defaultErrorMessage={tr('unableToCompleteTheOperation')}
         />
 
-        <MobileRecordViews kind="income" title="Lista entrate" count={listResultCount} summary={<>
+        <MobileRecordViews kind="income" title={tr('incomeList')} count={listResultCount} summary={<>
 
         <div className="card record-list-card">
             <div className="mobile-page-title income-mobile-page-title">
-                <h2>Entrate</h2><p className="muted">Gestione delle entrate fiscali e non fiscali.</p>
+                <h2>{tr('income4')}</h2><p className="muted">{tr('manageTaxableAndNonTaxableIncome')}</p>
 
             </div>
             <div className="filter-drawer-wrapper period-filter-drawer-wrapper">
@@ -688,7 +629,7 @@ export default async function IncomesPage({searchParams}: {
             <section className="record-top-summary" aria-labelledby="income-top-summary-title">
                 <div className="card-heading-row">
                     <div>
-                        <div className="info-title-row"><h2 id="income-top-summary-title">{totalsPeriodLabel}</h2><InfoHint compactOnly title="Riepilogo entrate">Riepilogo delle entrate incluse nei filtri correnti.</InfoHint></div><p className="muted info-hint-desktop-text">Riepilogo delle entrate incluse nei filtri correnti.</p>
+                        <div className="info-title-row"><h2 id="income-top-summary-title">{totalsPeriodLabel}</h2><InfoHint compactOnly title={tr('incomeSummary')}>{tr('summaryOfIncomeMatchingTheCurrentFilters')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('summaryOfIncomeMatchingTheCurrentFilters')}</p>
                     </div>
                     {/*{monthlyReportHref ? <Link className="btn btn-lg btn-secondary" href={monthlyReportHref}>*/}
                     {/*    <span className="btn-icon" aria-hidden="true">*/}
@@ -704,34 +645,34 @@ export default async function IncomesPage({searchParams}: {
                 </div>
                 <div className={`record-top-summary-grid income-summary-grid${receiptSummary ? ' is-receipts' : ''}`}>
                     <div className="record-top-summary-item is-primary">
-                        <span>Entrate totali</span>
-                        <strong className={moneyTone(totals.total)}>{euro(totals.total)}</strong>
+                        <span>{tr('totalIncome')}</span>
+                        <strong className={moneyTone(totals.total)}>{euro(totals.total, locale)}</strong>
                     </div>
                     <Link className="record-top-summary-item" href={fiscalTotalsHref}>
-                        <span>Entrate fiscali</span>
-                        <strong className={moneyTone(totals.fiscal)}>{euro(totals.fiscal)}</strong>
+                        <span>{tr('taxableSales')}</span>
+                        <strong className={moneyTone(totals.fiscal)}>{euro(totals.fiscal, locale)}</strong>
                     </Link>
                     <div className="record-top-summary-item">
-                        <span>Imponibile</span>
-                        <strong className={moneyTone(totals.taxable)}>{euro(totals.taxable)}</strong>
+                        <span>{tr('taxableAmount')}</span>
+                        <strong className={moneyTone(totals.taxable)}>{euro(totals.taxable, locale)}</strong>
                     </div>
                     <Link className="record-top-summary-item" href={nonFiscalTotalsHref}>
-                        <span>Entrate non fiscali</span>
-                        <strong className={moneyTone(totals.nonFiscal)}>{euro(totals.nonFiscal)}</strong>
+                        <span>{tr('nonTaxableIncome')}</span>
+                        <strong className={moneyTone(totals.nonFiscal)}>{euro(totals.nonFiscal, locale)}</strong>
                     </Link>
                     {receiptSummary ? <>
-                        <div className="record-top-summary-item"><span>Scontrini</span><strong>{receiptSummary.count}</strong></div>
-                        <div className="record-top-summary-item"><span>Ticket medio</span><strong>{euro(receiptSummary.average)}</strong></div>
-                        <div className="record-top-summary-item"><span>Giorno migliore</span><strong>{receiptSummary.bestDay
-                            ? new Date(`${receiptSummary.bestDay}T12:00:00Z`).toLocaleDateString('it-IT', {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'}) : '—'}</strong></div>
+                        <div className="record-top-summary-item"><span>{tr('receipts')}</span><strong>{receiptSummary.count}</strong></div>
+                        <div className="record-top-summary-item"><span>{tr('averageReceipt')}</span><strong>{euro(receiptSummary.average, locale)}</strong></div>
+                        <div className="record-top-summary-item"><span>{tr('bestDay')}</span><strong>{receiptSummary.bestDay
+                            ? new Date(`${receiptSummary.bestDay}T12:00:00Z`).toLocaleDateString(locale, {day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'}) : '—'}</strong></div>
                     </> : <>
                     <div className="record-top-summary-item">
-                        <span>Non ancora accreditato</span>
-                        <strong className={moneyTone(totals.uncredited)}>{euro(totals.uncredited)}</strong>
+                        <span>{tr('notYetReceived')}</span>
+                        <strong className={moneyTone(totals.uncredited)}>{euro(totals.uncredited, locale)}</strong>
                     </div>
                     <Link className={`record-top-summary-item ${totals.invoicesNotSent > 0 ? 'is-warning' : ''}`}
                           href={invoicesNotSentHref}>
-                        <span>Fatture non inviate</span>
+                        <span>{tr('unsentInvoices')}</span>
                         <strong>{totals.invoicesNotSent}</strong>
                     </Link>
                     </>}
@@ -740,7 +681,7 @@ export default async function IncomesPage({searchParams}: {
 
             {activeFilterItems.length ? <div className="recurring-active-filters">
                 <div>
-                    <span className="recurring-active-filters-title">Filtri attivi</span>
+                    <span className="recurring-active-filters-title">{tr('activeFilters')}</span>
                     <div className="recurring-active-filter-tags">
                         {activeFilterItems.map(item =>
                             <span className="badge" key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>)}
@@ -750,7 +691,7 @@ export default async function IncomesPage({searchParams}: {
             </div> : null}
 
             <button type="button" className="btn btn-lg btn-primary income-mobile-summary-add" data-income-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi entrata
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{tr('addIncome')}
             </button>
 
             {/*<div className="record-summary-chart">*/}
@@ -761,16 +702,16 @@ export default async function IncomesPage({searchParams}: {
         <div className="card record-list-card record-list-grid">
             <div className="list-heading recurring-list-heading mobile-record-list-header">
                 <div>
-                    <h2>Lista entrate</h2>
+                    <h2>{tr('incomeList')}</h2>
                     <p className="muted record-list-results-summary">
-                        <span>Risultati mostrati: {listResultCount}</span>
+                        <span>{tr('resultsShown')} {listResultCount}</span>
                     </p>
                 </div>
                 <MobileRecordCloseButton/>
             </div>
 
             <div className="income-list-type-switch"><IncomeTypeSwitch filter="fiscal"/><IncomeTypeSwitch/></div>
-            <LiveSearch name="customerQuick" label="Ricerca entrata" placeholder="Cliente o descrizione"/>
+            <LiveSearch name="customerQuick" label={tr('searchIncome')} placeholder={tr('customerOrDescription')}/>
 
             <script dangerouslySetInnerHTML={{
                 __html: `
@@ -791,7 +732,6 @@ export default async function IncomesPage({searchParams}: {
                   const href = row.getAttribute('data-row-href');
                   if (href) window.location.href = href;
                 });
-
 
                 (() => {
                   const quick = document.getElementById('incomeBillingPeriodQuick');
@@ -850,7 +790,6 @@ export default async function IncomesPage({searchParams}: {
               `
             }}/>
 
-
             <IncomeListViews
                 searchExport
                 individualReceipts={search.receiptsOnly}
@@ -905,7 +844,7 @@ export default async function IncomesPage({searchParams}: {
                 salesChannels={salesChannels}
                 customers={customers}
                 initialOpen={inputDefault(filters, 'new') === '1'}
-                emptyMessage="Nessuna entrata trovata con i filtri selezionati."
+                emptyMessage={tr('noIncomeMatchesTheSelectedFilters')}
             />
         </div>
         </MobileRecordViews>

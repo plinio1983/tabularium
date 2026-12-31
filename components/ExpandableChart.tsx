@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {createContext, useContext, type ReactNode, useLayoutEffect, useRef, type ComponentPropsWithoutRef} from 'react';
 import {createPortal} from 'react-dom';
 import {ChartViewer, titles, type ChartKind} from './ReportChartViewer';
@@ -22,9 +23,10 @@ export function ChartLabel({children, expanded}: {children: string; expanded: st
 }
 
 export function ChartTitle({children, presentation = false}: {children: ReactNode; presentation?: boolean}) {
+  const t = useTranslations('analytics');
   const viewer = useContext(ChartViewer);
   const expand = useContext(ExpandAction);
-  const action = presentation ? viewer?.present && <ExpandButton label="Presentazione" onOpen={viewer.present}/> : expand;
+  const action = presentation ? viewer?.present && <ExpandButton label={t('presentation')} onOpen={viewer.present}/> : expand;
   if (!action) return <>{children}</>;
   return <div className="chart-title-row">{children}{action}</div>;
 }
@@ -38,6 +40,7 @@ type Props = ComponentPropsWithoutRef<'section'> & {
 };
 
 export default function ExpandableChart({enabled = true, chart, children, presentation, showTitle, slideClassName, ...props}: Props) {
+  const t = useTranslations('analytics');
   const section = useRef<HTMLElement>(null);
   const viewer = useContext(ChartViewer);
   const current = viewer?.active;
@@ -65,7 +68,7 @@ export default function ExpandableChart({enabled = true, chart, children, presen
     return () => {scroll.current[key] = area.scrollLeft;};
   }, [expanded, viewer?.target]);
 
-  const action = enabled && viewer ? <ExpandButton label="Ingrandisci"
+  const action = enabled && viewer ? <ExpandButton label={t('enlarge')}
     onOpen={() => viewer.open(Array.isArray(chart) ? chart[0] : chart)}/> : null;
 
   return <section {...props} ref={section} tabIndex={-1}>
@@ -73,7 +76,7 @@ export default function ExpandableChart({enabled = true, chart, children, presen
     {expanded && viewer?.target && createPortal(
       <ChartExpanded.Provider value={true}>
         <div ref={slide} className={slideClassName ? 'report-chart-slide ' + slideClassName : 'report-chart-slide'} data-chart={current}>
-          {showTitle && <h2>{titles[current]}</h2>}
+          {showTitle && <h2>{t(titles[current])}</h2>}
           {presentation ?? children}
         </div>
       </ChartExpanded.Provider>, viewer.target

@@ -1,3 +1,5 @@
+import {getTranslations, getLocale} from 'next-intl/server';
+import {useTranslations} from 'next-intl';
 import {matchesPartySearch} from '@/lib/entity-list-search';
 import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
@@ -16,51 +18,53 @@ import {compareDate, compareNumber, compareText} from '@/lib/mobile-sort';
 import LiveSearch from '@/components/LiveSearch';
 import {yearMonthInTimeZone} from '@/lib/company-time';
 
-const supplierMobileSortOptions = [
-    {value: 'businessName_asc', label: 'Ragione sociale (A-Z)'},
-    {value: 'businessName_desc', label: 'Ragione sociale (Z-A)'},
-    {value: 'alias_asc', label: 'Referente (A-Z)'},
-    {value: 'alias_desc', label: 'Referente (Z-A)'},
-    {value: 'email_asc', label: 'Email (A-Z)'},
-    {value: 'vatNumber_asc', label: 'P.IVA / C.F. (A-Z)'},
-    {value: 'iban_asc', label: 'IBAN (A-Z)'},
-    {value: 'pec_asc', label: 'PEC (A-Z)'},
-    {value: 'taxCodeSdi_asc', label: 'Cod. SDI (A-Z)'},
-    {value: 'internalNotes_asc', label: 'Note interne (A-Z)'},
-    {value: 'openExpensesCount_desc', label: 'Ordini da saldare alti'},
-    {value: 'openExpensesCount_asc', label: 'Ordini da saldare bassi'},
-    {value: 'amountToPay_desc', label: 'Importo da saldare alto'},
-    {value: 'amountToPay_asc', label: 'Importo da saldare basso'},
-    {value: 'annualOrdersCount_desc', label: 'Ordini anno alti'},
-    {value: 'annualOrdersCount_asc', label: 'Ordini anno bassi'},
-    {value: 'annualPurchasedAmount_desc', label: 'Acquisti anno alti'},
-    {value: 'annualPurchasedAmount_asc', label: 'Acquisti anno bassi'},
-    {value: 'createdAt_desc', label: 'Creazione recente'},
-    {value: 'updatedAt_desc', label: 'Aggiornamento recente'},
-    // { value: 'id_desc', label: 'ID decrescente' },
-    // { value: 'id_asc', label: 'ID crescente' }
-];
-
 function inputDefault(searchParams: Record<string, string | string[] | undefined>, key: string) {
     const value = searchParams[key];
     return Array.isArray(value) ? value[0] ?? '' : value ?? '';
 }
 
 function ActiveFilterSummary({items}: { items: Array<{ label: string; value: string }> }) {
+    const tr = useTranslations('records');
     return <div className="active-filter-summary">
-        <span className="active-filter-summary-title">Filtri attivi:</span>
+        <span className="active-filter-summary-title">{tr('activeFilters2')}</span>
         {items.length ? items.map(item =>
                 <span className="active-filter-chip"
                       key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>) :
-            <span className="active-filter-empty">nessun filtro impostato</span>}
+            <span className="active-filter-empty">{tr('noFiltersApplied')}</span>}
         <Link className="btn btn-lg btn-default reset-btn" href="/suppliers"><span
-            className="btn-icon">↺</span> Reset</Link>
+            className="btn-icon">↺</span> {tr('reset')}</Link>
     </div>;
 }
 
 export default async function SuppliersPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const supplierMobileSortOptions = [
+        {value: 'businessName_asc', label: tr('businessNameAZ')},
+        {value: 'businessName_desc', label: tr('businessNameZA')},
+        {value: 'alias_asc', label: tr('contactPersonAZ')},
+        {value: 'alias_desc', label: tr('contactPersonZA')},
+        {value: 'email_asc', label: tr('emailAZ')},
+        {value: 'vatNumber_asc', label: tr('vatTaxIdAZ')},
+        {value: 'iban_asc', label: tr('ibanAZ')},
+        {value: 'pec_asc', label: tr('pecAZ')},
+        {value: 'taxCodeSdi_asc', label: tr('sdiCodeAZ')},
+        {value: 'internalNotes_asc', label: tr('internalNotesAZ')},
+        {value: 'openExpensesCount_desc', label: tr('mostOutstandingOrders')},
+        {value: 'openExpensesCount_asc', label: tr('fewestOutstandingOrders')},
+        {value: 'amountToPay_desc', label: tr('highestAmountDue')},
+        {value: 'amountToPay_asc', label: tr('lowestAmountDue')},
+        {value: 'annualOrdersCount_desc', label: tr('mostOrdersThisYear')},
+        {value: 'annualOrdersCount_asc', label: tr('fewestOrdersThisYear')},
+        {value: 'annualPurchasedAmount_desc', label: tr('highestAnnualPurchases')},
+        {value: 'annualPurchasedAmount_asc', label: tr('lowestAnnualPurchases')},
+        {value: 'createdAt_desc', label: tr('recentlyCreated2')},
+        {value: 'updatedAt_desc', label: tr('recentlyUpdated2')},
+        // { value: 'id_desc', label: 'ID decrescente' },
+        // { value: 'id_asc', label: 'ID crescente' }
+    ];
     const current = await requireWorkspace('/suppliers');
     const rawFilters = (await searchParams) ?? {};
     const filters = stripFlashRecord(rawFilters);
@@ -168,31 +172,31 @@ export default async function SuppliersPage({searchParams}: {
 
     const activeFilterItems = [
         inputDefault(filters, 'businessName') && {
-            label: 'Ragione sociale',
+            label: tr('businessName'),
             value: inputDefault(filters, 'businessName')
         },
-        inputDefault(filters, 'alias') && {label: 'Referente', value: inputDefault(filters, 'alias')},
-        inputDefault(filters, 'email') && {label: 'Email', value: inputDefault(filters, 'email')},
-        inputDefault(filters, 'vatNumber') && {label: 'P.IVA / C.F.', value: inputDefault(filters, 'vatNumber')},
+        inputDefault(filters, 'alias') && {label: tr('contact2'), value: inputDefault(filters, 'alias')},
+        inputDefault(filters, 'email') && {label: tr('email'), value: inputDefault(filters, 'email')},
+        inputDefault(filters, 'vatNumber') && {label: tr('vatNoTaxCode'), value: inputDefault(filters, 'vatNumber')},
         inputDefault(filters, 'iban') && {label: 'IBAN', value: inputDefault(filters, 'iban')},
         inputDefault(filters, 'pec') && {label: 'PEC', value: inputDefault(filters, 'pec')},
-        inputDefault(filters, 'taxCodeSdi') && {label: 'Cod. SDI', value: inputDefault(filters, 'taxCodeSdi')}
+        inputDefault(filters, 'taxCodeSdi') && {label: tr('sdiCode'), value: inputDefault(filters, 'taxCodeSdi')}
     ].filter(Boolean) as Array<{ label: string; value: string }>;
     const flashMessages = {
         savedMessages: {
-            created: 'Fornitore creato.',
-            updated: 'Fornitore aggiornato.',
-            deleted: 'Fornitore rimosso.',
-            bulk_updated: 'Fornitori aggiornati.',
-            bulk_deleted: 'Fornitori rimossi.'
+            created: tr('supplierCreated'),
+            updated: tr('supplierUpdated'),
+            deleted: tr('supplierRemoved'),
+            bulk_updated: tr('suppliersUpdated'),
+            bulk_deleted: tr('suppliersRemoved')
         },
         errorMessages: {
-            invalid: 'Controlla i dati del fornitore.',
-            not_found: 'Fornitore non trovato.',
-            in_use: 'Eliminazione bloccata: i fornitori selezionati hanno spese collegate nel workspace, anche in altre aziende.',
-            in_use_recurring: 'Eliminazione bloccata: i fornitori selezionati hanno spese ricorrenti collegate, anche se non hanno spese registrate. Rimuovi il collegamento nelle ricorrenze oppure elimina le ricorrenze prima di riprovare.',
-            in_use_expenses_and_recurring: 'Eliminazione bloccata: i fornitori selezionati hanno sia spese sia spese ricorrenti collegate nel workspace, anche in altre aziende.',
-            system_protected: 'Il fornitore di sistema non può essere modificato o eliminato.'
+            invalid: tr('checkTheSupplierDetails'),
+            not_found: tr('supplierNotFound'),
+            in_use: tr('cannotDeleteTheSelectedSuppliersBecauseThey'),
+            in_use_recurring: tr('theSelectedSuppliersHaveLinkedRecurringExpenses'),
+            in_use_expenses_and_recurring: tr('cannotDeleteTheSelectedSuppliersBecauseThey2'),
+            system_protected: tr('theSystemSupplierCannotBeEditedOr')
         }
     };
 
@@ -200,8 +204,7 @@ export default async function SuppliersPage({searchParams}: {
         <SupplierEditModalController categories={categoryOptions}/>
         <div className="toolbar-card toolbar-card-wrap">
             <div>
-                <h2>Fornitori</h2><p className="muted">Anagrafica degli esercenti usati nell’inserimento delle
-                spese.</p>
+                <h2>{tr('suppliers')}</h2><p className="muted">{tr('suppliersUsedWhenEnteringExpenses')}</p>
 
             </div>
             <div className="toolbar-actions">
@@ -213,29 +216,26 @@ export default async function SuppliersPage({searchParams}: {
             searchParams={rawFilters}
             savedMessages={flashMessages.savedMessages}
             errorMessages={flashMessages.errorMessages}
-            defaultSavedMessage="Operazione completata."
-            defaultErrorMessage="Impossibile completare l’operazione."
+            defaultSavedMessage={tr('operationCompleted')}
+            defaultErrorMessage={tr('unableToCompleteTheOperation')}
         />
-
-        <script
-            dangerouslySetInnerHTML={{__html: `document.addEventListener('submit', function(event) { const form = event.target; if (form && form.classList && form.classList.contains('confirm-delete-form')) { const message = form.getAttribute('data-confirm') || 'Confermi la rimozione?'; if (!confirm(message)) event.preventDefault(); } });`}}/>
 
         <div className="card record-list-card record-list-grid fixed">
             <div className="list-heading recurring-list-heading entity-list-heading">
                 <div>
                     <div className="info-title-row">
-                        <h2 className="hidden-sm-up">Fornitori</h2>
-                        <h2 className="hidden-sm-down">Lista fornitori</h2>
-                        <InfoHint compactOnly title="Lista fornitori">Anagrafica degli esercenti usati nell’inserimento delle spese.</InfoHint></div>
-                    <p className="muted">Risultati mostrati: {filteredSupplierRows.length}</p>
+                        <h2 className="hidden-sm-up">{tr('suppliers')}</h2>
+                        <h2 className="hidden-sm-down">{tr('supplierList')}</h2>
+                        <InfoHint compactOnly title={tr('supplierList')}>{tr('suppliersUsedWhenEnteringExpenses')}</InfoHint></div>
+                    <p className="muted">{tr('resultsShown')} {filteredSupplierRows.length}</p>
                 </div>
 
             </div>
-            <LiveSearch name="businessName" label="Ricerca fornitore" placeholder="Nome o ragione sociale"/>
+            <LiveSearch name="businessName" label={tr('searchSuppliers')} placeholder={tr('nameOrBusinessName')}/>
 
             {activeFilterItems.length ? <div className="recurring-active-filters">
                 <div>
-                    <span className="recurring-active-filters-title">Filtri attivi</span>
+                    <span className="recurring-active-filters-title">{tr('activeFilters')}</span>
                     <div className="recurring-active-filter-tags">
                         {activeFilterItems.map(item =>
                             <span className="badge"
@@ -243,7 +243,7 @@ export default async function SuppliersPage({searchParams}: {
                     </div>
                 </div>
                 <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href="/suppliers"><span
-                    className="btn-icon">×</span> Reset</Link>
+                    className="btn-icon">×</span> {tr('reset')}</Link>
             </div> : null}
 
             <script dangerouslySetInnerHTML={{
@@ -259,31 +259,31 @@ export default async function SuppliersPage({searchParams}: {
                   data-bulk-button-group="true">
                 <label className="bulk-select-all-inline">
                     <input type="checkbox" className="bulk-select-all" data-bulk-target="supplierBulkForm"
-                           aria-label="Seleziona tutti i fornitori visibili"/>
+                           aria-label={tr('selectAllVisibleSuppliers')}/>
                 </label>
                 <div className="bulk-action-buttons btn-group">
                     <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu
                              data-bulk-form="supplierBulkForm">
-                        <summary className="bulk-action-trigger" aria-label="Azioni multiple">
-                            <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
+                        <summary className="bulk-action-trigger" aria-label={tr('bulkActions')}>
+                            <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">{tr('actions')}</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/suppliers" formMethod="post"
-                                    data-confirm-label="Esporta dati">
-                                <span className="btn-icon">⇩</span><span>Esporta dati</span>
+                                    data-confirm-label={tr('exportData')}>
+                                <span className="btn-icon">⇩</span><span>{tr('exportData')}</span>
                             </button>
                             <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
                                 <span className="btn-icon">🗑</span><span
-                                className="hidden-sm-down">Rimuovi selezionati</span>
+                                className="hidden-sm-down">{tr('removeSelected')}</span>
                             </button>
                         </div>
                     </details>
                     <div className="bulk-direct-actions" data-bulk-direct-actions data-bulk-form="supplierBulkForm"
                          data-edit-base="/suppliers/" data-return-to={returnTo}>
                         <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span
-                            className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
+                            className="btn-icon">✎</span><span className="hidden-sm-down">{tr('edit')}</span></a>
                         <SearchExportButton entity="suppliers" returnTo={returnTo} disabled={filteredSupplierRows.length === 0}/>
 
                     </div>
@@ -292,14 +292,14 @@ export default async function SuppliersPage({searchParams}: {
                     <button className="bulk-direct-link btn btn-lg btn-primary bulk-add-link entity-bar-add" type="button"
                             data-bulk-new data-supplier-new data-floating-label="Fornitore">
                         <span className="btn-icon btn-icon-add">＋</span>
-                        <span className="hidden-sm-down">Fornitore</span>
+                        <span className="hidden-sm-down">{tr('supplier')}</span>
                     </button>
                     <SupplierFiltersDrawer filters={filters}/>
                 </div>
             </form>
             <SortableTableController/>
 
-            <div className="party-mobile-list mobile-record-list" aria-label="Lista fornitori mobile">
+            <div className="party-mobile-list mobile-record-list" aria-label={tr('mobileSupplierList')}>
                 {mobileSortedSupplierRows.map(({
                                                    supplier,
                                                    openExpensesCount,
@@ -313,7 +313,7 @@ export default async function SuppliersPage({searchParams}: {
                         key={`mobile-supplier-${supplier.id}`}>
                         <div className="mobile-record-select">
                             <input form="supplierBulkForm" type="checkbox" name="ids" value={supplier.id}
-                                   aria-label={`Seleziona fornitore ${supplier.businessName}`}
+                                   aria-label={tr('selectSupplier', {v0: supplier.businessName})}
                                    disabled={Boolean(supplier.systemRole)}/>
                         </div>
                         <Link className="mobile-record-link party-mobile-link" href={detailHref}>
@@ -324,22 +324,22 @@ export default async function SuppliersPage({searchParams}: {
                                     </div>
                                     <div className="mobile-record-title-right">
                                         <span
-                                            className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>{euro(amountToPay)}</span>
+                                            className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>{euro(amountToPay, locale)}</span>
                                     </div>
                                 </div>
                                 <div className="mobile-record-subtitle">
                                     {supplier.systemRole ? <span className="badge">System</span> : null}&nbsp;
                                     <span
-                                        className="party-mobile-row-grow">{supplier.alias || 'Nessun referente'}</span>
+                                        className="party-mobile-row-grow">{supplier.alias || tr('noContactPerson')}</span>
                                     <span
-                                        className="party-mobile-row-grow text-right"><strong>{openExpensesCount}</strong> ordini da saldare</span>
+                                        className="party-mobile-row-grow text-right"><strong>{openExpensesCount}</strong> {tr('outstandingOrders', {count: openExpensesCount})}</span>
                                 </div>
                                 <div className="mobile-record-meta">
                                     <span className="party-mobile-row"><strong
-                                        className="badge color-badge tone-insurance">{euro(annualPurchasedAmount)}</strong> Spesi {currentYear}</span>
+                                        className="badge color-badge tone-insurance">{euro(annualPurchasedAmount, locale)}</strong> {tr('spent')} {currentYear}</span>
                                     <div className="party-mobile-row-right">
                                         <span
-                                            className="badge badge-color">{annualOrdersCount} ordini {currentYear}</span>
+                                            className="badge badge-color">{annualOrdersCount} {tr('orders2', {count: annualOrdersCount})} {currentYear}</span>
                                     </div>
                                     {/*<span>{euro(annualPurchasedAmount)} acquistati {currentYear}</span>*/}
                                     {/*{supplier.email ? <span>{supplier.email}</span> : null}*/}
@@ -349,7 +349,7 @@ export default async function SuppliersPage({searchParams}: {
                         </Link>
                     </div>;
                 })}
-                {!filteredSupplierRows.length && <div className="record-empty-state">Nessun fornitore trovato.</div>}
+                {!filteredSupplierRows.length && <div className="record-empty-state">{tr('noSupplierFound')}</div>}
             </div>
 
             <div className="table-scroll">
@@ -359,19 +359,18 @@ export default async function SuppliersPage({searchParams}: {
                     <tr>
                         <th className="cell-center">
                             <input type="checkbox" className="bulk-select-all" data-bulk-target="supplierBulkForm"
-                                   aria-label="Seleziona tutti i fornitori"/>
+                                   aria-label={tr('selectAllSuppliers')}/>
                         </th>
-                        <th data-sort-key="business-name">Ragione <br/>Sociale</th>
-                        <th data-sort-key="alias">Referente</th>
-                        <th className="text-center" data-sort-key="open-count" data-sort-type="number">Ordini <br/>da
-                            saldare
+                        <th data-sort-key="business-name">{tr('business')} <br/>{tr('name2')}</th>
+                        <th data-sort-key="alias">{tr('contact2')}</th>
+                        <th className="text-center" data-sort-key="open-count" data-sort-type="number">{tr('orders')} <br/>{tr('outstanding4')}
                         </th>
                         <th className="text-right supplier-amount-header" data-sort-key="open-amount"
-                            data-sort-type="number">Importo <br/>da saldare
+                            data-sort-type="number">{tr('amount')} <br/>{tr('outstanding4')}
                         </th>
-                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">Ordini <br/>anno
+                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">{tr('orders')} <br/>{tr('year2')}
                         </th>
-                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">Acquisti <br/>anno
+                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">{tr('purchases')} <br/>{tr('year2')}
                         </th>
                     </tr>
                     </thead>
@@ -398,7 +397,7 @@ export default async function SuppliersPage({searchParams}: {
                         >
                             <td className="cell-center">
                                 <input form="supplierBulkForm" className="bulk-select-all" type="checkbox" name="ids"
-                                       value={supplier.id} aria-label={`Seleziona fornitore ${supplier.businessName}`}
+                                       value={supplier.id} aria-label={tr('selectSupplier', {v0: supplier.businessName})}
                                        disabled={Boolean(supplier.systemRole)}/>
                             </td>
                             <td><strong>{supplier.businessName}</strong>{supplier.systemRole ?
@@ -410,17 +409,17 @@ export default async function SuppliersPage({searchParams}: {
                             </td>
                             <td className="text-right party-amount-cell">
                                 <strong
-                                    className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>{euro(amountToPay)}</strong>
+                                    className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>{euro(amountToPay, locale)}</strong>
                             </td>
                             <td className="text-center"><strong>{annualOrdersCount}</strong></td>
                             <td className="text-right party-amount-cell">
                                 <strong
-                                    className="badge color-badge tone-insurance">{euro(annualPurchasedAmount)}</strong>
+                                    className="badge color-badge tone-insurance">{euro(annualPurchasedAmount, locale)}</strong>
                             </td>
                         </tr>;
                     })}
                     {!filteredSupplierRows.length && <tr>
-                        <td colSpan={7}>Nessun fornitore trovato.</td>
+                        <td colSpan={7}>{tr('noSupplierFound')}</td>
                     </tr>}
                     </tbody>
                 </table>

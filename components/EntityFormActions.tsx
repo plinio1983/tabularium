@@ -1,14 +1,16 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import MobileFormStickyActions from '@/components/MobileFormStickyActions';
 
-export default function EntityFormActions({onCancel, submitLabel, mobileSubmitLabel = 'Salva', submitting = false, submitDisabled = false, submittingLabel = 'Salvataggio…', layout = 'form', formId, onReset}: {
+export default function EntityFormActions({onCancel, submitLabel, mobileSubmitLabel, submitting = false, submitDisabled = false, submittingLabel, layout = 'form', formId, onReset}: {
   onCancel: () => void; submitLabel: string; mobileSubmitLabel?: string; submitting?: boolean; submitDisabled?: boolean; submittingLabel?: string;
   layout?: 'form' | 'drawer'; formId?: string; onReset?: () => void;
 }) {
+  const t = useTranslations('common');
   const buttons = <>
-    {layout !== 'drawer' ? <button className="btn btn-lg btn-default" type="button" onClick={onCancel} disabled={submitting}><span className="btn-icon">✕</span> Annulla</button> : null}
-    <button className="btn btn-lg btn-primary" type="submit" form={formId} disabled={submitting || submitDisabled}><span className="btn-icon">✓</span> {submitting ? submittingLabel : submitLabel}</button>
+    {layout !== 'drawer' ? <button className="btn btn-lg btn-default" type="button" onClick={onCancel} disabled={submitting}><span className="btn-icon">✕</span> {t('cancel')}</button> : null}
+    <button className="btn btn-lg btn-primary" type="submit" form={formId} disabled={submitting || submitDisabled}><span className="btn-icon">✓</span> {submitting ? submittingLabel ?? t('saving') : submitLabel}</button>
   </>;
   // Drawer actions stay inside the dialog's focus scope, outside its scrolling form.
   if (layout === 'drawer') return <div className="filter-drawer-actions entity-form-actions">
@@ -21,6 +23,6 @@ export default function EntityFormActions({onCancel, submitLabel, mobileSubmitLa
         {buttons}
       </div>
     </div>
-    <MobileFormStickyActions currentStep={1} submitStep={1} onBack={() => undefined} onNext={() => undefined} onCancel={onCancel} submitLabel={mobileSubmitLabel} submittingLabel={submittingLabel} isSubmitting={submitting} submitDisabled={submitDisabled}/>
+    <MobileFormStickyActions currentStep={1} submitStep={1} onBack={() => undefined} onNext={() => undefined} onCancel={onCancel} submitLabel={mobileSubmitLabel ?? t('save')} submittingLabel={submittingLabel} isSubmitting={submitting} submitDisabled={submitDisabled}/>
   </>;
 }

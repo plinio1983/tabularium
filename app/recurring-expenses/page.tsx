@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import InfoHint from '@/components/InfoHint';
 import RecurringStateProvider from '@/components/RecurringStateProvider';
 import {recurringExpenseWhere} from '@/lib/recurring-search';
@@ -12,6 +13,7 @@ import {stripFlashRecord} from '@/lib/flash';
 export default async function RecurringExpensesPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
     const current = await requireWorkspace('/recurring-expenses');
     const rawFilters = (await searchParams) ?? {};
     const filters = stripFlashRecord(rawFilters);
@@ -48,19 +50,19 @@ export default async function RecurringExpensesPage({searchParams}: {
     const orderedCategories = orderExpenseCategories(categories);
     const flashMessages = {
         savedMessages: {
-            activated: 'Ricorrenze attivate.', deactivated: 'Ricorrenze disattivate.',
-            created: 'Spesa ricorrente creata.',
-            updated: 'Spesa ricorrente aggiornata.',
-            deleted: 'Spesa ricorrente rimossa.',
-            bulk_updated: 'Spese ricorrenti aggiornate.',
-            bulk_deleted: 'Spese ricorrenti rimosse.'
+            activated: tr('recurrencesEnabled'), deactivated: tr('recurrencesDisabled'),
+            created: tr('recurringExpenseCreated'),
+            updated: tr('recurringExpenseUpdated'),
+            deleted: tr('recurringExpenseRemoved'),
+            bulk_updated: tr('recurringExpensesUpdated'),
+            bulk_deleted: tr('recurringExpensesRemoved')
         },
         errorMessages: {
-            invalid_state: 'Impossibile cambiare stato: controlla la selezione e aggiorna la data di fine delle ricorrenze scadute prima di riattivarle.',
-            invalid: 'Controlla i dati della spesa ricorrente.',
-            supplier_not_found: 'Fornitore non trovato. Aggiungilo prima con il pulsante Nuovo nel campo Esercente, poi salva la spesa ricorrente.',
-            not_found: 'Spesa ricorrente non trovata.',
-            in_use: 'La spesa ricorrente è collegata ad altri movimenti.'
+            invalid_state: tr('unableToChangeStatusCheckYourSelection'),
+            invalid: tr('checkTheRecurringExpenseDetails'),
+            supplier_not_found: tr('supplierNotFoundUseNewInThe2'),
+            not_found: tr('recurringExpenseNotFound'),
+            in_use: tr('thisRecurringExpenseIsLinkedToOther')
         }
     };
 
@@ -68,10 +70,10 @@ export default async function RecurringExpensesPage({searchParams}: {
         <div className="grid recurring-expenses-page-content">
             <div className="toolbar-card record-toolbar-card">
                 <div>
-                    <div className="info-title-row"><h2>Spese ricorrenti</h2>
-                        <InfoHint compactOnly title="Spese ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint>
+                    <div className="info-title-row"><h2>{tr('recurringExpenses')}</h2>
+                        <InfoHint compactOnly title={tr('recurringExpenses')}>{tr('manageRecurringExpenseRules')}</InfoHint>
                     </div>
-                    <p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
+                    <p className="muted info-hint-desktop-text">{tr('manageRecurringExpenseRules')}</p>
                 </div>
                 <NewRecurringExpensePanel
                     categories={orderedCategories.map(c => ({id: c.id, code: c.code, name: c.name, icon: c.icon}))}
@@ -115,8 +117,8 @@ export default async function RecurringExpensesPage({searchParams}: {
                 searchParams={rawFilters}
                 savedMessages={flashMessages.savedMessages}
                 errorMessages={flashMessages.errorMessages}
-                defaultSavedMessage="Operazione completata."
-                defaultErrorMessage="Impossibile completare l’operazione."
+                defaultSavedMessage={tr('operationCompleted')}
+                defaultErrorMessage={tr('unableToCompleteTheOperation')}
             />
             <RecurringExpensesList
                 items={items}

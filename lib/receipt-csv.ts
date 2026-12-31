@@ -1,3 +1,5 @@
+import type {Language} from '../i18n/config';
+import {exportText} from '../i18n/exports';
 import {receiptLineSummary, type ReceiptLine} from './cash-register-lines';
 import {createCsv} from './csv-export';
 
@@ -13,13 +15,13 @@ export type ParsedReceiptRow = {line: number; row?: ReceiptCsvRow; error?: strin
 // Escape literal leading apostrophes too, so spreadsheet protection is reversible.
 const protectText = (text: string) => /^['=+\-@\t\r\n]/.test(text) ? `'${text}` : text;
 const unprotectText = (text: string) => /^'['=+\-@\t\r\n]/.test(text) ? text.slice(1) : text;
-export function exportReceiptCsv(rows: ReceiptCsvRow[]) {
+export function exportReceiptCsv(rows: ReceiptCsvRow[], language: Language = 'it') {
   const extended = rows.some(row => row.lines?.length || row.category);
   return createCsv(extended ? receiptCsvHeadersV2 : [...receiptCsvHeaders], rows.map(row => [
-    extended ? '2' : '1', protectText(row.origin), row.date, protectText(row.description), row.amount.replace('.', ','), row.fiscal,
+    extended ? '2' : '1', protectText(row.origin), row.date, protectText(row.description), row.amount.replace('.', language === 'it' ? ',' : '.'), row.fiscal,
     row.vat, protectText(row.channelCode), protectText(row.channel), protectText(row.method), protectText(row.bank), row.period, protectText(row.notes),
     ...(extended ? [JSON.stringify(row.lines ?? [{amount: Number(row.amount), isFiscal: row.fiscal, vatRate: Number(row.vat)}]), protectText(row.category ?? '')] : []),
-  ]));
+  ]), language);
 }
 
 function csvRecords(input: string) {
@@ -51,7 +53,10 @@ function csvRecords(input: string) {
 
 export function parseReceiptCsv(input: string): ParsedReceiptRow[] {
   const records = csvRecords(input);
-  const header = records.shift()?.cells.map(value => value.trim());
+  const rawHeader = records.shift()?.cells.map(value => value.trim());
+  const english = receiptCsvHeadersV2.map(exportText('en'));
+  const header = rawHeader?.every((value, i) => value === english[i])
+    ? receiptCsvHeadersV2.slice(0, rawHeader.length) : rawHeader;
   if (!header || ![receiptCsvHeaders.length, receiptCsvHeadersV2.length].includes(header.length) || !receiptCsvHeaders.every((name, index) => header[index] === name)) throw new Error('Colonne non valide. Usa il modello CSV Scontrini o un file esportato dalla pagina Andamento scontrini.');
   if (!records.length) throw new Error('Il file non contiene scontrini.');
   if (records.length > receiptCsvLimit) throw new Error(`Sono consentiti al massimo ${receiptCsvLimit} scontrini per file.`);
@@ -70,8 +75,8 @@ export function parseReceiptCsv(input: string): ParsedReceiptRow[] {
       if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(amountText) || Number(amountText) <= 0) throw new Error('Importo positivo richiesto, massimo due decimali e nessun separatore delle migliaia.');
       const amount = `${BigInt(amountText.split('.')[0])}.${(amountText.split('.')[1] ?? '').padEnd(2, '0')}`;
       const fiscalText = rawFiscal.trim().toLowerCase();
-      if (!['sì', 'si', 'no', 'true', 'false'].includes(fiscalText)) throw new Error('Fiscale deve essere Sì o No.');
-      const fiscal = ['sì', 'si', 'true'].includes(fiscalText);
+      if (!['sì', 'si', 'yes', 'no', 'true', 'false'].includes(fiscalText)) throw new Error('Fiscale deve essere Sì o No.');
+      const fiscal = ['sì', 'si', 'yes', 'true'].includes(fiscalText);
       const vat = rawVat.trim().replace(',', '.');
       if (!/^(0|4|10|22)(?:\.0{1,2})?$/.test(vat) || (!fiscal && Number(vat) !== 0)) throw new Error('IVA ammessa: 0, 4, 10, 22; per i non fiscali deve essere 0.');
       const period = rawPeriod.trim();
@@ -105,11 +110,11 @@ export function receiptOrigin(item: {id: number; workspaceId: number | null; com
 export const receiptImportKey = (companyId: number, origin: string) => `csv:${companyId}:${origin}`;
 
 /** Validate in import-sized batches without truncating full searches. */
-export function validatedReceiptCsv<T extends {id: number}>(records: T[], toRow: (record: T) => ReceiptCsvRow) {
+export function validatedReceiptCsv<T extends {id: number}>(records: T[], toRow: (record: T) => ReceiptCsvRow, language: Language = 'it') {
   const rows = records.map(toRow);
   for (let start = 0; start < rows.length; start += receiptCsvLimit) {
-    const invalid = parseReceiptCsv(exportReceiptCsv(rows.slice(start, start + receiptCsvLimit))).findIndex(row => row.error);
+    const invalid = parseReceiptCsv(exportReceiptCsv(rows.slice(start, start + receiptCsvLimit), language)).findIndex(row => row.error);
     if (invalid !== -1) throw new Error(`Scontrino #${records[start + invalid].id}: verifica il dettaglio prima di esportare.`);
   }
-  return exportReceiptCsv(rows);
+  return exportReceiptCsv(rows, language);
 }

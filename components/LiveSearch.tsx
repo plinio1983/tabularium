@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useRef, useState, useTransition} from 'react';
 import {usePathname, useRouter, useSearchParams} from 'next/navigation';
 import SearchIcon from '@/components/SearchIcon';
@@ -9,6 +10,7 @@ type Props = {name: string; label: string; placeholder: string};
 const storagePaths = new Set(['/expenses', '/incomes', '/suppliers', '/product-trackings']);
 
 export default function LiveSearch({name, label, placeholder}: Props) {
+  const tr = useTranslations('records');
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -121,6 +123,6 @@ export default function LiveSearch({name, label, placeholder}: Props) {
         onCompositionEnd={event => { const next = event.currentTarget.value; cancelTimer(); timer.current = setTimeout(() => navigate(next), 300); }}/>
       <button className="btn btn-lg btn-main" type="submit" aria-label={label}><span className="btn-icon"><SearchIcon/></span></button>
     </div>
-    <span role="status" aria-live="polite" className={pending || waiting ? 'muted' : 'sr-only'}>{pending || waiting ? 'Ricerca in corso…' : ''}</span>
+    <span role="status" aria-live="polite" className={pending || waiting ? 'muted' : 'sr-only'}>{pending || waiting ? tr('searching') : ''}</span>
   </form>;
 }

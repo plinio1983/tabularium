@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from 'react';
 import SupplierFormFields from '@/components/SupplierFormFields';
 import EntityFormActions from '@/components/EntityFormActions';
@@ -22,6 +23,7 @@ type SupplierData = {
 type CategoryOption = { id: number; name: string; icon?: string | null };
 
 export default function SupplierEditModalController({categories = []}: { categories?: CategoryOption[] }) {
+  const tr = useTranslations('records');
   const [supplier, setSupplier] = useState<SupplierData | null>(null);
   const [loading, setLoading] = useState(false);
   const [returnTo, setReturnTo] = useState('/suppliers');
@@ -43,7 +45,7 @@ export default function SupplierEditModalController({categories = []}: { categor
       try {
         const response = await fetch(`/api/suppliers/${supplierId}/edit-data`, {cache: 'no-store'});
         if (!response.ok) {
-          window.alert('Impossibile caricare i dati del fornitore.');
+          window.alert(tr('couldNotLoadSupplierDetails'));
           return;
         }
         const currentUrl = new URL(window.location.href);
@@ -62,15 +64,15 @@ export default function SupplierEditModalController({categories = []}: { categor
   if (!supplier) return null;
 
   return <div className="modal-backdrop app-form-modal" role="dialog" aria-modal="true"
-              aria-label={`Modifica fornitore ${supplier.businessName}`} onMouseDown={() => setSupplier(null)}>
+              aria-label={tr('editSupplier', {v0: supplier.businessName})} onMouseDown={() => setSupplier(null)}>
     <div className="modal-card modal-card-wide entity-form-modal-card"
          onMouseDown={event => event.stopPropagation()}>
       <div className="modal-title">
         <div>
-          <h3>Modifica fornitore</h3>
-          <p className="muted">Aggiorna l’anagrafica di {supplier.businessName}.</p>
+          <h3>{tr('editSupplier2')}</h3>
+          <p className="muted">{tr('updateDetailsFor')} {supplier.businessName}.</p>
         </div>
-        <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button"
+        <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button"
                 onClick={() => setSupplier(null)}><span className="btn-icon">×</span></button>
       </div>
 
@@ -78,7 +80,7 @@ export default function SupplierEditModalController({categories = []}: { categor
             action={`/api/suppliers/${supplier.id}?returnTo=${encodeURIComponent(returnTo)}`} method="post">
         <SupplierFormFields supplier={supplier} categories={categories}/>
 
-        <EntityFormActions onCancel={() => setSupplier(null)} submitLabel="Salva modifiche"/>
+        <EntityFormActions onCancel={() => setSupplier(null)} submitLabel={tr('saveChanges')}/>
       </form>
     </div>
   </div>;

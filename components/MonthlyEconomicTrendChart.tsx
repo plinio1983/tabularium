@@ -1,8 +1,9 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import {useState} from 'react';
 import Link from 'next/link';
-import {compactEuro} from '@/lib/money';
+import {compactEuroFor, monthName as localizedMonth} from '@/lib/money';
 import MonthlyResultToggle from './MonthlyResultToggle';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
 
@@ -17,13 +18,6 @@ type MonthData = {
   };
 };
 
-const euro = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
-const months = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-
-function monthName(month: number) {
-  return months[month - 1] ?? '';
-}
-
 function reportHref(year: number, month: number, mode: 'overall' | 'fiscal', returnTo: string) {
   return `/months/${year}/${month}?mode=${mode}&returnTo=${encodeURIComponent(returnTo)}`;
 }
@@ -34,10 +28,18 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
   mode: 'overall' | 'fiscal';
   returnTo: string;
 }) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
+  const euro = new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+  function monthName(month: number) {
+    if (!month) return '';
+    const name = localizedMonth(month, locale);
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
   const scrollRef = useRecentChartScroll(`${year}-${data[0]?.month}-${data.at(-1)?.month}`);
   const [net, setNet] = useState(false);
   const profitKey = net ? 'utileNetto' : 'utileLordo';
-  const profitLabel = !net ? 'Utile lordo' : mode === 'fiscal' ? 'Utile fiscale' : 'Risultato al netto IVA';
+  const profitLabel = !net ? t('grossProfit') : mode === 'fiscal' ? t('taxableProfit') : t('resultAfterVat');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const selected = selectedIndex === null ? null : data[selectedIndex];
   const values = data.flatMap(month => [month.totals.incassoTotale, month.totals.speseTotali, month.totals.utileLordo, month.totals.utileNetto]);
@@ -50,7 +52,7 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
   function renderChart(chartData: MonthData[], startIndex: number, width: number) {
     const height = 300;
     const mobile = width <= 420;
-    const ticks = axisTicks.map(tick => ({...tick, label: mobile ? compactEuro.format(tick.value) : tick.label}));
+    const ticks = axisTicks.map(tick => ({...tick, label: mobile ? compactEuroFor(locale).format(tick.value) : tick.label}));
     const left = Math.max(mobile ? 38 : 42, ...ticks.map(tick => tick.label.length * (mobile ? 7.5 : 7) + (mobile ? 10 : 16)));
     const right = mobile ? 6 : 18;
     const top = 24;
@@ -66,7 +68,7 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
     }).join(' ');
     return (
         <svg className="dashboard-economic-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-             aria-label={`Entrate, spese e ${profitLabel.toLowerCase()} mensile ${year}, da ${monthName(chartData[0]?.month)} a ${monthName(chartData[chartData.length - 1]?.month)}`}>
+             aria-label={t('monthlyIncomeExpensesAndForFrom', {v0: profitLabel.toLowerCase(), v1: year, v2: monthName(chartData[0]?.month), v3: monthName(chartData[chartData.length - 1]?.month)})}>
           {ticks.map(({value, label}) => {
             const gridY = y(value);
             return <g key={value}>
@@ -99,7 +101,7 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
             return <g key={`profit-${month.month}`}
                       className={`dashboard-chart-profit-marker ${selectedIndex === startIndex + index ? 'is-selected' : ''}`}
                       tabIndex={0} role="button"
-                      aria-label={`${label}: ${profitLabel.toLowerCase()} ${euro.format(month.totals[profitKey])}. Mostra dettaglio.`}
+                      aria-label={t('showMonthlyDetails', {v0: label, v1: profitLabel.toLowerCase(), v2: euro.format(month.totals[profitKey])})}
                       onMouseEnter={() => setSelectedIndex(startIndex + index)} onFocus={() => setSelectedIndex(startIndex + index)}
                       onClick={() => setSelectedIndex(startIndex + index)}>
               <circle className="dashboard-chart-profit-hit-area" cx={x} cy={pointY} r="12"/>
@@ -117,12 +119,12 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
 
   return <section id="andamento" className="card dashboard-insight-card full dashboard-anchor-section hidden-sm-down">
     <div className="monthly-economic-heading">
-      <h2>Entrate, spese e utile per mese</h2>
+      <h2>{t('incomeExpensesAndProfitByMonth')}</h2>
       {data.length > 0 && <MonthlyResultToggle net={net} onChange={setNet}/>}
     </div>
-    <div className="dashboard-chart-legend mt-12" aria-label="Legenda">
-      <span><i className="legend-income"/>Entrate</span>
-      <span><i className="legend-expense"/>Spese</span>
+    <div className="dashboard-chart-legend mt-12" aria-label={t('legend')}>
+      <span><i className="legend-income"/>{t('incomePlural')}</span>
+      <span><i className="legend-expense"/>{t('expenses')}</span>
       <span><i className="legend-profit"/>{profitLabel}</span>
     </div>
     {data.length ? <>
@@ -141,12 +143,12 @@ export default function MonthlyEconomicTrendChart({data, year, mode, returnTo}: 
       </div>
       <div className={`monthly-economic-selection-scroll ${selected ? '' : 'is-empty'}`}>
         {selected ? <div className="monthly-economic-selection">
-          <div><span>Entrate</span><strong>{euro.format(selected.totals.incassoTotale)}</strong></div>
-          <div><span>Spese</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
+          <div><span>{t('incomePlural')}</span><strong>{euro.format(selected.totals.incassoTotale)}</strong></div>
+          <div><span>{t('expenses')}</span><strong>{euro.format(selected.totals.speseTotali)}</strong></div>
           <div><span>{profitLabel}</span><strong>{euro.format(selected.totals[profitKey])}</strong></div>
-          <Link className="btn btn-lg btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>Report {monthName(selected.month)}</Link>
-        </div> : <p className="muted">Seleziona un punto per vedere il dettaglio del mese.</p>}
+          <Link className="btn btn-lg btn-default" href={reportHref(selected.year, selected.month, mode, returnTo)}>{t('report')} {monthName(selected.month)}</Link>
+        </div> : <p className="muted">{t('selectAPointToSeeMonthly')}</p>}
       </div>
-    </> : <p className="muted">Nessun mese concluso nel periodo selezionato.</p>}
+    </> : <p className="muted">{t('noCompletedMonthsInTheSelected')}</p>}
   </section>;
 }

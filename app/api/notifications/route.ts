@@ -1,3 +1,5 @@
+import {getLocale, getTranslations} from 'next-intl/server';
+import {notificationMessage} from '@/lib/notification-message';
 import {NextResponse} from 'next/server';
 import {getWorkspaceContext} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
@@ -42,14 +44,14 @@ export async function GET(request: Request) {
     })
   ]);
 
+  const [locale, t] = await Promise.all([getLocale(), getTranslations('navigation')]);
   return NextResponse.json({
     unreadCount,
     notifications: recipients.map(recipient => ({
       id: recipient.notification.id.toString(),
       type: recipient.notification.type,
       severity: recipient.notification.severity,
-      title: recipient.notification.title,
-      message: recipient.notification.message,
+      ...notificationMessage(recipient.notification, t, locale),
       actionUrl: recipient.notification.actionUrl,
       occurredAt: recipient.notification.occurredAt.toISOString(),
       readAt: recipient.readAt?.toISOString() ?? null,

@@ -1,10 +1,11 @@
+import type {RecordTranslator} from '@/i18n/record-status';
 import {bulkConfirmationContent} from '@/lib/bulk-confirmation';
 
 // Native modal dialogs provide focus containment and make the page underneath inert.
-export function confirmBulkOperation(action: string, count: number, signal: AbortSignal, excluded = 0): Promise<boolean> {
+export function confirmBulkOperation(tr: RecordTranslator, action: string, count: number, signal: AbortSignal, excluded = 0): Promise<boolean> {
   if (signal.aborted) return Promise.resolve(false);
   return new Promise(resolve => {
-    const content = bulkConfirmationContent(action, count, excluded);
+    const content = bulkConfirmationContent(tr, action, count, excluded);
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = document.createElement('dialog');
     dialog.className = 'bulk-confirmation-dialog';
@@ -21,7 +22,7 @@ export function confirmBulkOperation(action: string, count: number, signal: Abor
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'btn btn-lg btn-default';
-    cancel.textContent = 'Annulla';
+    cancel.textContent = tr('cancel');
     cancel.autofocus = true;
     const confirm = document.createElement('button');
     confirm.type = 'button';

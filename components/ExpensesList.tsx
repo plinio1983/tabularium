@@ -1,3 +1,6 @@
+import {useLocale, useTranslations} from 'next-intl';
+import {statusText} from '@/i18n/record-status';
+import {listDateFormatters} from '@/lib/date-format';
 import SearchExportButton from '@/components/SearchExportButton';
 import RecordConversionListController from '@/components/RecordConversionListController';
 import {expenseTypeLabel} from '@/lib/record-type-label';
@@ -133,57 +136,7 @@ type Props = {
     searchExport?: boolean;
 };
 
-function dateLabel(value?: Date | null) {
-    if (!value) return '-';
-    const parts = new Intl.DateTimeFormat('it-IT', {
-        day: '2-digit',
-        month: 'short',
-        timeZone: 'UTC'
-    }).formatToParts(value);
-    const day = parts.find(part => part.type === 'day')?.value ?? '';
-    const month = (parts.find(part => part.type === 'month')?.value ?? '').replace('.', '');
-    return `${day} ${month.charAt(0).toUpperCase()}${month.slice(1)}`;
-}
-
-function mobileDateLabel(value?: Date | null) {
-    return value
-        ? new Intl.DateTimeFormat('it-IT', {
-            day: 'numeric',
-            month: 'short',
-            timeZone: 'UTC'
-        }).format(value).replace('.', '')
-        : '-';
-}
-
-function fiscalBadgeMobile(value: boolean) {
-    const label = value ? '✓ Fisc.' : '✕ Non Fisc';
-    const cssClass = value ? 'text-primary strong' : 'text-muted strong';
-    return <span className={cssClass}>{label}</span>;
-}
-
-function electronicInvoiceBadge(value: boolean, invoiceStatus?: string) {
-    const style = invoiceStatus ? (invoiceStatusStyles[invoiceStatus] ?? invoiceStatusStyles.IN_ATTESA) : yesNoStyles.yes;
-    let label = !value ? 'PDF' : 'Fatt';
-    let state = invoiceStatus;
-    if (invoiceStatus === 'IN_ATTESA') {
-        state = '⏳ ';
-    }
-    if (invoiceStatus === 'RICEVUTA') {
-        state = '✓ ';
-    }
-    if (invoiceStatus === 'NON_PREVISTA') {
-        state = '✕ ';
-        label = 'No Fatt';
-    }
-    if (invoiceStatus === 'PARZIALE') {
-        state = '⏳ ';
-        label += ' [Par]'
-    }
-
-    return <span className={badgeClass(style.className)}>{state}{label}</span>;
-}
-
-function invoiceBadge(value: boolean, invoiceStatus?: string) {
+function invoiceBadge(tr: ReturnType<typeof useTranslations<'records'>>, value: boolean, invoiceStatus?: string) {
     let style = !value ? 'tone-muted' : yesNoStyles.yes.className;
     let label = '';
     let cssClass = '';
@@ -197,7 +150,7 @@ function invoiceBadge(value: boolean, invoiceStatus?: string) {
         return <span className={badgeClass(style)}>{label}</span>;
 
     } else {
-        label = '@ Fatt';
+        label = tr('invoiceShort');
         cssClass = 'badge';
         return <span className={cssClass}>{label}</span>;
     }
@@ -232,8 +185,8 @@ export default function ExpensesList({
                                          showSupplierColumn = true,
                                          selectable = false,
                                          formId = 'expenseBulkForm',
-                                         mobileLabel = 'Lista spese mobile',
-                                         emptyMessage = 'Nessuna spesa trovata.',
+                                         mobileLabel: providedMobileLabel,
+                                         emptyMessage: providedEmptyMessage,
                                          categories = [],
                                          banks = [],
                                          paymentMethods = [],
@@ -244,6 +197,37 @@ export default function ExpensesList({
                                          filterAction,
                                          searchExport = false
                                      }: Props) {
+    const tr = useTranslations('records');
+    const mobileLabel = providedMobileLabel ?? tr('mobileExpenseList');
+    const emptyMessage = providedEmptyMessage ?? tr('noExpensesFound');
+    function fiscalBadgeMobile(value: boolean) {
+        const label = value ? tr('fiscalShort') : tr('nonTax3');
+        const cssClass = value ? 'text-primary strong' : 'text-muted strong';
+        return <span className={cssClass}>{label}</span>;
+    }
+    function electronicInvoiceBadge(value: boolean, invoiceStatus?: string) {
+        const style = invoiceStatus ? (invoiceStatusStyles[invoiceStatus] ?? invoiceStatusStyles.IN_ATTESA) : yesNoStyles.yes;
+        let label = !value ? 'PDF' : tr('inv2');
+        let state = invoiceStatus;
+        if (invoiceStatus === 'IN_ATTESA') {
+            state = '⏳ ';
+        }
+        if (invoiceStatus === 'RICEVUTA') {
+            state = '✓ ';
+        }
+        if (invoiceStatus === 'NON_PREVISTA') {
+            state = '✕ ';
+            label = tr('noInv');
+        }
+        if (invoiceStatus === 'PARZIALE') {
+            state = '⏳ ';
+            label += ' [Par]'
+        }
+
+        return <span className={badgeClass(style.className)}>{state}{label}</span>;
+    }
+    const locale = useLocale();
+    const {mobileDateLabel, compactDateTableLabel: dateLabel} = listDateFormatters(locale);
     const dateSort = listDateSort(mobileSort, timeZone);
     const mobileItems = mobileExpenses ?? sortExpensesByReceivedDateDesc(expenses);
     const hasBulkControls = selectable && categories.length > 0;
@@ -271,42 +255,42 @@ export default function ExpensesList({
                   data-bulk-button-group="true" data-bulk-confirm-modal="true">
                 <label className="bulk-select-all-inline">
                     <input type="checkbox" className="bulk-select-all" data-bulk-target={formId}
-                           aria-label="Seleziona tutte le spese visibili"/>
+                           aria-label={tr('selectAllVisibleExpenses')}/>
                 </label>
                 <div className="bulk-action-buttons btn-group">
                     <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu
                              data-bulk-form={formId}>
-                        <summary className="bulk-action-trigger" aria-label="Azioni multiple">
+                        <summary className="bulk-action-trigger" aria-label={tr('bulkActions')}>
                             <span className="btn-icon" aria-hidden="true">⚙</span>
-                            <span className="bulk-label">Azioni</span>
+                            <span className="bulk-label">{tr('actions')}</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
                         <button type="button" className="btn btn-lg btn-option" data-bulk-convert="expenses" data-bulk-form={formId}
                             data-convert-eligible-ids={expenses.filter(item => canConvertExpense({expenseType: item.expenseType ?? 'STANDARD', isRecurring: item.isRecurring, recurringExpenseId: item.recurringExpenseId ?? null})).map(item => item.id).join(',')}
-                            data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
-                            <span className="btn-icon">⇄</span><span>Converti tipo</span>
+                            data-return-to={returnTo} disabled title={tr('selectASingleConvertibleRecord')}>
+                            <span className="btn-icon">⇄</span><span>{tr('convertType')}</span>
                         </button>
-                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>Copia</span></button>
-                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-add-payment]" disabled><span className="btn-icon">€</span><span>Inserisci pagamento</span></button>
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-copy]" disabled><span className="btn-icon">⧉</span><span>{tr('copy')}</span></button>
+                        <button type="button" className="btn btn-lg btn-option" data-bulk-action-proxy="[data-bulk-add-payment]" disabled><span className="btn-icon">€</span><span>{tr('enterPayment')}</span></button>
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                     value="export_csv"
                                     formAction="/api/exports/expenses" formMethod="post"
-                                    data-confirm-label="Esporta dati">
-                                <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta dati</span>
+                                    data-confirm-label={tr('exportData')}>
+                                <span className="btn-icon">⇩</span><span className="hidden-sm-down">{tr('exportData')}</span>
                             </button>
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                     value="invoice_emitted"
                                     data-invoice-eligible-ids={expenses.filter(canMarkExpenseInvoiceReceived).map(expense => expense.id).join(',')}>
                                 <span className="btn-icon">✓</span><span
-                                className="hidden-sm-down">Fattura emessa</span>
+                                className="hidden-sm-down">{tr('invoiceIssued')}</span>
                             </button>
 
                             <BulkExpenseAttachmentsModal formId={formId}/>
                             <button className="btn btn-lg btn-option danger-menu-item"
                                     type="submit"
-                                    name="bulkAction" value="delete" data-confirm-label="Rimuovi selezionati">
+                                    name="bulkAction" value="delete" data-confirm-label={tr('removeSelected')}>
                                 <span className="btn-icon">🗑</span><span
-                                className="hidden-sm-down">Rimuovi selezionati</span>
+                                className="hidden-sm-down">{tr('removeSelected')}</span>
                             </button>
                         </div>
                     </details>
@@ -317,22 +301,22 @@ export default function ExpensesList({
                          data-return-to={returnTo}>
                         <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true">
                             <span className="btn-icon">✎</span>
-                            <span className="hidden-sm-down">Modifica</span>
+                            <span className="hidden-sm-down">{tr('edit')}</span>
                         </a>
                         <button type="button" className="bulk-direct-link is-disabled hidden-sp-down" data-bulk-add-payment
                                 aria-disabled="true" disabled>
                             <span className="btn-icon" aria-hidden="true">€</span>
-                            <span className="hidden-sm-down">Inserisci pagamento</span>
+                            <span className="hidden-sm-down">{tr('enterPayment')}</span>
                         </button>
-                        <button type="button" className="bulk-direct-link is-disabled hidden-xs-down" data-bulk-copy aria-disabled="true" disabled hidden={searchExport}><span className="btn-icon">⧉</span><span className="hidden-sm-down">Copia</span></button>
+                        <button type="button" className="bulk-direct-link is-disabled hidden-xs-down" data-bulk-copy aria-disabled="true" disabled hidden={searchExport}><span className="btn-icon">⧉</span><span className="hidden-sm-down">{tr('copy')}</span></button>
                         {searchExport && <SearchExportButton entity="expenses" returnTo={returnTo} disabled={expenses.length === 0}/>}
                     </div>
                 </div>
                 <div className="bulk-inner-container">
                     <ExpenseNewTriggerButton className="bulk-direct-link bulk-add-link btn btn-lg btn-primary"
-                                             floatingLabel="Spesa">
+                                             floatingLabel={tr('expense4')}>
                         <span className="btn-icon btn-icon-add">＋</span>
-                        <span className="hidden-sm-down">Spesa</span>
+                        <span className="hidden-sm-down">{tr('expense4')}</span>
                     </ExpenseNewTriggerButton>
                     {filterAction}
                 </div>
@@ -365,12 +349,12 @@ export default function ExpensesList({
                 const unpaid = isExpenseOpen(expense);
                 const residual = expenseResidualAmount(expense);
                 const paidAmount = Math.max(0, amount - residual);
-                const statusLabel = dueStatusLabel({
+                const statusLabel = dueStatusLabel({locale, tr,
                     dueDate: expense.dueDate,
                     isComplete: !unpaid,
                     isPartial: unpaid && paidAmount > 0.005,
-                    completeLabel: paymentStatusStyles.COMPLETATO.label,
-                    pendingFallback: paymentStyle.label,
+                    completeLabel: tr('completed'),
+                    pendingFallback: statusText(expense.paymentStatus, tr),
                     timeZone
                 });
                 const invoiceWaiting = expense.invoiceStatus === 'IN_ATTESA';
@@ -390,22 +374,22 @@ export default function ExpensesList({
                     {selectable ? <div className="mobile-record-select">
                         <input form={formId} type="checkbox" name="ids" value={expense.id}
                                data-payment-complete={!unpaid ? "true" : "false"}
-                               aria-label={`Seleziona spesa ${expense.id}`}/>
+                               aria-label={tr('selectExpense', {v0: expense.id})}/>
                     </div> : null}
                     <Link className="mobile-record-link" href={detailHref}>
                         <div className="mobile-record-main">
                             <div className="mobile-record-meta">
                                 <div className="mobile-record-meta-left  ml-4">
                                     {/*-- Fiscal Badge -->*/}
-                                    {isVatSettlement ? <span className="text-muted strong">IVA</span> :
-                                        isTaxContribution ? <span className="text-muted strong">Imposte</span> :
+                                    {isVatSettlement ? <span className="text-muted strong">{tr('vat')}</span> :
+                                        isTaxContribution ? <span className="text-muted strong">{tr('taxes')}</span> :
                                         fiscalBadgeMobile(isPayroll ? Boolean(expense.affectsFiscalProfit) : expense.isDeclared)}
 
                                     {/*-- Periodo fiscale -->*/}
                                     <span
-                                        className="mobile-record-date hidden-xs-up">&nbsp; • &nbsp;{formatMonthPeriod(expense.month)}</span>
+                                        className="mobile-record-date hidden-xs-up">&nbsp; • &nbsp;{formatMonthPeriod(expense.month, locale)}</span>
                                     <span
-                                        className="mobile-record-date date-long hidden-xs-down">&nbsp; • &nbsp;{formatPeriod(expense.month, expense.year)}</span>
+                                        className="mobile-record-date date-long hidden-xs-down">&nbsp; • &nbsp;{formatPeriod(expense.month, expense.year, locale)}</span>
 
                                     {/*-- Fatttura -->*/}
                                     {!isNoVatExpense && expense.isDeclared ?
@@ -437,10 +421,10 @@ export default function ExpensesList({
                                 </span>
                                 <div className="mobile-record-title-left">
                                     {/*-- Descrizione -->*/}
-                                    <strong>{showSupplierColumn ? supplierName : (expense.description || 'Spesa senza descrizione')}</strong>
+                                    <strong>{showSupplierColumn ? supplierName : (expense.description || tr('expenseWithoutDescription'))}</strong>
                                 </div>
                                 <div className="mobile-record-title-right">
-                                    <MobileRecordAmount amount={amount} residual={residual} tone={statusStyle.className}/>
+                                    <MobileRecordAmount totalClassName="text-primary" amount={amount} residual={residual} tone={statusStyle.className}/>
                                 </div>
                             </div>
                             <div className="mobile-record-subtitle">
@@ -458,7 +442,7 @@ export default function ExpensesList({
 
                                     {/*-- Descrizione / Fornitore -->*/}
                                     {showSupplierColumn ? <span
-                                        className="expense-mobile-description">{expense.description || 'Spesa senza descrizione'}</span> : supplierName}
+                                        className="expense-mobile-description">{expense.description || tr('expenseWithoutDescription')}</span> : supplierName}
                                 </div>
                                 <div>
                                     <span className={badgeClass(statusStyle.className)}> {statusLabel}</span>
@@ -499,25 +483,25 @@ export default function ExpensesList({
                 <tr>
                     {selectable ? <th className="cell-option cell-center">
                         <input type="checkbox" className="bulk-select-all" data-bulk-target={formId}
-                               aria-label="Seleziona tutte le spese"/>
+                               aria-label={tr('selectAllExpenses')}/>
                     </th> : null}
                     <th className="cell-order-date" data-sort-key="order-date" data-sort-type="date">
-                        <span className="th-wrap">Data<br/>rif.</span></th>
+                        <span className="th-wrap">{tr('date')}<br/>{tr('ref')}</span></th>
                     <th className="cell-billing-period" data-sort-key="billing-period" data-sort-type="number">
-                        <span className="th-wrap">Periodo<br/>Cont.</span></th>
-                    <th className="cell-type" data-sort-key="type"><span className="th-wrap">Tipo</span></th>
-                    <th className="cell-category" data-sort-key="category">Categ.</th>
-                    {showSupplierColumn ? <th className="cell-supplier" data-sort-key="supplier">Esercente</th> : null}
-                    <th className="cell-amount" data-sort-key="amount" data-sort-type="number">Importo</th>
-                    <th className="cell-vat" data-sort-key="vat" data-sort-type="number">IVA</th>
-                    <th className="cell-description" data-sort-key="description">Descrizione</th>
+                        <span className="th-wrap">{tr('period')}<br/>{tr('acct')}</span></th>
+                    <th className="cell-type" data-sort-key="type"><span className="th-wrap">{tr('type')}</span></th>
+                    <th className="cell-category" data-sort-key="category">{tr('cat')}</th>
+                    {showSupplierColumn ? <th className="cell-supplier" data-sort-key="supplier">{tr('merchant')}</th> : null}
+                    <th className="cell-amount" data-sort-key="amount" data-sort-type="number">{tr('amount')}</th>
+                    <th className="cell-vat" data-sort-key="vat" data-sort-type="number">{tr('vat')}</th>
+                    <th className="cell-description" data-sort-key="description">{tr('description')}</th>
                     <th className="cell-payment-state" data-sort-key="payment-state">
-                        <span className="th-wrap">Stato Pag.</span></th>
+                        <span className="th-wrap">{tr('payStatus')}</span></th>
                     <th className="cell-invoice-state" data-sort-key="invoice-state">
-                        <span className="th-wrap">Stato<br/>Fatt.</span></th>
+                        <span className="th-wrap">{tr('status')}<br/>{tr('inv')}</span></th>
                     <th className="cell-ebilling" data-sort-key="ebill" data-sort-type="number">
-                        <span className="th-wrap">Fatt.</span></th>
-                    <th className="cell-residual" data-sort-key="residual" data-sort-type="number">Residuo</th>
+                        <span className="th-wrap">{tr('inv')}</span></th>
+                    <th className="cell-residual" data-sort-key="residual" data-sort-type="number">{tr('remaining')}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -535,12 +519,12 @@ export default function ExpensesList({
                     const overdue = isExpensePastDue(expense, new Date(), timeZone);
                     const paymentWaiting = residual > 0.005;
                     const paidAmount = Math.max(0, amount - residual);
-                    const statusLabel = dueStatusLabel({
+                    const statusLabel = dueStatusLabel({locale, tr,
                         dueDate: expense.dueDate,
                         isComplete: !paymentWaiting,
                         isPartial: paymentWaiting && paidAmount > 0.005,
-                        completeLabel: paymentStatusStyles.COMPLETATO.label,
-                        pendingFallback: paymentStyle.label,
+                        completeLabel: tr('completed'),
+                        pendingFallback: statusText(expense.paymentStatus, tr),
                         timeZone
                     });
                     const invoiceWaiting = expense.invoiceStatus === 'IN_ATTESA';
@@ -564,7 +548,7 @@ export default function ExpensesList({
                         data-sort-vat={isVatSettlement ? String(amount) : String(Number(expense.vatRate))}
                         data-sort-description={expense.description ?? ''}
                         data-sort-payment-state={statusLabel}
-                        data-sort-invoice-state={invoiceStyle.label}
+                        data-sort-invoice-state={statusText(expense.invoiceStatus, tr)}
                         data-sort-ebill={expense.hasElectronicInvoice ? '1' : '0'}
                         data-sort-residual={String(residual)}
                         tabIndex={0}
@@ -572,10 +556,10 @@ export default function ExpensesList({
                         {selectable ? <td className="cell-option cell-center">
                             <input form={formId} type="checkbox" name="ids" value={expense.id}
                                    data-payment-complete={!paymentWaiting ? "true" : "false"}
-                                   aria-label={`Seleziona spesa ${expense.id}`}/>
+                                   aria-label={tr('selectExpense', {v0: expense.id})}/>
                         </td> : null}
                         <td className="cell-order-date">{dateLabel(expense.receivedDate)}</td>
-                        <td className="cell-billing-period">{formatPeriod(expense.month, expense.year)}</td>
+                        <td className="cell-billing-period">{formatPeriod(expense.month, expense.year, locale)}</td>
                         <td className="cell-type">
                             <span
                                 className={isVatSettlement ? 'badge color-badge vat-settlement-expense-badge' : isTaxContribution || isPayroll ? 'badge color-badge tone-neutral' : expense.isRecurring ? 'badge color-badge recurring-expense-badge' : 'badge color-badge single-expense-badge'}>{expenseTypeLabel(expense)}</span>
@@ -595,11 +579,11 @@ export default function ExpensesList({
                                       href={`/suppliers/${expense.supplierId}?returnTo=${returnTo}`}>{supplierName}</Link> : supplierName}
                         </td> : null}
                         <td className="cell-amount">
-                            <strong className={moneyTone(amount)}>{euro(expense.amount as string | number)} &nbsp; {expensePaymentIcon(expense)}</strong>
+                            <strong className={moneyTone(amount)}>{euro(expense.amount as string | number, locale)} &nbsp; {expensePaymentIcon(expense)}</strong>
                         </td>
                         <td className="cell-vat">{isVatSettlement ?
                             <span className="badge tone-neutral">100%</span> : isTaxContribution || isPayroll ?
-                                <span className="badge tone-neutral">N/A</span> :
+                                <span className="badge tone-neutral">{tr('nA')}</span> :
                                 <span className={badgeClass(vatStyle.className)}>{Number(expense.vatRate)}%</span>}</td>
                         <td className="cell-description"
                             title={expense.description ?? ''}>{expense.description ?? '-'}</td>
@@ -612,15 +596,15 @@ export default function ExpensesList({
                             <span className="badge color-badge tone-muted">✕</span> :
                             <span className="expense-invoice-indicator">
                                 <span
-                                    className={badgeClass(invoiceStyle.className)}>{invoiceStyle.icon} {invoiceStyle.label}</span>
+                                    className={badgeClass(invoiceStyle.className)}>{invoiceStyle.icon} {statusText(expense.invoiceStatus, tr)}</span>
                                 <ExpenseInvoiceAttachmentsLink attachments={invoiceAttachments(expense)}/>
                             </span>}
                         </td>
                         <td className="cell-ebilling">{isNoVatExpense ?
                             <span
-                                className="badge color-badge tone-muted">✕</span> : invoiceBadge(expense.hasElectronicInvoice, expense.invoiceStatus)}</td>
+                                className="badge color-badge tone-muted">✕</span> : invoiceBadge(tr, expense.hasElectronicInvoice, expense.invoiceStatus)}</td>
                         <td className="cell-residual">
-                            <strong className={residual > 0 ? 'text-warning' : 'text-ok'}>{euro(residual)}</strong></td>
+                            <strong className={residual > 0 ? 'text-warning' : 'text-ok'}>{euro(residual, locale)}</strong></td>
                     </tr>;
                 })}
                 {!expenses.length && <tr>

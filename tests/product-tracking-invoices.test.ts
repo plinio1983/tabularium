@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -41,7 +42,7 @@ function harness(initialInvoices: any[] = [], detail = false, readOnly = false, 
     '@/lib/tracking-document-age': ageTools,
     '@/lib/date-format': dateFormat,
   };
-  runInNewContext(source, {exports, require: (id: string) => mocks[id] ?? require(id), FormData, Error, document: {body: {}}, window: {confirm: () => true},
+  runInNewContext(source, {exports, require: (id: string) => id === '@/lib/tracking-message' ? require('../lib/tracking-message') : id === 'next-intl' ? testIntl : mocks[id] ?? require(id), FormData, Error, document: {body: {}}, window: {confirm: () => true},
     fetch: async (url: string, options: any) => {calls.push({url, ...options}); return {ok: true, json: async () => ({id: 10, originalName: 'new.pdf', invoiceDate: '2026-01-02T00:00:00.000Z', documentDate: '2026-01-02T00:00:00.000Z', sizeBytes: 100})};}});
   const render = () => {cursor = 0; refCursor = 0; return nodes(exports.default({initialAttachments: initialInvoices, ...(detail ? {trackingId: 9} : {}), readOnly, ...extraProps}));};
   const button = (label: string) => render().find(node => node.type === 'button' && (Array.isArray(node.props.children) ? node.props.children : [node.props.children]).some((value: any) => typeof value === 'string' && value.trim() === label));

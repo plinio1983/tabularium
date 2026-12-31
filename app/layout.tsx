@@ -1,4 +1,5 @@
-import {headers} from 'next/headers';
+import {NextIntlClientProvider} from 'next-intl';
+import {getLocale, getMessages, getTimeZone} from 'next-intl/server';
 import './globals.scss';
 import ExportDataModal from '@/components/ExportDataModal';
 import type { Metadata, Viewport } from 'next';
@@ -10,7 +11,7 @@ import UploadFeedback from '@/components/UploadFeedback';
 import NavigationProgress from '@/components/NavigationProgress';
 import MobilePageTransition from '@/components/MobilePageTransition';
 import {CompanyTimeZoneProvider} from '@/components/CompanyTimeZoneProvider';
-import {getCurrentSession} from '@/lib/auth';
+import {getLayoutSession} from '@/i18n/session';
 
 export const metadata: Metadata = {
   title: 'Tabularium',
@@ -30,22 +31,25 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const admin = (await headers()).get('x-tabularium-area') === 'admin';
-  const current = admin ? null : await getCurrentSession();
+  const [current, locale, messages, timeZone] = await Promise.all([
+    getLayoutSession(), getLocale(), getMessages(), getTimeZone(),
+  ]);
   const restricted = current?.membership?.accessProfileId != null;
   let style = current?.user.name ? 'app-content fixed' : 'app-content ' ;
-  return <html lang="it" suppressHydrationWarning><head>
+  return <html lang={locale} suppressHydrationWarning><head>
     <script dangerouslySetInnerHTML={{__html: "document.documentElement.dataset.uiScripted = 'true';"}}/>
-  </head><body><main className="shell">
-    <CompanyTimeZoneProvider timeZone={current?.company?.timeZone}>
+  </head><body>
+    <NextIntlClientProvider locale={locale} timeZone={timeZone} messages={{common: messages.common, navigation: messages.navigation, analytics: messages.analytics, records: messages.records, settings: messages.settings, tracking: messages.tracking}}>
+    <CompanyTimeZoneProvider timeZone={timeZone}>
+    <main className="shell">
     <MenuDismissController/>
     {!restricted && <ExportDataModal/>}
     <UploadFeedback />
     <Suspense fallback={null}><NavigationProgress /></Suspense>
     <Suspense fallback={null}><MobilePageTransition /></Suspense>
-    {restricted ? <nav className="access-nav" aria-label="Area personale">
-      <a href="/area">▦ Area</a><a href="/account/workspace">Workspace</a><a href="/settings/account">Account</a>
-      <form method="post" action="/logout"><button type="submit">Esci</button></form>
+    {restricted ? <nav className="access-nav" aria-label={messages.navigation.personalArea}>
+      <a href="/area">▦ {messages.navigation.area}</a><a href="/account/workspace">{messages.navigation.workspace}</a><a href="/settings/account">{messages.navigation.account}</a>
+      <form method="post" action="/logout"><button type="submit">{messages.navigation.signOut}</button></form>
     </nav> : <ShellChrome slot="header" workspaceName={current?.workspace?.name} userName={current?.user.name} />}
     <ClickableDesktopRows />
 
@@ -75,8 +79,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     ` }} />
       <div className={style}>{children}{/* dms-root-suspense-boundary */}</div>
     {!restricted && <ShellChrome slot="footer" />}
+    </main>
+    <div id="feedback-stack"/>
     </CompanyTimeZoneProvider>
-  </main>
-  <div id="feedback-stack"/>
+    </NextIntlClientProvider>
   </body></html>;
 }

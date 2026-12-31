@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -26,6 +27,8 @@ function formSetup(edit = false, customOptions: Record<string, unknown> = {}) {
   runInNewContext(formCode, {exports, FormData, crypto: {randomUUID: () => '00000000-0000-4000-8000-000000000000'}, Element: class {}, window: {matchMedia: () => ({matches: true}), addEventListener: (_name: string, callback: any) => {keyListener = callback;}, removeEventListener() {}}, fetch: async (url: string, options: any) => {
     requests.push({url, method: options.method, body: JSON.parse(options.body)}); return {ok: true, json: async () => ({saved: true})};
   }, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {
       useEffect: (effect: () => void) => effect(),
       useState(initial: any) {const index = si++; if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial; return [state[index], (value: any) => state[index] = typeof value === 'function' ? value(state[index]) : value];},
@@ -100,6 +103,8 @@ function routeSetup({stale = false, invalidBank = false, denied = false} = {}) {
   };
   const exports: any = {};
   runInNewContext(routeCode, {exports, console, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === '@/lib/counter-expense-edit') return rules;
     if (name === 'next/server') return {NextResponse: {json: (body: any, options?: any) => ({body, status: options?.status ?? 200})}};
     if (name === '@/lib/prisma') return {prisma: {$transaction: async (fn: any) => fn(tx)}};
@@ -145,6 +150,8 @@ test('counter choice stays inside expense creation and uses three total mobile s
   const state: any[] = []; let index = 0;
   const exports: any = {};
   runInNewContext(compile('../components/ExpenseCreationSwitcher.tsx'), {exports, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {useId: () => 'recurring', useState: (initial: any) => {
       const slot = index++; if (!(slot in state)) state[slot] = initial;
       return [state[slot], (value: any) => state[slot] = value];
@@ -156,7 +163,7 @@ test('counter choice stays inside expense creation and uses three total mobile s
   let tree = render();
   nodes(tree).find(node => node.type === '@/components/ExpenseTypeChoice').props.onSelectCounter();
   tree = render();
-  assert.equal(nodes(tree).find(node => node.type === './ExpenseTypeStep').props.totalSteps, 3);
+  assert.equal(nodes(tree).find(node => node.type === './EntryTypeStep').props.totalSteps, 3);
   let counter = nodes(tree).find(node => node.type === './CounterExpenseForm');
   assert.equal(counter.props.hideMobileActions, true);
   nodes(tree).find(node => node.type === '@/components/MobileFormStickyActions').props.onNext();

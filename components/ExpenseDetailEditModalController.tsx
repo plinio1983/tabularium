@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from "react";
 import CounterExpenseForm from "@/components/CounterExpenseForm";
 import {useRouter} from "next/navigation";
@@ -76,6 +77,7 @@ type Props = {
 };
 
 export default function ExpenseDetailEditModalController({ categories, banks, paymentMethods, suppliers, employees = [], returnTo }: Props) {
+  const tr = useTranslations('records');
   const [availableEmployees, setAvailableEmployees] = useState(employees);
   const router = useRouter();
   const [expense, setExpense] = useState<EditExpense | null>(null);
@@ -101,7 +103,7 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
 
     try {
       const response = await fetch(`/api/expenses/${id}/edit-data`, { cache: "no-store" });
-      if (!response.ok) throw new Error("Impossibile caricare la spesa.");
+      if (!response.ok) throw new Error(tr('unableToLoadExpense'));
       const payload = await response.json();
       const loadedExpense = payload.expense as EditExpense;
       if (nextMode === "copy") {
@@ -117,7 +119,7 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
         setExpense(nextMode === "accounting" ? {...loadedExpense, invoiceStatus: "RICEVUTA"} : loadedExpense);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore nel caricamento della spesa.");
+      setError(err instanceof Error ? err.message : tr('errorLoadingExpense'));
     } finally {
       setLoadingId(null);
     }
@@ -193,17 +195,17 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
   }, []);
 
   return <>
-    {loadingId ? <div className="inline-modal-loading">Caricamento spesa #{loadingId}…</div> : null}
+    {loadingId ? <div className="inline-modal-loading">{tr('loadingExpense')}{loadingId}…</div> : null}
     {error ? <div className="inline-modal-error">{error}</div> : null}
 
-    {expense ? <div className="modal-backdrop app-form-modal edit-expense-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={mode === "copy" ? `Copia spesa ${expense.id}` : mode === "payment" ? `Inserisci pagamento per la spesa ${expense.id}` : mode === "payment-edit" ? `Modifica pagamento della spesa ${expense.id}` : mode === "attachments" ? `Modifica allegati della spesa ${expense.id}` : `Modifica spesa ${expense.id}`} onMouseDown={() => setExpense(null)}>
+    {expense ? <div className="modal-backdrop app-form-modal edit-expense-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={mode === "copy" ? tr('copyExpense2', {v0: expense.id}) : mode === "payment" ? tr('enterPaymentForExpense', {v0: expense.id}) : mode === "payment-edit" ? tr('editPaymentForExpense', {v0: expense.id}) : mode === "attachments" ? tr('editAttachmentsForExpense', {v0: expense.id}) : tr('editExpense2', {v0: expense.id})} onMouseDown={() => setExpense(null)}>
       <div className="modal-card modal-card-wide app-wizard-modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-title">
           <div>
-            <h3>{mode === "copy" ? `Copia spesa #${expense.id}` : mode === "payment" ? `Nuovo pagamento · spesa #${expense.id}` : mode === "payment-edit" ? `Modifica pagamento · spesa #${expense.id}` : mode === "attachments" ? `Modifica allegati · spesa #${expense.id}` : `Modifica spesa #${expense.id}`}</h3>
-            <p className="muted">{mode === "copy" ? "I dati sono precompilati, pagamenti e stato pagamento restano azzerati." : mode === "payment" ? "Registra un nuovo pagamento per questa spesa." : mode === "payment-edit" ? "Aggiorna il pagamento selezionato." : mode === "attachments" ? "Aggiungi o aggiorna gli allegati della spesa." : "Aggiorna dati, pagamenti e allegati."}</p>
+            <h3>{mode === "copy" ? tr('copyExpense', {v0: expense.id}) : mode === "payment" ? tr('newPaymentExpense', {v0: expense.id}) : mode === "payment-edit" ? tr('editPaymentExpense', {v0: expense.id}) : mode === "attachments" ? tr('editAttachmentsExpense', {v0: expense.id}) : tr('editExpense3', {v0: expense.id})}</h3>
+            <p className="muted">{mode === "copy" ? tr('theDetailsArePrefilledPaymentsAndPayment') : mode === "payment" ? tr('recordANewPaymentForThisExpense') : mode === "payment-edit" ? tr('updateTheSelectedPayment') : mode === "attachments" ? tr('addOrUpdateExpenseAttachments') : tr('updateDetailsPaymentsAndAttachments')}</p>
           </div>
-          <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setExpense(null)}><span className="btn-icon">×</span></button>
+          <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setExpense(null)}><span className="btn-icon">×</span></button>
         </div>
         {expense.expenseType === 'COUNTER' && (mode === 'edit' || mode === 'copy') ? <CounterExpenseForm
           key={`${mode}-${expense.id}`} categories={categories} banks={banks} paymentMethods={paymentMethods}
@@ -211,7 +213,7 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
           onCancel={() => setExpense(null)} onSaved={() => {setExpense(null); router.refresh();}} cancelHref={returnTo}/>
         : <ExpenseForm
           key={`${mode}-${expense.id}-${targetPaymentId ?? "none"}`}
-          title={mode === "copy" ? "Nuova spesa da copia" : "Modifica spesa"}
+          title={mode === "copy" ? tr('newExpenseFromCopy') : tr('editExpense')}
           cancelHref={returnTo}
           onCancel={() => setExpense(null)}
           onDeletePayment={mode === "payment-edit" ? async (paymentId) => {
@@ -220,11 +222,11 @@ export default function ExpenseDetailEditModalController({ categories, banks, pa
             const response = await fetch(`/api/expenses/${expense.id}/payments/${paymentId}`, {method: 'POST', body: form});
             if (!response.ok) {
               const payload = await response.json().catch(() => null);
-              throw new Error(payload?.error ?? 'Non è stato possibile eliminare il pagamento. Riprova.');
+              throw new Error(payload?.error ?? tr('unableToDeletePaymentTryAgain'));
             }
             window.location.reload();
           } : undefined}
-          submitLabel={mode === "accounting" ? "Salva" : mode === "copy" ? "Crea spesa copiata" : mode === "payment" || mode === "payment-edit" ? "Salva pagamento" : "Salva modifiche"}
+          submitLabel={mode === "accounting" ? tr('save') : mode === "copy" ? tr('createCopiedExpense') : mode === "payment" || mode === "payment-edit" ? tr('savePayment') : tr('saveChanges')}
           action={mode === "accounting" ? `/api/expenses/bulk?returnTo=${encodeURIComponent(returnTo)}` : mode === "copy" ? `/api/expenses?returnTo=${encodeURIComponent(returnTo)}` : `/api/expenses/${expense.id}?returnTo=${encodeURIComponent(returnTo)}`}
           categories={categories}
           banks={banks}

@@ -1,3 +1,4 @@
+import {exportText} from '../i18n/exports';
 import * as XLSX from 'xlsx';
 import { prisma } from '@/lib/prisma';
 import {resolveDefaultIncomeCategory} from '@/lib/income-category';
@@ -33,10 +34,12 @@ function normalizeIdentity(value: unknown) {
   return normalizeText(value).toLocaleLowerCase('it-IT').replace(/\s+/g, ' ');
 }
 
+const englishHeader = exportText('en');
+
 function rowValue(row: Record<string, unknown>, names: string[]) {
   const normalized = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
   for (const name of names) {
-    const value = normalized.get(normalizeHeader(name));
+    const value = normalized.get(normalizeHeader(name)) ?? normalized.get(normalizeHeader(englishHeader(name)));
     if (value !== undefined && value !== null && normalizeText(value) !== '') return value;
   }
   return null;
@@ -97,7 +100,7 @@ function workbookRows(buffer: Buffer, expectedHeaders: string[]) {
     const sheet = workbook.Sheets[sheetName];
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { raw: true, defval: null });
     const headers = new Set(Object.keys(rows[0] ?? {}).map(normalizeHeader));
-    if (!expectedHeaders.some(header => headers.has(normalizeHeader(header)))) continue;
+    if (!expectedHeaders.some(header => headers.has(normalizeHeader(header)) || headers.has(normalizeHeader(englishHeader(header))))) continue;
     rows.forEach((row, index) => result.push({ sheetName, rowNumber: index + 2, row }));
   }
   return result;
@@ -251,7 +254,7 @@ export async function importIncomesWorkbook(buffer: Buffer, options: ImportOptio
   const hasImportableRow = rows.some(item => {
     const customer = normalizeText(rowValue(item.row, ['Cliente', 'Ragione sociale', 'Nome cliente']));
     const amount = parseMoney(rowValue(item.row, ['Importo', 'Incasso', 'Totale']));
-    const date = parseDate(rowValue(item.row, ['Data accredito', 'Data incasso', 'Data']));
+    const date = parseDate(rowValue(item.row, ['Data accredito', 'Data ultimo accredito', 'Data incasso', 'Data']));
     return Boolean(customer && amount > 0 && date);
   });
   if (options.clearBeforeImport && hasImportableRow) {
@@ -263,7 +266,7 @@ export async function importIncomesWorkbook(buffer: Buffer, options: ImportOptio
     try {
       const customerName = normalizeText(rowValue(item.row, ['Cliente', 'Ragione sociale', 'Nome cliente']));
       const amount = parseMoney(rowValue(item.row, ['Importo', 'Incasso', 'Totale']));
-      const creditDate = parseDate(rowValue(item.row, ['Data accredito', 'Data incasso', 'Data']));
+      const creditDate = parseDate(rowValue(item.row, ['Data accredito', 'Data ultimo accredito', 'Data incasso', 'Data']));
       const orderDate = parseDate(rowValue(item.row, ['Data ordine'])) ?? creditDate;
       if (!customerName || amount <= 0 || !creditDate) {
         addRowError(result, item, 'cliente, importo positivo e data accredito sono obbligatori');
@@ -271,7 +274,7 @@ export async function importIncomesWorkbook(buffer: Buffer, options: ImportOptio
       }
       const customerResult = await getOrCreateCustomer(options.workspaceId, customerName);
       if (customerResult.created) result.relatedCreated++;
-      const channelResult = await getOrCreateIncomeEntity('channel', options.workspaceId, rowValue(item.row, ['Canale vendita', 'Canale']));
+      const channelResult = await getOrCreateIncomeEntity('channel', options.workspaceId, rowValue(item.row, ['Canale vendita', 'Canale di vendita', 'Canale']));
       if (channelResult.created) result.relatedCreated++;
       const incomeCategory = await resolveDefaultIncomeCategory(options.workspaceId);
       const refs = await configuredIncomeReferences(
@@ -284,7 +287,7 @@ export async function importIncomesWorkbook(buffer: Buffer, options: ImportOptio
         continue;
       }
       const description = normalizeText(rowValue(item.row, ['Descrizione', 'Prodotto/servizio']));
-      const billing = parseBillingPeriod(rowValue(item.row, ['Periodo fatturazione', 'Competenza']), creditDate);
+      const billing = parseBillingPeriod(rowValue(item.row, ['Periodo fatturazione', 'Periodo contabile', 'Competenza']), creditDate);
       if (billing.month < 1 || billing.month > 12) {
         addRowError(result, item, 'periodo fatturazione non valido');
         continue;
@@ -309,11 +312,11 @@ export async function importIncomesWorkbook(buffer: Buffer, options: ImportOptio
       }
       const isFiscal = parseBool(rowValue(item.row, ['Fiscale', 'Incasso fiscale']), true);
       const isCredited = parseBool(rowValue(item.row, ['Accreditato', 'Incassato']), true);
-      const vatRate = isFiscal ? parseMoney(rowValue(item.row, ['Aliquota IVA', 'IVA', '% IVA'])) || 22 : 0;
+      const vatRate = isFiscal ? parseMoney(rowValue(item.row, ['Aliquota IVA', 'IVA %', 'IVA', '% IVA'])) || 22 : 0;
       const rawInvoiceStatus = normalizeText(rowValue(item.row, ['Stato fattura', 'Fattura'])).toUpperCase();
       const invoiceStatus = !isFiscal ? null
-        : ['EMESSA', 'INVIATA', 'OK', 'RICEVUTA'].includes(rawInvoiceStatus) ? 'EMESSA'
-          : ['PARZIALE', 'FATTURATO PARZIALMENTE', 'FATTURATA PARZIALMENTE'].includes(rawInvoiceStatus) ? 'PARZIALE'
+        : ['EMESSA', 'INVIATA', 'OK', 'RICEVUTA', 'ISSUED', 'RECEIVED'].includes(rawInvoiceStatus) ? 'EMESSA'
+          : ['PARZIALE', 'PARTIALLY INVOICED', 'FATTURATO PARZIALMENTE', 'FATTURATA PARZIALMENTE'].includes(rawInvoiceStatus) ? 'PARZIALE'
             : 'NON_INVIATA';
       await prisma.income.create({
         data: {

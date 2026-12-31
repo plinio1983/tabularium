@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -32,7 +33,7 @@ test('la modifica spesa misura il viewport prima del focus e segue la tastiera d
     module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022
   }});
   runInNewContext(compiled.outputText,{window,exports,require:(id:string) =>
-    id === 'react' ? react : id === 'react/jsx-runtime' ? require(id) : {}});
+    id === 'next-intl' ? testIntl : id === 'react' ? react : id === 'react/jsx-runtime' ? require(id) : {}});
   exports.default({currentStep:2,submitStep:6});
   const height = () => values.get('--expense-visible-height');
   assert.equal(height(),'750px');

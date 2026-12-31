@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ const compiled = ts.transpileModule(readFileSync(new URL('../components/Recurrin
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
 }).outputText;
 const exports: {default?: any} = {};
-runInNewContext(compiled, {exports, require: (name: string) => name === './RecurringStateProvider' ? {useRecurringStates: () => ({records: {}, update: () => {}})} : require(name)});
+runInNewContext(compiled, {exports, require: (name: string) => name === 'next-intl' ? testIntl : name === 'next-intl/server' ? testServerIntl : name === './RecurringStateProvider' ? {useRecurringStates: () => ({records: {}, update: () => {}})} : require(name)});
 
 for (const kind of ['expense', 'income'] as const) {
   for (const active of [true, false]) {
@@ -42,7 +43,7 @@ for (const kind of ['expense', 'income'] as const) {
       const records = {[`${kind}:42`]: {active: false, archived: false}};
       runInNewContext(compiled, {
         exports: module,
-        require: (name: string) => name === 'react' ? {useState: (initial: unknown) => [initial, (value: unknown) => states.push(value)]}
+        require: (name: string) => name === 'next-intl' ? testIntl : name === 'next-intl/server' ? testServerIntl : name === 'react' ? {useState: (initial: unknown) => [initial, (value: unknown) => states.push(value)]}
           : name === './RecurringStateProvider' ? {useRecurringStates: () => ({records, update: (...args: unknown[]) => updates.push(args)})}
           : require(name),
         FormData: class {constructor(form: object) {return form;}},
@@ -76,7 +77,7 @@ for (const kind of ['expense', 'income'] as const) {
       runInNewContext(compiled, {exports: module,
         FormData: class {constructor(form: object) {return form;}},
         fetch: () => response,
-        require: (name: string) => name === 'react' ? {useState(initial: unknown) {
+        require: (name: string) => name === 'next-intl' ? testIntl : name === 'next-intl/server' ? testServerIntl : name === 'react' ? {useState(initial: unknown) {
           const slot = index++;
           if (!(slot in states)) states[slot] = initial;
           return [states[slot], (value: unknown) => {states[slot] = value;}];

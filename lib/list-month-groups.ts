@@ -42,9 +42,9 @@ export function listMonthKey(value: number | null, kind: 'date' | 'billing', tim
   return `${parts.find(part => part.type === 'year')!.value}-${parts.find(part => part.type === 'month')!.value}`;
 }
 
-export function listMonthLabel(key: string) {
-  if (!key) return 'Senza data';
-  const label = new Intl.DateTimeFormat('it-IT', {month: 'long', year: 'numeric', timeZone: 'UTC'})
+export function listMonthLabel(key: string, locale = 'it-IT', noDate = 'Senza data') {
+  if (!key) return noDate;
+  const label = new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric', timeZone: 'UTC'})
     .format(new Date(`${key}-01T00:00:00Z`));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }

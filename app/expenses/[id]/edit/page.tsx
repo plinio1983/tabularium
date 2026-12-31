@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import ExpenseForm from '@/components/ExpenseForm';
@@ -5,6 +6,7 @@ import { requireWorkspace } from '@/lib/auth';
 import { orderBanks, orderExpenseCategories, orderPaymentMethods } from '@/lib/workspace-defaults';
 
 export default async function EditExpensePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const tr = await getTranslations('records');
   const current = await requireWorkspace('/expenses');
   const { id } = await params;
   const query = (await searchParams) ?? {};
@@ -29,9 +31,9 @@ export default async function EditExpensePage({ params, searchParams }: { params
 
   return <div className="grid edit-expense-dedicated-page page-no-site-header">
     <ExpenseForm
-          title="Modifica spesa"
+          title={tr('editExpense')}
           cancelHref={returnTo}
-          submitLabel="Salva modifiche"
+          submitLabel={tr('saveChanges')}
           action={`/api/expenses/${expense.id}?returnTo=${encodedReturnTo}`}
           categories={orderedCategories.map(c => ({ id: c.id, code: c.code, name: c.name, icon: c.icon, isVatSettlementDefault: c.id === current.workspace.vatSettlementCategoryId }))}
           banks={orderedBanks.map(b => ({ id: b.id, name: b.name, icon: b.icon, isFallback: b.isFallback, isPrimary: b.id === current.company.primaryBankId }))}

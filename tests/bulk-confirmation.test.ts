@@ -1,9 +1,12 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import ts from 'typescript';
 import {bulkConfirmationContent} from '../lib/bulk-confirmation';
+
+const tr = testIntl.useTranslations('records');
 
 function setup() {
   const nodes: Node[] = [];
@@ -52,7 +55,7 @@ test('Conferma: annullamento, Escape e smontaggio non approvano; focus ripristin
   for (const mode of ['cancel', 'escape', 'abort']) {
     const env = setup();
     const controller = new AbortController();
-    const result = env.exports.confirmBulkOperation('delete', 2, controller.signal);
+    const result = env.exports.confirmBulkOperation(tr, 'delete', 2, controller.signal);
     const dialog = env.nodes.find(node => node.tag === 'dialog')!;
     const cancel = dialog.children[2].children[0];
     assert.equal(cancel.focusCount, 1);
@@ -68,7 +71,7 @@ test('Conferma: annullamento, Escape e smontaggio non approvano; focus ripristin
 
 test('Conferma: doppio clic completa la richiesta una sola volta', async () => {
   const env = setup();
-  const result = env.exports.confirmBulkOperation('delete', 2, new AbortController().signal);
+  const result = env.exports.confirmBulkOperation(tr, 'delete', 2, new AbortController().signal);
   let approvals = 0;
   result.then((approved: boolean) => {if (approved) approvals++;});
   const dialog = env.nodes.find(node => node.tag === 'dialog')!;
@@ -102,13 +105,13 @@ test('Invio: snapshot ID univoci, azione, endpoint e metodo del pulsante export'
 });
 
 test('Testi distinguono cancellazione, modifica e ricerca completa', () => {
-  assert.equal(bulkConfirmationContent('delete', 1).destructive, true);
-  assert.match(bulkConfirmationContent('invoice_emitted', 3).message, /3 spese/);
-  assert.match(bulkConfirmationContent('export_search', 0).message, /tutti i risultati/);
+  assert.equal(bulkConfirmationContent(tr, 'delete', 1).destructive, true);
+  assert.match(bulkConfirmationContent(tr, 'invoice_emitted', 3).message, /3 spese/);
+  assert.match(bulkConfirmationContent(tr, 'export_search', 0).message, /tutti i risultati/);
 });
 
 test('la conferma mista distingue spese incluse ed escluse', () => {
-  const content = bulkConfirmationContent('invoice_emitted', 2, 1);
+  const content = bulkConfirmationContent(tr, 'invoice_emitted', 2, 1);
   assert.match(content.message, /3 spese/);
   assert.match(content.message, /2 prevedono fattura, 1 no/);
   assert.match(content.message, /altre resteranno invariate/);

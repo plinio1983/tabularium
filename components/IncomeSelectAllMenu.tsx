@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import {useLayoutEffect, useRef} from 'react';
 
 const triggers = [
@@ -8,6 +9,8 @@ const triggers = [
 ].join(', ');
 
 export default function IncomeSelectAllMenu({orders, receipts}: {orders: number; receipts: number}) {
+  const tr = useTranslations('records');
+  const locale = useLocale();
   const panel = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -48,8 +51,8 @@ export default function IncomeSelectAllMenu({orders, receipts}: {orders: number;
     source.dispatchEvent(new Event('change', {bubbles: true}));
   }
 
-  return <div ref={panel} popover="auto" className="income-select-all-menu" role="group" aria-label="Seleziona tutti">
-    <button type="button" onClick={() => select('incomeBulkForm')}>Ordini <strong>{orders.toLocaleString('it-IT')}</strong></button>
-    <button type="button" onClick={() => select('cashRegisterReceiptBulkForm')}>Scontrini <strong>{receipts.toLocaleString('it-IT')}</strong></button>
+  return <div ref={panel} popover="auto" className="income-select-all-menu" role="group" aria-label={tr('selectAll')}>
+    <button type="button" onClick={() => select('incomeBulkForm')}>{tr('orders')} <strong>{orders.toLocaleString(locale)}</strong></button>
+    <button type="button" onClick={() => select('cashRegisterReceiptBulkForm')}>{tr('receipts')} <strong>{receipts.toLocaleString(locale)}</strong></button>
   </div>;
 }

@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -89,7 +90,7 @@ test('shared income search respects dates, fiscal status, amounts, credits and i
 function load(file: string, mocks: Record<string, unknown>, requireFrom = require) {
   const exports: any = {};
   const compiled = ts.transpileModule(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
-  runInNewContext(compiled, {exports, URL, URLSearchParams, require: (name: string) => mocks[name] ?? requireFrom(name)});
+  runInNewContext(compiled, {exports, URL, URLSearchParams, require: (name: string) => name === 'next-intl' ? testIntl : mocks[name] ?? requireFrom(name)});
   return exports;
 }
 function exportService(expenses: any[], incomes: any[]) {

@@ -1,11 +1,24 @@
+import type {RecordTranslator} from '@/i18n/record-status';
+
 export const defaultQuickPeriod = 'last_90_days';
+const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'] as const;
+const quarters = ['q1JanMar', 'q2AprJun', 'q3JulSep', 'q4OctDec'] as const;
 export const periodOptions = [
-  ['all', 'Tutti i periodi'],
-  ['last_30_days', 'Ultimi 30 giorni'], ['last_90_days', 'Ultimi 90 giorni'], ['year_to_date', 'Anno intero'],
-  ...['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'].map((label, index) => [`month_${String(index + 1).padStart(2, '0')}`, label]),
-  ['quarter_1', 'T.1 [ Gen - Mar ]'], ['quarter_2', 'T.2 [ Apr - Giu ]'], ['quarter_3', 'T.3 [ Lug - Set ]'], ['quarter_4', 'T.4 [ Ott - Dic ]'],
-  ['custom', 'Data personalizzata'],
-];
+  ['all', 'allPeriods'], ['last_30_days', 'last30Days'], ['last_90_days', 'last90Days'], ['year_to_date', 'fullYear'],
+  ...months.map((key, index) => [`month_${String(index + 1).padStart(2, '0')}`, key] as const),
+  ...quarters.map((key, index) => [`quarter_${index + 1}`, key] as const),
+  ['custom', 'dateCustom'],
+] as const;
+
+export function recordPeriodOptions(tr: RecordTranslator, kind: 'expense' | 'income') {
+  const quickDateOptions = periodOptions.filter(([value]) => value !== 'custom').map(([value, key]) => [value, tr(key)]);
+  const quickBillingPeriodOptions = kind === 'income'
+    ? quickDateOptions.filter(([value]) => value !== 'all')
+    : [['this_month', tr('currentMonth')], ['last_3_months', tr('currentAndPreviousTwoMonths')],
+      ...quickDateOptions.filter(([value]) => value !== 'all' && !value.startsWith('last_'))];
+  return {quickDateOptions, quickBillingPeriodOptions};
+}
+
 export const quickPeriodButtons = ['last_30_days', 'last_90_days', 'current_quarter', 'previous_quarter', 'year_to_date'] as const;
 export function isRollingPeriod(value: string) { return ['last_30_days', 'last_90_days', 'this_month', 'last_3_months'].includes(value); }
 export function accountingMonthRange(value: string, now: Date) {
@@ -21,13 +34,12 @@ export function quickPeriodTarget(value: string, now: Date) {
   if (value === 'previous_quarter') return {value: `quarter_${quarter > 1 ? quarter - 1 : 4}`, year: String(quarter > 1 ? year : year - 1)};
   return {value, year: String(year)};
 }
-export function quickPeriodLabel(value: string, now: Date) {
-  const quarter = Math.floor(now.getMonth() / 3) + 1;
-  if (value === 'last_30_days') return '30 gg';
-  if (value === 'last_90_days') return '90 gg';
-  if (value === 'current_quarter') return `Tri ${quarter}`;
-  if (value === 'previous_quarter') return `Tri ${quarter > 1 ? quarter - 1 : 4}`;
-  return 'Anno';
+export function quickPeriodLabel(value: string, now: Date, tr: RecordTranslator) {
+  if (value === 'last_30_days' || value === 'last_90_days') return tr('daysShort', {days: value === 'last_30_days' ? 30 : 90});
+  if (value === 'current_quarter' || value === 'previous_quarter') {
+    return tr('shortQuarter', {quarter: quickPeriodTarget(value, now).value.slice(-1)});
+  }
+  return tr('year');
 }
 
 // Use the same calendar year as the active search mode, before applying list filters.

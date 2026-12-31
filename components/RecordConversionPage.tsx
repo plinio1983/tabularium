@@ -1,3 +1,4 @@
+import {useTranslations} from 'next-intl';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {requireWorkspaceRole, workspaceOperationalRoles} from '@/lib/auth';
@@ -18,5 +19,6 @@ export default async function RecordConversionPage({kind, id, returnHref: reques
 }
 
 function Unavailable({href}: {href: string}) {
-    return <div className="card"><h2>Conversione non disponibile</h2><p>Le ricorrenze e le spese di tipo Saldo IVA non sono convertibili.</p><Link data-page-transition="backward" className="btn btn-lg btn-default" href={href}>Torna al dettaglio</Link></div>;
+    const tr = useTranslations('records');
+    return <div className="card"><h2>{tr('conversionUnavailable')}</h2><p>{tr('recurrencesAndVatSettlementExpensesCannotBe')}</p><Link data-page-transition="backward" className="btn btn-lg btn-default" href={href}>{tr('backToDetails')}</Link></div>;
 }

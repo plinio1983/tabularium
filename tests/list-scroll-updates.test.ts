@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ test('list scroll batches floating visibility updates without resynchronizing se
   let nextFrame = 0, cleanup: Function;
   runInNewContext(ts.transpileModule(readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
     exports, AbortController,
-    require: (name: string) => name === 'react' ? {useLayoutEffect: (fn: Function) => {cleanup = fn();}} : name === 'next/navigation' ? {useSearchParams: () => new URLSearchParams()} : {},
+    require: (name: string) => name === 'next-intl' ? testIntl : name === 'next-intl/server' ? testServerIntl : name === 'react' ? {useLayoutEffect: (fn: Function) => {cleanup = fn();}} : name === 'next/navigation' ? {useSearchParams: () => new URLSearchParams()} : {},
     document: {querySelectorAll(selector: string) {queries.push(selector); return [];}, addEventListener() {}, removeEventListener() {}},
     window: {
       addEventListener(name: string, handler: Function) {listeners.set(name, handler);}, removeEventListener() {},

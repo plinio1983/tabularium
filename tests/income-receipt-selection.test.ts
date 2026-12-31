@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -38,7 +39,7 @@ function setup(receiptsOnly = false, rows: 'both' | 'orders' | 'receipts' | 'emp
       getElementById: (id: string) => id === incomeForm.id ? incomeForm : receiptForm,
       addEventListener: (name: string, fn: Function) => listeners.set(name, fn), removeEventListener() {}, dispatchEvent() {},
     },
-    require: (name: string) => name === 'react' ? {useLayoutEffect: (fn: Function) => fn(), useState: () => [view, (next: any) => {view = next;}]} : name.startsWith('@/') ? {default: name} : require(name),
+    require: (name: string) => name === 'next-intl' ? testIntl : name === 'next-intl/server' ? testServerIntl : name === 'react' ? {useLayoutEffect: (fn: Function) => fn(), useState: () => [view, (next: any) => {view = next;}]} : name.startsWith('@/') ? {default: name} : require(name),
   });
   exports.default({returnTo: '/incomes?mobileList=1', receiptsOnly});
   return {header, incomes, receipts, group, mirror, incomeForm, receiptForm, selectIncome, selectReceipts,

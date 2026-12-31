@@ -1,5 +1,7 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
+
 import {useRef} from 'react';
 
 type Props = {
@@ -10,6 +12,7 @@ type Props = {
 };
 
 export default function YearDropdown({years, value, allowReselect, onChange}: Props) {
+  const t = useTranslations('navigation');
   const menu = useRef<HTMLDetailsElement>(null);
 
   return <details ref={menu} data-dismiss-menu className="quick-year-menu"
@@ -23,7 +26,7 @@ export default function YearDropdown({years, value, allowReselect, onChange}: Pr
         if (panel && active) panel.scrollTop = active.offsetTop - (panel.clientHeight - active.offsetHeight) / 2;
       }
     }}>
-    <summary className="option-picker-trigger" aria-label={`Anno: ${value}`}>
+    <summary className="option-picker-trigger" aria-label={`${t('year')}: ${value}`}>
       <span className="option-picker-value">{value}</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

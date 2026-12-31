@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,6 +16,7 @@ function render(receipt: any, onEdit = () => {}) {
   let stateIndex = 0;
   const source = ts.transpileModule(readFileSync(new URL('../components/CashRegisterReceiptDetailModal.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
   runInNewContext(source, {exports, document: {body: {}}, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
     if (name === 'react') return {useState: (initial: unknown) => [stateIndex++ === 0 ? receipt : initial, () => {}], useId: () => 'receipt-detail', useRef: () => ({current: null}), useEffect() {}};
     if (name === 'react-dom') return {createPortal: (tree: unknown) => tree};
     if (name === './DetailActionsBar' || name === './DeleteActionButton') return {default: name};

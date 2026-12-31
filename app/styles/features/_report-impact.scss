@@ -34,12 +34,15 @@
   .impact-grid > div:not(.is-active) { display: none; }
 
   @media (prefers-reduced-motion: no-preference) {
-    .segmented-switch.impact-tabs::before { transition: transform 320ms ease-in-out; }
+    .segmented-switch.impact-tabs::before {
+      transition-duration: 340ms;
+      transition-timing-function: cubic-bezier(.2, .8, .25, 1.08);
+    }
     .impact-grid[data-direction] {
       overflow-x: clip;
-      --entry-offset: 28px;
-      &[data-direction=backward] { --entry-offset: -28px; }
-      > .is-active { animation: impact-enter 320ms ease-out; }
+      --entry-offset: 20%;
+      &[data-direction=backward] { --entry-offset: -20%; }
+      > .is-active { animation: impact-enter 340ms cubic-bezier(.22, 1, .36, 1); }
     }
   }
 }

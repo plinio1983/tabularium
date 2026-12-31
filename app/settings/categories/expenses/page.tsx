@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import {settingsRights} from '@/lib/access-profile';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
@@ -9,28 +10,27 @@ import CategoryCreatePanel from '../CategoryCreatePanel';
 import ExpenseCategoryList from './ExpenseCategoryList';
 import DetailBackButton from '@/components/DetailBackButton';
 
-const errorMessages: Record<string, string> = {
-  invalid: 'Compila nome e acronimo.',
-  code_length: 'L’acronimo deve essere lungo al massimo 5 caratteri.',
-  code_format: 'L’acronimo può contenere solo lettere e numeri.',
-  icon_invalid: 'Seleziona un’icona valida.',
-  code_exists: 'Esiste già una categoria con questo acronimo.',
-  not_found: 'Categoria non trovata.',
-  in_use: 'Categoria usata da movimenti esistenti: riassegnali prima di rimuoverla.',
-  vat_settlement_category: 'Questa categoria è configurata per le spese Saldo IVA. Selezionane prima un’altra.',
-  default_category_protected: 'La categoria Predefinita è una categoria di sistema e non può essere eliminata o privata del suo acronimo.'
-};
-
-const savedMessages: Record<string, string> = {
-  created: 'Categoria aggiunta.',
-  updated: 'Categoria aggiornata.',
-  deleted: 'Categoria rimossa.',
-  vat_settlement_category: 'Categoria Saldo IVA aggiornata.'
-};
-
 export const dynamic = 'force-dynamic';
 
 export default async function ExpenseCategoriesSettingsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const tr = await getTranslations('settings');
+  const errorMessages: Record<string, string> = {
+    invalid: tr('enterANameAndAbbreviation'),
+    code_length: tr('theAbbreviationCannotExceed5Characters'),
+    code_format: tr('theAbbreviationCanContainOnlyLettersAnd'),
+    icon_invalid: tr('selectAValidIcon'),
+    code_exists: tr('aCategoryWithThisAbbreviationAlreadyExists'),
+    not_found: tr('categoryNotFound'),
+    in_use: tr('thisCategoryIsInUseReassignThe'),
+    vat_settlement_category: tr('thisCategoryIsUsedForVatSettlements'),
+    default_category_protected: tr('theDefaultCategoryIsASystemCategory')
+  };
+  const savedMessages: Record<string, string> = {
+    created: tr('categoryAdded'),
+    updated: tr('categoryUpdated'),
+    deleted: tr('categoryRemoved'),
+    vat_settlement_category: tr('vatSettlementCategoryUpdated')
+  };
   const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/categories/expenses');
   const rights=settingsRights(current.membership,'categories');
   const params = (await searchParams) ?? {};
@@ -46,11 +46,11 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
 
   return <div className="grid admin-page settings-admin-page categories-settings-page">
     <div className="toolbar-card">
-      <div><div className="info-title-row"><h2>Categorie di spesa</h2><InfoHint compactOnly title="Categorie di spesa">Gestisci categorie, acronimi e icone usati da spese, filtri e report.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci categorie, acronimi e icone usati da spese, filtri e report.</p></div>
+      <div><div className="info-title-row"><h2>{tr('expenseCategories')}</h2><InfoHint compactOnly title={tr('expenseCategories')}>{tr('manageExpenseCategoriesAbbreviationsAndIconsUsed')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('manageExpenseCategoriesAbbreviationsAndIconsUsed')}</p></div>
       <DetailBackButton href="/settings"/>
     </div>
-    <ActionFeedbackBanner searchParams={params} savedMessages={savedMessages} errorMessages={errorMessages} usageLabel="Movimenti collegati"
-      defaultSavedMessage="Categorie aggiornate." defaultErrorMessage="Impossibile aggiornare le categorie."/>
+    <ActionFeedbackBanner searchParams={params} savedMessages={savedMessages} errorMessages={errorMessages} usageLabel={tr('linkedTransactions')}
+      defaultSavedMessage={tr('categoriesUpdated')} defaultErrorMessage={tr('couldNotUpdateCategories')}/>
     {rights.create && <CategoryCreatePanel action={createCategoryAction} iconOptions={categoryIconOptions} />}
     <ExpenseCategoryList rights={rights}
       categories={categories.map(category => ({
@@ -69,25 +69,25 @@ export default async function ExpenseCategoriesSettingsPage({ searchParams }: { 
       <div className="vat-settlement-category-title">
         <span className="vat-settlement-category-icon" aria-hidden="true">%</span>
         <div>
-          <div className="info-title-row"><h3>Categoria Saldo IVA</h3><InfoHint compactOnly title="Categoria Saldo IVA">Categoria assegnata automaticamente alle spese che registrano un versamento IVA.</InfoHint></div><p className="muted info-hint-desktop-text">Categoria assegnata automaticamente alle spese che registrano un versamento IVA.</p>
+          <div className="info-title-row"><h3>{tr('vatSettlementCategory')}</h3><InfoHint compactOnly title={tr('vatSettlementCategory')}>{tr('categoryAutomaticallyAssignedToExpensesThatRecord')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('categoryAutomaticallyAssignedToExpensesThatRecord')}</p>
         </div>
       </div>
       <div className="app-form-field vat-settlement-category-field">
         <label className="app-form-field-label" htmlFor="vat-settlement-category">
           <span className="app-form-field-icon" aria-hidden="true">🏷</span>
-          <span>Categoria predefinita</span>
+          <span>{tr('defaultCategory')}</span>
         </label>
         <div className="app-select-control">
           <select id="vat-settlement-category" name="categoryId" defaultValue={workspace?.vatSettlementCategoryId ?? ''} required>
-            <option value="" disabled>Seleziona una categoria</option>
+            <option value="" disabled>{tr('selectACategory')}</option>
             {categories.map(category => <option key={category.id} value={category.id}>{category.icon ? `${category.icon} ` : ''}{category.name}</option>)}
           </select>
           <span className="app-select-caret" aria-hidden="true">⌄</span>
         </div>
-        <small className="app-form-field-hint">Verrà applicata automaticamente alle nuove spese di tipo Saldo IVA.</small>
+        <small className="app-form-field-hint">{tr('thisCategoryWillApplyAutomaticallyToNew')}</small>
       </div>
       <div className="actions-row vat-settlement-category-actions">
-        <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> Salva configurazione</button>
+        <button className="btn btn-lg btn-primary" type="submit"><span className="btn-icon">✓</span> {tr('saveSettings')}</button>
       </div>
     </form>}
   </div>;

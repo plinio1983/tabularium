@@ -1,10 +1,12 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useState} from 'react';
 import EmployeeCreateModal from '@/components/EmployeeCreateModal';
 import {flashParamNames} from '@/lib/flash';
 
 export default function NewEmployeePanel({initialOpen = false}: {initialOpen?: boolean}) {
+  const tr = useTranslations('records');
   const [open, setOpen] = useState(initialOpen);
   const [action, setAction] = useState('/api/employees');
   useEffect(() => {
@@ -21,5 +23,5 @@ export default function NewEmployeePanel({initialOpen = false}: {initialOpen?: b
     document.addEventListener('click', handler);
     return () => document.removeEventListener('click', handler);
   }, []);
-  return <><button className="btn btn-lg btn-primary btn-stretch" type="button" data-employee-new><span className="btn-icon btn-icon-add">＋</span>Nuovo dipendente</button><EmployeeCreateModal open={open} onClose={() => setOpen(false)} action={action}/></>;
+  return <><button className="btn btn-lg btn-primary btn-stretch" type="button" data-employee-new><span className="btn-icon btn-icon-add">＋</span>{tr('newEmployee')}</button><EmployeeCreateModal open={open} onClose={() => setOpen(false)} action={action}/></>;
 }

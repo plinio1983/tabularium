@@ -1,3 +1,5 @@
+import {resolveLanguage} from '@/i18n/config';
+import {exportText} from '@/i18n/exports';
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {getWorkspaceApiAccess, workspaceOperationalRoles} from '@/lib/auth';
@@ -8,7 +10,9 @@ import {csvDownload} from '@/lib/csv-export';
 export async function GET() {
   const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
-  return csvDownload(exportReceiptCsv([{origin: 'negozio-2026-000001', date: '2026-09-10T14:30:00+02:00', description: 'Vendita di esempio', amount: '12.50', fiscal: true, vat: '22', channelCode: '', channel: 'Nome canale configurato', method: 'Nome metodo configurato', bank: 'Nome conto configurato', period: '2026-09', notes: ''}]), 'import-scontrini-template.csv');
+  const language = resolveLanguage(access.current.user?.language);
+  const t = exportText(language);
+  return csvDownload(exportReceiptCsv([{origin: 'negozio-2026-000001', date: '2026-09-10T14:30:00+02:00', description: t('Vendita di esempio'), amount: '12.50', fiscal: true, vat: '22', channelCode: '', channel: t('Nome canale configurato'), method: t('Nome metodo configurato'), bank: t('Nome conto configurato'), period: '2026-09', notes: ''}], language), language === 'en' ? 'receipt-import-template.csv' : 'import-scontrini-template.csv');
 }
 export async function POST(request: Request) {
   const access = await getWorkspaceApiAccess(workspaceOperationalRoles);

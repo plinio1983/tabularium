@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useRef, useState} from "react";
 import SupplierCreateModal from "@/components/SupplierCreateModal";
 
@@ -24,7 +25,7 @@ type CategoryOption = {id: number; name: string; icon?: string | null};
 export default function SupplierAutocomplete({
   suppliers = [], initialSupplierId, initialMerchant, onSupplierSelected,
   onSupplierValueChange, categories = [], allowCreate = true, className = "",
-  wizardStep = true, label = "Esercente", required = true,
+  wizardStep = true, label: providedLabel, required = true,
 }: {
   suppliers?: SupplierAutocompleteOption[];
   initialSupplierId?: number | null;
@@ -38,6 +39,8 @@ export default function SupplierAutocomplete({
   label?: string;
   required?: boolean;
 }) {
+  const tr = useTranslations('records');
+  const label = providedLabel ?? tr('merchant');
   const generatedId = useId();
   const inputId = `expense-supplier-${generatedId.replaceAll(":", "")}`;
   const initial = suppliers.find(supplier => supplier.id === initialSupplierId) ?? null;
@@ -101,14 +104,14 @@ export default function SupplierAutocomplete({
     <div className="app-form-field entity-autocomplete-field">
       <label className="app-form-field-label" htmlFor={inputId}>
         <span className="app-form-field-icon" aria-hidden="true">◎</span><span>{label}</span>
-        {allowCreate ? <span className="flex flex-grow justify-end"><button type="button" className="btn btn-lg btn-link mr-22" onClick={() => setShowCreate(true)}><span className="btn-icon btn-icon-add">＋</span> Nuovo</button></span> : null}
+        {allowCreate ? <span className="flex flex-grow justify-end"><button type="button" className="btn btn-lg btn-link mr-22" onClick={() => setShowCreate(true)}><span className="btn-icon btn-icon-add">＋</span> {tr('new')}</button></span> : null}
       </label>
     </div>
     <div className="entity-autocomplete-input-row"><div className={`app-autocomplete-control ${selected ? "has-selection" : ""}`}>
       <span className="app-autocomplete-search-icon" aria-hidden="true">⌕</span>
-      <input id={inputId} value={query} onChange={event => {setQuery(event.target.value); onSupplierValueChange?.(event.target.value); setSelected(null); onSupplierSelected?.(null); setIsOpen(true);}} onFocus={() => setIsOpen(true)} onKeyDown={onKeyDown} placeholder="Cerca per ragione sociale o referente" autoComplete="off" role="combobox" aria-expanded={isOpen} aria-autocomplete="list" required={required}/>
-      {query ? <button type="button" className="app-autocomplete-clear" aria-label="Cancella fornitore" onClick={clearSupplier}><span className="btn-icon">×</span></button> : null}
-      {isOpen ? <div className="entity-autocomplete-results" role="listbox">{results.length ? results.map((supplier, index) => <button type="button" key={supplier.id} role="option" aria-selected={index === activeIndex} className={index === activeIndex ? "active" : ""} onMouseEnter={() => setActiveIndex(index)} onMouseDown={event => {event.preventDefault(); selectSupplier(supplier);}}><strong>{supplier.businessName}</strong>{supplier.alias ? <small>Referente: {supplier.alias}</small> : null}</button>) : <div className="entity-autocomplete-empty">Nessun fornitore trovato.</div>}</div> : null}
+      <input id={inputId} value={query} onChange={event => {setQuery(event.target.value); onSupplierValueChange?.(event.target.value); setSelected(null); onSupplierSelected?.(null); setIsOpen(true);}} onFocus={() => setIsOpen(true)} onKeyDown={onKeyDown} placeholder={tr('searchByBusinessNameOrContact')} autoComplete="off" role="combobox" aria-expanded={isOpen} aria-autocomplete="list" required={required}/>
+      {query ? <button type="button" className="app-autocomplete-clear" aria-label={tr('clearSupplier')} onClick={clearSupplier}><span className="btn-icon">×</span></button> : null}
+      {isOpen ? <div className="entity-autocomplete-results" role="listbox">{results.length ? results.map((supplier, index) => <button type="button" key={supplier.id} role="option" aria-selected={index === activeIndex} className={index === activeIndex ? "active" : ""} onMouseEnter={() => setActiveIndex(index)} onMouseDown={event => {event.preventDefault(); selectSupplier(supplier);}}><strong>{supplier.businessName}</strong>{supplier.alias ? <small>{tr('contact')} {supplier.alias}</small> : null}</button>) : <div className="entity-autocomplete-empty">{tr('noSupplierFound')}</div>}</div> : null}
     </div></div>
     {selected ? <div className="app-autocomplete-selection"><span aria-hidden="true">✓</span><div><strong>{selected.businessName}</strong>{selected.alias ? <small>{selected.alias}</small> : null}</div></div> : null}
     {allowCreate ? <SupplierCreateModal open={showCreate} onClose={() => setShowCreate(false)} categories={categories} initialBusinessName={query} context="nested" onCreated={supplier => {setResults(current => [supplier, ...current.filter(item => item.id !== supplier.id)]); selectSupplier(supplier);}}/> : null}

@@ -1,3 +1,4 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import InfoHint from '@/components/InfoHint';
 import {employeeSearchWhere} from '@/lib/entity-list-search';
 import SearchExportButton from '@/components/SearchExportButton';
@@ -13,20 +14,23 @@ import LiveSearch from '@/components/LiveSearch';
 import BulkSelectionController from '@/components/BulkSelectionController';
 import ClickableDesktopRows from '@/components/ClickableDesktopRows';
 
-const sortOptions = [
-    {value: 'name_asc', label: 'Cognome (A-Z)'}, {value: 'name_desc', label: 'Cognome (Z-A)'},
-    {value: 'hired_desc', label: 'Assunzione più recente'}, {value: 'hired_asc', label: 'Assunzione meno recente'}
-];
 const text = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? '' : value ?? '';
-const date = (value: Date | null) => value ? new Intl.DateTimeFormat('it-IT', {
-    dateStyle: 'medium',
-    timeZone: 'UTC'
-}).format(value) : '—';
+
 const filterKeys = ['firstName', 'lastName', 'employeeCode', 'taxCode', 'email', 'phone', 'iban', 'status', 'hiredFrom', 'hiredTo', 'terminatedFrom', 'terminatedTo'] as const;
 
 export default async function EmployeesPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const sortOptions = [
+        {value: 'name_asc', label: tr('surnameAZ')}, {value: 'name_desc', label: tr('surnameZA')},
+        {value: 'hired_desc', label: tr('mostRecentlyHired')}, {value: 'hired_asc', label: tr('earliestHires')}
+    ];
+    const date = (value: Date | null) => value ? new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeZone: 'UTC'
+    }).format(value) : '—';
     const current = await requireWorkspaceRole(workspaceOperationalRoles, '/employees');
     const raw = (await searchParams) ?? {};
     const filters = stripFlashRecord(raw);
@@ -63,61 +67,61 @@ export default async function EmployeesPage({searchParams}: {
     });
     const returnTo = `/employees${currentQuery.size ? `?${currentQuery}` : ''}`;
     const activeFilters = [
-        search && {label: 'Ricerca', value: search}, firstName && {
-            label: 'Nome',
+        search && {label: tr('search2'), value: search}, firstName && {
+            label: tr('firstName'),
             value: firstName
-        }, lastName && {label: 'Cognome', value: lastName},
-        employeeCode && {label: 'Matricola', value: employeeCode}, taxCode && {
-            label: 'Codice fiscale',
+        }, lastName && {label: tr('surname'), value: lastName},
+        employeeCode && {label: tr('employeeId2'), value: employeeCode}, taxCode && {
+            label: tr('taxId'),
             value: taxCode
-        }, email && {label: 'Email', value: email},
-        phone && {label: 'Telefono', value: phone}, iban && {label: 'IBAN', value: iban}, status && {
-            label: 'Stato',
-            value: status === 'ACTIVE' ? 'Attivo' : 'Inattivo'
+        }, email && {label: tr('email'), value: email},
+        phone && {label: tr('phone'), value: phone}, iban && {label: 'IBAN', value: iban}, status && {
+            label: tr('status'),
+            value: status === 'ACTIVE' ? tr('active3') : tr('inactive')
         },
-        hiredFrom && {label: 'Assunzione da', value: hiredFrom}, hiredTo && {label: 'Assunzione a', value: hiredTo},
-        terminatedFrom && {label: 'Cessazione da', value: terminatedFrom}, terminatedTo && {
-            label: 'Cessazione a',
+        hiredFrom && {label: tr('hireDateFrom'), value: hiredFrom}, hiredTo && {label: tr('hireDateTo'), value: hiredTo},
+        terminatedFrom && {label: tr('endDateFrom'), value: terminatedFrom}, terminatedTo && {
+            label: tr('endDateTo'),
             value: terminatedTo
         }
     ].filter(Boolean) as Array<{ label: string; value: string }>;
     return <div className="grid employees-page">
         <EmployeeEditModalController/><ClickableDesktopRows/><BulkSelectionController/>
         <div className="toolbar-card toolbar-card-wrap">
-            <div><h2>Dipendenti</h2><p className="muted">Anagrafiche dell’azienda {current.company.name}.</p></div>
+            <div><h2>{tr('employees')}</h2><p className="muted">{tr('companyDirectory')} {current.company.name}.</p></div>
             <div className="toolbar-actions"><NewEmployeePanel initialOpen={text(raw.new) === '1'}/></div>
         </div>
         <ActionFeedbackBanner searchParams={raw} savedMessages={{
-            created: 'Dipendente creato.',
-            updated: 'Dipendente aggiornato.',
-            deleted: 'Dipendente eliminato.',
-            bulk_deleted: 'Dipendenti eliminati.',
-            activated: 'Dipendente riattivato.',
-            deactivated: 'Dipendente disattivato.'
+            created: tr('employeeCreated'),
+            updated: tr('employeeUpdated'),
+            deleted: tr('employeeDeleted'),
+            bulk_deleted: tr('employeesDeleted'),
+            activated: tr('employeeReactivated'),
+            deactivated: tr('employeeDeactivated')
         }} errorMessages={{
-            invalid: 'Controlla i dati inseriti.',
-            not_found: 'Dipendente non trovato.',
-            duplicate_code: 'La matricola è già utilizzata.'
-        }} defaultSavedMessage="Operazione completata." defaultErrorMessage="Impossibile completare l’operazione."/>
+            invalid: tr('checkTheDetailsEntered'),
+            not_found: tr('employeeNotFound'),
+            duplicate_code: tr('thisEmployeeIdIsAlreadyInUse')
+        }} defaultSavedMessage={tr('operationCompleted')} defaultErrorMessage={tr('unableToCompleteTheOperation')}/>
         <div className="card record-list-card record-list-grid">
             <div className="list-heading recurring-list-heading entity-list-heading">
                 <div>
                     <div className="info-title-row">
-                        <h2 className="hidden-sm-up">Dipendenti</h2>
-                        <h2 className="hidden-sm-down">Lista dipendenti</h2>
-                        <InfoHint compactOnly title="Dipendenti">Anagrafiche dell’azienda {current.company.name}.</InfoHint></div>
-                    <p className="muted">Risultati mostrati: {employees.length}</p></div>
+                        <h2 className="hidden-sm-up">{tr('employees')}</h2>
+                        <h2 className="hidden-sm-down">{tr('employeeList')}</h2>
+                        <InfoHint compactOnly title={tr('employees')}>{tr('companyDirectory')} {current.company.name}.</InfoHint></div>
+                    <p className="muted">{tr('resultsShown')} {employees.length}</p></div>
 
             </div>
-            <LiveSearch name="search" label="Ricerca dipendente"
-                        placeholder="Nome, cognome, matricola o codice fiscale"/>
+            <LiveSearch name="search" label={tr('searchEmployees')}
+                        placeholder={tr('firstNameSurnameEmployeeIdOrTax')}/>
             {activeFilters.length ? <div className="recurring-active-filters">
-                <div><span className="recurring-active-filters-title">Filtri attivi</span>
+                <div><span className="recurring-active-filters-title">{tr('activeFilters')}</span>
                     <div className="recurring-active-filter-tags">{activeFilters.map(item => <span className="badge"
                                                                                                    key={`${item.label}-${item.value}`}><strong>{item.label}:</strong> {item.value}</span>)}</div>
                 </div>
                 <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href="/employees"><span
-                    className="btn-icon">×</span> Reset</Link>
+                    className="btn-icon">×</span> {tr('reset')}</Link>
             </div> : null}
             <form id="employeeBulkForm" action={`/api/employees/bulk?returnTo=${encodeURIComponent(returnTo)}`}
                   method="post"
@@ -125,21 +129,21 @@ export default async function EmployeesPage({searchParams}: {
                   data-bulk-button-group="true">
                 <label className="bulk-select-all-inline"><input type="checkbox" className="bulk-select-all"
                                                                  data-bulk-target="employeeBulkForm"
-                                                                 aria-label="Seleziona tutti i dipendenti visibili"/></label>
+                                                                 aria-label={tr('selectAllVisibleEmployees')}/></label>
                 <div className="bulk-action-buttons btn-group">
                     <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu
                              data-bulk-form="employeeBulkForm">
-                        <summary className="bulk-action-trigger" aria-label="Azioni multiple"><span className="btn-icon"
-                                                                                                    aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
+                        <summary className="bulk-action-trigger" aria-label={tr('bulkActions')}><span className="btn-icon"
+                                                                                                    aria-hidden="true">⚙</span><span className="bulk-label">{tr('actions')}</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
-                                formAction="/api/exports/employees" formMethod="post" data-confirm-label="Esporta dati">
-                                <span className="btn-icon">⇩</span><span>Esporta dati</span>
+                                formAction="/api/exports/employees" formMethod="post" data-confirm-label={tr('exportData')}>
+                                <span className="btn-icon">⇩</span><span>{tr('exportData')}</span>
                             </button>
                             <button className="btn btn-lg btn-option danger-menu-item"
                                     type="submit" name="bulkAction" value="delete"><span
-                                className="btn-icon">🗑</span><span className="hidden-sm-down">Rimuovi selezionati</span>
+                                className="btn-icon">🗑</span><span className="hidden-sm-down">{tr('removeSelected')}</span>
                             </button>
                         </div>
                     </details>
@@ -147,7 +151,7 @@ export default async function EmployeesPage({searchParams}: {
                          data-edit-trigger-attr="data-employee-edit-id"><a href="#"
                                                                            className="bulk-direct-link is-disabled"
                                                                            data-bulk-edit aria-disabled="true"><span
-                        className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
+                        className="btn-icon">✎</span><span className="hidden-sm-down">{tr('edit')}</span></a>
                         <SearchExportButton entity="employees" returnTo={encodeURIComponent(returnTo)} disabled={employees.length === 0}/>
 
                     </div>
@@ -155,7 +159,7 @@ export default async function EmployeesPage({searchParams}: {
                 <div className="bulk-inner-container">
                     <button className="bulk-direct-link btn btn-lg bulk-add-link btn-primary entity-bar-add" type="button"
                             data-bulk-new data-employee-new data-floating-label="Dipendente"><span
-                        className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Dipendente</span></button>
+                        className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">{tr('employee')}</span></button>
                     <EmployeeFiltersDrawer filters={filters}/></div>
             </form>
             <div className="table-scroll">
@@ -164,13 +168,13 @@ export default async function EmployeesPage({searchParams}: {
                     <tr>
                         <th className="cell-center"><input type="checkbox" className="bulk-select-all"
                                                            data-bulk-target="employeeBulkForm"
-                                                           aria-label="Seleziona tutti i dipendenti"/></th>
-                        <th>Dipendente</th>
-                        <th>Matricola</th>
-                        <th>Codice fiscale</th>
-                        <th>Assunzione</th>
-                        <th>Cessazione</th>
-                        <th>Stato</th>
+                                                           aria-label={tr('selectAllEmployees')}/></th>
+                        <th>{tr('employee')}</th>
+                        <th>{tr('employeeId2')}</th>
+                        <th>{tr('taxId')}</th>
+                        <th>{tr('hireDate')}</th>
+                        <th>{tr('endDate2')}</th>
+                        <th>{tr('status')}</th>
                     </tr>
                     </thead>
                     <tbody>{employees.map(employee => <tr key={employee.id}
@@ -179,7 +183,7 @@ export default async function EmployeesPage({searchParams}: {
                                                           tabIndex={0}>
                         <td className="cell-center"><input form="employeeBulkForm" className="bulk-select-all"
                                                            type="checkbox" name="ids" value={employee.id}
-                                                           aria-label={`Seleziona dipendente ${employee.lastName} ${employee.firstName}`}/>
+                                                           aria-label={tr('selectEmployee', {v0: employee.lastName, v1: employee.firstName})}/>
                         </td>
                         <td><strong>{employee.lastName} {employee.firstName}</strong>{employee.email ? <><br/><small
                             className="muted">{employee.email}</small></> : null}</td>
@@ -188,16 +192,16 @@ export default async function EmployeesPage({searchParams}: {
                         <td>{date(employee.hiredAt)}</td>
                         <td>{date(employee.terminatedAt)}</td>
                         <td><span
-                            className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</span>
+                            className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? tr('active3') : tr('inactive')}</span>
                         </td>
                     </tr>)}</tbody>
                 </table>
             </div>
-            <div className="party-mobile-list mobile-record-list employee-mobile-list" aria-label="Lista dipendenti mobile">{employees.map(employee => <article
+            <div className="party-mobile-list mobile-record-list employee-mobile-list" aria-label={tr('mobileEmployeeList')}>{employees.map(employee => <article
                 className="party-mobile-item mobile-record-item" key={employee.id}>
                 <div className="mobile-record-select"><input form="employeeBulkForm" type="checkbox" name="ids"
                                                              value={employee.id}
-                                                             aria-label={`Seleziona dipendente ${employee.lastName} ${employee.firstName}`}/>
+                                                             aria-label={tr('selectEmployee', {v0: employee.lastName, v1: employee.firstName})}/>
                 </div>
                 <Link className="mobile-record-link party-mobile-link"
                       href={`/employees/${employee.id}?returnTo=${encodeURIComponent(returnTo)}`}>
@@ -206,18 +210,18 @@ export default async function EmployeesPage({searchParams}: {
                             <div className="mobile-record-title-left">
                                 <strong>{employee.lastName} {employee.firstName}</strong></div>
                             <div className="mobile-record-title-right"><span
-                                className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</span>
+                                className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? tr('active3') : tr('inactive')}</span>
                             </div>
                         </div>
                         <div className="mobile-record-subtitle employee-mobile-identifiers">
-                            <span><span className="employee-mobile-field-label">Matricola:</span> {employee.employeeCode || '—'}</span>
-                            <span><span className="employee-mobile-field-label">C.F.:</span> {employee.taxCode || '—'}</span>
+                            <span><span className="employee-mobile-field-label">{tr('employeeId3')}</span> {employee.employeeCode || '—'}</span>
+                            <span><span className="employee-mobile-field-label">{tr('taxId2')}</span> {employee.taxCode || '—'}</span>
                         </div>
                         <div className="mobile-record-meta employee-mobile-details">
-                            <span><span className="employee-mobile-field-label">Assunzione:</span> {date(employee.hiredAt)}</span></div>
+                            <span><span className="employee-mobile-field-label">{tr('hireDate2')}</span> {date(employee.hiredAt)}</span></div>
                     </div>
                 </Link></article>)}</div>
-            {!employees.length ? <p className="muted empty-state">Nessun dipendente trovato.</p> : null}
+            {!employees.length ? <p className="muted empty-state">{tr('noEmployeeFound')}</p> : null}
         </div>
     </div>;
 }

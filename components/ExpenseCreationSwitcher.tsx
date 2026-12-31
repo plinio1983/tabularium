@@ -1,8 +1,9 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import {useState} from "react";
 import CounterExpenseForm from "./CounterExpenseForm";
-import ExpenseTypeStep from "./ExpenseTypeStep";
+import EntryTypeStep from "./EntryTypeStep";
 import ExpenseForm from "@/components/ExpenseForm";
 import RecurringExpenseForm from "@/components/RecurringExpenseForm";
 import MobileFormStickyActions from "@/components/MobileFormStickyActions";
@@ -62,6 +63,7 @@ type Props = {
 };
 
 export default function ExpenseCreationSwitcher(props: Props) {
+    const tr = useTranslations('records');
     const inferredType: CreationType = props.initialType
         ?? (props.initialExpense?.expenseType === "COUNTER" ? "counter" : props.initialExpense?.expenseType === "VAT_SETTLEMENT" ? "vat" : props.initialExpense?.expenseType === "TAX_CONTRIBUTION" ? "tax" : props.initialExpense?.expenseType === "PAYROLL" ? "payroll" : "single");
     const [type, setType] = useState<CreationType>(inferredType);
@@ -84,10 +86,10 @@ export default function ExpenseCreationSwitcher(props: Props) {
             <div className="expense-recurring-definition-copy">
                 <div className="switch-toggle-field-label app-form-field-label">
                     <span className="app-form-field-icon" aria-hidden="true">↻</span>
-                    <span className="app-form-label">Ripeti</span>
+                    <span className="app-form-label">{tr('repeat')}</span>
                 </div>
             </div>
-            <label className="switch"><input type="checkbox" checked={isRecurringDefinition && recurringEligible} disabled={!recurringEligible} aria-label={recurringEligible ? "Ripeti" : "Ripetizione non disponibile per questo tipo di spesa"} onChange={event => {
+            <label className="switch"><input type="checkbox" checked={isRecurringDefinition && recurringEligible} disabled={!recurringEligible} aria-label={recurringEligible ? tr('repeat') : tr('recurrenceUnavailableForThisExpenseType')} onChange={event => {
                 const form = event.currentTarget.form;
                 const value = (name: string) => (form?.elements.namedItem(name) as HTMLInputElement | null)?.value;
                 if (isRecurringDefinition) {
@@ -109,11 +111,11 @@ export default function ExpenseCreationSwitcher(props: Props) {
     }
 
     const typeStep =
-        <ExpenseTypeStep totalSteps={totalSteps} confirmed={typeConfirmed}>
-            <ExpenseTypeChoice selected={type} onSelect={changeType} onSelectCounter={() => changeType("counter")} title="Seleziona il tipo di spesa"/>
+        <EntryTypeStep totalSteps={totalSteps} confirmed={typeConfirmed}>
+            <ExpenseTypeChoice selected={type} onSelect={changeType} onSelectCounter={() => changeType("counter")} title={tr('selectExpenseType')}/>
             {!typeConfirmed ?
-                <MobileFormStickyActions currentStep={1} submitStep={2} onBack={() => undefined} onNext={() => setTypeConfirmed(true)} onCancel={props.onCancel} cancelHref={props.cancelHref ?? "/expenses"} submitLabel="Avanti"/> : null}
-        </ExpenseTypeStep>;
+                <MobileFormStickyActions currentStep={1} submitStep={2} onBack={() => undefined} onNext={() => setTypeConfirmed(true)} onCancel={props.onCancel} cancelHref={props.cancelHref ?? "/expenses"} submitLabel={tr('next')}/> : null}
+        </EntryTypeStep>;
 
     const initialExpense = type === "vat"
         ? {...sourceExpense, expenseType: "VAT_SETTLEMENT" as const}

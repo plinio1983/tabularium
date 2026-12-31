@@ -13,7 +13,7 @@ const code = ts.transpileModule(readFileSync(new URL('../app/api/exports/[entity
   compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
 }).outputText;
 
-function setup() {
+function setup(language = 'it') {
   const calls: any[] = [];
   const records = [1, 2].map(id => ({
     id, startDate: new Date('2026-01-02'), customer: {businessName: 'Cliente ' + id},
@@ -27,7 +27,7 @@ function setup() {
   const api: any = {};
   runInNewContext(code, {exports: api, URL, require: (name: string) => {
     if (name === '@/lib/auth') return {getWorkspaceApiAccess: async () => ({ok: true, current: {
-      workspace: {id: 5}, company: {name: 'Società di prova', id: 8, timeZone: 'Europe/Rome'},
+      user: {language}, workspace: {id: 5}, company: {name: 'Società di prova', id: 8, timeZone: 'Europe/Rome'},
     }})};
     if (name === '@/lib/prisma') return {prisma: db};
     if (name === '@/lib/search-export' || name === '@/lib/entity-search-export') return {};
@@ -96,4 +96,34 @@ test('CSV e PDF distinguono importo fatturato, da fatturare e residuo di pagamen
   const report = exportReport(exportSet('expenses', rows, expensesCsv), '2026-09-10', 'Europe/Rome');
   assert.match(String(report.rows[0][2]), /Fatturato 60,29.*Da fatturare 40,01/);
   assert.equal(report.rows[0].at(-2), 10030);
+});
+
+test('English exports preserve user text, dates, totals and raw record order', () => {
+  const rows = [{amount: '123.45', receivedDate: null, dueDate: null, description: 'Spese', paymentStatus: 'DA_PAGARE',
+    invoiceStatus: 'PARZIALE', invoicedAmount: '60.29', payments: [], year: 2026, month: 9}] as unknown as Parameters<typeof expensesCsv>[0];
+  const data = exportSet('expenses', rows, expensesCsv);
+  const csv = data.csvFor('en');
+  assert.match(csv, /"Reference date";"Due date"/);
+  assert.match(csv, /"Spese".*"123.45".*"Partially invoiced".*"60.29";"63.16";"Unpaid"/);
+  const report = exportReport(data, '2026-09-10', 'Europe/Rome', 'en');
+  assert.match(String(report.rows[0][2]), /Spese · Invoiced €60.29 · To invoice €63.16/);
+  assert.equal(report.rows[0].at(-1), 'Pending');
+  assert.deepEqual(report.totals?.[0], ['Total expenses', 12345]);
+});
+
+test('CSV export uses the active user language while keeping the same selection', async () => {
+  const prior = process.env.ENABLE_MULTILINGUAL;
+  try {
+    process.env.ENABLE_MULTILINGUAL = 'true';
+    const {send} = setup('en');
+    const response = await send('', 'ids=1&format=csv');
+    const csv = await response.text();
+    assert.match(csv, /"Start date";"End date";"Frequency"/);
+    assert.match(csv, /"Cliente 1"/);
+    assert.doesNotMatch(csv, /"Cliente 2"/);
+    assert.match(csv, /"123.45"/);
+  } finally {
+    if (prior === undefined) delete process.env.ENABLE_MULTILINGUAL;
+    else process.env.ENABLE_MULTILINGUAL = prior;
+  }
 });

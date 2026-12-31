@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {Children, cloneElement, createContext, useContext, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode} from 'react';
 import ReceiptDisclosureIndicator from '@/components/ReceiptDisclosureIndicator';
 import {animateReceiptLayout, captureReceiptLayout, type ReceiptLayout} from '@/lib/receipt-expansion-motion';
@@ -7,10 +8,11 @@ import {animateReceiptLayout, captureReceiptLayout, type ReceiptLayout} from '@/
 const GroupContext = createContext<{expanded: boolean; toggle: () => void; id: string} | null>(null);
 
 export function DesktopReceiptDescription({children}: {children: ReactNode}) {
+  const tr = useTranslations('records');
   const group = useContext(GroupContext);
   if (!group) return <>{children}</>;
   return <a className="receipt-description-link" href={`#${group.id}`} aria-expanded={group.expanded}
-    title={group.expanded ? 'Raggruppa scontrini' : 'Espandi scontrini'}
+    title={group.expanded ? tr('groupReceipts') : tr('expandReceipts2')}
     onClick={event => {event.preventDefault(); event.stopPropagation(); group.toggle();}}>
     <span className="receipt-disclosure-label">{children}</span><ReceiptDisclosureIndicator expanded={group.expanded} className="receipt-description-arrow"/>
   </a>;

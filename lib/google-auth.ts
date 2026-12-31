@@ -1,3 +1,5 @@
+import {preferredLanguage} from '@/i18n/preference';
+import {authTranslator} from '@/i18n/auth';
 import {loginDestination} from '@/lib/session-area';
 import { cookies, headers } from 'next/headers';
 import { randomBytes } from 'node:crypto';
@@ -142,6 +144,7 @@ export async function signInWithGoogleProfile(profile: { googleId: string; email
   } else {
     user = await prisma.user.create({
       data: {
+        language: await preferredLanguage(),
         email: profile.email,
         name: profile.name,
         googleId: profile.googleId,
@@ -158,9 +161,10 @@ export async function signInWithGoogleProfile(profile: { googleId: string; email
   });
 
   if (!membership) {
+    const t = await authTranslator(user.language);
     const workspace = await prisma.workspace.create({
       data: {
-        name: profile.name ? `Workspace di ${profile.name}` : 'Il mio workspace',
+        name: profile.name ? t('personalWorkspace', {name: profile.name}) : t('myWorkspace'),
         ownerId: user.id,
         members: {
           create: {

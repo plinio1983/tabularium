@@ -10,7 +10,7 @@ export const companyUsageLabels: Record<keyof CompanyUsage, string> = {
     recurringIncomes: 'entrate ricorrenti', employees: 'dipendenti', revenues: 'riepiloghi mensili', notifications: 'notifiche'
 };
 
-export function companyUsageSummary(counts: CompanyUsage) {
+export function companyUsageSummary(counts: CompanyUsage, labels = companyUsageLabels) {
   return (Object.keys(companyUsageLabels) as Array<keyof CompanyUsage>)
-    .filter(key => counts[key] > 0).map(key => `${counts[key]} ${companyUsageLabels[key]}`).join(' · ');
+    .filter(key => counts[key] > 0).map(key => `${counts[key]} ${labels[key]}`).join(' · ');
 }

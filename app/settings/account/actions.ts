@@ -1,5 +1,8 @@
 'use server';
 
+import {rememberLanguage} from '@/i18n/preference';
+import {revalidatePath} from 'next/cache';
+import {isAvailableLanguage} from '@/i18n/config';
 import { redirect } from 'next/navigation';
 import { getCurrentSession, hashPassword, verifyPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -26,6 +29,9 @@ export async function updateAccountAction(formData: FormData) {
   const email = normalizeEmail(value(formData, 'email'));
 
   if (!email) accountError('invalid');
+  const language = formData.get('language');
+  if (language !== null && !isAvailableLanguage(language)) return accountError('language');
+  const languageChanged = language !== null && language !== current.user.language;
 
   if (email !== current.user.email) {
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -38,9 +44,14 @@ export async function updateAccountAction(formData: FormData) {
     data: {
       name,
       email,
+      ...(languageChanged ? {language} : {}),
       ...(emailChanged ? { emailVerifiedAt: null, googleEmailVerified: false } : {})
     }
   });
+  if (languageChanged) {
+    await rememberLanguage(language);
+    revalidatePath('/', 'layout');
+  }
   if (emailChanged) {
     await prisma.authSession.deleteMany({
       where: { userId: current.user.id }
@@ -54,6 +65,7 @@ export async function updateAccountAction(formData: FormData) {
     entityId: current.user.id,
     metadata: {
       emailChanged,
+      languageChanged,
       passwordChanged: false
     }
   });

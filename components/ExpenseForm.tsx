@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations, useLocale} from 'next-intl';
 import {partialInvoiceAmount, remainingToInvoice} from '@/lib/expense-invoice';
 import {reportUploadedFiles} from '@/components/UploadFeedback';
 import FileDropField from '@/components/FileDropField';
@@ -23,7 +24,7 @@ import DescriptionAutocomplete from "@/components/DescriptionAutocomplete";
 import SupplierCreateModal from "@/components/SupplierCreateModal";
 import MobileFormStickyActions from "@/components/MobileFormStickyActions";
 import {resolveSupplierDefaultVatRate} from '@/lib/supplier-defaults';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 import ExpenseTypeChoice, {type ExpenseCreationType} from '@/components/ExpenseTypeChoice';
 
 type Option = {
@@ -124,12 +125,6 @@ type InitialExpense = {
 
 type AttachmentType = "INVOICE" | "DOCUMENT" | "PAYMENT_RECEIPT";
 
-const attachmentTypeOptions: Array<{ value: AttachmentType; label: string; icon: string }> = [
-    {value: "INVOICE", label: "Fattura", icon: "▤"},
-    {value: "DOCUMENT", label: "Documento", icon: "📄"},
-    {value: "PAYMENT_RECEIPT", label: "Ricevuta pagamento", icon: "✓"},
-];
-
 type Props = {
     categories: Option[];
     banks: Option[];
@@ -200,17 +195,6 @@ function normalizeMoney(value: unknown) {
     return String(value).replace(",", ".");
 }
 
-function formatEuro(value: number) {
-    return new Intl.NumberFormat("it-IT", {
-        style: "currency",
-        currency: "EUR",
-    }).format(value || 0);
-}
-
-function formatDateInputLabel(value: string) {
-    return formatItalianCompactDate(value);
-}
-
 function emptyPaymentRow(key: number, today: string): PaymentRow {
     return {
         key,
@@ -274,7 +258,7 @@ function SupplierAutocomplete({
                                   onSupplierSelected,
                                   onSupplierValueChange,
                                   categories = [],
-                                  label = "Esercente",
+                                  label: providedLabel,
                               }: {
     suppliers?: SupplierOption[];
     initialSupplierId?: number | null;
@@ -284,6 +268,8 @@ function SupplierAutocomplete({
     categories?: Option[];
     label?: string;
 }) {
+    const tr = useTranslations('records');
+    const label = providedLabel ?? tr('merchant');
     const initial =
         suppliers.find((supplier) => supplier.id === initialSupplierId) ?? null;
     const [query, setQuery] = useState(
@@ -367,7 +353,6 @@ function SupplierAutocomplete({
                 value={selected?.businessName ?? query}
             />
 
-
             <div className="app-form-field-label entity-autocomplete-heading">
                 <label className="entity-autocomplete-label" htmlFor="expense-supplier-search">
                     <span className="app-form-field-icon" aria-hidden="true">◎</span>
@@ -382,7 +367,7 @@ function SupplierAutocomplete({
                         setShowCreate(true);
                     }}
                 >
-                    <span className="btn-icon btn-icon-add">＋</span> Nuovo
+                    <span className="btn-icon btn-icon-add">＋</span> {tr('new')}
                 </button>
             </div>
 
@@ -401,7 +386,7 @@ function SupplierAutocomplete({
                         }}
                         onFocus={() => setIsOpen(true)}
                         onKeyDown={onKeyDown}
-                        placeholder="Cerca per ragione sociale o referente"
+                        placeholder={tr('searchByBusinessNameOrContact')}
                         autoComplete="off"
                         role="combobox"
                         aria-expanded={isOpen}
@@ -411,7 +396,7 @@ function SupplierAutocomplete({
                     {query ? <button
                         type="button"
                         className="app-autocomplete-clear"
-                        aria-label="Cancella fornitore"
+                        aria-label={tr('clearSupplier')}
                         onClick={() => {
                             setQuery("");
                             onSupplierValueChange?.("");
@@ -437,12 +422,12 @@ function SupplierAutocomplete({
                                         }}
                                     >
                                         <strong>{supplier.businessName}</strong>
-                                        {supplier.alias && <small>Referente: {supplier.alias}</small>}
+                                        {supplier.alias && <small>{tr('contact')} {supplier.alias}</small>}
                                     </button>
                                 ))
                             ) : (
                                 <div className="entity-autocomplete-empty">
-                                    Nessun fornitore trovato.
+                                    {tr('noSupplierFound')}
                                 </div>
                             )}
                         </div>
@@ -482,8 +467,8 @@ export default function ExpenseForm({
                                         employees = [],
                                         initialExpense,
                                         action = "/api/expenses",
-                                        title = "Nuova spesa",
-                                        submitLabel = "Salva spesa",
+                                        title: providedTitle,
+                                        submitLabel: providedSubmitLabel,
                                         onCancel,
                                         onSubmitData,
                                         mobileConversion,
@@ -504,6 +489,24 @@ export default function ExpenseForm({
                                         hideTypeChoice = false,
                                         recurrenceControl,
                                     }: Props) {
+    const tr = useTranslations('records');
+    const title = providedTitle ?? tr('newExpense');
+    const submitLabel = providedSubmitLabel ?? tr('saveExpense');
+    const locale = useLocale();
+    const attachmentTypeOptions: Array<{ value: AttachmentType; label: string; icon: string }> = [
+        {value: "INVOICE", label: tr('invoice'), icon: "▤"},
+        {value: "DOCUMENT", label: tr('document'), icon: "📄"},
+        {value: "PAYMENT_RECEIPT", label: tr('paymentReceipt'), icon: "✓"},
+    ];
+    function formatEuro(value: number) {
+        return new Intl.NumberFormat(locale, {
+            style: "currency",
+            currency: "EUR",
+        }).format(value || 0);
+    }
+    function formatDateInputLabel(value: string) {
+        return formatCompactDate(value, locale);
+    }
     const timeZone = useCompanyTimeZone();
     const today = dateInputInTimeZone(timeZone);
     const currentBillingPeriod = monthInputInTimeZone(timeZone);
@@ -513,7 +516,7 @@ export default function ExpenseForm({
     const [taxAuthorities, setTaxAuthorities] = useState<TaxAuthorityOption[]>([]);
     const [taxAuthorityId, setTaxAuthorityId] = useState(String(initialExpense?.taxAuthorityId ?? ""));
     const isNoVatExpense = isVatSettlement || isTaxContribution || isPayroll;
-    const orderDateLabel = isNoVatExpense ? "Data emissione" : "Data ordine";
+    const orderDateLabel = isNoVatExpense ? tr('issueDate') : tr('orderDate');
     const vatSettlementCategory = categories.find(category => category.isVatSettlementDefault);
     const vatSettlementSupplier = suppliers.find(supplier => supplier.systemRole === "VAT_SETTLEMENT");
     const availablePaymentMethods = isVatSettlement
@@ -603,7 +606,7 @@ export default function ExpenseForm({
     const isPaymentOnlyMode = openNewPayment || initialOpenPaymentId !== undefined;
     const openPaymentRef = useRef<HTMLDivElement | null>(null);
     const attachmentsSectionRef = useRef<HTMLDetailsElement | null>(null);
-    const attachmentError = attachmentCount > 5 ? "Puoi caricare massimo 5 allegati complessivi." : "";
+    const attachmentError = attachmentCount > 5 ? tr('youCanUploadUpTo5Attachments') : "";
     const initialOrderDate = toDateInput(initialExpense?.receivedDate) || today;
     const initialBillingPeriod =
         initialExpense?.year && initialExpense?.month
@@ -618,12 +621,12 @@ export default function ExpenseForm({
         toDateInput(initialExpense?.payrollPeriodEnd) || (initialExpense?.id ? "" : lastDayOfMonthInput(initialBillingPeriod)),
     );
     const payrollDescription = useMemo(() => {
-        if (!payrollPeriodStart || !payrollPeriodEnd) return "Competenze";
+        if (!payrollPeriodStart || !payrollPeriodEnd) return tr('accrualPeriod');
         const start = formatDateInputLabel(payrollPeriodStart);
         const end = formatDateInputLabel(payrollPeriodEnd);
         return payrollPeriodStart === payrollPeriodEnd
-            ? `Competenze del ${start}`
-            : `Competenze dal ${start} al ${end}`;
+            ? tr('accrualsFor', {v0: start})
+            : tr('accrualsFromTo', {v0: start, v1: end});
     }, [payrollPeriodEnd, payrollPeriodStart]);
     const effectiveDescription = isPayroll ? payrollDescription : description;
     const [dueDate, setDueDate] = useState(
@@ -670,31 +673,31 @@ export default function ExpenseForm({
                 : "PAGATO_PARZIALMENTE";
     const computedPaymentStatusInfo =
         computedPaymentStatus === "COMPLETATO"
-            ? {icon: "✅", label: "Completato", className: "text-ok"}
+            ? {icon: "✅", label: tr('completed'), className: "text-ok"}
             : computedPaymentStatus === "PAGATO_PARZIALMENTE"
-                ? {icon: "🟡", label: "Pagato parzialmente", className: "text-warning"}
-                : {icon: "⚪", label: "Non pagato", className: "text-critical"};
+                ? {icon: "🟡", label: tr('partiallyPaid'), className: "text-warning"}
+                : {icon: "⚪", label: tr('unpaid'), className: "text-critical"};
     const selectedCategory = isVatSettlement
         ? vatSettlementCategory
         : categories.find(category => String(category.id) === categoryId);
     const selectedEmployee = employees.find(employee => String(employee.id) === employeeId);
     const currentSupplierName = isPayroll
-        ? selectedEmployee ? `${selectedEmployee.lastName} ${selectedEmployee.firstName}` : "Non indicato"
+        ? selectedEmployee ? `${selectedEmployee.lastName} ${selectedEmployee.firstName}` : tr('notSpecified')
         : isVatSettlement
-            ? vatSettlementSupplier?.businessName ?? "Non configurato"
-            : supplierDisplayName || "Non indicato";
+            ? vatSettlementSupplier?.businessName ?? tr('notConfigured')
+            : supplierDisplayName || tr('notSpecified');
     const canAddPayment =
         payments.length === 0 || isPaymentComplete(payments[payments.length - 1]);
 
     const invoiceStatuses = useMemo(
         () => {
             const base = [
-                ["IN_ATTESA", "⏳ In attesa"],
-                ["PARZIALE", "◐ Fatturato parzialmente"],
+                ["IN_ATTESA", tr('pending2')],
+                ["PARZIALE", tr('partiallyInvoiced2')],
                 ["RICEVUTA", "✅ Emessa"],
                 ["CONTESTAZIONE", "⚠️ Contestazione"],
             ];
-            return [["NON_PREVISTA", "Non prevista"], ...base];
+            return [["NON_PREVISTA", tr('notRequired')], ...base];
         },
         [],
     );
@@ -761,7 +764,7 @@ export default function ExpenseForm({
 
     function validateMobileStep() {
         if (mobileStep === 2 && (!Number.isFinite(amountValue) || amountValue <= 0)) {
-            amountRef.current?.setCustomValidity("Inserisci un importo maggiore di zero.");
+            amountRef.current?.setCustomValidity(tr('enterAnAmountGreaterThanZero'));
             amountRef.current?.reportValidity();
             amountRef.current?.focus();
             return false;
@@ -884,14 +887,14 @@ export default function ExpenseForm({
     async function removePaymentRow(index: number) {
         if (isSubmitting) return;
         const payment = payments[index];
-        if (payment?.id && !window.confirm("Eliminare questo pagamento?")) return;
+        if (payment?.id && !window.confirm(tr('deleteThisPayment'))) return;
         if (payment?.id && onDeletePayment) {
             setSubmitError("");
             setIsSubmitting(true);
             try {
                 await onDeletePayment(payment.id);
             } catch (error) {
-                setSubmitError(error instanceof Error ? error.message : "Errore durante l’eliminazione del pagamento. Riprova.");
+                setSubmitError(error instanceof Error ? error.message : tr('errorDeletingPaymentTryAgain'));
                 setIsSubmitting(false);
             }
             return;
@@ -939,7 +942,7 @@ export default function ExpenseForm({
         }
         if (accountingOnly && !/^\d{4}-(0[1-9]|1[0-2])$/.test(billingPeriod)) {
             event.preventDefault();
-            setSubmitError("Seleziona un periodo contabile valido.");
+            setSubmitError(tr('selectAValidAccountingPeriod'));
             return;
         }
         const mobile = window.matchMedia("(max-width: 900px)").matches;
@@ -957,12 +960,12 @@ export default function ExpenseForm({
         }
         if (!accountingOnly && !preserveLinkedRecords && payments.some(payment => Number(payment.amount || 0) > 0 && !payment.paymentDate)) {
             event.preventDefault();
-            setSubmitError('Inserisci la data di ogni pagamento.');
+            setSubmitError(tr('enterADateForEachPayment'));
             return;
         }
         if (isPayroll && paidAmountValue > amountValue + 0.005) {
             event.preventDefault();
-            setSubmitError(`I pagamenti registrati (${formatEuro(paidAmountValue)}) superano il totale da corrispondere (${formatEuro(amountValue)}, netto più compensi extra). Controlla gli importi prima di salvare.`);
+            setSubmitError(tr('recordedPaymentsExceedTheTotalDueNet', {v0: formatEuro(paidAmountValue), v1: formatEuro(amountValue)}));
             return;
         }
         const submitData = mobile && mobileStep === 6 && mobileConversion ? mobileConversion.onSave : onSubmitData;
@@ -986,10 +989,11 @@ export default function ExpenseForm({
                 },
             });
             if (!response.ok) {
-                let message = "Impossibile salvare la spesa.";
+                let message = tr('unableToSaveExpense');
                 try {
                     const payload = await response.json();
-                    message = payload?.error || message;
+                    message = payload?.code === 'supplier_not_found' ? tr('supplierNotFoundUseNewInThe')
+                        : payload?.code === 'invalid_attachment' ? tr('invalidAttachmentUsePdfJpgPngWebp') : payload?.error || message;
                 } catch {
                     // Non-JSON responses keep the generic message.
                 }
@@ -998,7 +1002,7 @@ export default function ExpenseForm({
             reportUploadedFiles(selectedAttachments);
             onSaved();
         } catch (error) {
-            setSubmitError(error instanceof Error ? error.message : "Impossibile salvare la spesa.");
+            setSubmitError(error instanceof Error ? error.message : tr('unableToSaveExpense'));
         } finally {
             setIsSubmitting(false);
         }
@@ -1022,8 +1026,8 @@ export default function ExpenseForm({
 
     const mobileVatButtons = !isNoVatExpense &&
         <div className={previewFiscalControls ? "btn-group" : "app-vat-rate-buttons vat-buttons-mobile"} role="group"
-             aria-label="Aliquota IVA">
-            {!previewFiscalControls && <label>Aliquota IVA</label>}
+             aria-label={tr('vatRate')}>
+            {!previewFiscalControls && <label>{tr('vatRate')}</label>}
             {["0", "4", "10", "22"].map(rate => <button type="button" key={rate}
                                                         className={previewFiscalControls ? `btn btn-lg ${vatRate === rate ? "btn-primary" : "btn-default"}` : vatRate === rate ? "is-selected" : ""}
                                                         disabled={!isDeclared}
@@ -1058,16 +1062,16 @@ export default function ExpenseForm({
             <div className="app-form-wizard-header full">
                 <div className="app-form-wizard-heading">
                     <span>{mobileStep === 7
-                        ? `Passaggio ${isNoVatExpense ? 5 + mobileStepOffset : 6 + mobileStepOffset}bis`
-                        : `Passaggio ${(isNoVatExpense && mobileStep === 6 ? 5 : mobileStep) + mobileStepOffset} di ${(isNoVatExpense ? 5 : 6) + mobileStepOffset}`}</span>
+                        ? tr('stepB', {v0: isNoVatExpense ? 5 + mobileStepOffset : 6 + mobileStepOffset})
+                        : tr('stepOf', {v0: (isNoVatExpense && mobileStep === 6 ? 5 : mobileStep) + mobileStepOffset, v1: (isNoVatExpense ? 5 : 6) + mobileStepOffset})}</span>
                     <strong>
-                        <span>{["Date", "Importo", "Dettagli", "Pagamenti", "Contabilità", "Riepilogo", "Allegati"][mobileStep - 1]}</span>
+                        <span>{[tr('dates'), tr('amount'), tr('details'), tr('payments'), tr('accounting'), tr('summary2'), tr('attachments')][mobileStep - 1]}</span>
                     </strong>
                 </div>
                 <InfoHint compactOnly
-                          title="Informazioni sul passaggio">{["Date della spesa e periodo di riferimento.", "Importo, IVA e fiscalità. Per gli stipendi, l’importo comprende netto cedolino e compensi extra.", "Fornitore, dipendente o ente, descrizione e categoria della spesa.", "Stato, residuo e movimenti di pagamento.", "Fatturazione e periodo fiscale.", "Controlla i dati prima di salvare.", "Allega fatture, documenti o ricevute in PDF, immagini, XML o P7M."][mobileStep - 1]}</InfoHint>
+                          title={tr('stepInformation')}>{[tr('expenseDatesAndReferencePeriod'), tr('amountVatAndTaxTreatmentForSalaries'), tr('supplierEmployeeOrAuthorityDescriptionAndExpense'), tr('statusBalanceAndPaymentTransactions'), tr('invoicingAndTaxPeriod'), tr('reviewTheDetailsBeforeSaving'), tr('attachInvoicesDocumentsOrReceiptsAsPdfs')][mobileStep - 1]}</InfoHint>
                 <div className="app-form-wizard-progress"
-                     aria-label={mobileStep === 7 ? `Allegati` : `Passaggio ${(isNoVatExpense && mobileStep === 6 ? 5 : mobileStep) + mobileStepOffset} di ${(isNoVatExpense ? 5 : 6) + mobileStepOffset}`}>
+                     aria-label={mobileStep === 7 ? tr('attachments') : tr('stepOf', {v0: (isNoVatExpense && mobileStep === 6 ? 5 : mobileStep) + mobileStepOffset, v1: (isNoVatExpense ? 5 : 6) + mobileStepOffset})}>
                     <span
                         style={{width: `${isNoVatExpense ? Math.min((mobileStep === 6 ? 5 : mobileStep) + mobileStepOffset, 5 + mobileStepOffset) / (5 + mobileStepOffset) * 100 : Math.min(mobileStep + mobileStepOffset, 6 + mobileStepOffset) / (6 + mobileStepOffset) * 100}%`}}/>
                 </div>
@@ -1104,15 +1108,14 @@ export default function ExpenseForm({
                 className="form-section full app-form-wizard-split-section expense-wizard-document-section expense-wizard-dates-section"
                 open>
                 <summary>
-                    <span className="info-label-row"><span>Tipo e date</span><InfoHint compactOnly title="Tipo e date">Tipologia della spesa e date principali</InfoHint></span><small
-                    className="info-hint-desktop-text">Tipologia della spesa e date principali</small>
+                    <span className="info-label-row"><span>{tr('typeAndDates')}</span><InfoHint compactOnly title={tr('typeAndDates')}>{tr('expenseTypeAndKeyDates')}</InfoHint></span><small
+                    className="info-hint-desktop-text">{tr('expenseTypeAndKeyDates')}</small>
                 </summary>
                 <div className="form-section-grid">
 
                     {isVatSettlement && (!vatSettlementCategory || !vatSettlementSupplier) ?
                         <div className="inline-form-error full app-form-wizard-step app-form-wizard-step-1">
-                            Configura la categoria Saldo IVA nelle Impostazioni. Il fornitore di sistema deve essere
-                            inizializzato per il workspace.
+                            {tr('setUpTheVatSettlementCategoryIn')}
                         </div> : null}
 
                     {!isPayroll ? <DateField
@@ -1131,14 +1134,14 @@ export default function ExpenseForm({
                             }
                         }}
                         required
-                        hint={isVatSettlement ? "Determina il periodo nel quale la spesa viene conteggiata nell’Andamento complessivo." : undefined}
+                        hint={isVatSettlement ? tr('setsThePeriodInWhichTheExpense') : undefined}
                     /> : null}
                     {!isPayroll && !isVatSettlement && recurrenceControl ? <div className="full hidden-md-up app-form-wizard-step app-form-wizard-step-1">{recurrenceControl}</div> : null}
                     {isPayroll ? <>
                         {recurrenceControl ? <div className="full hidden-md-up app-form-wizard-step app-form-wizard-step-1">{recurrenceControl}</div> : null}
                         <DateField
                             className="app-form-wizard-step app-form-wizard-step-1"
-                            label="Periodo lavorato dal"
+                            label={tr('workPeriodFrom')}
                             name="payrollPeriodStart"
                             value={payrollPeriodStart}
                             max={payrollPeriodEnd || undefined}
@@ -1147,7 +1150,7 @@ export default function ExpenseForm({
                         />
                         <DateField
                             className="app-form-wizard-step app-form-wizard-step-1"
-                            label="Periodo lavorato al"
+                            label={tr('workPeriodTo')}
                             name="payrollPeriodEnd"
                             value={payrollPeriodEnd}
                             min={payrollPeriodStart || undefined}
@@ -1157,13 +1160,13 @@ export default function ExpenseForm({
                     </> : null}
                     <DateField
                         className="app-form-wizard-step app-form-wizard-step-1 expense-due-date-field"
-                        label="Data scadenza"
+                        label={tr('dueDate2')}
                         name="dueDate"
                         value={dueDate}
                         required={isVatSettlement || isPayroll}
                         onChange={setDueDate}
                     >
-                        <span className="app-due-date-shortcuts" aria-label="Selezione rapida data scadenza">
+                        <span className="app-due-date-shortcuts" aria-label={tr('quickDueDateSelection')}>
                             {[0, 7, 15, 30].map(days => {
                                 const value = addDaysToDateInput(isPayroll ? payrollPeriodEnd : isVatSettlement ? today : orderDate, days, today);
                                 return <button
@@ -1173,24 +1176,24 @@ export default function ExpenseForm({
                                     className={dueDate === value ? "is-selected" : ""}
                                     aria-pressed={dueDate === value}
                                     onClick={() => setDueDate(value)}
-                                >{days === 0 ? "Stesso g" : `+${days} gg`}</button>;
+                                >{days === 0 ? tr('sameDay') : tr('dayOffset', {days})}</button>;
                             })}
                         </span>
                     </DateField>
 
                     {isTaxContribution || isPayroll ? <MonthField
                         className="app-form-wizard-step app-form-wizard-step-1"
-                        label={isPayroll ? "Periodo contabile" : "Periodo di competenza"}
+                        label={isPayroll ? tr('accountingPeriod') : tr('accrualPeriod2')}
                         name="billingPeriod"
                         value={billingPeriod}
                         onChange={setBillingPeriod}
                         required
-                        hint={isVatSettlement ? "Determina il periodo nel quale la spesa viene conteggiata nell’Andamento complessivo." : undefined}
+                        hint={isVatSettlement ? tr('setsThePeriodInWhichTheExpense') : undefined}
                     /> : null}
 
                     {isVatSettlement ? <MonthField
                         className="app-form-wizard-step app-form-wizard-step-1"
-                        label="Periodo contabile"
+                        label={tr('accountingPeriod')}
                         name="billingPeriod"
                         value={billingPeriod}
                         onChange={setBillingPeriod}
@@ -1201,14 +1204,14 @@ export default function ExpenseForm({
 
             <details className="form-section full app-form-wizard-split-section app-form-wizard-details-section" open>
                 <summary>
-                    <span className="info-label-row"><span>Fornitore e dettagli</span><InfoHint compactOnly
-                                                                                                title="Fornitore e dettagli">Fornitore, descrizione e categoria della spesa</InfoHint></span><small
-                    className="info-hint-desktop-text">Fornitore, descrizione e categoria della spesa</small>
+                    <span className="info-label-row"><span>{tr('supplierAndDetails')}</span><InfoHint compactOnly
+                                                                                                title={tr('supplierAndDetails')}>{tr('supplierDescriptionAndExpenseCategory')}</InfoHint></span><small
+                    className="info-hint-desktop-text">{tr('supplierDescriptionAndExpenseCategory')}</small>
                 </summary>
                 <div className="form-section-grid">
                     {isVatSettlement ? <label className="app-form-wizard-step app-form-wizard-step-3">
-                        Esercente
-                        <input value={vatSettlementSupplier?.businessName ?? "Non configurato"} readOnly/>
+                        {tr('merchant')}
+                        <input value={vatSettlementSupplier?.businessName ?? tr('notConfigured')} readOnly/>
                         <input type="hidden" name="supplierId" value={vatSettlementSupplier?.id ?? ""}/>
                         <input type="hidden" name="merchant" value={vatSettlementSupplier?.businessName ?? ""}/>
                     </label> : isPayroll ? <EmployeeAutocomplete
@@ -1218,7 +1221,7 @@ export default function ExpenseForm({
                         onChange={setEmployeeId}
                     /> : isTaxContribution ? <SelectField
                         className="app-form-wizard-step app-form-wizard-step-3"
-                        label="Ente beneficiario"
+                        label={tr('beneficiaryAuthority')}
                         icon="🏛"
                         name="taxAuthorityId"
                         required
@@ -1231,10 +1234,10 @@ export default function ExpenseForm({
                         }}
                         options={[{
                             value: '',
-                            label: taxAuthorities.length ? 'Seleziona ente' : 'Caricamento enti…'
+                            label: taxAuthorities.length ? tr('selectAuthority') : tr('loadingAuthorities')
                         }, ...taxAuthorities.map(authority => ({value: authority.id, label: authority.name}))]}
                     /> : <SupplierAutocomplete
-                        label="Esercente"
+                        label={tr('merchant')}
                         suppliers={suppliers.filter(supplier => !supplier.systemRole)}
                         categories={categories}
                         initialSupplierId={initialExpense?.supplierId ?? null}
@@ -1256,12 +1259,12 @@ export default function ExpenseForm({
                         }}
                     />}
                     {isVatSettlement ? <label className="app-form-wizard-step app-form-wizard-step-3">
-                        Categoria
-                        <input value={vatSettlementCategory?.name ?? "Non configurata"} readOnly/>
+                        {tr('category')}
+                        <input value={vatSettlementCategory?.name ?? tr('notConfigured2')} readOnly/>
                         <input type="hidden" name="categoryId" value={vatSettlementCategory?.id ?? ""}/>
                     </label> : <SelectField
                         className="app-form-wizard-step app-form-wizard-step-3 expense-category-field"
-                        label="Categoria"
+                        label={tr('category')}
                         icon="◇"
                         name="categoryId"
                         required
@@ -1276,8 +1279,8 @@ export default function ExpenseForm({
                         ? <input type="hidden" name="description" value={payrollDescription}/>
                         : <DescriptionAutocomplete
                             endpoint="/api/expense-descriptions"
-                            label="Prodotto/servizio"
-                            placeholder="Descrizione libera della spesa"
+                            label={tr('productService')}
+                            placeholder={tr('expenseDescription')}
                             initialValue={initialExpense?.description ?? ""}
                             onValueChange={setDescription}
                             required
@@ -1288,9 +1291,9 @@ export default function ExpenseForm({
 
             <details className="form-section full app-form-wizard-split-section app-form-wizard-amount-section" open>
                 <summary>
-                    <span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly
-                                                                                         title="Importo e IVA">Imponibile fiscale, importo e aliquota IVA</InfoHint></span><small
-                    className="info-hint-desktop-text">Imponibile fiscale, importo e aliquota IVA</small>
+                    <span className="info-label-row"><span>{tr('amountAndVat')}</span><InfoHint compactOnly
+                                                                                         title={tr('amountAndVat')}>{tr('taxableAmountTotalAndVatRate')}</InfoHint></span><small
+                    className="info-hint-desktop-text">{tr('taxableAmountTotalAndVatRate')}</small>
                 </summary>
                 <div className="form-section-grid">
                     <div
@@ -1303,7 +1306,7 @@ export default function ExpenseForm({
                                 <div className="switch-toggle-field expense-fiscal-desktop-control">
                                     <div className="switch-toggle-field-label app-form-field-label">
                                         <span className="app-form-field-icon">⇆</span>
-                                        <span>Fiscale</span>
+                                        <span>{tr('taxRelated')}</span>
                                     </div>
                                     <label className="switch">
                                         <input
@@ -1314,7 +1317,7 @@ export default function ExpenseForm({
                                             onChange={(event) => updateDeclared(event.currentTarget.checked)}
                                         />
                                         <span className="slider"/>
-                                        <span className="text-muted">{isDeclared ? 'Fiscale' : 'Non fiscale'}</span>
+                                        <span className="text-muted">{isDeclared ? tr('taxRelated') : tr('nonTax2')}</span>
                                     </label>
                                 </div> : null}
                             {!isNoVatExpense && !previewFiscalControls ?
@@ -1322,7 +1325,7 @@ export default function ExpenseForm({
                                     className="app-form-wizard-mobile-switch switch-toggle-field expense-fiscal-mobile-control">
                                     <div className="app-form-field-label">
                                         <span className="app-form-field-icon" aria-hidden="true">⇆</span>
-                                        <span>Fiscale</span>
+                                        <span>{tr('taxRelated')}</span>
                                     </div>
                                     <span className="switch">
                                     <input
@@ -1340,7 +1343,7 @@ export default function ExpenseForm({
                                 <label className="expense-wizard-amount-field">
                                     <div className="app-form-field-label switch-toggle-field-label">
                                         <span className="app-form-field-icon">€</span>
-                                        <span>{isVatSettlement ? "Importo IVA" : isTaxContribution ? "Importo versamento" : isPayroll ? "Importo netto cedolino" : "Costo IVA inclusa"}</span>
+                                        <span>{isVatSettlement ? tr('vatAmount') : isTaxContribution ? tr('paymentAmount') : isPayroll ? tr('netPayOnPayslip') : tr('costIncludingVat')}</span>
                                     </div>
                                     <div className="amount-input-row">
                                         <MoneyInput
@@ -1352,7 +1355,7 @@ export default function ExpenseForm({
                                             suppressSoftKeyboard={!isPayroll}
                                         />
                                         {!isNoVatExpense ? <div className="expense-amount-vat-excluded amount-input-net" aria-live="polite">
-                                            <div className="text-muted net-label hidden-sm-down">Netto:</div>
+                                            <div className="text-muted net-label hidden-sm-down">{tr('net')}</div>
                                             <strong>{formatEuro(netAmount)}</strong>
                                         </div> : null}
                                     </div>
@@ -1373,7 +1376,7 @@ export default function ExpenseForm({
                                         focusAmount();
                                     }}/>}
                                 {!isNoVatExpense && !previewFiscalControls ?
-                                    <div className="app-vat-rate-buttons vat-buttons-desktop" aria-label="Aliquota IVA">
+                                    <div className="app-vat-rate-buttons vat-buttons-desktop" aria-label={tr('vatRate')}>
                                         {["0", "4", "10", "22"].map(rate => <button
                                             type="button"
                                             key={rate}
@@ -1392,21 +1395,20 @@ export default function ExpenseForm({
                         {(isPayroll || isTaxContribution) &&
                             <ExpenseProfitControl checked={affectsFiscalProfit} onChange={setAffectsFiscalProfit}/>}
                         {isPayroll ? <div className="form-section-grid full payroll-money-fields">
-                            <FormField label="Compensi extra" icon="+"><MoneyInput name="payrollExtraCompensation"
+                            <FormField label={tr('extraPay')} icon="+"><MoneyInput name="payrollExtraCompensation"
                                                                                    value={payrollExtraCompensation}
                                                                                    onValueChange={setPayrollExtraCompensation}/></FormField>
-                            <FormField label="Lordo cedolino" icon="€"><MoneyInput name="payrollGrossAmount"
+                            <FormField label={tr('grossPay')} icon="€"><MoneyInput name="payrollGrossAmount"
                                                                                    value={payrollGrossAmount}
                                                                                    onValueChange={setPayrollGrossAmount}/></FormField>
-                            <FormField label="Costo complessivo aziendale" icon="€"><MoneyInput
+                            <FormField label={tr('totalEmployerCost')} icon="€"><MoneyInput
                                 name="payrollEmployerCost" value={payrollEmployerCost}
                                 onValueChange={setPayrollEmployerCost}/></FormField>
                             <div className="field-note">
-                                <span className="info-label-row"><span>Totale da corrispondere</span><InfoHint
-                                    compactOnly title="Importo dello stipendio">Netto cedolino più compensi extra. Lordo e costo aziendale sono informativi.</InfoHint></span>
+                                <span className="info-label-row"><span>{tr('totalPayable')}</span><InfoHint
+                                    compactOnly title={tr('salaryAmount')}>{tr('netPayPlusExtraPayGrossPay')}</InfoHint></span>
                                 <strong>{formatEuro(amountValue)}</strong>
-                                <small className="info-hint-desktop-text">Netto cedolino più compensi extra. Lordo e
-                                    costo aziendale sono informativi.</small>
+                                <small className="info-hint-desktop-text">{tr('netPayPlusExtraPayGrossPay')}</small>
                             </div>
                         </div> : null}
 
@@ -1414,11 +1416,11 @@ export default function ExpenseForm({
 
                         {!isNoVatExpense ?
                             <input type="hidden" name="vatRate" value={isDeclared ? vatRate : "0"}/> : null}
-                        {!isPayroll ? <div className="app-amount-keypad full" aria-label="Tastiera numerica">
+                        {!isPayroll ? <div className="app-amount-keypad full" aria-label={tr('numberPad')}>
                             {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"].map(key => <button
                                 type="button"
                                 key={key}
-                                aria-label={key === "backspace" ? "Cancella ultima cifra" : key}
+                                aria-label={key === "backspace" ? tr('deleteLastDigit') : key}
                                 onMouseDown={event => event.preventDefault()}
                                 onClick={() => appendAmountKey(key)}
                             >{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
@@ -1443,9 +1445,9 @@ export default function ExpenseForm({
                 <details className="form-section full app-form-wizard-split-section app-form-wizard-fiscal-section"
                          open>
                     <summary>
-                        <span className="info-label-row"><span>Contabilità</span><InfoHint compactOnly
-                                                                                           title="Contabilità">Fattura e periodo contabile</InfoHint></span><small
-                        className="info-hint-desktop-text">Fattura e periodo contabile</small>
+                        <span className="info-label-row"><span>{tr('accounting')}</span><InfoHint compactOnly
+                                                                                           title={tr('accounting')}>{tr('invoiceAndAccountingPeriod')}</InfoHint></span><small
+                        className="info-hint-desktop-text">{tr('invoiceAndAccountingPeriod')}</small>
                     </summary>
                     <ExpenseAccountingFields
                         isFiscal={isDeclared}
@@ -1476,8 +1478,8 @@ export default function ExpenseForm({
             <details className="form-section full expense-payments-section app-form-wizard-step app-form-wizard-step-4"
                      open>
                 <summary>
-                    <span className="info-label-row"><span>Pagamenti</span><InfoHint compactOnly title="Pagamenti">Stato, residuo e movimenti registrati</InfoHint></span><small
-                    className="info-hint-desktop-text">Stato, residuo e movimenti registrati</small>
+                    <span className="info-label-row"><span>{tr('payments')}</span><InfoHint compactOnly title={tr('payments')}>{tr('statusBalanceAndRecordedTransactions')}</InfoHint></span><small
+                    className="info-hint-desktop-text">{tr('statusBalanceAndRecordedTransactions')}</small>
                 </summary>
                 <LinkedRecordFields locked={preserveLinkedRecords}>
 
@@ -1496,22 +1498,21 @@ export default function ExpenseForm({
                     {/*    </div>*/}
                     {/*</div>*/}
 
-
                     <div className="section-title">
                         {/*<h3>Pagamenti</h3>*/}
-                        <p>Puoi registrare uno o più pagamenti per la stessa spesa.</p>
+                        <p>{tr('youCanRecordMultiplePaymentsForThe')}</p>
                     </div>
                     <section className="payments-box full">
                         <div className="section-title">
 
                             <div className="form-summary full">
                                 <div>
-                                    <span className="muted">Residuo</span>
+                                    <span className="muted">{tr('remaining')}</span>
                                     <strong
                                         className={residual > 0 ? "text-critical" : "text-ok"}>{formatEuro(residual)}</strong>
                                 </div>
                                 <div>
-                                    <span className="muted">Stato</span>
+                                    <span className="muted">{tr('status')}</span>
                                     <strong
                                         className={computedPaymentStatusInfo.className}>{computedPaymentStatusInfo.label}</strong>
                                 </div>
@@ -1521,7 +1522,7 @@ export default function ExpenseForm({
                                     onClick={addPaymentRow}
                                     disabled={!canAddPayment}
                                 >
-                                    <span className="btn-icon" aria-hidden="true">€</span> Aggiungi pagamento
+                                    <span className="btn-icon" aria-hidden="true">€</span> {tr('addPayment')}
                                 </button>
                             </div>
                         </div>
@@ -1536,22 +1537,22 @@ export default function ExpenseForm({
                                     <div className="payment-row payment-summary-row" key={payment.key}>
                                         {renderPaymentHiddenInputs(payment)}
                                         <div className="payment-summary-primary">
-                                            <span className="payment-summary-kicker">Pagamento effettuato</span>
+                                            <span className="payment-summary-kicker">{tr('paymentMade')}</span>
                                             <strong
                                                 className="payment-summary-amount">{formatEuro(Number(payment.amount || 0))}</strong>
                                         </div>
                                         <div className="payment-summary-date">
-                                            <span>{isPayroll ? "Data accredito" : "Data pagamento"}</span>
-                                            <strong>{payment.paymentDate ? formatDateInputLabel(payment.paymentDate) : "Data non impostata"}</strong>
+                                            <span>{isPayroll ? tr('dateReceived2') : tr('paymentDate')}</span>
+                                            <strong>{payment.paymentDate ? formatDateInputLabel(payment.paymentDate) : tr('dateNotSet')}</strong>
                                         </div>
                                         <div className="payment-summary-meta">
                                             <div>
-                                                <span>Metodo</span>
-                                                <strong>{paymentMethod?.icon ?? "•"} {paymentMethod?.name ?? "Non impostato"}</strong>
+                                                <span>{tr('method')}</span>
+                                                <strong>{paymentMethod?.icon ?? "•"} {paymentMethod?.name ?? tr('notSet2')}</strong>
                                             </div>
                                             <div>
-                                                <span>Banca</span>
-                                                <strong>{paymentBank?.icon ?? "•"} {paymentBank?.name ?? "Non impostata"}</strong>
+                                                <span>{tr('bank')}</span>
+                                                <strong>{paymentBank?.icon ?? "•"} {paymentBank?.name ?? tr('notSet')}</strong>
                                             </div>
                                         </div>
                                         <div className="payment-row-actions">
@@ -1560,7 +1561,7 @@ export default function ExpenseForm({
                                                 className="btn btn-lg btn-default"
                                                 onClick={() => setOpenPaymentKey(payment.key)}
                                             >
-                                                <span className="btn-icon">✎</span> Modifica
+                                                <span className="btn-icon">✎</span> {tr('edit')}
                                             </button>
                                             <button
                                                 type="button"
@@ -1568,7 +1569,7 @@ export default function ExpenseForm({
                                                 onClick={() => removePaymentRow(index)}
                                                 disabled={isSubmitting}
                                             >
-                                                <span className="btn-icon">🗑️</span> Elimina
+                                                <span className="btn-icon">🗑️</span> {tr('delete')}
                                             </button>
                                         </div>
                                     </div>
@@ -1584,7 +1585,7 @@ export default function ExpenseForm({
                                     <input type="hidden" name="paymentId[]" value={payment.id ?? ""}/>
                                     <DateField
                                         className="payment-date-field"
-                                        label={isPayroll ? "Data accredito" : "Data pagamento"}
+                                        label={isPayroll ? tr('dateReceived2') : tr('paymentDate')}
                                         name="paymentDate[]"
                                         value={payment.paymentDate}
                                         onChange={(value) => updatePayment(index, {paymentDate: value})}
@@ -1592,7 +1593,7 @@ export default function ExpenseForm({
                                     <label className="payment-amount-field">
                                         <div className="switch-toggle-field-label app-form-field-label">
                                             <span className="app-form-field-icon">€</span>
-                                            <span>Importo pagamento</span>
+                                            <span>{tr('paymentAmount2')}</span>
                                         </div>
 
                                         <MoneyInput
@@ -1606,7 +1607,7 @@ export default function ExpenseForm({
                                         />
                                         <input type="hidden" name="paymentAmount[]" value={payment.amount}/>
                                         <span className="payment-amount-shortcuts"
-                                              aria-label="Impostazione rapida importo pagamento">
+                                              aria-label={tr('quickPaymentAmount')}>
                                             {[25, 50, 75, 100].map(percentage => {
                                                 const suggestedAmount = paymentAvailableAmount(index) * percentage / 100;
                                                 const selected = suggestedAmount > 0
@@ -1624,14 +1625,14 @@ export default function ExpenseForm({
                                         </span>
                                     </label>
                                     <div className="payment-select-field">
-                                        <span className="payment-select-label"><i aria-hidden="true">▣</i> Canale pagamento</span>
+                                        <span className="payment-select-label"><i aria-hidden="true">▣</i> {tr('paymentChannel')}</span>
                                         <div className="payment-select-control">
                                             <select
                                                 name="paymentMethodId[]"
                                                 value={payment.paymentMethodId}
                                                 onChange={(event) => updatePayment(index, {paymentMethodId: event.currentTarget.value})}
                                             >
-                                                <option value="">Seleziona metodo</option>
+                                                <option value="">{tr('selectMethod')}</option>
                                                 {availablePaymentMethods.map(method =>
                                                     <option key={method.id}
                                                             value={method.id}>{method.icon ?? "  •  "} {method.name}</option>)}
@@ -1640,7 +1641,7 @@ export default function ExpenseForm({
                                         </div>
                                     </div>
                                     <div className="payment-select-field">
-                                        <span className="payment-select-label"><i aria-hidden="true">▥</i> Banca pagamento</span>
+                                        <span className="payment-select-label"><i aria-hidden="true">▥</i> {tr('paymentBank')}</span>
                                         {cashBankLocked ?
                                             <input type="hidden" name="paymentBankId[]"
                                                    value={cashBankIdValue}/> : null}
@@ -1669,7 +1670,7 @@ export default function ExpenseForm({
                                             disabled={isSubmitting}
                                         >
                                             <span
-                                                className="btn-icon">🗑️</span> {onDeletePayment && payment.id ? "Elimina" : "Rimuovi"}
+                                                className="btn-icon">🗑️</span> {onDeletePayment && payment.id ? tr('delete') : tr('remove')}
                                         </button>
                                         <button
                                             type="button"
@@ -1694,7 +1695,7 @@ export default function ExpenseForm({
                         {!canAddPayment && (
                             <div className="flex">
                                 <p className="inline-warning">
-                                    Per aggiungere un altro pagamento, completa prima l’ultima riga.
+                                    {tr('completeTheLastRowBeforeAddingAnother')}
                                 </p>
                             </div>
                         )}
@@ -1703,47 +1704,47 @@ export default function ExpenseForm({
             </details>
 
             <section className="expense-review-step record-review-step full app-form-wizard-step app-form-wizard-step-6"
-                     aria-label="Riepilogo spesa">
+                     aria-label={tr('expenseSummary2')}>
                 <div className="record-review-heading">
                     <div>
-                        <span className="record-review-kicker">{mobileConversion ? "Conversione in" : "Controlla prima di salvare"}</span>
-                        <h3>{mobileConversion?.target ?? "Riepilogo della spesa"}</h3>
+                        <span className="record-review-kicker">{mobileConversion ? tr('convertTo') : tr('reviewBeforeSaving')}</span>
+                        <h3>{mobileConversion?.target ?? tr('expenseSummary3')}</h3>
                     </div>
                     <strong>{formatEuro(amountValue)}</strong>
                 </div>
                 {isPayroll ? <div className="record-review-grid payroll-review-grid">
                     <div className="record-review-item">
-                        <i aria-hidden="true">◷</i><span>Scadenza<strong>{dueDate ? formatDateInputLabel(dueDate) : "Non indicata"}</strong></span>
+                        <i aria-hidden="true">◷</i><span>{tr('dueDate')}<strong>{dueDate ? formatDateInputLabel(dueDate) : tr('notSpecified2')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">♙</i><span>Dipendente<strong>{currentSupplierName}</strong></span>
+                        <i aria-hidden="true">♙</i><span>{tr('employee')}<strong>{currentSupplierName}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">▦</i><span>Periodo lavorato<strong>{payrollPeriodStart && payrollPeriodEnd ? `${formatDateInputLabel(payrollPeriodStart)} – ${formatDateInputLabel(payrollPeriodEnd)}` : "Non indicato"}</strong></span>
+                        <i aria-hidden="true">▦</i><span>{tr('workPeriod')}<strong>{payrollPeriodStart && payrollPeriodEnd ? `${formatDateInputLabel(payrollPeriodStart)} – ${formatDateInputLabel(payrollPeriodEnd)}` : tr('notSpecified')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">▦</i><span>Periodo contabile<strong>{billingPeriod || "Non indicato"}</strong></span>
+                        <i aria-hidden="true">▦</i><span>{tr('accountingPeriod')}<strong>{billingPeriod || tr('notSpecified')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">€</i><span>Netto cedolino<strong>{formatEuro(Number(normalizedPayrollNetAmount || 0))}</strong></span>
+                        <i aria-hidden="true">€</i><span>{tr('netPay')}<strong>{formatEuro(Number(normalizedPayrollNetAmount || 0))}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">＋</i><span>Compensi extra<strong>{formatEuro(Number(normalizedPayrollExtraCompensation || 0))}</strong></span>
+                        <i aria-hidden="true">＋</i><span>{tr('extraPay')}<strong>{formatEuro(Number(normalizedPayrollExtraCompensation || 0))}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">€</i><span>Lordo cedolino<strong>{payrollGrossAmount ? formatEuro(Number(payrollGrossAmount.replace(",", "."))) : "Non indicato"}</strong></span>
+                        <i aria-hidden="true">€</i><span>{tr('grossPay')}<strong>{payrollGrossAmount ? formatEuro(Number(payrollGrossAmount.replace(",", "."))) : tr('notSpecified')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">€</i><span>Costo aziendale<strong>{payrollEmployerCost ? formatEuro(Number(payrollEmployerCost.replace(",", "."))) : "Non indicato"}</strong></span>
+                        <i aria-hidden="true">€</i><span>{tr('employerCost')}<strong>{payrollEmployerCost ? formatEuro(Number(payrollEmployerCost.replace(",", "."))) : tr('notSpecified')}</strong></span>
                     </div>
                     <div className="record-review-item wide">
-                        <i aria-hidden="true">≡</i><span>Descrizione<strong>{effectiveDescription || "Non indicata"}</strong></span>
+                        <i aria-hidden="true">≡</i><span>{tr('description')}<strong>{effectiveDescription || tr('notSpecified2')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">€</i><span>Pagamenti<strong>{payments.length ? `${payments.length} · ${formatEuro(paidAmountValue)}` : "Nessun pagamento"}</strong></span>
+                        <i aria-hidden="true">€</i><span>{tr('payments')}<strong>{payments.length ? `${payments.length} · ${formatEuro(paidAmountValue)}` : tr('noPayments')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">=</i><span>Residuo<strong
+                        <i aria-hidden="true">=</i><span>{tr('remaining')}<strong
                         className={residual > 0 ? "text-critical" : "text-ok"}>{formatEuro(residual)}</strong></span>
                     </div>
                 </div> : <div className="record-review-grid">
@@ -1751,57 +1752,57 @@ export default function ExpenseForm({
                         <i aria-hidden="true">◷</i><span>{orderDateLabel}<strong>{formatDateInputLabel(orderDate)}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">◷</i><span>Scadenza<strong>{dueDate ? formatDateInputLabel(dueDate) : "Non indicata"}</strong></span>
+                        <i aria-hidden="true">◷</i><span>{tr('dueDate')}<strong>{dueDate ? formatDateInputLabel(dueDate) : tr('notSpecified2')}</strong></span>
                     </div>
                     <div className="record-review-item wide">
-                        <i aria-hidden="true">◎</i><span>Fornitore<strong>{currentSupplierName}</strong></span></div>
+                        <i aria-hidden="true">◎</i><span>{tr('supplier')}<strong>{currentSupplierName}</strong></span></div>
                     <div className="record-review-item wide">
-                        <i aria-hidden="true">≡</i><span>Descrizione<strong>{effectiveDescription || "Non indicata"}</strong></span>
+                        <i aria-hidden="true">≡</i><span>{tr('description')}<strong>{effectiveDescription || tr('notSpecified2')}</strong></span>
                     </div>
                     <div className="record-review-item wide">
-                        <i aria-hidden="true">◇</i><span>Categoria<strong>{selectedCategory ? `${selectedCategory.icon ? `${categoryIcon(selectedCategory)} ` : ""}${selectedCategory.name}` : "Non indicata"}</strong></span>
+                        <i aria-hidden="true">◇</i><span>{tr('category')}<strong>{selectedCategory ? `${selectedCategory.icon ? `${categoryIcon(selectedCategory)} ` : ""}${selectedCategory.name}` : tr('notSpecified2')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">▦</i><span>Periodo contabile<strong>{billingPeriod || "Non indicato"}</strong></span>
+                        <i aria-hidden="true">▦</i><span>{tr('accountingPeriod')}<strong>{billingPeriod || tr('notSpecified')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isPayroll || isTaxContribution ? `${affectsFiscalProfit ? "Incide" : "Non incide"} · IVA non applicabile` : isDeclared ? `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
+                        <i aria-hidden="true">%</i><span>{tr('taxVat')}<strong>{isPayroll || isTaxContribution ? tr('vatNotApplicable', {v0: affectsFiscalProfit ? tr('included') : tr('excluded')}) : isDeclared ? tr('yes2', {v0: vatRate}) : tr('no0')}</strong></span>
                     </div>
                     <div className="record-review-item wide">
-                        <i aria-hidden="true">▤</i><span>Fattura<strong>{!isDeclared || invoiceStatus === "NON_PREVISTA" ? "Non prevista" : `${hasElectronicInvoice ? "Elettronica" : "PDF"} · ${currentInvoiceStatusLabel}`}</strong></span>
+                        <i aria-hidden="true">▤</i><span>{tr('invoice')}<strong>{!isDeclared || invoiceStatus === "NON_PREVISTA" ? tr('notRequired') : `${hasElectronicInvoice ? tr('electronic') : "PDF"} · ${currentInvoiceStatusLabel}`}</strong></span>
                     </div>
                     {invoiced !== null && <>
-                        <div className="record-review-item"><i aria-hidden="true">▤</i><span>Fatturato<strong>{formatEuro(invoiced)}</strong></span></div>
-                        <div className="record-review-item"><i aria-hidden="true">€</i><span>Da fatturare<strong>{formatEuro(remainingToInvoice(amountValue, invoiced))}</strong></span></div>
+                        <div className="record-review-item"><i aria-hidden="true">▤</i><span>{tr('invoiced')}<strong>{formatEuro(invoiced)}</strong></span></div>
+                        <div className="record-review-item"><i aria-hidden="true">€</i><span>{tr('toInvoice')}<strong>{formatEuro(remainingToInvoice(amountValue, invoiced))}</strong></span></div>
                     </>}
                     <div className="record-review-item">
-                        <i aria-hidden="true">€</i><span>Pagamenti<strong>{payments.length ? `${payments.length} · ${formatEuro(paidAmountValue)}` : "Nessun pagamento"}</strong></span>
+                        <i aria-hidden="true">€</i><span>{tr('payments')}<strong>{payments.length ? `${payments.length} · ${formatEuro(paidAmountValue)}` : tr('noPayments')}</strong></span>
                     </div>
                     <div className="record-review-item">
-                        <i aria-hidden="true">=</i><span>Residuo<strong
+                        <i aria-hidden="true">=</i><span>{tr('remaining')}<strong
                         className={residual > 0 ? "text-critical" : "text-ok"}>{formatEuro(residual)}</strong></span>
                     </div>
                 </div>}
                 {mobileConversion ? <div className="record-review-grid">
                     <div className="record-review-item wide">
                         <i aria-hidden="true">ⓘ</i>
-                        <span>Effetti della conversione<strong>
-                            I campi specifici del tipo precedente verranno rimossi. Pagamenti e allegati resteranno collegati.
-                            {mobileConversion.generated && " La ricorrenza e le prossime occorrenze resteranno invariate."}
+                        <span>{tr('conversionEffects')}<strong>
+                            {tr('fieldsSpecificToThePreviousTypeWill')}
+                            {mobileConversion.generated && tr('theRecurrenceAndFutureEntriesWillRemain')}
                         </strong></span>
                     </div>
                 </div> : <button className="btn btn-lg btn-default expense-review-attachments-button" type="button"
                         onClick={() => goToMobileStep(7)}>
                     <span className="btn-icon btn-icon-add">＋</span>
-                    <span><strong>Allegati</strong><small>{attachmentCount ? `${attachmentCount} allegati selezionati` : "Aggiungi allegati opzionali"}</small></span>
+                    <span><strong>{tr('attachments')}</strong><small>{attachmentCount ? tr('attachmentsSelected', {v0: attachmentCount}) : tr('addOptionalAttachments')}</small></span>
                     <span className="btn-icon" aria-hidden="true">→</span>
                 </button>}
                 <label className="card full expense-review-notes expense-review-notes-mobile">
-                    Note
+                    {tr('notes')}
                     <textarea
                         name="notes"
                         rows={3}
-                        placeholder="Note interne opzionali"
+                        placeholder={tr('optionalInternalNotes')}
                         value={notes}
                         onChange={event => setNotes(event.currentTarget.value)}
                     />
@@ -1812,8 +1813,8 @@ export default function ExpenseForm({
                      className="form-section full expense-attachments-section app-form-wizard-step app-form-wizard-step-7"
                      open={mobileStep === 7}>
                 <summary>
-                    <span className="info-label-row"><span>Allegati</span><InfoHint compactOnly title="Allegati">File, XML e P7M</InfoHint></span><small
-                    className="info-hint-desktop-text">File, XML e P7M</small>
+                    <span className="info-label-row"><span>{tr('attachments')}</span><InfoHint compactOnly title={tr('attachments')}>{tr('filesXmlAndP7m')}</InfoHint></span><small
+                    className="info-hint-desktop-text">{tr('filesXmlAndP7m')}</small>
                 </summary>
                 <LinkedRecordFields locked={preserveLinkedRecords}>
 
@@ -1831,10 +1832,10 @@ export default function ExpenseForm({
                             <input type="hidden" name="existingAttachmentTypes" value={currentType}/>
                             <div className="attachment-type-item-heading">
                                 <span
-                                    aria-hidden="true">📎</span><strong>{attachment.originalName}</strong><small>{attachment.sizeBytes ? `${Math.round(attachment.sizeBytes / 1024)} KB` : "Allegato salvato"}</small>
+                                    aria-hidden="true">📎</span><strong>{attachment.originalName}</strong><small>{attachment.sizeBytes ? `${Math.round(attachment.sizeBytes / 1024)} KB` : tr('savedAttachment')}</small>
                             </div>
                             <div className="btn-group attachment-type-selector" role="group"
-                                 aria-label={`Tipo di ${attachment.originalName}`}>
+                                 aria-label={tr('typeOf', {v0: attachment.originalName})}>
                                 {attachmentTypeOptions.map(option =>
                                     <button className={currentType === option.value ? "is-selected" : ""} type="button"
                                             key={option.value} onClick={() => setExistingAttachmentTypes(current => ({
@@ -1845,7 +1846,7 @@ export default function ExpenseForm({
                             </div>
                             <button className="btn btn-lg btn-danger attachment-remove-button" type="button"
                                     onClick={() => removeExistingAttachment(attachment.id)}><span
-                                className="btn-icon">🗑</span> Elimina
+                                className="btn-icon">🗑</span> {tr('delete')}
                             </button>
                         </div>;
                     })}
@@ -1859,7 +1860,7 @@ export default function ExpenseForm({
                                     aria-hidden="true">＋</span><strong>{file.name}</strong><small>{Math.max(1, Math.round(file.size / 1024))} KB</small>
                             </div>
                             <div className="btn-group attachment-type-selector" role="group"
-                                 aria-label={`Tipo di ${file.name}`}>
+                                 aria-label={tr('typeOf', {v0: file.name})}>
                                 {attachmentTypeOptions.map(option =>
                                     <button className={currentType === option.value ? "is-selected" : ""} type="button"
                                             key={option.value}
@@ -1869,7 +1870,7 @@ export default function ExpenseForm({
                             </div>
                             <button className="btn btn-lg btn-danger attachment-remove-button" type="button"
                                     onClick={() => removeSelectedAttachment(index)}><span
-                                className="btn-icon">🗑</span> Elimina
+                                className="btn-icon">🗑</span> {tr('delete')}
                             </button>
                         </div>;
                     })}
@@ -1878,11 +1879,11 @@ export default function ExpenseForm({
                         <p className="inline-warning full">{attachmentError}</p>
                     )}
                     <label className="card full expense-attachments-notes-desktop">
-                        Note
+                        {tr('notes')}
                         <textarea
                             name="notes"
                             rows={3}
-                            placeholder="Note interne opzionali"
+                            placeholder={tr('optionalInternalNotes')}
                             value={notes}
                             onChange={event => setNotes(event.currentTarget.value)}
                         />
@@ -1897,8 +1898,8 @@ export default function ExpenseForm({
                 onNext={nextMobileStep}
                 onCancel={onCancel}
                 cancelHref={cancelHref ?? "/expenses"}
-                backLabel={mobileStep === 7 ? "Riepilogo" : "Indietro"}
-                submitLabel={isPaymentOnlyMode ? "Salva pagamento" : mobileConversion ? "Salva" : submitLabel}
+                backLabel={mobileStep === 7 ? tr('summary2') : tr('back')}
+                submitLabel={isPaymentOnlyMode ? tr('savePayment') : mobileConversion ? tr('save') : submitLabel}
                 isSubmitting={isSubmitting || mobileConversion?.busy}
                 nextDisabled={(mobileStep === 2 && (!Number.isFinite(amountValue) || amountValue <= 0)) ||
                     (mobileStep === 5 && partialInvoice && invoiced === null)}
@@ -1909,15 +1910,15 @@ export default function ExpenseForm({
             <div className="actions-row full form-actions-row form-sticky-actions">
                 {submitError ? <p className="inline-warning full" role="alert">{submitError}</p> : null}
                 <button className="btn btn-lg btn-primary" type="submit" disabled={isSubmitting}>
-                    <span className="btn-icon">✓</span> {isSubmitting ? "Salvataggio..." : submitLabel}
+                    <span className="btn-icon">✓</span> {isSubmitting ? tr('saving2') : submitLabel}
                 </button>
                 {onCancel ? (
                     <button className="btn btn-lg btn-default" type="button" onClick={onCancel}><span
-                        className="btn-icon">×</span> Annulla</button>
+                        className="btn-icon">×</span> {tr('cancel')}</button>
                 ) : (
                     <Link data-page-transition="backward" className="btn btn-lg btn-default"
                           href={cancelHref ?? "/expenses"}><span
-                        className="btn-icon">×</span> Annulla</Link>
+                        className="btn-icon">×</span> {tr('cancel')}</Link>
                 )}
             </div>
         </form>

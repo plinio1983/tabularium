@@ -1,5 +1,7 @@
 'use client';
 
+import {reportCategoryName} from '@/i18n/report-category';
+import {useTranslations, useLocale} from 'next-intl';
 import ExpandableChart, {ChartTitle} from './ExpandableChart';
 import {useState} from 'react';
 import {useRecentChartScroll} from '@/lib/hooks/use-recent-chart-scroll';
@@ -7,7 +9,6 @@ import {ChannelFilterButton, useChannelFilter} from './ReportChannelFilter';
 import IncomeChannelFilterModal from './IncomeChannelFilterModal';
 import type {IncomeChannelTrendChannel} from '@/lib/income-channel-trend';
 
-const money = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
 const colors = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0f766e', '#db2777', '#64748b'];
 
 function compactChannelLabel(name: string) {
@@ -20,7 +21,11 @@ function compactChannelLabel(name: string) {
   return `${boundary >= 14 ? prefix.slice(0, boundary) : prefix}…`;
 }
 
-export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {}}: {data: IncomeChannelTrendChannel[]; kind: 'income' | 'expense'; labels?: Record<number, string>; colorMap?: Record<number, string>}) {
+export default function MonthlyReportBars({data: source, kind, labels = {}, colorMap = {}}: {data: IncomeChannelTrendChannel[]; kind: 'income' | 'expense'; labels?: Record<number, string>; colorMap?: Record<number, string>}) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
+  const money = new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+  const data = kind === 'expense' ? source.map(item => ({...item, name: reportCategoryName(item, t)})) : source;
   const filter = useChannelFilter(data);
   const [categories, setCategories] = useState<Set<number> | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -31,18 +36,18 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
   const total = visible.reduce((sum, item) => sum + item.total, 0);
   const max = Math.max(...visible.map(item => Math.abs(item.total)), 1);
 
-  return <ExpandableChart chart={expense ? 'monthlyExpense' : 'monthlyIncome'} className={`income-channel-trend-card ${expense ? 'expense-category-trend-card' : ''}`} aria-label={expense ? 'Spese per categoria' : 'Entrate per canale di vendita'}>
+  return <ExpandableChart chart={expense ? 'monthlyExpense' : 'monthlyIncome'} className={`income-channel-trend-card ${expense ? 'expense-category-trend-card' : ''}`} aria-label={expense ? t('expensesByCategoryTitle') : t('incomeBySalesChannel')}>
     <div className="income-channel-trend-heading">
-      <div><ChartTitle><h2>{expense ? 'Spese per categoria' : 'Entrate per canale di vendita'}</h2></ChartTitle>
-        <p className="muted">{expense ? 'Importo complessivo per categoria del mese, incluse le spese ancora da saldare.' : 'Entrate del mese per canale, comprese quelle ancora da accreditare.'}</p>
+      <div><ChartTitle><h2>{expense ? t('expensesByCategoryTitle') : t('incomeBySalesChannel')}</h2></ChartTitle>
+        <p className="muted">{expense ? t('monthlyTotalByCategoryIncludingUnpaid') : t('monthlyIncomeByChannelIncludingOutstanding')}</p>
       </div>
       {expense ? <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`} aria-haspopup="dialog" aria-expanded={filterOpen} onClick={() => setFilterOpen(true)}>
-        Filtra categorie
+        {t('filterCategories')}
       </button> : <ChannelFilterButton filter={filter}/>}
     </div>
     <div className="income-channel-trend-kpis">
-      <div><span>{selected === null ? 'Totale mese' : 'Totale selezionato'}</span><strong aria-live="polite">{money.format(total)}</strong></div>
-      <div><span>{expense ? 'Categorie incluse' : 'Canali inclusi'}</span><strong>{visible.length} di {data.length}</strong></div>
+      <div><span>{selected === null ? t('monthlyTotal') : t('selectedTotal')}</span><strong aria-live="polite">{money.format(total)}</strong></div>
+      <div><span>{expense ? t('includedCategories') : t('includedChannels')}</span><strong>{visible.length} {t('of')} {data.length}</strong></div>
     </div>
     {visible.length ? <div ref={scrollRef} className="income-channel-trend-scroll">
       <div className="income-channel-trend-plot monthly-report-category-plot" style={{gridTemplateColumns: `repeat(${visible.length}, minmax(90px, 1fr))`, minWidth: visible.length * 100}}>
@@ -55,10 +60,10 @@ export default function MonthlyReportBars({data, kind, labels = {}, colorMap = {
             const [firstWord, ...rest] = (labels[item.id] ?? compactChannelLabel(item.name)).split(' ');
             return <><span style={{whiteSpace: 'nowrap'}}>{item.icon ? `${item.icon}\u00a0` : ''}{firstWord}</span>{rest.length ? ` ${rest.join(' ')}` : ''}</>;
           })()}</span>
-          <small>{item.count} mov.</small>
+          <small>{item.count} {t('txns')}</small>
         </div>)}
       </div>
-    </div> : <p className="muted">{data.length ? 'Nessuna voce selezionata. Modifica i filtri per mostrare il grafico.' : 'Nessun movimento nel mese selezionato.'}</p>}
+    </div> : <p className="muted">{data.length ? t('nothingSelectedChangeTheFiltersTo') : t('noTransactionsInTheSelectedMonth')}</p>}
     {filterOpen ? <IncomeChannelFilterModal kind={kind} channels={data} selected={selected} onApply={setCategories} onClose={() => setFilterOpen(false)}/> : null}
   </ExpandableChart>;
 }

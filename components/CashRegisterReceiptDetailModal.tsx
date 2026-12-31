@@ -1,5 +1,7 @@
 'use client';
 
+import {useLocale, useTranslations} from 'next-intl';
+
 import {type ReceiptLine, receiptLineSummary} from '@/lib/cash-register-lines';
 
 import {useEffect, useId, useRef, useState} from 'react';
@@ -31,6 +33,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
     onClose: () => void;
     onEdit?: () => void;
 }) {
+    const tr = useTranslations('records');
     const [receipt, setReceipt] = useState<ReceiptDetail | null>(null);
     const [error, setError] = useState('');
     const [retry, setRetry] = useState(0);
@@ -38,6 +41,8 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
     const cardRef = useRef<HTMLDivElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const titleId = useId();
+    const locale = useLocale();
+    const t = useTranslations('common');
     const timeZone = useCompanyTimeZone();
 
     useEffect(() => {
@@ -58,12 +63,12 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
         fetch(`/api/cash-register/receipts/${receiptId}`, {cache: 'no-store', signal: controller.signal})
             .then(async response => {
                 if (!response.ok) throw new Error(response.status === 404
-                    ? 'Scontrino non trovato o non più disponibile.' : 'Impossibile caricare lo scontrino. Riprova.');
+                    ? tr('receiptNotFoundOrNoLongerAvailable') : tr('couldNotLoadTheReceiptTryAgain'));
                 const payload = await response.json();
                 if (!controller.signal.aborted) setReceipt(payload.receipt);
             })
             .catch(reason => {
-                if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'Impossibile caricare lo scontrino.');
+                if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : tr('couldNotLoadTheReceipt'));
             });
         return () => controller.abort();
     }, [receiptId, retry]);
@@ -72,9 +77,9 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
         setExporting(true);
         try {
             const href = new URL('/api/exports/receipts', window.location.origin).href;
-            await downloadExport({href, ids: [String(receiptId)]}, 'csv');
+            await downloadExport({href, ids: [String(receiptId)]}, 'csv', t);
         } catch (reason) {
-            window.alert(reason instanceof Error ? reason.message : 'Esportazione non completata. Riprova.');
+            window.alert(reason instanceof Error ? reason.message : t('exportFailed'));
         } finally {
             setExporting(false);
         }
@@ -107,43 +112,43 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
         <div className="modal-card cash-register-receipt-detail-card" ref={cardRef}>
             <header className="receipt-detail-header">
                 <span className="receipt-detail-symbol" aria-hidden="true"><ReceiptDetailIcon kind="receipt"/></span>
-                <div><p>Registratore di cassa</p><h2 id={titleId}>Scontrino <span>#{receiptId}</span></h2></div>
+                <div><p>{tr('cashRegister2')}</p><h2 id={titleId}>{tr('receipt4')} <span>#{receiptId}</span></h2></div>
                 <button ref={closeRef} className="btn btn-neutral btn-icon-only modal-close-button receipt-detail-close"
-                        type="button" aria-label="Chiudi dettaglio scontrino" onClick={onClose}><span
+                        type="button" aria-label={tr('closeReceiptDetails')} onClick={onClose}><span
                     className="btn-icon" aria-hidden="true">×</span></button>
             </header>
             <div className="receipt-detail-body" aria-busy={!receipt && !error}>
                 {!receipt && !error ? <div className="receipt-detail-loading" role="status">
                     <span className="receipt-detail-skeleton"/><span className="receipt-detail-skeleton"/>
-                    <p>Caricamento scontrino…</p>
+                    <p>{tr('loadingReceipt')}</p>
                 </div> : null}
                 {error ? <div className="receipt-detail-error" role="alert">
                     <span className="receipt-detail-error-icon" aria-hidden="true">!</span>
-                    <h3>Dettaglio non disponibile</h3><p>{error}</p>
+                    <h3>{tr('detailsUnavailable')}</h3><p>{error}</p>
                     <button className="btn btn-lg btn-default" type="button"
-                            onClick={() => setRetry(value => value + 1)}>Riprova
+                            onClick={() => setRetry(value => value + 1)}>{tr('tryAgain')}
                     </button>
                 </div> : null}
                 {receipt ? <>
-                    <section className="receipt-detail-total" aria-label="Importo e fiscalità">
+                    <section className="receipt-detail-total" aria-label={tr('amountAndTaxStatus')}>
                         <div className="receipt-detail-status-row">
                             <span
                                 className={`receipt-detail-status ${receipt.isFiscal ? 'is-fiscal' : 'is-non-fiscal'}`}>
                                 <span
-                                    aria-hidden="true">{receipt.isFiscal ? '✓' : '—'}</span> {receipt.mixed ? 'Fiscalità / IVA mista' : receipt.isFiscal ? 'Fiscale' : 'Non fiscale'}
+                                    aria-hidden="true">{receipt.isFiscal ? '✓' : '—'}</span> {receipt.mixed ? tr('mixedTaxStatusVat') : receipt.isFiscal ? tr('taxRelated') : tr('nonTax2')}
                             </span>
                             <span
-                                className="receipt-detail-tax">{receipt.mixed ? 'IVA per importo' : receipt.isFiscal ? `IVA ${receipt.vatRate}% inclusa` : 'IVA non applicabile'}</span>
+                                className="receipt-detail-tax">{receipt.mixed ? tr('vatPerItem') : receipt.isFiscal ? tr('includesVat', {v0: receipt.vatRate}) : tr('vatNotApplicable2')}</span>
                         </div>
-                        <p className="receipt-detail-amount-label">Totale incassato</p>
-                        <strong className="receipt-detail-amount">{euro(receipt.amount)}</strong>
+                        <p className="receipt-detail-amount-label">{tr('totalReceived')}</p>
+                        <strong className="receipt-detail-amount">{euro(receipt.amount, locale)}</strong>
                         <time className="receipt-detail-date" dateTime={receipt.creditDate}>
-                            {new Intl.DateTimeFormat('it-IT', {
+                            {new Intl.DateTimeFormat(locale, {
                                 dateStyle: 'long',
                                 timeZone
                             }).format(new Date(receipt.creditDate))}
                             <span aria-hidden="true">·</span>
-                            <span>ore {new Intl.DateTimeFormat('it-IT', {
+                            <span>{tr('at')} {new Intl.DateTimeFormat(locale, {
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 timeZone
@@ -152,59 +157,59 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                     </section>
                     {receipt.lines?.length ? <section className="receipt-detail-information receipt-detail-line-section" aria-labelledby={`${titleId}-lines`}>
                         <div className="receipt-detail-section-heading">
-                            <h3 id={`${titleId}-lines`}>Importi inseriti</h3>
-                            <span>{receipt.lines.length} {receipt.lines.length === 1 ? 'importo' : 'importi'}</span>
+                            <h3 id={`${titleId}-lines`}>{tr('itemsEntered')}</h3>
+                            <span>{receipt.lines.length} {tr('registerItems', {count: receipt.lines.length})}</span>
                         </div>
                         <ol className="receipt-detail-lines">{receipt.lines.map((line, index) => <li key={index}>
                             <div className="receipt-detail-line-text">
-                                <span className="receipt-detail-line-label">{line.description?.trim() || (line.isFiscal ? 'Importo fiscale' : 'Importo non fiscale')}</span>
-                                <span className="receipt-detail-line-tax">{line.isFiscal ? `IVA ${line.vatRate}% inclusa` : 'Non fiscale'}</span>
+                                <span className="receipt-detail-line-label">{line.description?.trim() || (line.isFiscal ? tr('fiscalAmount') : tr('nonFiscalAmount'))}</span>
+                                <span className="receipt-detail-line-tax">{line.isFiscal ? tr('includesVat', {v0: line.vatRate}) : tr('nonTax2')}</span>
                             </div>
-                            <strong className="receipt-detail-line-amount">{euro(line.amount)}</strong>
+                            <strong className="receipt-detail-line-amount">{euro(line.amount, locale)}</strong>
                         </li>)}</ol>
                         {receipt.isFiscal ? <dl className="receipt-detail-tax-summary">
-                            <div><dt>IVA inclusa nel totale</dt><dd>{euro(receiptLineSummary(receipt.lines).receiptVatAmount)}</dd></div>
+                            <div><dt>{tr('vatIncludedInTotal')}</dt><dd>{euro(receiptLineSummary(receipt.lines).receiptVatAmount, locale)}</dd></div>
                         </dl> : null}
                     </section> : null}
-                    <section className="receipt-detail-information" aria-label="Dati dello scontrino">
+                    <section className="receipt-detail-information" aria-label={tr('receiptDetails')}>
                         <div className="receipt-detail-description">
-                            <h3>Descrizione</h3>
-                            <p className={!receipt.description?.trim() ? 'is-empty' : undefined}>{receipt.description?.trim() || 'Nessuna descrizione inserita'}</p>
+                            <h3>{tr('description')}</h3>
+                            <p className={!receipt.description?.trim() ? 'is-empty' : undefined}>{receipt.description?.trim() || tr('noDescriptionEntered')}</p>
                         </div>
                         <dl className="receipt-detail-facts">
                             {([
-                                ['channel', 'Canale di vendita', receipt.salesChannel],
-                                ['payment', 'Metodo di pagamento', receipt.paymentMethod],
-                                ['bank', 'Conto di accredito', receipt.bank],
-                                ...(receipt.category?.trim() ? [['category', 'Categoria', receipt.category] as const] : [])
+                                ['channel', tr('salesChannel2'), receipt.salesChannel],
+                                ['payment', tr('paymentMethod4'), receipt.paymentMethod],
+                                ['bank', tr('receivingAccount'), receipt.bank],
+                                ...(receipt.category?.trim() ? [['category', tr('category'), receipt.category] as const] : [])
                             ] as const).map(([kind, label, value]) => <div className={`receipt-detail-fact is-${kind}`}
                                                                            key={kind}>
                                 <dt><span className="receipt-detail-fact-icon" aria-hidden="true"><ReceiptDetailIcon
                                     kind={kind}/></span>{label}</dt>
-                                <dd>{value?.trim() || 'Non specificato'}</dd>
+                                <dd>{value?.trim() || tr('unspecified')}</dd>
                             </div>)}
                         </dl>
                     </section>
                 </> : null}
             </div>
             {receipt?.canManage && receipt.id === receiptId && <footer className="receipt-detail-footer">
-                <DetailActionsBar primary={null} menuLabel="Azioni" secondary={<>
+                <DetailActionsBar primary={null} menuLabel={t('actions')} secondary={<>
                     <a className="btn btn-lg btn-option" href={`/incomes/cash-register?copyId=${receipt.id}&returnTo=${encodeURIComponent(returnTo)}`}>
-                        <span className="btn-icon">⧉</span> Copia
+                        <span className="btn-icon">⧉</span> {tr('copy')}
                     </a>
                     {receipt.canConvert && <button className="btn btn-lg btn-option" type="button" onClick={() => {
                         onClose();
                         document.dispatchEvent(new CustomEvent('record-conversion:open', {
                             detail: {kind: 'incomes', formId: 'cashRegisterReceiptBulkForm', id: receipt.id}
                         }));
-                    }}><span className="btn-icon">⇄</span> Converti tipo</button>}
+                    }}><span className="btn-icon">⇄</span> {tr('convertType')}</button>}
                     <button className="btn btn-lg btn-option" type="button" onClick={exportCsv} disabled={exporting}>
-                        <span className="btn-icon">⇩</span> Esporta CSV
+                        <span className="btn-icon">⇩</span> {tr('exportCsv')}
                     </button>
                     <DeleteActionButton action={`/api/cash-register/receipts/${receipt.id}`} method="DELETE"
-                        confirmMessage={`Eliminare lo scontrino #${receipt.id}? L’operazione non può essere annullata.`}
+                        confirmMessage={tr('deleteReceiptThisActionCannotBeUndone', {v0: receipt.id})}
                         className="btn btn-lg btn-option detail-actions-delete">
-                        <span className="btn-icon">🗑</span> Elimina
+                        <span className="btn-icon">🗑</span> {t('delete')}
                     </DeleteActionButton>
                 </>}/>
                 <button className="btn btn-lg btn-primary" type="button" onClick={() => {
@@ -214,7 +219,7 @@ export default function CashRegisterReceiptDetailModal({receiptId, returnTo, onC
                     <span className="btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                                     strokeWidth="1.8" aria-hidden="true"><path
                         d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></span>
-                    Modifica scontrino
+                    {tr('editReceipt3')}
                 </button>
             </footer>}
         </div>

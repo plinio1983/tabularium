@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import InfoHint from './InfoHint';
@@ -7,6 +8,7 @@ import InfoHint from './InfoHint';
 export default function RecordConversionModal({title, description, help, busy, onClose, children}: {
     title: string; description: string; help: ReactNode; busy: boolean; onClose: () => void; children: ReactNode;
 }) {
+    const tr = useTranslations('records');
     const [mounted, setMounted] = useState(false);
     const card = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -51,7 +53,7 @@ export default function RecordConversionModal({title, description, help, busy, o
                     <div className="info-title-row"><h3>{title}</h3><InfoHint compactOnly title={title}><p>{description}</p>{help}</InfoHint></div>
                     <p className="muted record-conversion-description">{description}</p>
                 </div>
-                <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" disabled={busy} onClick={onClose} aria-label="Chiudi conversione"><span className="btn-icon">×</span></button>
+                <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" disabled={busy} onClick={onClose} aria-label={tr('closeConversion')}><span className="btn-icon">×</span></button>
             </div>
             {children}
         </div>

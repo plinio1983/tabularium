@@ -1,3 +1,5 @@
+import * as exportMessages from '../i18n/exports';
+import * as config from '../i18n/config';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,7 +18,7 @@ function route(current:ReceivingMethod[] = [],saved?:ReceivingMethod[]) {
     proformaNumber:'PF-2026-0001',proforma:{included:false,payments:saved,lines:[{...proforma.newLine(),description:'Prodotto',price:'10'}]}};
   const messages: Array<{recipient:string;htmlBody:string;attachments:{filename:string;content:Buffer}[]}> = [];
   const dependencies:Record<string,unknown> = {
-    zod:{z}, '@/lib/proforma':proforma, '@/lib/proforma-pdf':{proformaPdf:(input:Parameters<typeof pdf.proformaPdf>[0]) => {
+    '@/i18n/config': config, '@/i18n/exports': exportMessages, zod:{z}, '@/lib/proforma':proforma, '@/lib/proforma-pdf':{proformaPdf:(input:Parameters<typeof pdf.proformaPdf>[0]) => {
       rendered.push(input.summary.data.payments);
       return pdf.proformaPdf(input);
     }},

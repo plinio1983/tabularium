@@ -1,3 +1,5 @@
+import {getTranslations, getLocale} from 'next-intl/server';
+import {useLocale, useTranslations} from 'next-intl';
 import {dashboardVatChecks} from '@/lib/vat-reconciliation';
 import {vatBalance, vatCents} from '@/lib/vat-adjustment';
 import InfoHint from '@/components/InfoHint';
@@ -56,8 +58,8 @@ function quarterValue(year: number, quarterIndex: number) {
     return `${year}-Q${quarterIndex + 1}`;
 }
 
-function capitalizedMonthName(month: number) {
-    const name = monthName(month);
+function capitalizedMonthName(month: number, locale = 'it-IT') {
+    const name = monthName(month, locale);
     return name ? `${name.charAt(0).toUpperCase()}${name.slice(1)}` : name;
 }
 
@@ -103,7 +105,6 @@ function dateRangeLink(path: '/expenses' | '/incomes', year: number, month: numb
     return `${path}?${query.toString()}`;
 }
 
-
 function SummaryMetric({label, value, highlight = false, warning = false, vat = false, href}: {
     label: string;
     value: number;
@@ -112,9 +113,10 @@ function SummaryMetric({label, value, highlight = false, warning = false, vat = 
     vat?: boolean;
     href?: string
 }) {
+    const locale = useLocale();
     const boxClass = ["summary-metric", href ? "summary-metric-link" : "", highlight ? "summary-metric-highlight" : "", warning ? "summary-metric-warning" : "", vat ? "summary-metric-vat" : ""].filter(Boolean).join(' ');
     const valueClass = [highlight ? 'money-highlight' : '', warning ? 'money-warning' : '', vat ? 'money-vat' : ''].filter(Boolean).join(' ');
-    const content = <><span>{label}</span><strong className={moneyTone(value, valueClass)}>{euro(value)}</strong></>;
+    const content = <><span>{label}</span><strong className={moneyTone(value, valueClass)}>{euro(value, locale)}</strong></>;
     return href ? <Link className={boxClass} href={href}>{content}</Link> : <div className={boxClass}>{content}</div>;
 }
 
@@ -195,7 +197,6 @@ function FiscalSummaryCard({
         </div>
     </div>;
 }
-
 
 function MonthlyTrendCard({
                               title,
@@ -313,9 +314,9 @@ function nonFiscalExpensePercentTone(value: number, total: number) {
     return '';
 }
 
-function chartEuro(value: number | string | null | undefined) {
+function chartEuro(value: number | string | null | undefined, locale = 'it-IT') {
     const n = Number(value ?? 0);
-    return new Intl.NumberFormat('it-IT', {
+    return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: 'EUR',
         minimumFractionDigits: 0,
@@ -488,25 +489,27 @@ function ExpenseCategoryIncomeImpactChart({
 }
 
 function ProfitabilitySummaryCard({totals, year, periodLabel}: { totals: any; year: number; periodLabel: string }) {
+    const t = useTranslations('analytics');
+    const locale = useLocale();
     const income = totals.incassoTotale;
     const items = [
-        {label: 'Margine lordo', value: totals.utileLordo, formula: 'Entrate meno spese totali', className: 'is-gross'},
+        {label: t('grossMargin'), value: totals.utileLordo, formula: t('incomeMinusTotalExpenses'), className: 'is-gross'},
         {
-            label: 'Utile netto',
+            label: t('netProfit'),
             value: totals.utileNetto,
-            formula: 'Margine lordo meno saldo IVA stimato',
+            formula: t('grossMarginMinusEstimatedVatBalance'),
             className: 'is-net'
         },
         {
-            label: 'Utile fiscale',
+            label: t('taxableProfit'),
             value: totals.utileFiscale,
-            formula: 'Imponibile meno costi fiscalmente rilevanti',
+            formula: t('taxableIncomeMinusEligibleCosts'),
             className: 'is-fiscal'
         },
         {
-            label: 'Imponibile',
+            label: t('taxableIncome'),
             value: totals.imponibileIncassi,
-            formula: 'Entrate fiscali meno IVA generata',
+            formula: t('taxableSalesMinusOutputVat'),
             className: 'is-taxable',
             secondary: true
         }
@@ -516,14 +519,14 @@ function ProfitabilitySummaryCard({totals, year, periodLabel}: { totals: any; ye
     return <section className="card profitability-summary-card">
         <div className="card-heading-row profitability-summary-heading">
             <div>
-                <span className="profitability-summary-eyebrow">Redditività consolidata</span>
-                <h2>Margini e utili</h2>
-                <p className="muted">Periodo {periodLabel} · anno fiscale {year}</p>
+                <span className="profitability-summary-eyebrow">{t('consolidatedProfitability')}</span>
+                <h2>{t('marginsAndProfits')}</h2>
+                <p className="muted">{t('period')} {periodLabel} {t('taxYear')} {year}</p>
             </div>
             <div className="profitability-summary-reference">
-                <span>Entrate di riferimento</span>
-                <strong>{chartEuro(income)}</strong>
-                <small>Base delle percentuali</small>
+                <span>{t('referenceIncome')}</span>
+                <strong>{chartEuro(income, locale)}</strong>
+                <small>{t('percentageBase')}</small>
             </div>
         </div>
         <div className="profitability-summary-kpis">
@@ -531,18 +534,18 @@ function ProfitabilitySummaryCard({totals, year, periodLabel}: { totals: any; ye
                 const percentage = ratio(item.value);
                 return <article className={`profitability-summary-kpi ${item.className} ${item.secondary ? 'is-secondary' : ''}`} key={item.label}>
                     <span>{item.label}</span>
-                    <strong className={moneyTone(item.value)}>{chartEuro(item.value)}</strong>
+                    <strong className={moneyTone(item.value)}>{chartEuro(item.value, locale)}</strong>
                     <div className={moneyTone(item.value, 'profitability-summary-percentage')}>
                         <b>{percentage.toFixed(1)}%</b>
-                        <small>sulle entrate</small>
+                        <small>{t('ofIncome')}</small>
                     </div>
                     <small className="profitability-summary-formula">{item.formula}</small>
                 </article>;
             })}
         </div>
         <div className="profitability-summary-footer">
-            <span>Spese totali <strong>{chartEuro(totals.speseTotali)}</strong></span>
-            <span>Saldo IVA stimato <strong className={moneyTone(totals.debitoIva)}>{chartEuro(totals.debitoIva)}</strong></span>
+            <span>{t('totalExpenses')} <strong>{chartEuro(totals.speseTotali, locale)}</strong></span>
+            <span>{t('estimatedVatBalance')} <strong className={moneyTone(totals.debitoIva)}>{chartEuro(totals.debitoIva, locale)}</strong></span>
         </div>
     </section>;
 }
@@ -1227,41 +1230,45 @@ function ProfitabilityTrendChart({months, year}: { months: DashboardMonth[]; yea
 type CashScheduleItem = { month: number; incoming: number; outgoing: number; overdue: number };
 
 function CashScheduleChart({items, year}: { items: CashScheduleItem[]; year: number }) {
+    const t = useTranslations('analytics');
+    const locale = useLocale();
     const maxValue = Math.max(...items.flatMap(item => [item.incoming, item.outgoing, item.overdue]), 1);
     return <section id="scadenze" className="card dashboard-insight-card dashboard-anchor-section">
         <div className="card-heading-row">
             <div>
-                <div className="info-title-row"><h2>Scadenzario incassi e pagamenti</h2><InfoHint compactOnly title="Come leggere il riepilogo">Movimenti ancora aperti, raggruppati per data prevista nel {year}.</InfoHint></div><p className="muted info-hint-desktop-text">Movimenti ancora aperti, raggruppati per data prevista nel {year}.</p>
+                <div className="info-title-row"><h2>{t('collectionAndPaymentSchedule')}</h2><InfoHint compactOnly title={t('howToReadThisSummary')}>{t('outstandingTransactionsGroupedByExpectedDate')} {year}.</InfoHint></div><p className="muted info-hint-desktop-text">{t('outstandingTransactionsGroupedByExpectedDate')} {year}.</p>
             </div>
             <div className="dashboard-chart-legend">
-                <span><i className="legend-income"/>Da incassare</span>
-                <span><i className="legend-expense"/>Da pagare</span>
-                <span><i className="legend-overdue"/>Scaduto</span>
+                <span><i className="legend-income"/>{t('receivable')}</span>
+                <span><i className="legend-expense"/>{t('payable')}</span>
+                <span><i className="legend-overdue"/>{t('overdue')}</span>
             </div>
         </div>
         {items.some(item => item.incoming || item.outgoing) ? <div className="cash-schedule-list">
             {items.map(item => <div className="cash-schedule-row" key={item.month}>
-                <strong>{capitalizedMonthName(item.month).slice(0, 3)}</strong>
+                <strong>{capitalizedMonthName(item.month, locale).slice(0, 3)}</strong>
                 <div className="cash-schedule-bars">
-                    <span aria-label={`${capitalizedMonthName(item.month)} da incassare ${chartEuro(item.incoming)}`}>
+                    <span aria-label={t('monthReceivable', {v0: capitalizedMonthName(item.month, locale), v1: chartEuro(item.incoming, locale)})}>
                         <i className="cash-schedule-income" style={{width: `${item.incoming / maxValue * 100}%`}}/>
                     </span>
-                    <span aria-label={`${capitalizedMonthName(item.month)} da pagare ${chartEuro(item.outgoing)}`}>
+                    <span aria-label={t('monthPayable', {v0: capitalizedMonthName(item.month, locale), v1: chartEuro(item.outgoing, locale)})}>
                         <i className="cash-schedule-expense" style={{width: `${item.outgoing / maxValue * 100}%`}}/>
                         {item.overdue ?
                             <i className="cash-schedule-overdue" style={{width: `${item.overdue / maxValue * 100}%`}}/> : null}
                     </span>
                 </div>
                 <div className="cash-schedule-values">
-                    <span>{chartEuro(item.incoming)}</span>
-                    <span>{chartEuro(item.outgoing)}</span>
+                    <span>{chartEuro(item.incoming, locale)}</span>
+                    <span>{chartEuro(item.outgoing, locale)}</span>
                 </div>
             </div>)}
-        </div> : <p className="muted">Non risultano incassi o pagamenti aperti con scadenza nel {year}.</p>}
+        </div> : <p className="muted">{t('noOutstandingCollectionsOrPaymentsDue')} {year}.</p>}
     </section>;
 }
 
 function VatSituationCard({months, year, checks}: { months: DashboardMonth[]; year: number; checks: Awaited<ReturnType<typeof dashboardVatChecks>> }) {
+    const t = useTranslations('analytics');
+    const locale = useLocale();
     const reviews = checks.filter(check => check.changed);
     const quarters = [0, 1, 2, 3].map(index => {
         const quarterMonths = months.filter(month => Math.floor((month.month - 1) / 3) === index);
@@ -1287,52 +1294,52 @@ function VatSituationCard({months, year, checks}: { months: DashboardMonth[]; ye
     return <section id="iva" className="card dashboard-insight-card vat-situation-card dashboard-anchor-section">
         <div className="card-heading-row">
             <div>
-                <div className="info-title-row"><h2>Situazione IVA</h2><InfoHint compactOnly title="Come leggere il riepilogo">Stima ricavata dai movimenti fiscali registrati nel {year}.</InfoHint></div><p className="muted info-hint-desktop-text">Stima ricavata dai movimenti fiscali registrati nel {year}.</p>
+                <div className="info-title-row"><h2>{t('vatPosition')}</h2><InfoHint compactOnly title={t('howToReadThisSummary')}>{t('estimateBasedOnTaxTransactionsRecorded')} {year}.</InfoHint></div><p className="muted info-hint-desktop-text">{t('estimateBasedOnTaxTransactionsRecorded')} {year}.</p>
             </div>
             <div><span className={`vat-balance-badge ${balance > 0 ? 'is-debit' : balance < 0 ? 'is-credit' : ''}`}>
-                {balance > 0 ? 'A debito' : balance < 0 ? 'A credito' : 'In equilibrio'}
+                {balance > 0 ? t('debitBalance') : balance < 0 ? t('credit') : t('balanced')}
             </span></div>
         </div>
         {reviews.length > 0 && <div className="vat-alert">
-            <strong>Rettifiche IVA da verificare</strong>
+            <strong>{t('vatAdjustmentsToReview')}</strong>
             {reviews.map(q => <Link key={q.year + '-' + q.quarter} href={`/months/${q.year}/${q.quarter * 3}?mode=vat&period=quarter&includeCurrentMonth=1#rettifica-${q.quarter}`}>
-                {q.quarter}° trimestre {q.year} · Verifica →
+                {t('quarterNumber', {v0: q.quarter})} {q.year} {t('review')}
             </Link>)}
         </div>}
         {checks.some(check => check.year === year && check.quarter * 3 <= months.length) &&
-            <p className="muted">Per i trimestri riconciliati il saldo usa i valori di competenza del report IVA.</p>}
+            <p className="muted">{t('forReconciledQuartersTheBalanceUses')}</p>}
         <div className="vat-kpi-grid">
-            <div><span>IVA generata</span><strong>{euro(generated)}</strong></div>
-            <div><span>IVA detraibile</span><strong>{euro(deductible)}</strong></div>
-            <div><span>IVA già liquidata</span><strong>{euro(settled)}</strong></div>
-            {adjustment !== 0 && <div><span>Rettifiche IVA</span><strong>{euro(adjustment)}</strong></div>}
-            <div className="is-primary"><span>Saldo IVA stimato</span><strong>{euro(balance)}</strong></div>
-            <div><span>Incidenza sulle entrate fiscali</span><strong>{effectiveRate.toFixed(1)}%</strong></div>
+            <div><span>{t('outputVat')}</span><strong>{euro(generated, locale)}</strong></div>
+            <div><span>{t('deductibleVat')}</span><strong>{euro(deductible, locale)}</strong></div>
+            <div><span>{t('vatAlreadyPaid')}</span><strong>{euro(settled, locale)}</strong></div>
+            {adjustment !== 0 && <div><span>{t('vatAdjustments')}</span><strong>{euro(adjustment, locale)}</strong></div>}
+            <div className="is-primary"><span>{t('estimatedVatBalance')}</span><strong>{euro(balance, locale)}</strong></div>
+            <div><span>{t('shareOfTaxableSales')}</span><strong>{effectiveRate.toFixed(1)}%</strong></div>
         </div>
         <div className="vat-quarter-chart">
             {rows.map(row => <div className="vat-quarter-column" key={row.index}>
                 <div className="vat-quarter-bars">
                     <i className="vat-generated-column" style={{height: `${row.generated / maxValue * 100}%`}}>
-                        <span>{chartEuro(row.generated)}</span>
+                        <span>{chartEuro(row.generated, locale)}</span>
                     </i>
                     <i className="vat-deductible-column" style={{height: `${row.deductible / maxValue * 100}%`}}>
-                        <span>{chartEuro(row.deductible)}</span>
+                        <span>{chartEuro(row.deductible, locale)}</span>
                     </i>
                     <i className="vat-settled-column" style={{height: `${row.settled / maxValue * 100}%`}}>
-                        <span>{chartEuro(row.settled)}</span>
+                        <span>{chartEuro(row.settled, locale)}</span>
                     </i>
                 </div>
-                <strong>T{row.index + 1}</strong>
-                {row.adjustment !== 0 && <small>Rettifica {euro(row.adjustment)}</small>}
-                <small className={moneyTone(row.balance)}>Saldo {euro(row.balance)}</small>
+                <strong>{t('quarterShort', {v0: row.index + 1})}</strong>
+                {row.adjustment !== 0 && <small>{t('adjustment')} {euro(row.adjustment, locale)}</small>}
+                <small className={moneyTone(row.balance)}>{t('balance')} {euro(row.balance, locale)}</small>
             </div>)}
         </div>
         <div className="dashboard-chart-legend vat-chart-legend">
-            <span><i className="legend-vat-generated"/>IVA generata</span>
-            <span><i className="legend-vat-deductible"/>IVA detraibile</span>
-            <span><i className="legend-vat-settled"/>IVA già liquidata</span>
+            <span><i className="legend-vat-generated"/>{t('outputVat')}</span>
+            <span><i className="legend-vat-deductible"/>{t('deductibleVat')}</span>
+            <span><i className="legend-vat-settled"/>{t('vatAlreadyPaid')}</span>
         </div>
-        <Link className="btn btn-lg btn-default mt-12" href={`/months/${year}/1?mode=vat&period=year&returnTo=${encodeURIComponent('/')}#iva`}>Situazione IVA nei Report <span className="btn-icon" aria-hidden="true">→</span></Link>
+        <Link className="btn btn-lg btn-ghost mt-12" href={`/months/${year}/1?mode=vat&period=year&returnTo=${encodeURIComponent('/')}#iva`}>{t('vatPositionInReports')} <span className="btn-icon" aria-hidden="true">→</span></Link>
     </section>;
 }
 
@@ -1413,6 +1420,8 @@ function IncomeExpenseBreakdownChart({
 export default async function Dashboard({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const t = await getTranslations('analytics');
+    const locale = await getLocale();
     const current = await requireWorkspace('/');
     const params = (await searchParams) ?? {};
     const now = new Date();
@@ -1552,14 +1561,14 @@ export default async function Dashboard({searchParams}: {
     }));
     const completedReportMonths = report.months.slice(0, report.reportCompletedThroughMonth);
     const consolidatedPeriodLabel = report.annualCompletedThroughMonth
-        ? `${capitalizedMonthName(report.annualCompletedThroughMonth)} ${report.annualYear}`
+        ? `${capitalizedMonthName(report.annualCompletedThroughMonth, locale)} ${report.annualYear}`
         : null;
     const consolidatedPeriodCopy = consolidatedPeriodLabel
-        ? `fino a ${consolidatedPeriodLabel}`
-        : `senza mesi conclusi nel ${report.annualYear}`;
+        ? t('through', {v0: consolidatedPeriodLabel})
+        : t('noCompletedMonthsIn', {v0: report.annualYear});
     const consolidatedRangeLabel = consolidatedPeriodLabel
-        ? `${capitalizedMonthName(1)} – ${consolidatedPeriodLabel}`
-        : `nessun mese concluso nel ${report.annualYear}`;
+        ? `${capitalizedMonthName(1, locale)} – ${consolidatedPeriodLabel}`
+        : t('noCompletedMonthsForYear', {v0: report.annualYear});
     const cashSchedule: CashScheduleItem[] = Array.from({length: 12}, (_, index) => ({
         month: index + 1,
         incoming: 0,
@@ -1634,15 +1643,15 @@ export default async function Dashboard({searchParams}: {
         />
         <div className="dashboard-actions toolbar-card dashboard-header-card">
             <div className="hidden-sm-down">
-                <h2>Dashboard</h2>
-                <p className="muted">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
+                <h2>{t('dashboard')}</h2>
+                <p className="muted">{t('consolidatedData')} <strong>{consolidatedPeriodCopy}</strong>. {t('upToDate')}</p>
             </div>
             <div className="actions-row dashboard-top-actions">
                 <ExpenseNewTriggerButton className="btn btn-lg btn-primary">
-                    <span className="btn-icon btn-icon-add">＋</span> Spesa
+                    <span className="btn-icon btn-icon-add">＋</span> {t('expense')}
                 </ExpenseNewTriggerButton>
                 <button className="btn btn-lg btn-primary" type="button" data-income-new>
-                    <span className="btn-icon btn-icon-add">＋</span> Entrata
+                    <span className="btn-icon btn-icon-add">＋</span> {t('income')}
                 </button>
                 {/*<Link className="btn btn-lg btn-primary" href="/suppliers?new=1"><span className="btn-icon btn-icon-add">＋</span> Fornitore</Link>*/}
             </div>
@@ -1669,10 +1678,10 @@ export default async function Dashboard({searchParams}: {
             <div className="dashboard-year-selector">
                 <div className="dashboard-title-block mb-6">
                     <div className="info-title-row">
-                        <h2 className="hidden-sm-down">Riepilogo</h2>
-                        <h2 className="hidden-sm-up">Dashboard</h2>
-                        <InfoHint compactOnly title="Dashboard">I riepiloghi fanno riferimento al periodo consolidato indicato. Liquidità e scadenze sono aggiornate a oggi.</InfoHint></div>
-                    <p className="muted hidden-sm-down">Dati consolidati <strong>{consolidatedPeriodCopy}</strong>. Liquidità e scadenze sono aggiornate a oggi.</p>
+                        <h2 className="hidden-sm-down">{t('summary')}</h2>
+                        <h2 className="hidden-sm-up">{t('dashboard')}</h2>
+                        <InfoHint compactOnly title={t('dashboard')}>{t('summariesCoverTheIndicatedConsolidatedPeriod')}</InfoHint></div>
+                    <p className="muted hidden-sm-down">{t('consolidatedData')} <strong>{consolidatedPeriodCopy}</strong>. {t('upToDate')}</p>
                 </div>
                 <div className="dashboard-selector-wrapper">
                     <YearNavigation currentYear={currentYear} year={report.annualYear} options={yearOptions}/>
@@ -1686,7 +1695,7 @@ export default async function Dashboard({searchParams}: {
                 </div>
             </div>
 
-            <div className="actions-row"><Link className="btn btn-lg btn-default" href={`/months/${annualYear}/1?mode=overall&period=year&returnTo=${encodeURIComponent('/?annualYear=' + annualYear)}`}>Approfondisci nei Report <span className="btn-icon" aria-hidden="true">→</span></Link></div>
+            <div className="actions-row"><Link className="btn btn-lg btn-default" href={`/months/${annualYear}/1?mode=overall&period=year&returnTo=${encodeURIComponent('/?annualYear=' + annualYear)}`}>{t('exploreReports')} <span className="btn-icon" aria-hidden="true">→</span></Link></div>
 
             <div className="grid grid-2 dashboard-period-cards">
                 <DashboardFiscalAjax key={report.annualYear}

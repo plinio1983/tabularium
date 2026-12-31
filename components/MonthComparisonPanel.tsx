@@ -1,3 +1,4 @@
+import {useTranslations, useLocale} from 'next-intl';
 import ExpandableChart from './ExpandableChart';
 import Form from 'next/form';
 import Link from 'next/link';
@@ -28,20 +29,6 @@ type Props = {
   isCurrentMonth: boolean;
 };
 
-function periodLabel({year, month}: MonthPeriod) {
-  const name = monthName(month);
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`;
-}
-
-function euro(value: number) {
-  return new Intl.NumberFormat('it-IT', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(value);
-}
-
 function comparisonHref(current: MonthPeriod, mode: string, returnTo: string, kind: MonthComparisonKind) {
   const query = new URLSearchParams({mode, returnTo, compare: kind});
   return `/months/${current.year}/${current.month}?${query}`;
@@ -55,28 +42,42 @@ export default function MonthComparisonPanel({
   returnTo,
   isCurrentMonth
 }: Props) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
+  function periodLabel({year, month}: MonthPeriod) {
+    const name = monthName(month, locale);
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} ${year}`;
+  }
+  function euro(value: number) {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(value);
+  }
   const metrics: Metric[] = mode === 'fiscal' ? [
-    {label: 'Entrate fiscali', key: 'totalRevenue', positiveDirection: 1},
-    {label: 'Spese fiscali', key: 'totalExpenses', positiveDirection: -1},
-    {label: 'Utile fiscale', key: 'declaredProfit', positiveDirection: 1}
+    {label: t('taxableSales'), key: 'totalRevenue', positiveDirection: 1},
+    {label: t('taxRelatedExpenses'), key: 'totalExpenses', positiveDirection: -1},
+    {label: t('taxableProfit'), key: 'declaredProfit', positiveDirection: 1}
   ] : [
-    {label: 'Entrate', key: 'totalRevenue', positiveDirection: 1},
-    {label: 'Spese', key: 'totalExpenses', positiveDirection: -1},
-    {label: 'Margine lordo', key: 'grossProfit', positiveDirection: 1},
-    {label: 'Risultato al netto IVA', key: 'estimatedNetProfit', positiveDirection: 1}
+    {label: t('incomePlural'), key: 'totalRevenue', positiveDirection: 1},
+    {label: t('expenses'), key: 'totalExpenses', positiveDirection: -1},
+    {label: t('grossMargin'), key: 'grossProfit', positiveDirection: 1},
+    {label: t('resultAfterVat'), key: 'estimatedNetProfit', positiveDirection: 1}
   ];
   const customValue = `${comparison.year}-${String(comparison.month).padStart(2, '0')}`;
 
   return <ExpandableChart chart="comparison" className="card month-comparison-panel" aria-labelledby="month-comparison-title">
     <div className="month-comparison-heading">
       <div>
-        <h3 id="month-comparison-title">Confronto mesi</h3>
-        <p className="muted">{periodLabel(current)} rispetto a {periodLabel(comparison)}</p>
+        <h3 id="month-comparison-title">{t('monthComparison')}</h3>
+        <p className="muted">{periodLabel(current)} {t('comparedWith')} {periodLabel(comparison)}</p>
       </div>
-      <nav className="month-comparison-tabs" aria-label="Periodo di confronto">
-        <Link scroll={false} className={kind === 'previous' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'previous')}>Mese precedente</Link>
-        <Link scroll={false} className={kind === 'year' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'year')}>Anno precedente</Link>
-        <Link scroll={false} className={kind === 'custom' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'custom')}>Scegli mese</Link>
+      <nav className="month-comparison-tabs" aria-label={t('comparisonPeriod')}>
+        <Link scroll={false} className={kind === 'previous' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'previous')}>{t('previousMonth')}</Link>
+        <Link scroll={false} className={kind === 'year' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'year')}>{t('previousYear')}</Link>
+        <Link scroll={false} className={kind === 'custom' ? 'is-active' : ''} href={comparisonHref(current, mode, returnTo, 'custom')}>{t('chooseMonth')}</Link>
       </nav>
     </div>
 
@@ -85,11 +86,11 @@ export default function MonthComparisonPanel({
       <input type="hidden" name="returnTo" value={returnTo}/>
       <input type="hidden" name="compare" value="custom"/>
       <MonthComparisonPeriodField key={customValue} initialValue={customValue}/>
-      <button className="btn btn-lg btn-primary" type="submit">Confronta</button>
+      <button className="btn btn-lg btn-primary" type="submit">{t('compare')}</button>
     </Form> : null}
 
     {!comparison.hasMovements ? <div className="month-comparison-empty">
-      Nessun movimento registrato in {periodLabel(comparison)}. Le differenze percentuali non sono disponibili.
+      {t('noTransactionsRecordedIn')} {periodLabel(comparison)}. {t('noPercentages')}
     </div> : null}
 
     <div className={`month-comparison-grid month-comparison-grid-${mode}`}>
@@ -111,20 +112,20 @@ export default function MonthComparisonPanel({
             <span className="month-comparison-versus" aria-hidden="true">→</span>
             <div className="month-comparison-reference-value">
               <span>{periodLabel(comparison)}</span>
-              <strong className={comparisonValue < 0 ? 'is-negative-value' : undefined}>{comparison.hasMovements ? euro(comparisonValue) : 'Nessun movimento'}</strong>
+              <strong className={comparisonValue < 0 ? 'is-negative-value' : undefined}>{comparison.hasMovements ? euro(comparisonValue) : t('noTransactions')}</strong>
             </div>
           </div>
           <div className={`month-comparison-delta ${tone}`}>
-            <span>Variazione</span>
+            <span>{t('comparisonChange')}</span>
             <b>{difference > 0 ? '+' : ''}{euro(difference)}</b>
-            <em>{percentage === null ? 'n.d.' : `${percentage > 0 ? '+' : ''}${percentage.toFixed(1)}%`}</em>
+            <em>{percentage === null ? t('nA') : `${percentage > 0 ? '+' : ''}${percentage.toFixed(1)}%`}</em>
           </div>
         </article>;
       })}
     </div>
 
     {isCurrentMonth ? <p className="month-comparison-notice">
-      Mese in corso: il confronto usa esclusivamente i movimenti registrati finora e non rappresenta una proiezione.
+      {t('currentMonthTheComparisonIncludesOnly')}
     </p> : null}
   </ExpandableChart>;
 }

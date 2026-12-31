@@ -1,9 +1,11 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import ReportPeriodTypeSwitch from './ReportPeriodTypeSwitch';
 import {usePathname, useSearchParams} from 'next/navigation';
 
 export default function ReportMobileModeSwitch() {
+  const t = useTranslations('analytics');
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const rawMode = searchParams.get('mode');
@@ -15,8 +17,8 @@ export default function ReportMobileModeSwitch() {
         return `${pathname}?${query}`;
     }
 
-    return <ReportPeriodTypeSwitch value={mode} className="" ariaLabel="Modalità report"
-        options={[{value: 'overall', label: 'Complessivo', href: modeHref('overall')},
-            {value: 'fiscal', label: 'Fiscale', href: modeHref('fiscal')},
-            {value: 'vat', label: 'IVA', href: modeHref('vat')}]}/>;
+    return <ReportPeriodTypeSwitch value={mode} className="" ariaLabel={t('reportMode')}
+        options={[{value: 'overall', label: t('overall'), href: modeHref('overall')},
+            {value: 'fiscal', label: t('tax'), href: modeHref('fiscal')},
+            {value: 'vat', label: t('vat'), href: modeHref('vat')}]}/>;
 }

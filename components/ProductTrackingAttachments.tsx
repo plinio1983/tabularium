@@ -1,5 +1,7 @@
 'use client';
+import {trackingMessage} from '@/lib/tracking-message';
 
+import {useTranslations, useLocale} from 'next-intl';
 import FileDropField from '@/components/FileDropField';
 import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
@@ -7,7 +9,7 @@ import {createPortal} from 'react-dom';
 import {DateField, FormField} from '@/components/FormControls';
 import InfoHint from '@/components/InfoHint';
 import {calendarDateInput, dateInputInTimeZone} from '@/lib/company-time';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 import {
     invoiceRow,
     invoiceDraftError,
@@ -38,12 +40,14 @@ export default function ProductTrackingAttachments({
     initiallyAddAttachment?: boolean;
     addAttachmentTrigger?: ReactNode;
 }) {
+    const tr = useTranslations('tracking');
+    const locale = useLocale();
     const router = useRouter();
     const timeZone = useCompanyTimeZone();
     const today = dateInputInTimeZone(timeZone);
     const isInvoice = kind === 'INVOICE';
-    const title = isInvoice ? 'Fatture' : 'Documenti';
-    const addLabel = isInvoice ? 'Aggiungi fattura' : 'Aggiungi documento';
+    const title = isInvoice ? tr('invoices') : tr('documents');
+    const addLabel = isInvoice ? tr('addInvoice') : tr('addDocument');
     const endpoint = isInvoice ? 'invoices' : 'documents';
     const fieldId = useId();
     const [rows, setRows] = useState<TrackingInvoiceRow[]>(() => initialAttachments.map(item => invoiceRow({
@@ -102,7 +106,7 @@ export default function ProductTrackingAttachments({
         if (!trackingId) {
             setRows(current => current.some(row => row.key === draft.key) ? current.map(row => row.key === draft.key ? draft : row) : [...current, draft]);
             setDraft(null);
-            setFeedback(draft.file ? 'File aggiunto. Salva la tracciatura per completare il caricamento.' : '');
+            setFeedback(draft.file ? tr('fileAddedSaveTheTrackingRecordTo') : '');
             setError('');
             return;
         }
@@ -118,7 +122,7 @@ export default function ProductTrackingAttachments({
                 body: data
             });
             const payload = await response.json();
-            if (!response.ok) throw new Error(payload.error || `Impossibile salvare ${isInvoice ? 'la fattura' : 'il documento'}.`);
+            if (!response.ok) throw new Error(payload.error || tr('couldNotSave', {v0: isInvoice ? tr('theInvoice') : tr('theDocument')}));
             const confirmed = invoiceRow({
                 ...payload,
                 invoiceDate: isInvoice ? calendarDateInput(payload.invoiceDate) : '',
@@ -126,10 +130,10 @@ export default function ProductTrackingAttachments({
             });
             setRows(current => draft.id ? current.map(row => row.id === draft.id ? confirmed : row) : [...current, confirmed]);
             setDraft(null);
-            setFeedback(draft.file ? `✓ ${draft.file.name} caricato con successo.` : isInvoice ? draft.id ? 'Fattura aggiornata.' : 'Fattura aggiunta.' : draft.id ? 'Documento aggiornato.' : 'Documento aggiunto.');
+            setFeedback(draft.file ? tr('uploadedSuccessfully', {v0: draft.file.name}) : isInvoice ? draft.id ? tr('invoiceUpdated') : tr('invoiceAdded') : draft.id ? tr('documentUpdated') : tr('documentAdded'));
             router.refresh();
         } catch (err) {
-            setError(err instanceof Error ? err.message : `Impossibile salvare ${isInvoice ? 'la fattura' : 'il documento'}.`);
+            setError(err instanceof Error ? err.message : tr('couldNotSave', {v0: isInvoice ? tr('theInvoice') : tr('theDocument')}));
         } finally {
             busyRef.current = false;
             setBusy(false);
@@ -138,7 +142,7 @@ export default function ProductTrackingAttachments({
 
     async function remove(row: TrackingInvoiceRow) {
         if (locked || draft || busyRef.current) return;
-        if (row.id && !window.confirm(isInvoice ? 'Eliminare questa fattura e il documento allegato?' : 'Eliminare questo documento di tracciamento?')) return;
+        if (row.id && !window.confirm(isInvoice ? tr('deleteThisInvoiceAndItsAttachment') : tr('deleteThisTrackingDocument'))) return;
         setError('');
         setFeedback('');
         if (!trackingId) {
@@ -151,13 +155,13 @@ export default function ProductTrackingAttachments({
             const response = await fetch(`/api/product-trackings/${trackingId}/${endpoint}/${row.id}`, {method: 'DELETE'});
             if (!response.ok) {
                 const payload = await response.json();
-                throw new Error(payload.error || `Impossibile eliminare ${isInvoice ? 'la fattura' : 'il documento'}.`);
+                throw new Error(payload.error || tr('couldNotDelete', {v0: isInvoice ? tr('theInvoice') : tr('theDocument')}));
             }
             setRows(current => current.filter(item => item.id !== row.id));
-            setFeedback(isInvoice ? 'Fattura eliminata.' : 'Documento eliminato.');
+            setFeedback(isInvoice ? tr('invoiceDeleted') : tr('documentDeleted'));
             router.refresh();
         } catch (err) {
-            setError(err instanceof Error ? err.message : `Impossibile eliminare ${isInvoice ? 'la fattura' : 'il documento'}.`);
+            setError(err instanceof Error ? err.message : tr('couldNotDelete', {v0: isInvoice ? tr('theInvoice') : tr('theDocument')}));
         } finally {
             busyRef.current = false;
             setBusy(false);
@@ -168,7 +172,7 @@ export default function ProductTrackingAttachments({
         // Server-provided children can be deferred Flight references, not elements
         // that cloneElement can inspect. Render them unchanged inside a native group.
         ? <fieldset className="product-tracking-add-trigger" disabled={locked || draft !== null}
-                    aria-label={trackingId ? (isInvoice ? 'Gestisci fatture' : 'Gestisci documenti') : addLabel}>{addAttachmentTrigger}</fieldset>
+                    aria-label={trackingId ? (isInvoice ? tr('manageInvoices') : tr('manageDocuments')) : addLabel}>{addAttachmentTrigger}</fieldset>
         :
         <button type="button" className="btn btn-lg btn-default" disabled={locked || draft !== null || rows.length >= 5}
                 onClick={() => {
@@ -179,38 +183,38 @@ export default function ProductTrackingAttachments({
 
     const rowDate = (row: TrackingInvoiceRow) => isInvoice ? row.invoiceDate : row.documentDate;
     const latestDate = latestTrackingDocumentDate(rows.map(rowDate));
-    const latestAge = trackingDocumentAge(latestDate, today);
+    const latestAge = trackingDocumentAge(latestDate, today, tr);
 
     function summary(row: TrackingInvoiceRow) {
-        const age = trackingDocumentAge(rowDate(row), today);
+        const age = trackingDocumentAge(rowDate(row), today, tr);
         return <article
             className={`payment-row payment-summary-row product-tracking-invoice-summary${isInvoice ? '' : ' product-tracking-document-summary'}`}
             key={row.key}>
             <div className="payment-summary-primary">
                 <span
-                    className="payment-summary-kicker">{isInvoice ? 'Documento fattura' : 'Documento di tracciamento'}</span>
+                    className="payment-summary-kicker">{isInvoice ? tr('invoiceFile') : tr('trackingDocument')}</span>
                 {row.id && !row.file ? <a href={`/api/product-tracking-attachments/${row.id}?download=1`}
                                           download={row.originalName}
                                           className={trackingId ? 'product-tracking-attachment-download' : undefined}
-                                          aria-label={`Scarica ${row.originalName}`}><strong>{row.originalName}</strong></a> :
+                                          aria-label={tr('download', {v0: row.originalName})}><strong>{row.originalName}</strong></a> :
                     <strong>{row.file?.name ?? row.originalName}</strong>}
             </div>
             {/*<div className="payment-summary-secondary">*/}
             {<div className="payment-summary-date">
-                <span>{isInvoice ? 'Data fattura' : 'Data documento'}</span><strong>{!isInvoice && !row.documentDate ? 'Data documento mancante' : formatItalianCompactDate(isInvoice ? row.invoiceDate : row.documentDate!)}</strong>{age.date &&
+                <span>{isInvoice ? tr('invoiceDate') : tr('documentDate')}</span><strong>{!isInvoice && !row.documentDate ? tr('missingDocumentDate') : formatCompactDate(isInvoice ? row.invoiceDate : row.documentDate!, locale)}</strong>{age.date &&
                 <small className={trackingDocumentAgeClass(age)}>{age.label}</small>}</div>}
             <div className="payment-summary-meta">
                 <div>
-                    <span>Dimensione</span><strong>{row.sizeBytes ? `${Math.max(1, Math.round(row.sizeBytes / 1024))} KB` : '—'}</strong>
+                    <span>{tr('size')}</span><strong>{row.sizeBytes ? `${Math.max(1, Math.round(row.sizeBytes / 1024))} KB` : '—'}</strong>
                 </div>
             </div>
             {/*</div>*/}
             {!readOnly && !trackingId && <div className="payment-row-actions">
                 <button type="button" className="btn btn-lg btn-default" disabled={locked || draft !== null}
-                        onClick={() => edit(row)}><span className="btn-icon">✎</span> Modifica
+                        onClick={() => edit(row)}><span className="btn-icon">✎</span> {tr('edit')}
                 </button>
                 <button type="button" className="btn btn-lg btn-danger remove-row" disabled={locked || draft !== null}
-                        onClick={() => remove(row)}><span className="btn-icon">🗑</span> Elimina
+                        onClick={() => remove(row)}><span className="btn-icon">🗑</span> {tr('delete')}
                 </button>
             </div>}
         </article>;
@@ -219,17 +223,17 @@ export default function ProductTrackingAttachments({
     const draftEditor = draft && <div ref={draftRef} className="payment-row product-tracking-invoice-editor">
             <fieldset disabled={locked} className="product-tracking-fields">
                 <FormField
-                    label={draft.id ? 'Sostituisci documento (facoltativo)' : isInvoice ? 'Documento fattura *' : 'Documento di tracciamento *'}
+                    label={draft.id ? tr('replaceDocumentOptional') : isInvoice ? tr('invoiceFile2') : tr('trackingDocument2')}
                     icon="📎" htmlFor={`${fieldId}-document`}>
                     <FileDropField key={draft.key} id={`${fieldId}-document`} disabled={locked}
-                        label={isInvoice ? 'Documento fattura' : 'Documento di tracciamento'}
+                        label={isInvoice ? tr('invoiceFile') : tr('trackingDocument')}
                         onSelect={([file]) => {
                             setDraft(current => current ? {...current, file, originalName: file.name, sizeBytes: file.size} : null);
                             setError('');
                         }}/>
                     {!draft.file && draft.originalName && <small className="muted">{draft.originalName}</small>}
                 </FormField>
-                <DateField label={isInvoice ? "Data fattura *" : "Data documento *"}
+                <DateField label={isInvoice ? tr('invoiceDate2') : tr('documentDate2')}
                            name={isInvoice ? "invoiceDraftDate" : "documentDraftDate"} required
                            value={isInvoice ? draft.invoiceDate : draft.documentDate ?? ''}
                            onChange={value => setDraft(current => current ? {
@@ -241,43 +245,42 @@ export default function ProductTrackingAttachments({
                 <button type="button" className="btn btn-lg btn-default" disabled={locked} onClick={() => {
                     setDraft(null);
                     setError('');
-                }}><span className="btn-icon">×</span> Annulla
+                }}><span className="btn-icon">×</span> {tr('cancel')}
                 </button>
                 <button type="button" className="btn btn-lg btn-primary payment-collapse-action" disabled={locked}
-                        onClick={confirmDraft}><span className="btn-icon">✓</span> {busy ? 'Salvataggio…' : 'Conferma'}
+                        onClick={confirmDraft}><span className="btn-icon">✓</span> {busy ? tr('saving') : tr('confirm')}
                 </button>
             </div>
         </div>;
 
     const content = <div className="form-section-stack product-tracking-invoice-list">
         {!trackingId && <div className="form-summary"><span
-            className="muted">{isInvoice ? 'Massimo 5 fatture' : 'Massimo 5 documenti'} · 10 MB per documento</span>{addButton}
+            className="muted">{isInvoice ? tr('upTo5Invoices') : tr('upTo5Documents')} {tr('label10MbPerDocument')}</span>{addButton}
         </div>}
         {rows.filter(row => trackingId || row.key !== draft?.key).map(summary)}
         {!trackingId && draftEditor}
         {!rows.length && !draft && <div
-            className="record-empty-state">{isInvoice ? 'Nessuna fattura aggiunta.' : 'Nessun documento di tracciamento aggiunto.'}</div>}
+            className="record-empty-state">{isInvoice ? tr('noInvoicesAdded') : tr('noTrackingDocumentsAdded')}</div>}
         {draft && !trackingId &&
-            <p className="muted">Conferma o annulla {isInvoice ? 'la fattura aperta' : 'il documento aperto'} prima di
-                salvare la tracciatura.</p>}
+            <p className="muted">{tr('confirmOrCancel')} {isInvoice ? tr('theOpenInvoice') : tr('theOpenDocument')} {tr('beforeSavingTheTrackingRecord')}</p>}
         {rows.length >= 5 && !draft && !readOnly &&
-            <p className="muted">{isInvoice ? 'Limite di 5 fatture raggiunto.' : 'Limite di 5 documenti raggiunto.'}</p>}
-        {error && !(trackingId && draft) && <p className="form-error" role="alert">{error}</p>}
+            <p className="muted">{isInvoice ? tr('youHaveReachedTheLimitOf5') : tr('youHaveReachedTheLimitOf52')}</p>}
+        {error && !(trackingId && draft) && <p className="form-error" role="alert">{trackingMessage(error, tr)}</p>}
         {feedback && <p className="text-ok" role="status">{feedback}</p>}
     </div>;
 
     if (trackingId) return <section className="record-detail-section">
         {draft && createPortal(<div className="modal-backdrop app-form-modal" role="dialog" aria-modal="true"
-            aria-label={isInvoice ? 'Modifica fattura' : 'Modifica documento di tracciamento'}
+            aria-label={isInvoice ? tr('editInvoice') : tr('editTrackingDocument')}
             onKeyDown={event => {if (event.key === 'Escape' && !locked) {setDraft(null); setError('');}}}
             onMouseDown={event => {if (event.target === event.currentTarget && !locked) {setDraft(null); setError('');}}}>
             <div className="modal-card">
-                <div className="modal-title"><h3>{isInvoice ? 'Modifica fattura' : 'Modifica documento di tracciamento'}</h3>
-                    <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi"
+                <div className="modal-title"><h3>{isInvoice ? tr('editInvoice') : tr('editTrackingDocument')}</h3>
+                    <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={tr('close')}
                         disabled={locked} onClick={() => {setDraft(null); setError('');}}>×</button>
                 </div>
                 <div className="app-record-form">{draftEditor}</div>
-                {error && <p className="form-error" role="alert">{error}</p>}
+                {error && <p className="form-error" role="alert">{trackingMessage(error, tr)}</p>}
             </div>
         </div>, document.body)}
         <div className="record-detail-section-heading">
@@ -285,15 +288,15 @@ export default function ProductTrackingAttachments({
                 <div className="product-tracking-invoice-title"><h2>{title}</h2><span
                     className="badge">{rows.length}/5</span>{rows.length > 0 &&
                     <small className={trackingDocumentAgeClass(latestAge)}
-                           title={latestDate ? `Documento più recente: ${formatItalianCompactDate(latestDate)}` : 'Nessuna data documento disponibile'}>· {latestAge.label}</small>}
+                           title={latestDate ? tr('latestDocument', {v0: formatCompactDate(latestDate, locale)}) : tr('noDocumentDateAvailable')}>· {latestAge.label}</small>}
                 </div>
-                <p>{isInvoice ? 'Documenti di fattura con la relativa data.' : 'Documenti associati alla tracciatura con la relativa data.'}</p>
+                <p>{isInvoice ? tr('invoiceFilesAndDates') : tr('trackingDocumentsAndDates')}</p>
             </div>
             <div className="record-detail-section-heading-actions">
                 {rows.some(row => row.id) && <a className="btn btn-lg btn-default"
                     href={`/api/product-trackings/${trackingId}/attachments/archive?kind=${kind}`} download
-                    aria-label={isInvoice ? 'Scarica tutte le fatture' : 'Scarica tutti i documenti di tracciamento'}>
-                    <span className="btn-icon" aria-hidden="true">⇩</span> Scarica tutti
+                    aria-label={isInvoice ? tr('downloadAllInvoices') : tr('downloadAllTrackingDocuments')}>
+                    <span className="btn-icon" aria-hidden="true">⇩</span> {tr('downloadAll')}
                 </a>}
                 {addButton}
             </div>
@@ -306,10 +309,10 @@ export default function ProductTrackingAttachments({
                 <span><span className="entity-form-section-icon"
                             aria-hidden="true">▤</span>{title} ({rows.length}/5)</span>
                 <InfoHint compactOnly
-                          title={title}>{isInvoice ? 'Aggiungi un documento e la data fattura, poi conferma.' : 'Aggiungi un documento di tracciamento e la data documento, poi conferma.'} I documenti saranno salvati con la tracciatura.</InfoHint>
+                          title={title}>{isInvoice ? tr('addAFileAndTheInvoiceDate') : tr('addATrackingDocumentAndTheDocument')} {tr('documentsWillBeSavedWithTheTracking')}</InfoHint>
             </span>
             <small
-                className="info-hint-desktop-text">{isInvoice ? 'Un documento e una data per ogni fattura' : 'Un documento e una data per ogni allegato, fino a 5 documenti'}</small>
+                className="info-hint-desktop-text">{isInvoice ? tr('oneFileAndDatePerInvoice') : tr('oneFileAndDatePerAttachmentUp')}</small>
         </summary>
         {content}
     </details>;

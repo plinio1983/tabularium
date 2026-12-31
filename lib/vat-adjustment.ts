@@ -17,8 +17,10 @@ export function vatCents(value: number) {
   return Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-8);
 }
 
-export function parseVatReference(input: string) {
-  const clean = input.trim().replace(/^(\d{1,3}(?:\.\d{3})+)(?=,|$)/, match => match.replaceAll('.', ''));
+export function parseVatReference(input: string, decimal = ',') {
+  const clean = decimal === '.'
+    ? input.trim().replace(/^(\d{1,3}(?:,\d{3})+)(?=\.|$)/, match => match.replaceAll(',', ''))
+    : input.trim().replace(/^(\d{1,3}(?:\.\d{3})+)(?=,|$)/, match => match.replaceAll('.', ''));
   if (!/^\d{1,12}([,.]\d{1,2})?$/.test(clean)) return null;
   return vatCents(Number(clean.replace(',', '.')));
 }

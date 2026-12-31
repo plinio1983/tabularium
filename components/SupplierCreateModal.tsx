@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import {type FormEvent, useEffect, useState} from "react";
 import {createPortal} from "react-dom";
 import SupplierFormFields from "@/components/SupplierFormFields";
@@ -42,6 +43,7 @@ export default function SupplierCreateModal({
     onCreated,
     context = "page",
 }: Props) {
+    const tr = useTranslations('records');
     const [mounted, setMounted] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState("");
@@ -72,7 +74,7 @@ export default function SupplierCreateModal({
 
         if (!response?.ok) {
             const payload = await response?.json().catch(() => null);
-            setError(payload?.error ?? "Impossibile salvare il fornitore.");
+            setError(payload?.error ?? tr('couldNotSaveTheSupplier'));
             setIsSaving(false);
             return;
         }
@@ -90,7 +92,7 @@ export default function SupplierCreateModal({
             className={`modal-backdrop app-form-modal supplier-create-modal supplier-create-modal--${context}`}
             role="dialog"
             aria-modal="true"
-            aria-label="Aggiungi nuovo fornitore"
+            aria-label={tr('addNewSupplier')}
             onMouseDown={(event) => {
                 if (event.target === event.currentTarget && !isSaving) onClose();
             }}
@@ -98,10 +100,10 @@ export default function SupplierCreateModal({
             <div className="modal-card modal-card-wide entity-form-modal-card" onMouseDown={(event) => event.stopPropagation()}>
                 <div className="modal-title">
                     <div>
-                        <h3>Nuovo fornitore</h3>
-                        <p className="muted">Inserisci i dati del fornitore.</p>
+                        <h3>{tr('newSupplier')}</h3>
+                        <p className="muted">{tr('enterTheSupplierDetails')}</p>
                     </div>
-                    <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" disabled={isSaving} onClick={onClose}><span className="btn-icon">×</span></button>
+                    <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" disabled={isSaving} onClick={onClose}><span className="btn-icon">×</span></button>
                 </div>
                 <form
                     className="card form app-record-form entity-form entity-styled-form inline-create-form"
@@ -115,7 +117,7 @@ export default function SupplierCreateModal({
                     />
 
                     {error ? <p className="full form-error" role="alert">{error}</p> : null}
-                    <EntityFormActions onCancel={onClose} submitLabel={onCreated ? "Salva e seleziona" : "Salva fornitore"} submitting={isSaving}/>
+                    <EntityFormActions onCancel={onClose} submitLabel={onCreated ? tr('saveAndSelect') : tr('saveSupplier')} submitting={isSaving}/>
                 </form>
             </div>
         </div>,

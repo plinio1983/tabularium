@@ -1,8 +1,11 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
+
 import {useLayoutEffect, useRef, useState} from 'react';
 
 export default function ProductTrackingHeaderTitle() {
+  const t = useTranslations('navigation');
   const measure = useRef<HTMLSpanElement>(null);
   const [full, setFull] = useState(false);
   useLayoutEffect(() => {
@@ -17,7 +20,7 @@ export default function ProductTrackingHeaderTitle() {
     return () => observer.disconnect();
   }, []);
   return <div className="info-title-row"><h2 className="product-tracking-header-title">
-    <span ref={measure} className="product-tracking-header-title-measure" aria-hidden="true">Tracciamento prodotti</span>
-    {full ? 'Tracciamento prodotti' : 'Tracciamento'}
+    <span ref={measure} className="product-tracking-header-title-measure" aria-hidden="true">{t('products')}</span>
+    {full ? t('products') : t('tracking')}
   </h2></div>;
 }

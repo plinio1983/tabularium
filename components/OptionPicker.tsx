@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useId, useLayoutEffect, useRef, useState, type AriaAttributes} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -16,6 +17,7 @@ type Props = Pick<AriaAttributes, 'aria-invalid' | 'aria-describedby'> & {
 };
 
 export default function OptionPicker({title, label, value, options, columns, disabled, allowReselect, onChange, ...validation}: Props) {
+  const tr = useTranslations('records');
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -59,7 +61,7 @@ export default function OptionPicker({title, label, value, options, columns, dis
       <div className="option-picker-body">
         <header className="info-hint-heading">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi"
+          <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={tr('close')}
             onClick={() => setOpen(false)}>×</button>
         </header>
         <div className="option-picker-grid" style={{gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`}}>

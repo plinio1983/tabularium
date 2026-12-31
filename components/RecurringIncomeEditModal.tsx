@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import FloatingFeedback from './FloatingFeedback';
 import {useEffect, useRef, useState, type ComponentProps, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -13,6 +14,7 @@ type Item = NonNullable<FormProps['initial']> & {id: number};
 function Editor({item, onClose, onSaved, ...options}: Pick<FormProps, 'channels' | 'customers' | 'methods' | 'banks'> & {
   item: Item; onClose: () => void; onSaved: () => void;
 }) {
+  const tr = useTranslations('records');
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -24,7 +26,7 @@ function Editor({item, onClose, onSaved, ...options}: Pick<FormProps, 'channels'
       if (previousFocus?.isConnected) previousFocus.focus({preventScroll: true});
     };
   }, []);
-  return createPortal(<div className="modal-backdrop app-form-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label="Modifica entrata ricorrente"
+  return createPortal(<div className="modal-backdrop app-form-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={tr('editRecurringIncome')}
     onMouseDown={event => {if (event.target === event.currentTarget) onClose();}}
     onKeyDown={event => {
       if (event.key === 'Escape') {event.stopPropagation(); onClose();}
@@ -35,8 +37,8 @@ function Editor({item, onClose, onSaved, ...options}: Pick<FormProps, 'channels'
       if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first?.focus();}
     }}>
     <div ref={card} className="modal-card modal-card-wide app-wizard-modal-card">
-      <div className="modal-title"><div><h3>Modifica entrata ricorrente</h3><p className="muted">Le modifiche valgono per le generazioni future.</p></div>
-        <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={onClose} aria-label="Chiudi modifica entrata ricorrente"><span className="btn-icon">×</span></button>
+      <div className="modal-title"><div><h3>{tr('editRecurringIncome')}</h3><p className="muted">{tr('changesApplyToFutureEntries')}</p></div>
+        <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={onClose} aria-label={tr('closeRecurringIncomeEditor')}><span className="btn-icon">×</span></button>
       </div>
       <RecurringIncomeForm {...options} initial={item} editId={item.id} action="" cancelHref="/recurring-incomes" onCancel={onClose} onSaved={onSaved}/>
     </div>
@@ -44,6 +46,7 @@ function Editor({item, onClose, onSaved, ...options}: Pick<FormProps, 'channels'
 }
 
 export default function RecurringIncomeEditModal({items, children, ...options}: Pick<FormProps, 'channels' | 'customers' | 'methods' | 'banks'> & {items: Item[]; children: ReactNode}) {
+  const tr = useTranslations('records');
   const {records} = useRecurringStates();
   const [selected, setSelected] = useState<Item | null>(null);
   const [saved, setSaved] = useState(false);
@@ -66,7 +69,7 @@ export default function RecurringIncomeEditModal({items, children, ...options}: 
     if (!(event.target instanceof HTMLElement) || !event.target.matches('tr[data-recurring-income-edit-id]') || !['Enter', ' '].includes(event.key)) return;
     event.preventDefault(); open(event.target);
   }}>
-    {saved ? <FloatingFeedback onClose={() => setSaved(false)}>Entrata ricorrente aggiornata.</FloatingFeedback> : null}
+    {saved ? <FloatingFeedback onClose={() => setSaved(false)}>{tr('recurringIncomeUpdated')}</FloatingFeedback> : null}
     {children}
     {selected ? <Editor key={selected.id} {...options} item={selected} onClose={() => setSelected(null)} onSaved={() => {setSelected(null); setSaved(true); router.refresh();}}/> : null}
   </div>;

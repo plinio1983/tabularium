@@ -1,3 +1,6 @@
+import AuthLanguage from '@/components/AuthLanguage';
+import {availableLanguages} from '@/i18n/config';
+import {getTranslations} from 'next-intl/server';
 import {loginDestination} from '@/lib/session-area';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -7,6 +10,7 @@ import { adminLoginAction } from '@/app/admin/actions';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLoginPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const tr = await getTranslations('auth');
   const users = await prisma.user.count();
   if (users === 0) redirect('/admin/setup');
 
@@ -25,50 +29,52 @@ export default async function AdminLoginPage({ searchParams }: { searchParams?: 
       </div>
       <div className="admin-login-brand-content">
         <span className="admin-login-environment"><span aria-hidden="true" /> System Admin</span>
-        <h1>Controllo centrale,<br />accesso riservato.</h1>
-        <p>Gestisci utenti, workspace e configurazioni globali da un unico punto protetto.</p>
+        <h1>{tr('centralAdministration')}<br />{tr('restrictedAccess')}</h1>
+        <p>{tr('manageUsersWorkspacesAndGlobalSettingsIn')}</p>
       </div>
-      <p className="admin-login-brand-footer">Area amministrativa · Accesso autorizzato</p>
+      <p className="admin-login-brand-footer">{tr('administrationAuthorisedAccessOnly')}</p>
     </aside>
 
-    <main className="admin-login-form-panel">
+    <section className="admin-login-form-panel">
       <form action={adminLoginAction} className="form admin-login-card">
         <div className="admin-login-card-heading">
           <span className="admin-login-lock" aria-hidden="true">⌁</span>
           <div>
-            <p className="admin-login-kicker">Console amministrativa</p>
-            <h2>Bentornato</h2>
-            <p>Inserisci le credenziali dell’amministratore di sistema.</p>
+            <p className="admin-login-kicker">{tr('adminConsole')}</p>
+            <h2>{tr('welcomeBack')}</h2>
+            <p>{tr('enterYourSystemAdministratorCredentials')}</p>
           </div>
         </div>
 
-        {params.passwordReset === '1' && <div role="status" className="form-summary">Password aggiornata. Ora puoi accedere alla console.</div>}
+        {params.passwordReset === '1' && <div role="status" className="form-summary">{tr('passwordUpdatedYouCanNowSignIn2')}</div>}
         {error && <div role="alert" className="inline-modal-error admin-login-error">
-          {error === 'forbidden' ? <><strong>Accesso negato.</strong> L’utente corrente non dispone dei privilegi amministrativi.</>
-            : error === 'rate_limited' ? <><strong>Troppi tentativi.</strong> Riprova 15 minuti dopo il quinto tentativo fallito.</>
-            : error === 'email_unverified' ? <><strong>Email non verificata.</strong> Verifica il tuo indirizzo prima di accedere.</>
-            : <><strong>Accesso non riuscito.</strong> Controlla email e password.</>}
+          {error === 'forbidden' ? <><strong>{tr('accessDenied')}</strong> {tr('theCurrentUserDoesNotHaveAdministrator')}</>
+            : error === 'rate_limited' ? <><strong>{tr('tooManyAttempts')}</strong> {tr('tryAgain15MinutesAfterTheFifth')}</>
+            : error === 'email_unverified' ? <><strong>{tr('emailNotVerified')}</strong> {tr('verifyYourEmailAddressBeforeSigningIn2')}</>
+            : <><strong>{tr('signInFailed')}</strong> {tr('checkYourEmailAddressAndPassword')}</>}
         </div>}
 
         <input type="hidden" name="next" value={safeNext} />
 
         <div className="admin-login-fields">
+          <AuthLanguage options={availableLanguages()} label={tr('language')} />
           <label>
-            <span>Email amministratore</span>
-            <input name="email" type="email" autoComplete="email" placeholder="nome@azienda.it" autoFocus required />
+            <span>{tr('administratorEmail')}</span>
+            <input name="email" type="email" autoComplete="email" placeholder={tr('nameCompanyCom')} autoFocus required />
           </label>
+          <AuthLanguage options={availableLanguages()} label={tr('language')} />
           <label>
-            <span>Password</span>
-            <input name="password" type="password" autoComplete="current-password" placeholder="Inserisci la password" required />
+            <span>{tr('password')}</span>
+            <input name="password" type="password" autoComplete="current-password" placeholder={tr('enterYourPassword')} required />
           </label>
         </div>
 
-        <a href="/forgot-password?area=admin" className="muted">Password dimenticata?</a>
+        <a href="/forgot-password?area=admin" className="muted">{tr('forgotYourPassword')}</a>
         <button type="submit" className="btn btn-lg btn-primary admin-login-submit">
-          Accedi alla console <span className="btn-icon" aria-hidden="true">→</span>
+          {tr('signInToTheConsole')} <span className="btn-icon" aria-hidden="true">→</span>
         </button>
-        <p className="admin-login-security-note"><span aria-hidden="true">●</span> Connessione protetta e sessione cifrata</p>
+        <p className="admin-login-security-note"><span aria-hidden="true">●</span> {tr('secureConnectionAndEncryptedSession')}</p>
       </form>
-    </main>
+    </section>
   </div>;
 }

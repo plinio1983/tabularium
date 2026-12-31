@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -22,9 +23,9 @@ function setup(kind: 'expense' | 'income') {
   menuCopy.dataset.bulkActionProxy = '[data-bulk-copy]';
   let selected: Array<{value: string; dataset: object}> = [];
   const exports: any = {};
-  const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport {syncDirectActionGroup};';
+  const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport const {syncDirectActionGroup} = bulkActions(testTranslator);';
   runInNewContext(ts.transpileModule(code, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText, {
-    exports, require: () => ({}), HTMLButtonElement: Button, HTMLAnchorElement: class {},
+    exports, testTranslator: testIntl.useTranslations('records'), require: () => ({}), HTMLButtonElement: Button, HTMLAnchorElement: class {},
     document: {querySelectorAll: () => selected},
   });
   const group = {
@@ -105,7 +106,7 @@ function visibilitySetup() {
   const exports: any = {};
   const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport {syncActionMenuVisibility};';
   runInNewContext(ts.transpileModule(code, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText,
-    {exports, require: () => ({})});
+    {exports, testTranslator: testIntl.useTranslations('records'), require: () => ({})});
   return {copy, payment, exportButton, deactivate, copyItem, paymentItem, exportItem, deactivateItem, deleteItem,
     sync() {exports.syncActionMenuVisibility(bar);}};
 }
@@ -147,9 +148,9 @@ test('azioni con destinazioni diverse non sono considerate duplicati', () => {
 test('conversione: selezione singola idonea, duplicati desktop/mobile e reset del collegamento', () => {
   let selected: Array<{value: string}> = [];
   const exports: any = {};
-  const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport {syncConversionAction};';
+  const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport const {syncConversionAction} = bulkActions(testTranslator);';
   runInNewContext(ts.transpileModule(code, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText, {
-    exports, require: () => ({}), document: {querySelectorAll: () => selected}
+    exports, testTranslator: testIntl.useTranslations('records'), require: () => ({}), document: {querySelectorAll: () => selected}
   });
   for (const kind of ['expenses', 'incomes']) {
     const button = {disabled: true, title: '', dataset: {bulkForm: 'records', bulkConvert: kind, convertEligibleIds: '7,8', returnTo: '%2Fexpenses%3FmobileList%3D1', convertId: ''}, setAttribute() {}};
@@ -169,8 +170,8 @@ test('conversione: selezione singola idonea, duplicati desktop/mobile e reset de
 
 test('floating search export stays available without selected records and disables only empty searches', () => {
   const exports: any = {};
-  const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport {syncFloatingBar};';
-  runInNewContext(ts.transpileModule(code, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText, {exports, require: () => ({})});
+  const code = readFileSync(new URL('../components/BulkSelectionController.tsx', import.meta.url), 'utf8') + '\nexport const {syncFloatingBar} = bulkActions(testTranslator);';
+  runInNewContext(ts.transpileModule(code, {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText, {exports, testTranslator: testIntl.useTranslations('records'), require: () => ({})});
   let empty = false;
   const classes = new Set<string>();
   const exportButton = {disabled: true, title: '', classList: {toggle: (name: string, enabled: boolean) => enabled ? classes.add(name) : classes.delete(name)}};

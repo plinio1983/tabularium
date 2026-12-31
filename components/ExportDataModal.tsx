@@ -1,12 +1,15 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import {exportLabels} from '@/lib/export-labels';
 
 type ExportRequest = {href: string; ids?: string[]; order?: string[]};
 type Format = 'csv' | 'pdf';
 
-async function requestExport({href, ids, order}: ExportRequest, format: Format | 'count', signal?: AbortSignal) {
+type ExportMessage = (key: 'exportFailed' | 'downloadFailed') => string;
+
+async function requestExport({href, ids, order}: ExportRequest, format: Format | 'count', t: ExportMessage, signal?: AbortSignal) {
   const url = new URL(href);
   const orderedSearch = !ids && order?.length && format !== 'count';
   const body = ids || orderedSearch ? new URLSearchParams() : undefined;
@@ -21,15 +24,15 @@ async function requestExport({href, ids, order}: ExportRequest, format: Format |
   });
   if (!response.ok) {
     const result = await response.json().catch(() => null);
-    throw new Error(result?.error || 'Esportazione non completata. Riprova.');
+    throw new Error(result?.error || t('exportFailed'));
   }
   return response;
 }
 
-export async function downloadExport(request: ExportRequest, format: Format, signal?: AbortSignal) {
-  const response = await requestExport(request, format, signal);
+export async function downloadExport(request: ExportRequest, format: Format, t: ExportMessage, signal?: AbortSignal) {
+  const response = await requestExport(request, format, t, signal);
   const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1];
-  if (!filename) throw new Error('Download non disponibile. Riprova.');
+  if (!filename) throw new Error(t('downloadFailed'));
   const blob = await response.blob();
   if (signal?.aborted) return;
   const link = document.createElement('a');
@@ -68,6 +71,8 @@ export default function ExportDataModal() {
 }
 
 function ExportDialog({request, close}: {request: ExportRequest; close: () => void}) {
+  const nav = useTranslations('navigation');
+  const t = useTranslations('common');
   const dialog = useRef<HTMLDialogElement>(null);
   const download = useRef<AbortController | null>(null);
   const [count, setCount] = useState(request.ids?.length);
@@ -80,17 +85,17 @@ function ExportDialog({request, close}: {request: ExportRequest; close: () => vo
     const controller = new AbortController();
     modal.showModal();
     if (!request.ids) {
-      requestExport(request, 'count', controller.signal)
+      requestExport(request, 'count', t, controller.signal)
         .then(response => response.json())
         .then(result => setCount(result.count))
-        .catch(err => {if (!controller.signal.aborted) setError(err.message);});
+        .catch(err => {if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t('exportFailed'));});
     }
     return () => {
       controller.abort();
       download.current?.abort();
       modal.close();
     };
-  }, [request]);
+  }, [request, t]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,11 +106,11 @@ function ExportDialog({request, close}: {request: ExportRequest; close: () => vo
     setBusy(true);
     setError('');
     try {
-      await downloadExport({...request, order: request.order?.length === count ? request.order : undefined}, format, controller.signal);
+      await downloadExport({...request, order: request.order?.length === count ? request.order : undefined}, format, t, controller.signal);
       if (controller.signal.aborted) return;
       close();
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Esportazione non completata.');
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t('exportFailed'));
     } finally {
       download.current = null;
       setBusy(false);
@@ -115,22 +120,22 @@ function ExportDialog({request, close}: {request: ExportRequest; close: () => vo
   return <dialog className="bulk-confirmation-dialog export-data-dialog" ref={dialog} aria-labelledby="export-heading"
     onCancel={close}>
     <form onSubmit={submit}>
-      <h2 id="export-heading">Esporta dati</h2>
-      <button className="export-close" type="button" aria-label="Chiudi" onClick={close}>×</button>
-      <p><strong>{exportLabels[entity]}</strong> · {request.ids ? 'Righe selezionate' : 'Tutti i risultati della ricerca'}</p>
-      <p aria-live="polite">{count != null ? `${count.toLocaleString('it-IT')} ${count === 1 ? 'elemento' : 'elementi'}` : !error && 'Conteggio in corso…'}</p>
+      <h2 id="export-heading">{t('export')}</h2>
+      <button className="export-close" type="button" aria-label={t('close')} onClick={close}>×</button>
+      <p><strong>{nav(entity)}</strong> · {request.ids ? t('selectedRows') : t('allResults')}</p>
+      <p aria-live="polite">{count != null ? t('items', {count}) : !error && t('counting')}</p>
       <fieldset disabled={busy}>
-        <legend>Formato di esportazione</legend>
+        <legend>{t('format')}</legend>
         <label><input type="radio" name="format" value="csv" autoFocus defaultChecked/>
-          <span><strong>CSV</strong><small>Per Excel e altri fogli di calcolo</small></span></label>
+          <span><strong>CSV</strong><small>{t('csvHelp')}</small></span></label>
         <label><input type="radio" name="format" value="pdf"/>
-          <span><strong>PDF</strong><small>Documento impaginato per la stampa</small></span></label>
+          <span><strong>PDF</strong><small>{t('pdfHelp')}</small></span></label>
       </fieldset>
       {error && <p role="alert" className="text-critical">{error}</p>}
       <div className="bulk-confirmation-actions">
-        <button type="button" className="btn btn-lg btn-default" onClick={close}>Annulla</button>
+        <button type="button" className="btn btn-lg btn-default" onClick={close}>{t('cancel')}</button>
         <button type="submit" className="btn btn-lg btn-primary" disabled={busy || !count}>
-          {busy ? 'Generazione in corso…' : 'Esporta dati'}
+          {busy ? t('generating') : t('export')}
         </button>
       </div>
     </form>

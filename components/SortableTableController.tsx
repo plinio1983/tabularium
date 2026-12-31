@@ -1,5 +1,6 @@
 'use client';
 
+import {useLocale, useTranslations} from 'next-intl';
 import { useLayoutEffect, useRef } from 'react';
 import {useSearchParams} from 'next/navigation';
 import {compareListDates, hasMultipleMonths, listMonthKey, listMonthLabel} from '@/lib/list-month-groups';
@@ -28,7 +29,7 @@ function compareValues(a: string, b: string, type: string) {
   return a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' });
 }
 
-function applySort(table: HTMLTableElement, key: string, direction: 'asc' | 'desc') {
+function applySort(table: HTMLTableElement, key: string, direction: 'asc' | 'desc', locale?: string, noDate?: string) {
   const header = table.querySelector<HTMLElement>(`[data-sort-key="${key}"]`);
   const type = header?.getAttribute('data-sort-type') ?? 'text';
   const body = table.tBodies.item(0);
@@ -65,7 +66,7 @@ function applySort(table: HTMLTableElement, key: string, direction: 'asc' | 'des
       cell.colSpan = row.cells.length;
       const title = document.createElement('h2');
       title.className = 'list-month-heading';
-      title.textContent = listMonthLabel(keys[index]);
+      title.textContent = listMonthLabel(keys[index], locale, noDate);
       cell.appendChild(title);
       separator.appendChild(cell);
       body.insertBefore(separator, row);
@@ -87,11 +88,11 @@ function nextDirection(table: HTMLTableElement, key: string) {
   return table.dataset.currentSortDir === 'asc' ? 'desc' : 'asc';
 }
 
-function activateHeader(header: HTMLElement) {
+function activateHeader(header: HTMLElement, locale: string, noDate: string) {
   const table = header.closest<HTMLTableElement>('table[data-sortable-table]');
   const key = header.getAttribute('data-sort-key');
   if (!table || !key) return;
-  applySort(table, key, nextDirection(table, key));
+  applySort(table, key, nextDirection(table, key), locale, noDate);
 }
 
 function isInteractiveTarget(target: EventTarget | null) {
@@ -100,6 +101,8 @@ function isInteractiveTarget(target: EventTarget | null) {
 }
 
 export default function SortableTableController() {
+  const locale = useLocale();
+  const noDate = useTranslations('common')('noDate');
   const query = useSearchParams().toString();
   const sorts = useRef<Array<{key: string; direction: 'asc' | 'desc'}>>([]);
   useLayoutEffect(() => {
@@ -113,7 +116,7 @@ export default function SortableTableController() {
 
       const defaultSort = sorts.current[index]?.key ?? table.dataset.currentSort ?? table.dataset.defaultSort;
       const defaultDirection = sorts.current[index]?.direction ?? (table.dataset.currentSortDir === 'asc' || (!table.dataset.currentSortDir && table.dataset.defaultSortDir === 'asc') ? 'asc' : 'desc');
-      if (defaultSort) applySort(table, defaultSort, defaultDirection);
+      if (defaultSort) applySort(table, defaultSort, defaultDirection, locale, noDate);
       table.dataset.sortReady = 'true';
     });
 
@@ -121,7 +124,7 @@ export default function SortableTableController() {
       if (isInteractiveTarget(event.target)) return;
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-sort-key]') : null;
       if (!target) return;
-      activateHeader(target);
+      activateHeader(target, locale, noDate);
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -129,7 +132,7 @@ export default function SortableTableController() {
       const target = event.target instanceof HTMLElement && event.target.matches('[data-sort-key]') ? event.target : null;
       if (!target) return;
       event.preventDefault();
-      activateHeader(target);
+      activateHeader(target, locale, noDate);
     };
 
     document.addEventListener('click', onClick);
@@ -142,7 +145,7 @@ export default function SortableTableController() {
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [query]);
+  }, [query, locale, noDate]);
 
   return null;
 }

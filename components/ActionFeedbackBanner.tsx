@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from 'react';
 import FloatingFeedback from './FloatingFeedback';
 import { flashParamNames } from '@/lib/flash';
@@ -50,15 +51,18 @@ export default function ActionFeedbackBanner({
   errorMessages,
   defaultSavedMessage,
   defaultErrorMessage,
-  usageLabel = 'Elementi collegati'
+  closeLabel,
+  usageLabel
 }: {
   searchParams: Record<string, string | string[] | undefined>;
   savedMessages?: FeedbackMessages;
   errorMessages?: FeedbackMessages;
   defaultSavedMessage?: string;
   defaultErrorMessage?: string;
+  closeLabel?: string;
   usageLabel?: string;
 }) {
+  const t = useTranslations('common');
   const saved = firstValue(searchParams.saved);
   const error = firstValue(searchParams.error);
   const usage = firstValue(searchParams.usage);
@@ -78,10 +82,10 @@ export default function ActionFeedbackBanner({
 
   if (dismissed || (!saved && !error)) return null;
 
-  return <FloatingFeedback tone={saved ? 'success' : 'error'} onClose={() => setDismissed(true)}>
-    {saved ? <strong>{savedMessages?.[saved] ?? defaultSavedMessage ?? 'Operazione completata.'}</strong> : <>
-      {error && (errorMessages?.[error] ?? defaultErrorMessage ?? 'Operazione non completata.')}
-      {error === 'in_use' && usage ? <span> {usageLabel}: {usage}.</span> : null}
+  return <FloatingFeedback closeLabel={closeLabel} tone={saved ? 'success' : 'error'} onClose={() => setDismissed(true)}>
+    {saved ? <strong>{savedMessages?.[saved] ?? defaultSavedMessage ?? t('success')}</strong> : <>
+      {error && (errorMessages?.[error] ?? defaultErrorMessage ?? t('failure'))}
+      {error === 'in_use' && usage ? <span> {usageLabel ?? t('linked')}: {usage}.</span> : null}
     </>}
   </FloatingFeedback>;
 }

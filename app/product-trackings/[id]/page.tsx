@@ -1,10 +1,11 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import {allows} from '@/lib/access-profile';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {prisma} from '@/lib/prisma';
 import {requireWorkspace, hasWorkspaceRole, workspaceOperationalRoles} from '@/lib/auth';
 import {calendarDateInput} from '@/lib/company-time';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 import {detailBackHref} from '@/lib/detail-navigation';
 import {sixMonthsAgo} from '@/lib/product-tracking';
 import DetailBackButton from '@/components/DetailBackButton';
@@ -21,6 +22,8 @@ export default async function Page({params, searchParams}: {
     params: Promise<{ id: string }>;
     searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('tracking');
+    const locale = await getLocale();
     const current = await requireWorkspace('/product-trackings');
     const id = Number((await params).id);
     if (!Number.isInteger(id) || id <= 0) notFound();
@@ -49,7 +52,7 @@ export default async function Page({params, searchParams}: {
         }))
     };
     return <div className="grid record-detail-page party-detail-page product-tracking-detail-page">
-        <ActionFeedbackBanner searchParams={query} savedMessages={{updated: 'Tracciatura aggiornata.'}}
+        <ActionFeedbackBanner searchParams={query} savedMessages={{updated: tr('trackingRecordUpdated')}}
                               errorMessages={{}}/>
         <div className="record-detail-shell">
             <article className="record-detail-document party-detail-document record-tracking">
@@ -71,13 +74,13 @@ export default async function Page({params, searchParams}: {
                 </div>
                 <section className="record-detail-hero">
                     <div className="record-detail-title-block">
-                        <p className="record-detail-kicker">Tracciatura #{record.id}
+                        <p className="record-detail-kicker">{tr('trackingRecord')}{record.id}
                             <strong className={`badge color-badge ${record.inStock ? 'tone-yes' : 'tone-muted'}`}>{record.inStock ? 'In stock' : 'Out of stock'}</strong>
                         </p>
                         <div className="record-detail-title-main">
                             <h1>{record.name}</h1>
                             <div className="record-detail-meta-line">
-                                <span>Lotto: {record.batch} · {record.batchYear}</span>
+                                <span>{tr('batch')} {record.batch} · {record.batchYear}</span>
                                 {/*{record.alias && <span>{record.alias}</span>}*/}
                             </div>
                         </div>
@@ -87,27 +90,27 @@ export default async function Page({params, searchParams}: {
                 <section className="record-detail-section">
                     <div className="record-detail-section-heading">
                         <div>
-                            <h2>Dati merce</h2><p>Identificazione del prodotto e data ingresso.</p>
+                            <h2>{tr('productDetails')}</h2><p>{tr('productIdentificationAndArrivalDate')}</p>
                         </div>
                     </div>
                     <div className="record-detail-status-strip party-detail-info-strip">
                         <div className="copyable-detail-field">
-                            <span>Riferimento</span><strong>{record.name}</strong><CopyValueButton value={record.name}/>
+                            <span>{tr('reference')}</span><strong>{record.name}</strong><CopyValueButton value={record.name}/>
                         </div>
                         <div className="copyable-detail-field">
-                            <span>Lotto</span><strong>{record.batch}</strong><CopyValueButton value={record.batch}/>
+                            <span>{tr('batch2')}</span><strong>{record.batch}</strong><CopyValueButton value={record.batch}/>
                         </div>
                         <div className="copyable-detail-field">
-                            <span>Anno</span><strong>{record.batchYear}</strong>
+                            <span>{tr('year')}</span><strong>{record.batchYear}</strong>
                         </div>
                         <div className="copyable-detail-field">
-                            <span>Nome</span><strong>{record.alias || '—'}</strong><CopyValueButton
+                            <span>{tr('name')}</span><strong>{record.alias || '—'}</strong><CopyValueButton
                             value={record.alias ?? ''}/></div>
                         <div>
-                            <span>Data ingresso</span><strong>{record.entryDate ? formatItalianCompactDate(calendarDateInput(record.entryDate)) : '—'}</strong>
+                            <span>{tr('arrivalDate')}</span><strong>{record.entryDate ? formatCompactDate(calendarDateInput(record.entryDate), locale) : '—'}</strong>
                         </div>
-                        <div><span>Fornitore</span><strong>{record.supplier ? current.membership.accessProfileId != null ? record.supplier.businessName : <Link href={`/suppliers/${record.supplier.id}?returnTo=${encodeURIComponent(detailHref)}`}>{record.supplier.businessName}</Link> : '—'}</strong></div>
-                        <div className="record-detail-availability"><span>Disponibilità</span>
+                        <div><span>{tr('supplier')}</span><strong>{record.supplier ? current.membership.accessProfileId != null ? record.supplier.businessName : <Link href={`/suppliers/${record.supplier.id}?returnTo=${encodeURIComponent(detailHref)}`}>{record.supplier.businessName}</Link> : '—'}</strong></div>
+                        <div className="record-detail-availability"><span>{tr('availability')}</span>
                             <div><span className={`badge color-badge ${record.inStock ? 'tone-yes' : 'tone-muted'}`}>{record.inStock ? 'In stock' : 'Out of stock'}</span></div>
                         </div>
                     </div>
@@ -117,7 +120,7 @@ export default async function Page({params, searchParams}: {
                                                                                      returnTo={detailHref}
                                                                                      initialMobileStep={2}
                                                                                      managementStep={2}
-                                                                                     triggerLabel="Gestisci documenti"
+                                                                                     triggerLabel={tr('manageDocuments')}
                                                                                      className="btn btn-lg btn-default"/>}
                                           initialDocuments={record.attachments.filter(a => a.kind === 'TRACKING').map(a => ({
                                               id: a.id,
@@ -129,7 +132,7 @@ export default async function Page({params, searchParams}: {
                                          addInvoiceTrigger={canEdit && <ProductTrackingEditor record={editor} returnTo={detailHref}
                                                                                    initialMobileStep={3}
                                                                                    managementStep={3}
-                                                                                   triggerLabel="Gestisci fatture"
+                                                                                   triggerLabel={tr('manageInvoices')}
                                                                                    className="btn btn-lg btn-default"/>}
                                          readOnly={!canEdit}
                                          initialInvoices={record.attachments.filter(a => a.kind === 'INVOICE').map(a => ({

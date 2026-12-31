@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ const require = createRequire(import.meta.url);
 const choiceModule: any = {};
 runInNewContext(ts.transpileModule(readFileSync(new URL('../components/ExpenseTypeChoice.tsx', import.meta.url), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
-}).outputText, {exports: choiceModule, require});
+}).outputText, {exports: choiceModule, require: (id: string) => id === 'next-intl' ? testIntl : require(id)});
 const ExpenseTypeChoice = choiceModule.default;
 const source = ts.transpileModule(readFileSync(new URL('../components/RecordConversionForm.tsx', import.meta.url), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true}
@@ -27,6 +28,8 @@ function setup(kind: 'expenses' | 'incomes' = 'expenses', overrides: Record<stri
     let stateIndex = 0, refIndex = 0;
     const exports: any = {};
     runInNewContext(source, {exports, FormData, requestAnimationFrame: (callback: () => void) => callback(), fetch: async (_url: string, {body}: {body: FormData}) => respond ? respond(body) : {ok: true, json: async () => ({saved: true})}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
         if (name === 'react') return {
             useState: (initial: unknown) => {
                 const index = stateIndex++;
@@ -69,7 +72,7 @@ test('conversion opens in a modal, requires a target and preserves form data whe
     assert.equal(next.props.nextDisabled, false);
     next.props.onNext();
     all = nodes(app.render());
-    assert.equal(all.find(node => node.type === './ExpenseTypeStep').props.hidden, undefined);
+    assert.equal(all.find(node => node.type === './EntryTypeStep').props.hidden, undefined);
     const form = all.find(node => node.type === '@/components/ExpenseForm');
     assert.equal(form.props.initialExpense.expenseType, 'PAYROLL');
     assert.equal(form.props.initialExpense.payrollNetAmount, '123');

@@ -1,9 +1,11 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useRouter, useSearchParams} from 'next/navigation';
 import {useOptimistic, useTransition} from 'react';
 
 export default function IncomeTypeSwitch({filter = 'receipts'}: {filter?: 'receipts' | 'fiscal'}) {
+  const tr = useTranslations('records');
   const search = useSearchParams();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -19,7 +21,7 @@ export default function IncomeTypeSwitch({filter = 'receipts'}: {filter?: 'recei
   };
   return <div className="switch-toggle-field income-type-switch" aria-busy={pending}>
     <label className="income-type-switch-label">
-      <span>{filter === 'fiscal' ? 'Solo fiscale' : 'Solo scontrini'}</span>
+      <span>{filter === 'fiscal' ? tr('taxRelatedOnly') : tr('receiptsOnly')}</span>
       <span className="switch">
         <input type="checkbox" role="switch" checked={checked} disabled={pending}
           onChange={event => {

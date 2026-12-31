@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import {useSearchParams} from 'next/navigation';
 import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import PeriodSelectorBox from '@/components/PeriodSelectorBox';
@@ -15,6 +16,7 @@ function openFiltersDrawer() {
 }
 
 export default function ExpenseTrendSelectors({years, dateQuick, dateYear, useFiscalPeriodFilter: accounting, billingPeriodQuick, billingPeriodYear}: Props) {
+  const tr = useTranslations('records');
   const search = useSearchParams().toString();
   const companyNow = civilDateInTimeZone(useCompanyTimeZone());
   const value = accounting ? (billingPeriodQuick ? expensePeriodForMode(billingPeriodQuick, true) : 'custom') : dateQuick;
@@ -23,11 +25,11 @@ export default function ExpenseTrendSelectors({years, dateQuick, dateYear, useFi
     window.location.href = expensePeriodHref(window.location.search, value, year, mode);
   };
   return <PeriodSelectorBox years={years} dateQuick={value} dateYear={year}
-    companyNow={companyNow} label="Periodo spese"
+    companyNow={companyNow} label={tr('expensePeriod')}
     headingControl={<div className="expense-period-mode">
       <ReportPeriodTypeSwitch value={accounting ? 'accounting' : 'order'} options={[
-        {value: 'order', label: 'Data ordine', href: expensePeriodHref(search, expensePeriodForMode(value, false), year, false)},
-        {value: 'accounting', label: 'Periodo contabile', mobileLabel: 'P. contabile', href: expensePeriodHref(search, expensePeriodForMode(value, true), year, true)},
+        {value: 'order', label: tr('orderDate'), href: expensePeriodHref(search, expensePeriodForMode(value, false), year, false)},
+        {value: 'accounting', label: tr('accountingPeriod'), mobileLabel: tr('acctPeriod'), href: expensePeriodHref(search, expensePeriodForMode(value, true), year, true)},
       ]}/>
     </div>}
     quickButtons={accounting ? ['this_month', 'last_3_months', 'current_quarter', 'previous_quarter', 'year_to_date'] : quickPeriodButtons}

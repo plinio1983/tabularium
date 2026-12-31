@@ -1,49 +1,48 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from "react";
 import {useRouter} from "next/navigation";
 
-const importTypes = {
-  receipts: {label: "Scontrini (CSV)", fileName: "import-scontrini-template.csv", href: "/api/cash-register/receipts/import", note: "Importa scontrini con anteprima e controllo duplicati."},
-  single_expenses: {
-    label: "Lista spese singole",
-    fileName: "import-spese-template.xlsx",
-    href: "/templates/import-spese-template.xlsx",
-    note: "Importa lo storico delle spese. Le righe ricorrenti vengono marcate solo con il flag Ricorrente sì/no."
-  },
-  recurring_definitions: {
-    label: "Definizioni spese ricorrenti",
-    fileName: "import-spese-ricorrenti-template.xlsx",
-    href: "/templates/import-spese-ricorrenti-template.xlsx",
-    note: "Importa solo le definizioni ricorrenti. Non genera nessuna spesa: le spese saranno create dal processo api/cron/recurring-expenses."
-  },
-  incomes: {
-    label: "Entrate",
-    fileName: "import-incassi-template.xlsx",
-    href: "/templates/import-incassi-template.xlsx",
-    note: "Importa le entrate, crea i clienti mancanti e ignora le righe già presenti."
-  },
-  customers: {
-    label: "Clienti",
-    fileName: "import-clienti-template.xlsx",
-    href: "/templates/import-clienti-template.xlsx",
-    note: "Crea nuovi clienti e aggiorna in modo non distruttivo quelli già presenti."
-  },
-  suppliers: {
-    label: "Fornitori",
-    fileName: "import-fornitori-template.xlsx",
-    href: "/templates/import-fornitori-template.xlsx",
-    note: "Crea nuovi fornitori e aggiorna in modo non distruttivo quelli già presenti."
-  }
-};
-
-type ImportType = keyof typeof importTypes;
-
-function validImportType(value?: string): value is ImportType {
-  return Boolean(value && value in importTypes);
-}
-
 export default function ExpenseImportTypeSelector({initialType}: {initialType?: string}) {
+  const tr = useTranslations('records');
+  const importTypes = {
+    receipts: {label: tr('receiptsCsv'), fileName: "import-scontrini-template.csv", href: "/api/cash-register/receipts/import", note: tr('previewReceiptsAndCheckForDuplicatesBefore')},
+    single_expenses: {
+      label: tr('individualExpenses'),
+      fileName: "import-spese-template.xlsx",
+      href: "/templates/import-spese-template.xlsx",
+      note: tr('importYourExpenseHistoryRecurringEntriesAre')
+    },
+    recurring_definitions: {
+      label: tr('importRecurringTitle'),
+      fileName: "import-spese-ricorrenti-template.xlsx",
+      href: "/templates/import-spese-ricorrenti-template.xlsx",
+      note: tr('importRecurringRulesOnlyTheScheduledJob')
+    },
+    incomes: {
+      label: tr('income4'),
+      fileName: "import-incassi-template.xlsx",
+      href: "/templates/import-incassi-template.xlsx",
+      note: tr('importIncomeCreateMissingCustomersAndSkip')
+    },
+    customers: {
+      label: tr('customers'),
+      fileName: "import-clienti-template.xlsx",
+      href: "/templates/import-clienti-template.xlsx",
+      note: tr('createNewCustomersAndUpdateExistingOnes')
+    },
+    suppliers: {
+      label: tr('suppliers'),
+      fileName: "import-fornitori-template.xlsx",
+      href: "/templates/import-fornitori-template.xlsx",
+      note: tr('createNewSuppliersAndUpdateExistingOnes')
+    }
+  };
+  type ImportType = keyof typeof importTypes;
+  function validImportType(value?: string): value is ImportType {
+    return Boolean(value && Object.hasOwn(importTypes, value));
+  }
   const router = useRouter();
   const [importType, setImportType] = useState<ImportType>(validImportType(initialType) ? initialType : "single_expenses");
   const current = importTypes[importType];
@@ -58,18 +57,14 @@ export default function ExpenseImportTypeSelector({initialType}: {initialType?: 
 
   return <div className="import-type-selector">
     <label>
-      Tipo importazione
+      {tr('importType')}
       <select form="expenseImportForm" name="importType" value={importType} onChange={(event) => {
         const next = event.currentTarget.value as ImportType;
         setImportType(next);
         if (next === 'receipts' || importType === 'receipts') router.push(`/expenses/import?type=${next}`);
       }}>
-        <option value="single_expenses">Lista spese singole</option>
-        <option value="recurring_definitions">Definizioni spese ricorrenti</option>
-        <option value="incomes">Entrate</option>
-        <option value="receipts">Scontrini (CSV)</option>
-        <option value="customers">Clienti</option>
-        <option value="suppliers">Fornitori</option>
+        {(['single_expenses', 'recurring_definitions', 'incomes', 'receipts', 'customers', 'suppliers'] as const).map(type =>
+          <option key={type} value={type}>{importTypes[type].label}</option>)}
       </select>
     </label>
     {/*<a className="btn btn-lg btn-primary" href={current.href} download>*/}
@@ -78,7 +73,7 @@ export default function ExpenseImportTypeSelector({initialType}: {initialType?: 
     <a className="import-template-download" href={current.href} download>
       <span className="import-template-icon">⬇</span>
       <span>
-        <strong>Scarica file di esempio</strong>
+        <strong>{tr('downloadSampleFile')}</strong>
         <small>{current.fileName}</small>
       </span>
     </a>

@@ -1,3 +1,5 @@
+import {useTranslations} from 'next-intl';
+import {getTranslations, getLocale} from 'next-intl/server';
 import MovementLedgerLink from '@/components/MovementLedgerLink';
 import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
 import InfoHint from '@/components/InfoHint';
@@ -30,10 +32,11 @@ function CopyableField({label, value, className}: {
     value?: string | null;
     className?: string | undefined
 }) {
+    const tr = useTranslations('records');
     const displayValue = valueOrDash(value);
     return <div className={`${className} copyable-detail-field`}>
         <span>{label}</span>
-        <strong className={label === 'Note interne' ? 'displayed-notes' : undefined}>{displayValue}</strong>
+        <strong className={label === tr('internalNotes') ? 'displayed-notes' : undefined}>{displayValue}</strong>
         <CopyValueButton value={displayValue === '-' ? '' : displayValue}/>
     </div>;
 }
@@ -42,6 +45,8 @@ export default async function SupplierDetailPage({params, searchParams}: {
     params: Promise<{ id: string }>;
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
     const current = await requireWorkspace('/suppliers');
     const {id} = await params;
     const query = (await searchParams) ?? {};
@@ -166,7 +171,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
             initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'}
             showToolbar={false}
         />
-        <MobileRecordViews linkedListHref={listHref} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
+        <MobileRecordViews linkedListHref={listHref} kind="expense" title={tr('linkedExpenses')} linkLabel={tr('linkedExpenses')}
                            count={supplier.expenses.length} mobileListAction={ledgerLink} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">
@@ -178,17 +183,17 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         <DetailActionsBar mobileMenuOnly
                             primary={<>
                                 <button className="btn btn-lg btn-option" type="button"
-                                        data-supplier-edit-id={supplier.id}><span className="btn-icon">✎</span> Modifica
+                                        data-supplier-edit-id={supplier.id}><span className="btn-icon">✎</span> {tr('edit')}
                                 </button>
                                 <ExpenseNewTriggerButton className="btn btn-lg btn-option"><span
-                                    className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
+                                    className="btn-icon btn-icon-add">＋</span> {tr('expense4')}</ExpenseNewTriggerButton>
                                 <DeleteActionButton action={'/api/suppliers/' + supplier.id}
-                                                    confirmMessage="Confermi la rimozione del fornitore? L’operazione non può essere annullata."
+                                                    confirmMessage={tr('removeThisSupplierThisActionCannotBe')}
                                                     className="btn btn-lg btn-option detail-actions-delete"><span
-                                    className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                    className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                             </>}
                         />
-                    </div> : <span className="badge">Fornitore di sistema</span>}
+                    </div> : <span className="badge">{tr('systemSupplier')}</span>}
                 </div>
                     <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                         <div className="left-side">
@@ -199,29 +204,29 @@ export default async function SupplierDetailPage({params, searchParams}: {
                                 primary={<>
                                     <button className="btn btn-lg btn-option" type="button"
                                             data-supplier-edit-id={supplier.id}><span
-                                        className="btn-icon">✎</span> Modifica
+                                        className="btn-icon">✎</span> {tr('edit')}
                                     </button>
                                     <ExpenseNewTriggerButton className="btn btn-lg btn-option"><span
-                                        className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
+                                        className="btn-icon btn-icon-add">＋</span> {tr('expense4')}</ExpenseNewTriggerButton>
                                     <DeleteActionButton action={'/api/suppliers/' + supplier.id}
-                                                        confirmMessage="Confermi la rimozione del fornitore? L’operazione non può essere annullata."
+                                                        confirmMessage={tr('removeThisSupplierThisActionCannotBe')}
                                                         className="btn btn-lg btn-option detail-actions-delete"><span
-                                        className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                        className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                                 </>}
                             />
-                        </div> : <span className="badge">Fornitore di sistema</span>}
+                        </div> : <span className="badge">{tr('systemSupplier')}</span>}
                     </div>
                     <section className="record-detail-hero">
                         <div>
                             <div className="record-detail-title-block">
-                                <p className="record-detail-kicker">Fornitore #{supplier.id}</p>
+                                <p className="record-detail-kicker">{tr('supplier3')}{supplier.id}</p>
                                 <h1>{supplier.businessName}</h1>
                                 <div className="record-detail-meta-line">
                                     {supplier.alias?.trim() ? <span className="supplier-detail-alias">{supplier.alias}</span> : null}
                                     <span className="badge supplier-default-category-badge">
                 {supplier.defaultExpenseCategory
                     ? `${supplier.defaultExpenseCategory.icon ? `${supplier.defaultExpenseCategory.icon} ` : ''}${supplier.defaultExpenseCategory.name}`
-                    : 'Cat. non impostata'}
+                    : tr('categoryNotSet')}
                 </span>
                                 </div>
                             </div>
@@ -229,11 +234,11 @@ export default async function SupplierDetailPage({params, searchParams}: {
 
                         <aside className="record-detail-amount-panel">
                             <div className="record-detail-amount-panel-header-row">
-                                <span className="record-detail-amount-panel-header">Da saldare</span>
+                                <span className="record-detail-amount-panel-header">{tr('outstanding3')}</span>
                             </div>
                             <strong
                                 className={amountToPay > 0 ? 'text-warning' : 'text-ok'}>
-                                <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={`Spese da saldare · ${euro(amountToPay)}`}>{euro(amountToPay)}</Link>
+                                <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={tr('outstandingExpenses', {v0: euro(amountToPay, locale)})}>{euro(amountToPay, locale)}</Link>
                             </strong>
                             <div className="record-detail-badge-row">
                                 {/*<span className={badgeClass(amountToPay > 0 ? paymentStatusStyles.DA_PAGARE.className : yesNoStyles.yes.className)}>*/}
@@ -242,70 +247,69 @@ export default async function SupplierDetailPage({params, searchParams}: {
                                 {/*<span className="badge">{supplier.expenses.length} spese collegate</span>*/}
                                 <span
                                     className={badgeClass(amountToPay > 0 ? paymentStatusStyles.DA_PAGARE.className : yesNoStyles.yes.className)}>
-                {openExpenses.length} ordini aperti
+                {openExpenses.length} {tr('openOrders', {count: openExpenses.length})}
               </span>
-                                <span className="badge">{supplier.expenses.length} spese collegate</span>
+                                <span className="badge">{supplier.expenses.length} {tr('linkedExpenses2', {count: supplier.expenses.length})}</span>
                             </div>
                         </aside>
                     </section>
 
                     <section className="record-detail-status-strip supplier-purchase-summary"
-                             aria-label="Riepilogo acquisti fornitore">
+                             aria-label={tr('supplierPurchaseSummary')}>
                         <Link className="party-summary-link" href={listHref} prefetch={false}>
-                            <span>Spese collegate</span>
+                            <span>{tr('linkedExpenses')}</span>
                             <strong>{supplier.expenses.length}</strong>
                         </Link>
                         <Link className="party-summary-link" href={annualHref} prefetch={false}>
-                            <span>Acquistati {currentYear}</span>
-                            <strong>{euro(annualPurchasedAmount)}</strong>
+                            <span>{tr('purchased')} {currentYear}</span>
+                            <strong>{euro(annualPurchasedAmount, locale)}</strong>
                         </Link>
                         <Link className="party-summary-link" href={invoicedHref} prefetch={false}>
-                            <span>Totale fatturato</span>
-                            <strong>{euro(invoicedAmount)}</strong>
-                            <small className="muted">{invoicedOrderCount} {invoicedOrderCount === 1 ? 'ordine fatturato' : 'ordini fatturati'}</small>
+                            <span>{tr('totalInvoiced')}</span>
+                            <strong>{euro(invoicedAmount, locale)}</strong>
+                            <small className="muted">{invoicedOrderCount} {invoicedOrderCount === 1 ? tr('invoicedOrder') : tr('invoicedOrders')}</small>
                         </Link>
                         <Link className="party-summary-link" href={uninvoicedHref} prefetch={false}>
-                            <span>Non ancora fatturato</span>
-                            <strong className={uninvoicedAmount > 0 ? 'text-warning' : undefined}>{euro(uninvoicedAmount)}</strong>
-                            {uninvoicedExpenses.length > 0 && <small className="muted">{uninvoicedExpenses.length} {uninvoicedExpenses.length === 1 ? 'ordine senza fattura' : 'ordini senza fattura'}</small>}
+                            <span>{tr('notYetInvoiced')}</span>
+                            <strong className={uninvoicedAmount > 0 ? 'text-warning' : undefined}>{euro(uninvoicedAmount, locale)}</strong>
+                            {uninvoicedExpenses.length > 0 && <small className="muted">{uninvoicedExpenses.length} {uninvoicedExpenses.length === 1 ? tr('orderWithoutAnInvoice') : tr('ordersWithoutInvoices')}</small>}
                         </Link>
                     </section>
 
                     {!supplier.systemRole ? <div className="supplier-detail-mobile-add-order">
                         <ExpenseNewTriggerButton className="btn btn-lg btn-primary">
-                            <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi ordine
+                            <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{tr('addOrder')}
                         </ExpenseNewTriggerButton>
                     </div> : null}
                     <details className="record-detail-section party-detail-collapsible">
                         <summary className="record-detail-section-heading">
                             <div>
-                                <div className="info-title-row"><h2>Anagrafica</h2><InfoHint compactOnly
-                                                                                             title="Anagrafica">Dati
-                                    principali del fornitore.</InfoHint></div>
-                                <p className="muted info-hint-desktop-text">Dati principali del fornitore.</p>
+                                <div className="info-title-row"><h2>{tr('details2')}</h2><InfoHint compactOnly
+                                                                                             title={tr('details2')}>{tr('supplierDetails')}</InfoHint></div>
+                                <p className="muted info-hint-desktop-text">{tr('supplierDetails')}</p>
                             </div>
                             <span className="party-detail-collapsible-toggle" aria-hidden="true">⌄</span>
                         </summary>
                         <div className="record-detail-status-strip party-detail-info-strip">
-                            <CopyableField label="Ragione sociale" value={supplier.businessName}/>
-                            <CopyableField label="Referente" value={supplier.alias}/>
-                            <CopyableField label="Email" value={supplier.email}/>
-                            <CopyableField label="P.IVA / C.F." value={supplier.vatNumber}/>
-                            <CopyableField label="Cod. SDI" value={supplier.taxCodeSdi}/>
+                            <CopyableField label={tr('businessName')} value={supplier.businessName}/>
+                            <CopyableField label={tr('contact2')} value={supplier.alias}/>
+                            <CopyableField label={tr('email')} value={supplier.email}/>
+                            <CopyableField label={tr('vatNoTaxCode')} value={supplier.vatNumber}/>
+                            <CopyableField label={tr('sdiCode')} value={supplier.taxCodeSdi}/>
                             <CopyableField label="PEC" value={supplier.pec}/>
                             <CopyableField label="IBAN" value={supplier.iban}/>
-                            <CopyableField label="Swift" value={supplier.swift}/>
+                            <CopyableField label={tr('swift')} value={supplier.swift}/>
                             <CopyableField
-                                label="Categoria predefinita"
+                                label={tr('defaultCategory')}
                                 value={supplier.defaultExpenseCategory
                                     ? `${supplier.defaultExpenseCategory.icon ? `${supplier.defaultExpenseCategory.icon} ` : ''}${supplier.defaultExpenseCategory.name}`
                                     : null}
                             />
                             <CopyableField
-                                label="Aliquota IVA predefinita"
+                                label={tr('defaultVatRate')}
                                 value={supplier.defaultVatRate == null ? null : `${supplier.defaultVatRate.toString()}%`}
                             />
-                            <CopyableField label="Note interne" value={supplier.internalNotes} className="span-2"/>
+                            <CopyableField label={tr('internalNotes')} value={supplier.internalNotes} className="span-2"/>
                         </div>
                     </details>
                 </article>
@@ -315,8 +319,8 @@ export default async function SupplierDetailPage({params, searchParams}: {
             <div className="card record-list-card record-list-grid supplier-linked-expenses-list">
                 <div className="list-heading mobile-record-list-header">
                     <div>
-                        <h2>Spese collegate</h2>
-                        <p className="muted">Risultati mostrati: {supplier.expenses.length}</p>
+                        <h2>{tr('linkedExpenses')}</h2>
+                        <p className="muted">{tr('resultsShown')} {supplier.expenses.length}</p>
                     </div>
                     {ledgerLink}
                     <MobileRecordCloseButton/>
@@ -367,8 +371,8 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         defaultVatRate: s.defaultVatRate?.toString() ?? null,
                         systemRole: s.systemRole
                     }))}
-                    mobileLabel="Spese collegate mobile"
-                    emptyMessage="Nessuna spesa collegata a questo fornitore."
+                    mobileLabel={tr('linkedExpensesOnMobile')}
+                    emptyMessage={tr('noExpensesLinkedToThisSupplier')}
                 />
             </div>
         </MobileRecordViews>

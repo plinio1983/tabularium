@@ -1,13 +1,16 @@
 "use client";
 
+import {receiptMessage} from '@/lib/receipt-message';
+import {useLocale, useTranslations} from 'next-intl';
 import FloatingFeedback from './FloatingFeedback';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {applyCurrencyInputKeyWithState, applyReductionKey, currencyValueToCents, formatCurrencyInput, resetCurrencyInput} from '@/lib/currency-input';
+import {applyCurrencyInputKeyWithState, applyReductionKey, currencyDecimal, currencyValueToCents, formatCurrencyInput, resetCurrencyInput} from '@/lib/currency-input';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {zonedMidnightUtc} from '@/lib/company-time';
+import {formatCompactDate} from '@/lib/date-format';
 import {euro} from '@/lib/money';
 import {cashRegisterReceiptsHref} from '@/lib/linked-record-list';
 import {SelectField} from '@/components/FormControls';
@@ -34,19 +37,6 @@ type InitialReceipt = {
     description: string | null;
     receiptLines?: ReceiptLine[]
 };
-
-function cashRegisterDateLabel(value: string) {
-    const [year, month, day] = value.split('-').map(Number);
-    if (!year || !month || !day) return '';
-    const parts = new Intl.DateTimeFormat('it-IT', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric'
-    }).formatToParts(new Date(year, month - 1, day, 12));
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value ?? '';
-    const monthLabel = part('month').replace('.', '');
-    return `${part('day')} ${monthLabel.charAt(0).toUpperCase()}${monthLabel.slice(1)} ${part('year')}`;
-}
 
 export default function CashRegister({
                                          methods,
@@ -75,6 +65,8 @@ export default function CashRegister({
     reportHref?: string | null;
     returnTo: string;
 }) {
+    const tr = useTranslations('records');
+    const locale = useLocale();
     const router = useRouter();
     const timeZone = useCompanyTimeZone();
     const amountRef = useRef<HTMLInputElement>(null);
@@ -122,6 +114,7 @@ export default function CashRegister({
     const reductionResult = reduction && reductionValue > 0
         ? reduceReceiptLines(hasDraft ? [{amount: numericAmount, isFiscal, vatRate}] : lines, reductionValue, reduction.percent)
         : null;
+    const decimal = currencyDecimal(locale);
     const display = reduction ? `SUB: ${reduction.value}${reduction.percent ? '%' : ''}`
         : formatCurrencyInput(showMethods ? summary?.amount : amount);
     // Reserve room for a percentage with two decimals, even before % is selected.
@@ -141,10 +134,10 @@ export default function CashRegister({
     }
 
     const taxGroups = useMemo(() => lines.reduce((groups, line) => {
-        const key = line.isFiscal ? `IVA ${line.vatRate}%` : 'Non fiscale';
+        const key = line.isFiscal ? tr('vat3', {v0: line.vatRate}) : tr('nonTax2');
         groups.set(key, Math.round(((groups.get(key) ?? 0) + line.amount) * 100) / 100);
         return groups;
-    }, new Map<string, number>()), [lines]);
+    }, new Map<string, number>()), [lines, tr]);
 
     useEffect(() => {
         setMounted(true);
@@ -318,7 +311,7 @@ export default function CashRegister({
         try {
             receiptLineSummary(next);
         } catch (error) {
-            setNotice({tone: 'error', text: (error as Error).message});
+            setNotice({tone: 'error', text: receiptMessage((error as Error).message, tr)});
             return false;
         }
         setLines(next);
@@ -389,7 +382,7 @@ export default function CashRegister({
                         }
                         return (index + step + length) % length;
                     });
-                } else if (event.key === 'Enter' && !(event.target as HTMLElement | null)?.closest('button[aria-label="Chiudi selezione"]')) {
+                } else if (event.key === 'Enter' && !(event.target as HTMLElement | null)?.closest('button[data-keyboard-close]')) {
                     event.preventDefault();
                     acceptKeyboardChoice(keyboardIndex);
                 }
@@ -461,7 +454,7 @@ export default function CashRegister({
                 }),
             });
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Registrazione non riuscita');
+            if (!response.ok) throw new Error(result.error || tr('couldNotRecordPayment'));
             if (mode === 'edit') {
                 router.push(returnTo);
                 router.refresh();
@@ -474,10 +467,10 @@ export default function CashRegister({
             setDescription('');
             setSelectedMethod(null);
             setRequestId(crypto.randomUUID());
-            setNotice({tone: 'ok', text: `Incasso registrato · ${selectedMethod.name}`});
+            setNotice({tone: 'ok', text: tr('paymentRecorded', {v0: selectedMethod.name})});
             router.refresh();
         } catch (error) {
-            setNotice({tone: 'error', text: error instanceof Error ? error.message : 'Registrazione non riuscita'});
+            setNotice({tone: 'error', text: error instanceof Error ? receiptMessage(error.message, tr) : tr('couldNotRecordPayment')});
         } finally {
             sendingRef.current = false;
             setSending(false);
@@ -488,25 +481,25 @@ export default function CashRegister({
                  className={`cash-register-shell cash-register-multiple ${mode === 'edit' ? 'is-editing' : ''}`}>
         <header className="cash-register-header">
             <div>
-                <h1>{mode === 'edit' ? `Modifica scontrino #${initialReceipt?.id}` : mode === 'copy' ? 'Copia scontrino' : 'Registratore di cassa'}</h1>
-                {reportHref && <a className="btn btn-lg btn-link" href={reportHref}>Report scontrini</a>}</div>
-            <Link data-page-transition="backward" aria-label="Chiudi"
+                <h1>{mode === 'edit' ? tr('editReceipt', {v0: initialReceipt?.id ?? ''}) : mode === 'copy' ? tr('copyReceipt') : tr('cashRegister2')}</h1>
+                {reportHref && <a className="btn btn-lg btn-link" href={reportHref}>{tr('receiptReport')}</a>}</div>
+            <Link data-page-transition="backward" aria-label={tr('close')}
                   className="btn btn-neutral btn-icon-only modal-close-button"
                   href={returnTo}><span className="btn-icon">×</span></Link>
         </header>
-        <section className="cash-register-controls" aria-label="Impostazioni incasso">
-            <div className="cash-register-date-control"><input aria-label="Data incasso" type="date" value={creditDate}
+        <section className="cash-register-controls" aria-label={tr('paymentSettings')}>
+            <div className="cash-register-date-control"><input aria-label={tr('paymentDate2')} type="date" value={creditDate}
                                                                required disabled={Boolean(selectedMethod)}
                                                                onChange={event => setCreditDate(event.currentTarget.value)}/><span
-                aria-hidden="true">{cashRegisterDateLabel(creditDate)}</span></div>
-            <select aria-label="Canale di vendita" value={channelId} disabled={Boolean(selectedMethod)}
+                aria-hidden="true">{formatCompactDate(creditDate, locale)}</span></div>
+            <select aria-label={tr('salesChannel2')} value={channelId} disabled={Boolean(selectedMethod)}
                     onChange={event => setChannelId(event.currentTarget.value)}>{channels.map(item => <option
                 key={item.id} value={item.id}>{item.icon ?? ''} {item.name}</option>)}</select>
         </section>
         <label className="cash-register-description"><span aria-hidden="true">≡</span><input value={description}
                                                                                              maxLength={200}
-                                                                                             placeholder="Incasso da banco"
-                                                                                             aria-label="Descrizione dell’incasso"
+                                                                                             placeholder={tr('counterSale')}
+                                                                                             aria-label={tr('paymentDescription')}
                                                                                              disabled={Boolean(selectedMethod)}
                                                                                              onChange={event => setDescription(event.currentTarget.value)}
                                                                                              onKeyDown={event => {
@@ -515,55 +508,55 @@ export default function CashRegister({
                                                                                                      focusAmount();
                                                                                                  }
                                                                                              }}/></label>
-        <section className="cash-register-display cash-register-total-display" aria-label="Totale provvisorio">
+        <section className="cash-register-display cash-register-total-display" aria-label={tr('subtotal')}>
             <div className="cash-register-total-heading">
                 {reduction ? <>
-                    <small>{hasDraft ? 'Riduzione importo' : 'Riduzione totale'}</small>
-                    <strong>{euro(hasDraft ? numericAmount : summary?.amount)}</strong>
+                    <small>{hasDraft ? tr('itemDiscount') : tr('totalDiscount')}</small>
+                    <strong>{euro(hasDraft ? numericAmount : summary?.amount, locale)}</strong>
                 </> : <>
-                    <small>TOT · <strong>{lines.length} {lines.length === 1 ? 'importo' : 'importi'}</strong></small>
-                    <small>IVA Esc. <strong className="text-success">{euro(summary?.net ?? 0)}</strong></small>
+                    <small>{tr('total2')} <strong>{lines.length} {tr('registerItems', {count: lines.length})}</strong></small>
+                    <small>{tr('exclVat')} <strong className="text-success">{euro(summary?.net ?? 0, locale)}</strong></small>
                 </>}
             </div>
             <div className="cash-register-display-amount cash-register-draft-amount">
                 <label><input ref={amountRef}
-                           aria-label={reduction ? 'Riduzione' : 'Importo da aggiungere'}
-                           value={display}
+                           aria-label={reduction ? tr('discount') : tr('amountToAdd')}
+                           value={display.replace(',', decimal)}
                            style={displayLength > 7 ? {fontSize: `min(52px, ${125 / displayLength}cqi)`} : undefined}
                            readOnly
                            disabled={Boolean(selectedMethod)}
                            inputMode="none"/></label>
-                <button type="button" className="amount-clear-button" aria-label={reduction ? 'Azzera riduzione' : 'Azzera importo'}
+                <button type="button" className="amount-clear-button" aria-label={reduction ? tr('clearDiscount') : tr('clearAmount')}
                         disabled={Boolean(selectedMethod)} onClick={clearDisplay}><span className="btn-icon">×</span>
                 </button>
             </div>
         </section>
-        <section className="cash-register-reduction" aria-label="Riduzione">
-            <button type="button" aria-pressed={reducing} aria-keyshortcuts="-" title="Riduzione (−)"
+        <section className="cash-register-reduction" aria-label={tr('discount')}>
+            <button type="button" aria-pressed={reducing} aria-keyshortcuts="-" title={tr('discount2')}
                     className={reducing ? 'is-selected' : undefined} disabled={(!hasDraft && !showMethods) || dialogOpen || sending}
                     onClick={toggleReduction}>SUB</button>
-            <button type="button" aria-pressed={!!reduction?.percent} aria-keyshortcuts="/" title="Percentuale (/)"
+            <button type="button" aria-pressed={!!reduction?.percent} aria-keyshortcuts="/" title={tr('percentage')}
                     className={reduction?.percent ? 'is-selected' : undefined} disabled={!reductionValue || dialogOpen || sending}
                     onClick={togglePercent}>%</button>
         </section>
         <section className="cash-register-keypad"
-                 aria-label="Tastiera numerica">{['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'backspace'].map(key =>
+                 aria-label={tr('numberPad')}>{['1', '2', '3', '4', '5', '6', '7', '8', '9', decimal, '0', 'backspace'].map(key =>
             <button type="button" key={key} disabled={Boolean(selectedMethod)} onClick={() => appendKey(key)}
-                    aria-label={key === 'backspace' ? 'Cancella ultima cifra' : key}>{key === 'backspace' ?
+                    aria-label={key === 'backspace' ? tr('deleteLastDigit') : key}>{key === 'backspace' ?
                 <span className="btn-icon">⌫</span> : key}</button>)}</section>
         {reduction ? <div className="cash-register-entry-pane">
             <button type="button" className="btn btn-lg btn-primary cash-register-add" disabled={!reductionResult?.lines}
-                    onClick={applyReduction}>Applica SUB</button>
-            <small role="status">{reductionResult?.error ?? 'Premi di nuovo SUB per annullare.'}</small>
+                    onClick={applyReduction}>{tr('applySub')}</button>
+            <small role="status">{reductionResult?.error ? receiptMessage(reductionResult.error, tr) : tr('pressSubAgainToCancel')}</small>
         </div> : <div className="cash-register-panel-slider" data-methods-open={showMethods}>
             <div ref={vatPanel} className="cash-register-entry-pane">
-                <section className="cash-register-vat" aria-label="Fiscalità e IVA">
+                <section className="cash-register-vat" aria-label={tr('taxTreatmentAndVat')}>
                     <button type="button" className={`cash-register-non-fiscal ${!isFiscal ? 'is-selected' : ''}`}
                             disabled={!hasDraft} aria-pressed={!isFiscal} onClick={() => {
                         setIsFiscal(false);
                         setVatRate(0);
                         focusAmount();
-                    }}>Non Fisc.
+                    }}>{tr('nonFisc')}
                     </button>
                     {[0, 4, 10, 22].map(rate => <button type="button" key={rate} disabled={!hasDraft}
                                                         className={isFiscal && vatRate === rate ? 'is-selected' : ''}
@@ -575,31 +568,31 @@ export default function CashRegister({
                 </section>
                 <button className="btn btn-lg btn-primary cash-register-add" type="button"
                         disabled={!hasDraft || lines.length >= receiptLineLimit} onClick={() => addLine()}><span
-                    className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi
+                    className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{tr('add')}
                 </button>
             </div>
             <div ref={methodPanel} className="cash-register-method-pane">
                 <div className="cash-register-cancel-links">
                     <button type="button" className="btn btn-lg btn-link" disabled={sending || Boolean(selectedMethod)}
                             onClick={undoLastLine}>
-                        <span className="btn-icon">↩</span> Indietro
+                        <span className="btn-icon">↩</span> {tr('back')}
                     </button>
                     <button type="button" className="btn btn-lg btn-link text-critical"
                             disabled={sending || Boolean(selectedMethod)}
                             onClick={cancelReceipt}>
-                        <span className="btn-icon">×</span> Annulla scontrino
+                        <span className="btn-icon">×</span> {tr('cancelReceipt')}
                     </button>
                 </div>
                 <section className="cash-register-actions cash-register-method-buttons"
-                         aria-label="Metodi di incasso">{quickMethods.map(method => <button type="button"
+                         aria-label={tr('paymentMethods')}>{quickMethods.map(method => <button type="button"
                                                                                               key={method.id}
                                                                                               className={mode === 'edit' && editMethodId === method.id ? 'is-selected' : undefined}
                                                                                               aria-pressed={mode === 'edit' ? editMethodId === method.id : undefined}
                                                                                               disabled={!summary || !available(method)}
                                                                                               onClick={() => chooseMethod(method)}
-                                                                                              title={!available(method) ? 'Gli importi non fiscali richiedono contanti' : undefined}>
+                                                                                              title={!available(method) ? tr('nonFiscalAmountsRequireCash') : undefined}>
                     <span className="btn-icon">{method.icon ?? '•'}</span>{method.name}</button>)}
-                    {hasMore && <button className="cash-register-more" type="button" aria-label="Tutti i metodi di pagamento"
+                    {hasMore && <button className="cash-register-more" type="button" aria-label={tr('allPaymentMethods')}
                         aria-expanded={expanded} aria-haspopup="dialog" disabled={!showMethods || sending}
                         onClick={openKeyboardSheet}>
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
@@ -610,7 +603,7 @@ export default function CashRegister({
                     onClick={() => {
                         const method = orderedMethods.find(item => item.id === editMethodId);
                         if (method) chooseMethod(method, true);
-                    }}><span className="btn-icon" aria-hidden="true">✓</span>Conferma modifiche</button></div>}
+                    }}><span className="btn-icon" aria-hidden="true">✓</span>{tr('confirmChanges')}</button></div>}
             </div>
         </div>}
         {mounted && notice && !dialogOpen && <FloatingFeedback tone={notice.tone === 'error' ? 'error' : 'success'}
@@ -633,9 +626,9 @@ export default function CashRegister({
                 }
             }}>
                 <header><h2
-                    id="cash-register-keyboard-title">{keyboardSheet === 'vat' ? 'Seleziona reparto IVA' : 'Seleziona metodo di pagamento'}</h2>
+                    id="cash-register-keyboard-title">{keyboardSheet === 'vat' ? tr('selectVatDepartment') : tr('selectPaymentMethod')}</h2>
                     <button className="btn btn-neutral btn-icon-only modal-close-button" type="button"
-                            aria-label="Chiudi selezione" onClick={closeKeyboardSheet}><span className="btn-icon"
+                            data-keyboard-close aria-label={tr('closeSelection')} onClick={closeKeyboardSheet}><span className="btn-icon"
                                                                                              aria-hidden="true">{expanded ? "⌄" : "×"}</span>
                     </button>
                 </header>
@@ -648,14 +641,14 @@ export default function CashRegister({
                                                                                                  className={`${keyboardIndex === index ? 'is-selected' : ''} ${!option.isFiscal ? 'is-non-fiscal' : ''}`}
                                                                                                  aria-pressed={keyboardIndex === index}
                                                                                                  onFocus={() => setKeyboardIndex(index)}
-                                                                                                 onClick={() => acceptKeyboardChoice(index)}>{option.isFiscal ? `Rep. ${option.vatRate}%` : 'Non Fisc.'}</button>) : keyboardMethods.map((method, index) =>
+                                                                                                 onClick={() => acceptKeyboardChoice(index)}>{option.isFiscal ? tr('dept', {v0: option.vatRate}) : tr('nonFisc')}</button>) : keyboardMethods.map((method, index) =>
                         <button key={method.id} type="button" ref={node => {
                             keyboardButtons.current[index] = node;
                         }} className={keyboardIndex === index ? 'is-selected' : ''}
                                 aria-pressed={keyboardIndex === index} onFocus={() => setKeyboardIndex(index)}
                                 onClick={() => acceptKeyboardChoice(index)}><span className="btn-icon"
                                                                                   aria-hidden="true">{method.icon ?? '•'}</span>{method.name}
-                            {expanded && <small>{bankFor(method)?.name ?? 'Banca non configurata'}</small>}
+                            {expanded && <small>{bankFor(method)?.name ?? tr('bankNotConfigured')}</small>}
                         </button>)}
                     {expanded && orderedMethods.filter(method => !available(method)).map(method =>
                         <button key={method.id} type="button" disabled>
@@ -663,10 +656,9 @@ export default function CashRegister({
                             <small>{bankFor(method)?.name}</small>
                         </button>)}
                 </div>
-                {expanded && summary?.hasNonFiscal && <p className="muted">Gli importi non fiscali richiedono Cash.</p>}
+                {expanded && summary?.hasNonFiscal && <p className="muted">{tr('nonFiscalAmountsRequireCashPayment')}</p>}
                 {notice?.tone === 'error' && <p className="form-error" role="alert">{notice.text}</p>}
-                <p className="cash-register-keyboard-hint">Frecce per scegliere · Invio per confermare · Esc per
-                    annullare</p>
+                <p className="cash-register-keyboard-hint">{tr('arrowKeysToSelectEnterToConfirm')}</p>
             </section>
         </div>, document.body)}
         {mounted && selectedMethod && summary && createPortal(<div
@@ -690,49 +682,49 @@ export default function CashRegister({
                     first.focus();
                 }
             }}>
-                <div className="modal-title"><h3 id="cash-register-confirm-title">Riepilogo scontrino</h3>
+                <div className="modal-title"><h3 id="cash-register-confirm-title">{tr('receiptSummary')}</h3>
                     <button className="btn btn-neutral btn-icon-only modal-close-button" type="button"
-                            aria-label="Chiudi riepilogo" disabled={sending} onClick={closeConfirmation}><span
+                            aria-label={tr('closeSummary')} disabled={sending} onClick={closeConfirmation}><span
                         className="btn-icon" aria-hidden="true">×</span></button>
                 </div>
                 <div className="cash-register-confirm-content">
-                    <strong className="cash-register-confirm-total">{euro(summary.amount)}</strong>
+                    <strong className="cash-register-confirm-total">{euro(summary.amount, locale)}</strong>
                     <dl className="cash-register-confirm-facts">
                         <div>
-                            <dt>Data</dt>
+                            <dt>{tr('date')}</dt>
                             <dd>{creditDate.split('-').reverse().join('/')}</dd>
                         </div>
                         <div>
-                            <dt>Canale</dt>
+                            <dt>{tr('channel')}</dt>
                             <dd>{channels.find(item => String(item.id) === channelId)?.name}</dd>
                         </div>
                         <div>
-                            <dt>Metodo di accredito</dt>
+                            <dt>{tr('receivingMethod')}</dt>
                             <dd>{selectedMethod.name}</dd>
                         </div>
                         {mode !== 'edit' && <div>
-                            <dt>Accredito</dt><dd>{bankFor(selectedMethod)?.name ?? 'Banca non configurata'}</dd>
+                            <dt>{tr('incomingPayment')}</dt><dd>{bankFor(selectedMethod)?.name ?? tr('bankNotConfigured')}</dd>
                         </div>}
                     </dl>
                     {mode === 'edit' &&
-                        <SelectField label="Banca di accredito" icon="▥" name="bankId" value={String(bankId ?? '')}
+                        <SelectField label={tr('receivingBank')} icon="▥" name="bankId" value={String(bankId ?? '')}
                                      disabled={sending} onChange={value => setBankId(Number(value) || null)} options={[{
                             value: '',
-                            label: 'Seleziona banca'
+                            label: tr('selectBank')
                         }, ...banks.map(bank => ({value: bank.id, label: bank.name, icon: bank.icon ?? undefined}))]}/>}
                     <div className="cash-register-tax-summary">{[...taxGroups].map(([label, amount]) => <span
-                        className="badge" key={label}>{label} · {euro(amount)}</span>)}</div>
-                    <ul className="cash-register-line-list" aria-label="Importi inseriti">{lines.map((line, index) =>
+                        className="badge" key={label}>{label} · {euro(amount, locale)}</span>)}</div>
+                    <ul className="cash-register-line-list" aria-label={tr('itemsEntered')}>{lines.map((line, index) =>
                         <li key={index}>
-                            <span>{index + 1}. {line.isFiscal ? `Rep. ${line.vatRate}%` : 'Non fiscale'}{line.description ? ` · ${line.description}` : ''}</span><strong>{euro(line.amount)}</strong>
+                            <span>{index + 1}. {line.isFiscal ? tr('dept', {v0: line.vatRate}) : tr('nonTax2')}{line.description ? ` · ${line.description}` : ''}</span><strong>{euro(line.amount, locale)}</strong>
                         </li>)}</ul>
                     {description.trim() && <p className="text-pre">{description}</p>}
-                    <dl className="cash-register-confirm-breakdown" aria-label="Riepilogo fiscalità">
+                    <dl className="cash-register-confirm-breakdown" aria-label={tr('taxSummary')}>
                         <div>
-                            <dt>IVA</dt>
-                            <dd>{euro(summary.receiptVatAmount)}</dd>
+                            <dt>{tr('vat')}</dt>
+                            <dd>{euro(summary.receiptVatAmount, locale)}</dd>
                         </div>
-                        {/*<div><dt>Fiscale</dt><dd>{euro(summary.receiptFiscalAmount)}</dd></div>*/}
+                        {/*<div><dt>Fiscale</dt><dd>{euro(summary.receiptFiscalAmount, locale)}</dd></div>*/}
                         {/*<div><dt>Non fiscale</dt><dd>{euro(Math.round((summary.amount - summary.receiptFiscalAmount) * 100) / 100)}</dd></div>*/}
                     </dl>
                 </div>
@@ -741,13 +733,13 @@ export default function CashRegister({
                     <button ref={cancelRef} className="btn btn-lg btn-link text-critical" type="button"
                             disabled={sending}
                             onFocus={() => setConfirmationAction('cancel')}
-                            onClick={closeConfirmation}>{keyboardSheet === 'payment' ? 'Torna ai metodi di pagamento' : 'Annulla e torna al registratore'}
+                            onClick={closeConfirmation}>{keyboardSheet === 'payment' ? tr('backToPaymentMethods') : tr('cancelAndReturnToTheRegister')}
                     </button>
                     <button ref={submitRef} className="btn btn-lg btn-success cash-register-confirm-submit"
                             type="button" onFocus={() => setConfirmationAction('submit')}
                             disabled={sending || !creditDate || !categoryId || !channelId || mode === 'edit' && !bankId}
                             onClick={() => void submitReceipt()}><span className="btn-icon"
-                                                                       aria-hidden="true">✓</span>{sending ? 'Salvataggio…' : mode === 'edit' ? 'SALVA MODIFICHE' : 'INCASSA'}
+                                                                       aria-hidden="true">✓</span>{sending ? tr('saving') : mode === 'edit' ? tr('saveChanges2') : tr('registerCollect')}
                     </button>
                 </div>
             </section>

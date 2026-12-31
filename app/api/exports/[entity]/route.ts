@@ -1,3 +1,5 @@
+import {resolveLanguage, type Language} from '@/i18n/config';
+import {exportText, receiptExportError, selectionLimit} from '@/i18n/exports';
 import {receiptSearchWhere} from '@/lib/receipt-search';
 import {searchExportCsv} from '@/lib/search-export';
 import {entitySearchExportCsv} from '@/lib/entity-search-export';
@@ -48,7 +50,7 @@ async function loadData(entity: Entity, scope: Scope, timeZone: string, params: 
     const from = params.get('exportFrom'), to = params.get('exportTo');
     const filters = ledgerFilters({...query, ...(from && to ? {dateFrom: from, dateTo: to} : {})}, dateInputInTimeZone(timeZone));
     const rows = await loadMovementLedgerExport(prisma, entity, workspaceId, companyId, timeZone, filters, ledgerExportLimit);
-    const serialize = (records: typeof rows) => movementLedgerCsv(entity, records, timeZone);
+    const serialize = (records: typeof rows, language: Language) => movementLedgerCsv(entity, records, timeZone, language);
     return entity === 'payments' ? exportSet('payments', rows, serialize) : exportSet('credits', rows, serialize);
   }
   if (entity === 'receipts' && (ids || params.get('source') !== 'incomes')) {
@@ -56,7 +58,7 @@ async function loadData(entity: Entity, scope: Scope, timeZone: string, params: 
       where: ids ? {...selected, incomeType: 'CASH_REGISTER'} : receiptSearchWhere(workspaceId, companyId, timeZone, query),
       include: receiptInclude, orderBy: [{creditDate: 'desc'}, {id: 'desc'}],
     });
-    return exportSet(entity, records, rows => validatedReceiptCsv(rows, receiptToCsvRow));
+    return exportSet(entity, records, (rows, language) => validatedReceiptCsv(rows, receiptToCsvRow, language));
   }
   if (!ids) {
     if (entity === 'suppliers' || entity === 'clients' || entity === 'employees') {
@@ -88,10 +90,12 @@ async function loadData(entity: Entity, scope: Scope, timeZone: string, params: 
 async function download(request: Request, {params}: Context) {
   const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
   if (!access.ok) return NextResponse.json({error: access.error}, {status: access.status});
+  const language = resolveLanguage(access.current.user?.language);
+  const t = exportText(language);
   const {entity: key} = await params;
   const post = request.method === 'POST';
   if (!Object.hasOwn(exportLabels, key) || (post && ['payments', 'credits'].includes(key))) {
-    return NextResponse.json({error: 'Esportazione non supportata'}, {status: 404});
+    return NextResponse.json({error: t('Esportazione non supportata')}, {status: 404});
   }
   const entity = key as Entity;
   const {workspace, company} = access.current;
@@ -100,17 +104,17 @@ async function download(request: Request, {params}: Context) {
   const format = form?.get('format') ?? search.get('format') ?? 'csv';
   search.delete('format');
   if (format !== 'csv' && format !== 'pdf' && !(format === 'count' && !post)) {
-    return NextResponse.json({error: 'Formato non supportato'}, {status: 400});
+    return NextResponse.json({error: t('Formato non supportato')}, {status: 400});
   }
   const orderedSearch = form?.get('scope') === 'search' && form.has('order') && !form.has('ids');
   const ids = form && !orderedSearch ? [...new Set(form.getAll('ids').map(Number).filter(id => Number.isSafeInteger(id) && id > 0))] : undefined;
-  if (ids && !ids.length) return NextResponse.json({error: 'Seleziona almeno un record'}, {status: 400});
+  if (ids && !ids.length) return NextResponse.json({error: t('Seleziona almeno un record')}, {status: 400});
   const limit = entity === 'receipts' ? receiptCsvLimit : 5000;
-  if (ids && ids.length > limit) return NextResponse.json({error: `Seleziona al massimo ${limit} record.`}, {status: 400});
+  if (ids && ids.length > limit) return NextResponse.json({error: selectionLimit(limit, language)}, {status: 400});
 
   function fail(code: string) {
     if (post || format !== 'csv' || request.headers.get('accept') === 'application/json') {
-      return NextResponse.json({error: exportErrors[code]}, {status: code === 'export_failed' ? 500 : 422});
+      return NextResponse.json({error: t(exportErrors[code])}, {status: code === 'export_failed' ? 500 : 422});
     }
     const query: LedgerParams = {};
     for (const k of search.keys()) query[k] = search.getAll(k);
@@ -125,7 +129,7 @@ async function download(request: Request, {params}: Context) {
   try {
     const data = await loadData(entity, {workspaceId: workspace.id, companyId: company.id}, company.timeZone, search, ids);
     if ((entity === 'payments' || entity === 'credits') && data.count > ledgerExportLimit) return fail('export_limit');
-    if (ids && data.count !== ids.length) return NextResponse.json({error: 'Uno o più elementi selezionati non sono disponibili.'}, {status: 404});
+    if (ids && data.count !== ids.length) return NextResponse.json({error: t('Uno o più elementi selezionati non sono disponibili.')}, {status: 404});
     if (!data.count) return fail('export_empty');
     if (format === 'count') return NextResponse.json({count: data.count}, {headers: {'Cache-Control': 'private, no-store'}});
     // Client-side table sorting can only reorder the records already authorized by the query.
@@ -137,15 +141,15 @@ async function download(request: Request, {params}: Context) {
       }
     }
     const today = dateInputInTimeZone(company.timeZone);
-    const name = entity === 'payments' ? 'pagamenti' : entity === 'credits' ? 'accrediti' : entity;
+    const name = language === 'en' ? entity : entity === 'payments' ? 'pagamenti' : entity === 'credits' ? 'accrediti' : entity;
     if (format === 'pdf') {
       const {pdfDownload} = await import('@/lib/pdf-export');
-      return await pdfDownload(data, {company: company.legalName || company.name, timeZone: company.timeZone, today, filters: ids ? null : search}, `${name}-${today}.pdf`);
+      return await pdfDownload(data, {company: company.legalName || company.name, timeZone: company.timeZone, language, today, filters: ids ? null : search}, `${name}-${today}.pdf`);
     }
-    return csvDownload(data.csv, `${name}-${today}.csv`);
+    return csvDownload(language === 'it' ? data.csv : data.csvFor(language), `${name}-${today}.csv`);
   } catch (error) {
     if (entity === 'receipts' && post && error instanceof Error && error.message.startsWith('Scontrino #')) {
-      return NextResponse.json({error: error.message}, {status: 409});
+      return NextResponse.json({error: receiptExportError(error.message, language)}, {status: 409});
     }
     return fail('export_failed');
   }

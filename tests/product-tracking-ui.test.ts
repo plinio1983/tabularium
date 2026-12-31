@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,7 +18,7 @@ function load(name: string, mocks: Record<string, unknown>, globals = {}) {
   const source = ts.transpileModule(readFileSync(new URL(`../components/${name}.tsx`, import.meta.url), 'utf8'), {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
-  runInNewContext(source, {exports, require: (id: string) => mocks[id] ?? require(id), ...globals});
+  runInNewContext(source, {exports, require: (id: string) => id === '@/lib/tracking-message' ? require('../lib/tracking-message') : id === 'next-intl' ? testIntl : id === 'next-intl/server' ? testServerIntl : mocks[id] ?? require(id), ...globals});
   return exports.default;
 }
 function nodes(tree: any): any[] {

@@ -1,5 +1,6 @@
 'use client';
 
+import {useLocale, useTranslations} from 'next-intl';
 import Link from 'next/link';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import type {NotificationItem} from '@/components/NotificationBell';
@@ -7,6 +8,8 @@ import type {NotificationItem} from '@/components/NotificationBell';
 type Filter = 'all' | 'unread' | 'warning';
 
 export default function NotificationsPageClient() {
+  const t = useTranslations('navigation');
+  const locale = useLocale();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<Filter>('all');
@@ -20,7 +23,7 @@ export default function NotificationsPageClient() {
       setUnreadCount(data.unreadCount);
     }
     setLoading(false);
-  }, []);
+  }, [locale]);
 
   useEffect(() => {load();}, [load]);
   const visible = useMemo(() => items.filter(item => {
@@ -43,20 +46,20 @@ export default function NotificationsPageClient() {
   }
 
   return <div className="notifications-page-content">
-    <div className="notification-filter-bar" role="group" aria-label="Filtra notifiche">
-      <button type="button" className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>Tutte <span>{items.length}</span></button>
-      <button type="button" className={filter === 'unread' ? 'is-active' : ''} onClick={() => setFilter('unread')}>Da leggere <span>{unreadCount}</span></button>
-      <button type="button" className={filter === 'warning' ? 'is-active' : ''} onClick={() => setFilter('warning')}>Da controllare</button>
-      {unreadCount ? <button type="button" className="notification-read-all" onClick={markAllRead}>Segna tutte come lette</button> : null}
+    <div className="notification-filter-bar" role="group" aria-label={t('noticeFilter')}>
+      <button type="button" className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>{t('noticeAll')} <span>{items.length}</span></button>
+      <button type="button" className={filter === 'unread' ? 'is-active' : ''} onClick={() => setFilter('unread')}>{t('noticeUnread')} <span>{unreadCount}</span></button>
+      <button type="button" className={filter === 'warning' ? 'is-active' : ''} onClick={() => setFilter('warning')}>{t('noticeReview')}</button>
+      {unreadCount ? <button type="button" className="notification-read-all" onClick={markAllRead}>{t('markRead')}</button> : null}
     </div>
     <section className="card notifications-list" aria-live="polite">
       {visible.map(item => <Link key={item.id} href={item.actionUrl ?? '#'} onClick={() => markRead(item)} className={`notifications-list-item severity-${item.severity.toLowerCase()} ${item.readAt ? 'is-read' : 'is-unread'}`}>
         <span className="notification-list-icon btn-icon" aria-hidden="true">{item.severity === 'CRITICAL' ? '!' : item.severity === 'WARNING' ? '◷' : '✓'}</span>
-        <span className="notification-list-copy"><span className="notification-list-title"><strong>{item.title}</strong>{item.company ? <small>{item.company.name}</small> : null}</span><span>{item.message}</span><time dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString('it-IT', {dateStyle: 'medium', timeStyle: 'short'})}</time></span>
-        {!item.readAt ? <span className="notification-unread-label">Nuova</span> : null}
+        <span className="notification-list-copy"><span className="notification-list-title"><strong>{item.title}</strong>{item.company ? <small>{item.company.name}</small> : null}</span><span>{item.message}</span><time dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString(locale, {dateStyle: 'medium', timeStyle: 'short'})}</time></span>
+        {!item.readAt ? <span className="notification-unread-label">{t('noticeNew')}</span> : null}
       </Link>)}
-      {!loading && !visible.length ? <div className="notification-empty notification-page-empty"><span aria-hidden="true">✓</span><strong>Nessuna notifica in questa sezione</strong><p>Gli aggiornamenti di sistema appariranno qui.</p></div> : null}
-      {loading ? <div className="notification-empty"><p>Caricamento notifiche…</p></div> : null}
+      {!loading && !visible.length ? <div className="notification-empty notification-page-empty"><span aria-hidden="true">✓</span><strong>{t('noticeNone')}</strong><p>{t('noticeUpdates')}</p></div> : null}
+      {loading ? <div className="notification-empty"><p>{t('noticeLoading')}</p></div> : null}
     </section>
   </div>;
 }

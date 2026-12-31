@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,6 +19,7 @@ function setup(open: boolean) {
     addEventListener: (name: string, fn: Function, capture: boolean) => {assert.equal(capture, true); events.set(name, fn);},
     removeEventListener: (name: string) => events.delete(name),
   }, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
     if (name === 'react') return {
       useState: () => [open, (value: boolean) => updates.push(value)],
       useRef: () => {const ref = {current: null}; refs.push(ref); return ref;},

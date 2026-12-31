@@ -1,3 +1,6 @@
+import {useLocale, useTranslations} from 'next-intl';
+import {statusText} from '@/i18n/record-status';
+import {listDateFormatters} from '@/lib/date-format';
 import MobileIncomeBadge from '@/components/MobileIncomeBadge';
 import {proformaRates} from '@/lib/proforma';
 import IncomeSelectAllMenu from '@/components/IncomeSelectAllMenu';
@@ -75,47 +78,10 @@ function cashRegisterGroupHref(group: IncomeCashRegisterGroup, mobileList = fals
     return `/incomes?${query}`;
 }
 
-function aggregateVatLabel(group: IncomeCashRegisterGroup) {
-    return !group.isFiscal ? '—' : group.mixedFiscal ? 'Mista' : group.vatRates.length === 1 ? `${group.vatRates[0]}%` : 'Mista';
-}
-
-function vatBadgeLabel(value: IncomeCashRegisterGroup) {
-    if (!value.isFiscal) return <span className="badge tone-muted">—</span>;
-    if (value.mixedFiscal || value.vatRates.length !== 1) return <span className="badge tone-neutral">Mista</span>;
-    const rate = value.vatRates[0];
-    const style = vatStyles[String(rate)] ?? vatStyles['0'];
-    return <span className={badgeClass(style.className)}>{rate}%</span>;
-}
-
 function vatBadge(value: unknown) {
     const rate = Number(value);
     const style = vatStyles[String(rate)] ?? vatStyles['0'];
     return <span className={badgeClass(style.className)}>{rate}%</span>;
-}
-
-function aggregateVatBadge(group: IncomeCashRegisterGroup) {
-    return group.vatRates.length === 1
-        ? vatBadge(group.vatRates[0])
-        : <span className={badgeClass('tone-neutral')}>Mista</span>;
-}
-
-function mobileDateLabel(value?: Date | null) {
-    return value ? new Intl.DateTimeFormat('it-IT', {
-        day: 'numeric',
-        month: 'short',
-        timeZone: 'UTC'
-    }).format(value).replace('.', '') : '-';
-}
-
-function compactDateTableLabel(value?: Date | null) {
-    if (!value) return '-';
-    return new Intl.DateTimeFormat('it-IT', {
-        day: '2-digit',
-        month: 'short',
-        timeZone: 'UTC'
-    }).format(value)
-        .replaceAll('.', '')
-        .replace(/\b([a-zàèéìòù])/gu, character => character.toUpperCase());
 }
 
 function dateSortValue(value?: Date | null) {
@@ -124,11 +90,6 @@ function dateSortValue(value?: Date | null) {
 
 function creditStatus(income: IncomeItem, timeZone: string) {
     return incomeCreditStatusStyles[incomeCreditState(income, new Date(), timeZone)];
-}
-
-function fiscalBadgeLabel(value: IncomeCashRegisterGroup) {
-   const style = value ? "text-ok" : "text-muted";
-   return <span className={`${style}`}>{value ? '✓ Fisc' : '✕ Nf'}</span>;
 }
 
 function fiscalBadge(value: IncomeItem) {
@@ -143,13 +104,13 @@ function fiscalBadge(value: IncomeItem) {
     return <span className={`${badgeClass(style.className)} income-badge-compact`}>{rate ? `${rate}%` : '--'}</span>;
 }
 
-function MobileInvoiceBadge(value: boolean, invoiceStatus?: string | null) {
+function mobileInvoiceBadge(tr: ReturnType<typeof useTranslations<'records'>>, value: boolean, invoiceStatus?: string | null) {
     const style = invoiceStatus ? (invoiceStatusStyles[invoiceStatus] ?? invoiceStatusStyles.NON_INVIATA) : yesNoStyles.yes;
-    let label = !value ? 'PDF' : 'Fatt';
+    let label = !value ? 'PDF' : tr('inv2');
     let state = '✕ ';
     if (invoiceStatus === 'NON_INVIATA') {
         state = '⏳ ';
-        label = 'Inviare';
+        label = tr('send');
     }
     if (invoiceStatus === 'EMESSA') {
         state = '✓ ';
@@ -189,7 +150,7 @@ export default function MobileIncomesList({
                                         initialOpen = false,
                                         timeZone = DEFAULT_COMPANY_TIME_ZONE,
                                         hideCustomer = false,
-                                        emptyMessage = 'Nessuna entrata trovata.',
+                                        emptyMessage: providedEmptyMessage,
                                         filterAction,
                                         searchExport = false
                                     }: {
@@ -219,6 +180,29 @@ export default function MobileIncomesList({
     filterAction?: ReactNode;
     searchExport?: boolean;
 }) {
+    const tr = useTranslations('records');
+    const emptyMessage = providedEmptyMessage ?? tr('noIncomeFound');
+    function aggregateVatLabel(group: IncomeCashRegisterGroup) {
+        return !group.isFiscal ? '—' : group.mixedFiscal ? tr('mixed') : group.vatRates.length === 1 ? `${group.vatRates[0]}%` : tr('mixed');
+    }
+    function vatBadgeLabel(value: IncomeCashRegisterGroup) {
+        if (!value.isFiscal) return <span className="badge tone-muted">—</span>;
+        if (value.mixedFiscal || value.vatRates.length !== 1) return <span className="badge tone-neutral">{tr('mixed')}</span>;
+        const rate = value.vatRates[0];
+        const style = vatStyles[String(rate)] ?? vatStyles['0'];
+        return <span className={badgeClass(style.className)}>{rate}%</span>;
+    }
+    function aggregateVatBadge(group: IncomeCashRegisterGroup) {
+        return group.vatRates.length === 1
+            ? vatBadge(group.vatRates[0])
+            : <span className={badgeClass('tone-neutral')}>{tr('mixed')}</span>;
+    }
+    function fiscalBadgeLabel(value: IncomeCashRegisterGroup) {
+       const style = value ? "text-ok" : "text-muted";
+       return <span className={`${style}`}>{value ? tr('tax') : tr('nt')}</span>;
+    }
+    const locale = useLocale();
+    const {mobileDateLabel, compactDateTableLabel} = listDateFormatters(locale);
     const dateSort = listDateSort(mobileSort, timeZone);
     const mobileIncomes = suppliedMobileIncomes ?? [...incomes].sort((a, b) => (b.creditDate?.getTime() ?? 0) - (a.creditDate?.getTime() ?? 0) || b.id - a.id);
     const formId = 'incomeBulkForm';
@@ -232,11 +216,11 @@ export default function MobileIncomesList({
               data-bulk-button-group="true">
             <label className="bulk-select-all-inline"><input type="checkbox" className="bulk-select-all"
                                                              data-bulk-target={formId}
-                                                             aria-label={mixed ? 'Seleziona tutti gli ordini o gli scontrini' : 'Seleziona tutte le entrate visibili'}/></label>
+                                                             aria-label={mixed ? tr('selectAllOrdersOrReceipts') : tr('selectAllVisibleIncome')}/></label>
             <div className="bulk-action-buttons btn-group">
                 <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu data-bulk-form={formId}>
-                    <summary className="bulk-action-trigger" aria-label="Azioni multiple">
-                        <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
+                    <summary className="bulk-action-trigger" aria-label={tr('bulkActions')}>
+                        <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">{tr('actions')}</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
                         <button type="button" className="btn btn-lg btn-option" data-bulk-convert="incomes"
@@ -245,30 +229,30 @@ export default function MobileIncomesList({
                                     proformaNumber: item.proformaNumber, incomeType: item.incomeType ?? 'STANDARD',
                                     recurringIncomeId: item.recurringIncomeId ?? null
                                 })).map(item => item.id).join(',')}
-                                data-return-to={returnTo} disabled title="Seleziona un solo record convertibile">
-                            <span className="btn-icon">⇄</span><span>Converti tipo</span>
+                                data-return-to={returnTo} disabled title={tr('selectASingleConvertibleRecord')}>
+                            <span className="btn-icon">⇄</span><span>{tr('convertType')}</span>
                         </button>
                         <button type="button" className="btn btn-lg btn-option"
                                 data-bulk-action-proxy="[data-bulk-copy]" disabled><span
-                            className="btn-icon">⧉</span><span>Copia</span></button>
+                            className="btn-icon">⧉</span><span>{tr('copy')}</span></button>
                         <button type="button" className="btn btn-lg btn-option"
                                 data-bulk-action-proxy="[data-bulk-add-credit]" disabled><span
-                            className="btn-icon">€</span><span>Inserisci accredito</span></button>
+                            className="btn-icon">€</span><span>{tr('enterIncomingPayment')}</span></button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
-                                formAction="/api/exports/incomes" formMethod="post" data-confirm-label="Esporta dati">
-                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta dati</span>
+                                formAction="/api/exports/incomes" formMethod="post" data-confirm-label={tr('exportData')}>
+                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">{tr('exportData')}</span>
                         </button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction"
                                 value="invoice_emitted" data-invoice-eligible-ids={incomes.filter(income => income.isFiscal && (income.incomeType ?? "STANDARD") === "STANDARD").map(income => income.id).join(",")}>
-                            <span className="btn-icon">✓</span><span className="hidden-sm-down">Fattura emessa</span>
+                            <span className="btn-icon">✓</span><span className="hidden-sm-down">{tr('invoiceIssued')}</span>
                         </button>
 
                         <BulkExpenseAttachmentsModal formId={formId} endpoint="/api/incomes/attachments/archive"
                                                      subject="incassi"/>
                         <button className="btn btn-lg btn-option danger-menu-item" type="submit"
-                                name="bulkAction" value="delete" data-confirm-label="Rimuovi selezionati">
+                                name="bulkAction" value="delete" data-confirm-label={tr('removeSelected')}>
                             <span className="btn-icon">🗑</span><span
-                            className="hidden-sm-down">Rimuovi selezionati</span>
+                            className="hidden-sm-down">{tr('removeSelected')}</span>
                         </button>
                     </div>
                 </details>
@@ -277,21 +261,21 @@ export default function MobileIncomesList({
                      data-edit-trigger-attr="data-income-edit-id" data-copy-trigger-attr="data-income-copy-id"
                      data-return-to={returnTo}>
                     <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span
-                        className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
+                        className="btn-icon">✎</span><span className="hidden-sm-down">{tr('edit')}</span></a>
                     <button type="button" className="bulk-direct-link is-disabled hidden-sp-down" data-bulk-add-credit
                             aria-disabled="true" disabled>
-                        <span className="btn-icon" aria-hidden="true">€</span><span className="hidden-sm-down">Inserisci accredito</span>
+                        <span className="btn-icon" aria-hidden="true">€</span><span className="hidden-sm-down">{tr('enterIncomingPayment')}</span>
                     </button>
                     <button type="button" className="bulk-direct-link is-disabled hidden-xs-down" data-bulk-copy
                             aria-disabled="true" disabled hidden={searchExport}><span className="btn-icon">⧉</span><span
-                        className="hidden-sm-down">Copia</span></button>
+                        className="hidden-sm-down">{tr('copy')}</span></button>
                     {searchExport && <SearchExportButton entity="incomes" returnTo={returnTo} disabled={incomes.length === 0 && cashRegisterGroups.length === 0}/>}
                 </div>
             </div>
             <div className="bulk-inner-container">
                 <button className="bulk-direct-link bulk-add-link  btn btn-lg btn-primary" type="button" data-bulk-new
-                        data-income-new data-floating-label="Entrata">
-                    <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Entrata</span>
+                        data-income-new data-floating-label={tr('income3')}>
+                    <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">{tr('income3')}</span>
                 </button>
                 {filterAction}
             </div>
@@ -326,7 +310,7 @@ export default function MobileIncomesList({
             {incomeActions}
         </div> : incomeActions}
 
-        <div className="income-mobile-list mobile-record-list" aria-label="Lista entrate mobile">
+        <div className="income-mobile-list mobile-record-list" aria-label={tr('mobileIncomeList')}>
             <MonthGroupedRecords enabled={monthGrouping} sort={dateSort} records={[...mobileReceiptGroups.map(({group, members}) => {
                 const listDate = receiptListDate(group.latestCreditDate, timeZone);
                 const fiscalStyle = group.isFiscal ? fiscalStyles.yes : fiscalStyles.no;
@@ -342,20 +326,20 @@ export default function MobileIncomesList({
                                   key={`mobile-cash-${group.key}`}>
                         <div className="mobile-record-select">
                             <input type="checkbox" disabled
-                                   aria-label="I cumulativi degli scontrini non sono selezionabili"/>
+                                   aria-label={tr('receiptTotalsCannotBeSelected')}/>
                         </div>
                         <Link className="mobile-record-link income-mobile-link" href={cashRegisterGroupHref(group, true)}>
                             <div className="mobile-record-main">
                                 <div className="mobile-record-header">
                                     <div className="left-side flex-grow">
                                         {/*<span className={`${badgeClass(fiscalStyle.className)} income-badge-compact`}>{group.isFiscal ? '✓ Fis' : '✕ Nf'}</span>*/}
-                                        {group.mixedFiscal ? <span className="text-primary strong">Mista</span> : group.isFiscal ? <span className="text-primary strong">✓ Fisc</span> :
-                                            <span className="text-muted strong">✕ Non Fisc</span>}
+                                        {group.mixedFiscal ? <span className="text-primary strong">{tr('mixed')}</span> : group.isFiscal ? <span className="text-primary strong">{tr('tax')}</span> :
+                                            <span className="text-muted strong">{tr('nonTax3')}</span>}
                                         {/*<span className={badgeClass(vatStyle.className)}>• &nbsp;{aggregateVatLabel(group)}</span>*/}
                                         <span className="text-muted">&nbsp; • &nbsp;{aggregateVatLabel(group)}</span>
-                                        {/*<span className="text-muted">&nbsp; • &nbsp;{formatPeriod(group.billingMonth, group.billingYear)}</span>*/}
+                                        {/*<span className="text-muted">&nbsp; • &nbsp;{formatPeriod(group.billingMonth, group.billingYear, locale)}</span>*/}
                                         <span
-                                            className="text-muted">&nbsp; • &nbsp;{formatMonthPeriod(group.billingMonth)}</span>
+                                            className="text-muted">&nbsp; • &nbsp;{formatMonthPeriod(group.billingMonth, locale)}</span>
                                     </div>
                                     <div className="right-side">
                                         <span className="list-payment-icon">{group.paymentMethodIcon ?? '  •  '}</span>
@@ -368,7 +352,7 @@ export default function MobileIncomesList({
                                     <div className="left-side flex-grow">
                                         <span className="text-secondary strong mobile-record-category">{group.salesChannelIcon ?? ''} {group.salesChannel}</span>
                                         <div
-                                            className="mobile-record-subtitle">{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</div>
+                                            className="mobile-record-subtitle">{group.count} {group.count === 1 ? 'scontrino' : tr('receipts2')}</div>
                                     </div>
                                     <div className="right-side">
                                         <MobileRecordAmount amount={group.amount} residual={0} tone={incomeCreditStatusStyles.ACCREDITATO.className}/>
@@ -376,7 +360,7 @@ export default function MobileIncomesList({
                                 </div>
                                 <div className="mobile-record-title-row income-mobile-status-row">
                                     <span className={badgeClass(incomeCreditStatusStyles.ACCREDITATO.className)}>
-                                    {incomeCreditStatusStyles.ACCREDITATO.icon} {incomeCreditStatusStyles.ACCREDITATO.label}
+                                    {incomeCreditStatusStyles.ACCREDITATO.icon} {tr('received2')}
                                 </span>
                                 </div>
                             </div>
@@ -389,12 +373,12 @@ export default function MobileIncomesList({
                 const status = creditStatus(income, timeZone);
                 const creditState = incomeCreditState(income, new Date(), timeZone);
                 const creditedAmount = incomeCreditedAmount(income);
-                const statusLabel = dueStatusLabel({
+                const statusLabel = dueStatusLabel({locale, tr,
                     dueDate: income.dueDate,
                     isComplete: creditState === 'ACCREDITATO',
                     isPartial: creditState !== 'ACCREDITATO' && creditedAmount > 0.005,
-                    completeLabel: incomeCreditStatusStyles.ACCREDITATO.label,
-                    pendingFallback: status.label,
+                    completeLabel: tr('received2'),
+                    pendingFallback: tr('outstanding2'),
                     timeZone
                 });
                 const vatStyle = vatStyles[String(Number(income.vatRate))] ?? vatStyles['0'];
@@ -407,15 +391,15 @@ export default function MobileIncomesList({
                         <div className="mobile-record-select">
                             <input form={formId} type="checkbox" name="ids" value={income.id}
                                    data-credit-complete={creditState === 'ACCREDITATO' ? "true" : "false"}
-                                   aria-label={`Seleziona entrata ${income.id}`}/>
+                                   aria-label={tr('selectIncome', {v0: income.id})}/>
                         </div>
                         <Link className="mobile-record-link income-mobile-link"
                               href={`/incomes/${income.id}?returnTo=${returnTo}`}>
                             <div className="mobile-record-main">
                                 <div className="mobile-record-header">
                                     <div className="left-side flex-grow">
-                                        {income.isFiscal ? <span className='text-primary strong'>✓ Fis</span> :
-                                            <span className='text-muted strong'>✕ Non Fisc</span>}
+                                        {income.isFiscal ? <span className='text-primary strong'>{tr('tax2')}</span> :
+                                            <span className='text-muted strong'>{tr('nonTax3')}</span>}
                                         {/*{fiscalBadge(income.isFiscal)}*/}
                                         <span className="text-muted">
                                         {/*<span className={badgeClass(vatStyle.className)}>• &nbsp;{Number(income.vatRate)}%</span>*/}
@@ -423,16 +407,16 @@ export default function MobileIncomesList({
                                                 className="text-mmuted">&nbsp; • &nbsp;{income.proforma ? proformaRates(income.proforma).join("% / ") : Number(income.vatRate)}%</span>
                                     </span>
                                         <small
-                                            className="text-pre text-muted hidden-xs-up">&nbsp; • &nbsp;{formatMonthPeriod(income.billingMonth)}</small>
+                                            className="text-pre text-muted hidden-xs-up">&nbsp; • &nbsp;{formatMonthPeriod(income.billingMonth, locale)}</small>
                                         <small
-                                            className="text-pre text-muted hidden-xs-down">&nbsp; • &nbsp;{formatPeriod(income.billingMonth, income.billingYear)}</small>
+                                            className="text-pre text-muted hidden-xs-down">&nbsp; • &nbsp;{formatPeriod(income.billingMonth, income.billingYear, locale)}</small>
 
                                         {income.isFiscal ?
                                             <span className="expense-invoice-indicator">
                                             &nbsp;
                                                 <span
-                                                    className="expense-invoice-indicator">{MobileInvoiceBadge(true, income.invoiceStatus)}</span>
-                                                {/*<span title={invoiceStyle.label} className={`${badgeClass(invoiceStyle.className)} income-badge-compact`}>{invoiceStyle.icon} {invoiceStyle.label}</span>*/}
+                                                    className="expense-invoice-indicator">{mobileInvoiceBadge(tr, true, income.invoiceStatus)}</span>
+                                                {/*<span title={statusText(income.invoiceStatus, tr)} className={`${badgeClass(invoiceStyle.className)} income-badge-compact`}>{invoiceStyle.icon} {statusText(income.invoiceStatus, tr)}</span>*/}
                                                 <ExpenseInvoiceAttachmentsLink attachments={invoiceAttachments(income)}
                                                                                endpointBase="/api/income-attachments"/>
                                         </span> : ''}
@@ -449,7 +433,7 @@ export default function MobileIncomesList({
                                 <div className="mobile-record-title-row">
                                     <MobileIncomeBadge income={income}/>
                                     <div className="left-side flex-grow">
-                                        <span>{hideCustomer ? (income.description || 'Entrata senza descrizione') : income.customer?.businessName}</span>
+                                        <span>{hideCustomer ? (income.description || tr('incomeWithoutDescription')) : income.customer?.businessName}</span>
                                         {!hideCustomer ?
                                             <div
                                                 className="mobile-record-subtitle flex-grow">{income.description ? `${income.description}` : ''}</div> : null}
@@ -480,22 +464,21 @@ export default function MobileIncomesList({
                 <tr>
                     <th className="cell-option">
                         <input type="checkbox" data-income-list-header className="bulk-select-all" data-bulk-target={formId}
-                               aria-label="Seleziona tutte le entrate"/>
+                               aria-label={tr('selectAllIncome')}/>
                     </th>
-                    <th data-sort-key="billing-period" data-sort-type="number" className="cell-billing-period">Periodo
-                        fatt.
+                    <th data-sort-key="billing-period" data-sort-type="number" className="cell-billing-period">{tr('billingPeriod')}
                     </th>
-                    <th data-sort-key="order-date" data-sort-type="date" className="cell-order-date">Data riferimento
+                    <th data-sort-key="order-date" data-sort-type="date" className="cell-order-date">{tr('referenceDate')}
                     </th>
-                    <th data-sort-key="sales-channel" className="cell-category">Canale vendita</th>
-                    {!hideCustomer ? <th data-sort-key="customer" className="cell-supplier">Cliente</th> : null}
-                    <th data-sort-key="fiscal" className="cell-fiscal">Fisc</th>
-                    <th data-sort-key="amount" data-sort-type="number" className="cell-amount">Importo</th>
-                    <th data-sort-key="description" className="cell-description">Descrizione</th>
+                    <th data-sort-key="sales-channel" className="cell-category">{tr('salesChannel')}</th>
+                    {!hideCustomer ? <th data-sort-key="customer" className="cell-supplier">{tr('customer')}</th> : null}
+                    <th data-sort-key="fiscal" className="cell-fiscal">{tr('tax3')}</th>
+                    <th data-sort-key="amount" data-sort-type="number" className="cell-amount">{tr('amount')}</th>
+                    <th data-sort-key="description" className="cell-description">{tr('description')}</th>
                     {/*<th data-sort-key="vat" data-sort-type="number" className="cell-vat">IVA</th>*/}
-                    <th data-sort-key="credit-status" className="cell-credit-state">Accr.</th>
-                    <th data-sort-key="invoice-status" className="cell-invoice-state">Stato fatt.</th>
-                    <th data-sort-key="credit-date" data-sort-type="date" className="cell-order-date">Data accr.</th>
+                    <th data-sort-key="credit-status" className="cell-credit-state">{tr('rec')}</th>
+                    <th data-sort-key="invoice-status" className="cell-invoice-state">{tr('invStatus')}</th>
+                    <th data-sort-key="credit-date" data-sort-type="date" className="cell-order-date">{tr('receiptDate')}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -511,31 +494,31 @@ export default function MobileIncomesList({
                                data-sort-sales-channel={group.salesChannel}
                                data-sort-customer="Registratore di cassa"
                                data-sort-fiscal={group.isFiscal ? '1' : '0'}
-                               data-sort-description={`${group.count} scontrini`}
+                               data-sort-description={`${group.count} ${tr('receipts2')}`}
                                data-sort-amount={String(group.amount)}
                                data-sort-vat={aggregateVatLabel(group)}
-                               data-sort-credit-status={credited.label}
+                               data-sort-credit-status={tr('received2')}
                                data-sort-invoice-status=""
                                tabIndex={0}
                                key={`cash-${group.key}`}>
                         <td className="cell-option">
                             <input type="checkbox" disabled
-                                   aria-label="I cumulativi degli scontrini non sono selezionabili"/>
+                                   aria-label={tr('receiptTotalsCannotBeSelected')}/>
                         </td>
-                        <td>{formatPeriod(group.billingMonth, group.billingYear)}</td>
+                        <td>{formatPeriod(group.billingMonth, group.billingYear, locale)}</td>
                         <td>{compactDateTableLabel(listDate)}</td>
                         <td>{group.salesChannelIcon ?? '  •  '} {group.salesChannel}</td>
-                        {!hideCustomer ? <td>🧾 Registratore di cassa</td> : null}
+                        {!hideCustomer ? <td>{tr('cashRegister')}</td> : null}
                         {/*<td>{fiscalBadgeLabel(group)}</td>*/}
                         <td>{vatBadgeLabel(group)}</td>
-                        <td><strong className={moneyTone(group.amount)}>{euro(group.amount)}</strong>
+                        <td><strong className={moneyTone(group.amount)}>{euro(group.amount, locale)}</strong>
                             <span className="income-table-payment-icon" title={group.paymentMethod}
-                                  aria-label={`Metodo di pagamento: ${group.paymentMethod}`}>{group.paymentMethodIcon ?? '•'}</span>
+                                  aria-label={tr('paymentMethod2', {v0: group.paymentMethod})}>{group.paymentMethodIcon ?? '•'}</span>
                         </td>
-                        <td>{group.count} {group.count === 1 ? 'scontrino' : 'scontrini'}</td>
+                        <td>{group.count} {group.count === 1 ? 'scontrino' : tr('receipts2')}</td>
                         {/*<td>{aggregateVatBadge(group)}</td>*/}
                         <td className="cell-credit-state">
-                            <span className={badgeClass(credited.className)}>{credited.icon} {credited.label}</span>
+                            <span className={badgeClass(credited.className)}>{credited.icon} {tr('received2')}</span>
                         </td>
                         <td className="text-center"><span className="badge badge-color tone-muted">✕</span></td>
                         <td className="text-center">{compactDateTableLabel(listDate)}</td>
@@ -545,12 +528,12 @@ export default function MobileIncomesList({
                     const status = creditStatus(income, timeZone);
                     const creditState = incomeCreditState(income, new Date(), timeZone);
                     const creditedAmount = incomeCreditedAmount(income);
-                    const statusLabel = dueStatusLabel({
+                    const statusLabel = dueStatusLabel({locale, tr,
                         dueDate: income.dueDate,
                         isComplete: creditState === 'ACCREDITATO',
                         isPartial: creditState !== 'ACCREDITATO' && creditedAmount > 0.005,
-                        completeLabel: incomeCreditStatusStyles.ACCREDITATO.label,
-                        pendingFallback: status.label,
+                        completeLabel: tr('received2'),
+                        pendingFallback: tr('outstanding2'),
                         timeZone
                     });
                     const invoice = incomeInvoiceStatusStyles[income.invoiceStatus || 'NONE'] ?? incomeInvoiceStatusStyles.NONE;
@@ -566,14 +549,14 @@ export default function MobileIncomesList({
                                data-sort-description={income.description ?? ''}
                                data-sort-amount={String(Number(income.amount))}
                                data-sort-vat={String(Number(income.vatRate))}
-                               data-sort-credit-status={statusLabel} data-sort-invoice-status={invoice.label}
+                               data-sort-credit-status={statusLabel} data-sort-invoice-status={statusText(income.invoiceStatus, tr)}
                                tabIndex={0} key={income.id}>
                         <td className="cell-option">
                             <input form={formId} type="checkbox" name="ids" value={income.id}
                                    data-credit-complete={creditState === 'ACCREDITATO' ? "true" : "false"}
-                                   aria-label={`Seleziona entrata ${income.id}`}/>
+                                   aria-label={tr('selectIncome', {v0: income.id})}/>
                         </td>
-                        <td>{formatPeriod(income.billingMonth, income.billingYear)}</td>
+                        <td>{formatPeriod(income.billingMonth, income.billingYear, locale)}</td>
                         <td>{compactDateTableLabel(income.orderDate ?? income.creditDate)}</td>
                         <td>{income.salesChannelRef.icon ?? '  •  '} {income.salesChannelRef.name}</td>
                         {!hideCustomer ? <td>{income.customer ?
@@ -582,19 +565,19 @@ export default function MobileIncomesList({
                         {/*<td>{fiscalBadge(income)}</td>*/}
                         <td>{income.proforma ? proformaRates(income.proforma).join("% / ") + "%" : vatBadge(income.vatRate)}</td>
                         <td className="cell-amount">
-                            <strong className={moneyTone(Number(income.amount))}>{euro(Number(income.amount))}</strong>
+                            <strong className={moneyTone(Number(income.amount))}>{euro(Number(income.amount), locale)}</strong>
                             <span className="income-table-payment-icon" title={income.paymentMethodRef.name}
-                                  aria-label={`Metodo di pagamento: ${income.paymentMethodRef.name}`}>{income.paymentMethodRef.icon ?? '•'}</span>
+                                  aria-label={tr('paymentMethod2', {v0: income.paymentMethodRef.name})}>{income.paymentMethodRef.icon ?? '•'}</span>
                         </td>
                         <td>{income.recurringIncomeId ? <span
-                            className="badge color-badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null} {income.proformaNumber && <span className="badge">Proforma {income.proformaNumber}</span>} {income.description ?? '-'}</td>
+                            className="badge color-badge recurring-expense-badge">{incomeTypeLabel(income)}</span> : null} {income.proformaNumber && <span className="badge">{tr('proForma')} {income.proformaNumber}</span>} {income.description ?? '-'}</td>
                         <td className="cell-credit-state">
                             {/*{ creditState === 'ACCREDITATO' ? <small className="text-ok strong">{status.icon} {statusLabel}</small> : <span className={badgeClass(status.className)}>{status.icon} {statusLabel}</span>}*/}
                             <span className={badgeClass(status.className)}>{status.icon} {statusLabel}</span>
                         </td>
                         <td className="text-center">{income.isFiscal ?
                             <span className="expense-invoice-indicator"><span
-                                className={badgeClass(invoice.className)}>{invoice.icon} {invoice.label}</span><ExpenseInvoiceAttachmentsLink
+                                className={badgeClass(invoice.className)}>{invoice.icon} {statusText(income.invoiceStatus, tr)}</span><ExpenseInvoiceAttachmentsLink
                                 attachments={invoiceAttachments(income)}
                                 endpointBase="/api/income-attachments"/></span> :
                             <span className="badge tone-muted">✕</span>}

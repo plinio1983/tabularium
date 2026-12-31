@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import Link from 'next/link';
 import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {createPortal} from "react-dom";
@@ -27,14 +28,15 @@ export default function MobileFormStickyActions({
                                                     onNext,
                                                     onCancel,
                                                     cancelHref,
-                                                    backLabel = "Indietro",
+                                                    backLabel,
                                                     submitLabel,
-                                                    submittingLabel = "Salvataggio...",
+                                                    submittingLabel,
                                                     isSubmitting = false,
                                                     nextDisabled = false,
                                                     submitDisabled = false,
                                                     error,
                                                 }: Props) {
+    const t = useTranslations('common');
     const anchorRef = useRef<HTMLSpanElement>(null);
     const [host, setHost] = useState<HTMLElement | null>(null);
     const showBack = currentStep > 1;
@@ -109,14 +111,14 @@ export default function MobileFormStickyActions({
         <div className="app-form-wizard-actions-row mobile-form-sticky-actions-row">
             {showBack ? (
                 <button className="btn btn-lg btn-ghost" type="button" onClick={onBack}>
-                    <span className="btn-icon">←</span> {backLabel}
+                    <span className="btn-icon">←</span> {backLabel ?? t('back')}
                 </button>
             ) : onCancel ? (
                 <button className="btn btn-lg btn-default" type="button" onClick={onCancel}>
-                    <span className="btn-icon">×</span> Annulla
+                    <span className="btn-icon">×</span> {t('cancel')}
                 </button>
             ) : cancelHref ? (
-                <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> Annulla</Link>
+                <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref}><span className="btn-icon">×</span> {t('cancel')}</Link>
             ) : (
                 <span aria-hidden="true"/>
             )}
@@ -125,7 +127,7 @@ export default function MobileFormStickyActions({
                 <button className="btn btn-lg btn-primary" type="button"
                         disabled={isSubmitting || submitDisabled}
                         onClick={() => anchorRef.current?.closest("form")?.requestSubmit()}>
-                    <span className="btn-icon">✓</span> {isSubmitting ? submittingLabel : submitLabel}
+                    <span className="btn-icon">✓</span> {isSubmitting ? submittingLabel ?? t('saving') : submitLabel}
                 </button>
             ) : (
                 <button className="btn btn-lg btn-primary" type="button" disabled={nextDisabled} onClick={event => {
@@ -133,7 +135,7 @@ export default function MobileFormStickyActions({
                     event.stopPropagation();
                     onNext();
                 }}>
-                    Avanti <span className="btn-icon">→</span>
+                    {t('next')} <span className="btn-icon">→</span>
                 </button>
             )}
         </div>

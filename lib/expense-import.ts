@@ -1,3 +1,4 @@
+import {exportText} from '../i18n/exports';
 import {partialInvoiceAmount, partialInvoiceError} from './expense-invoice';
 import {requirePaymentDate} from './payment-date';
 import {weekdayOptions} from './recurring-cadence';
@@ -83,10 +84,12 @@ function normalizeHeader(value: string) {
     .trim();
 }
 
+const englishHeader = exportText('en');
+
 function rowValue(row: Record<string, unknown>, names: string[]) {
   const normalized = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), value]));
   for (const name of names) {
-    const value = normalized.get(normalizeHeader(name));
+    const value = normalized.get(normalizeHeader(name)) ?? normalized.get(normalizeHeader(englishHeader(name)));
     if (value !== undefined && value !== null && String(value).trim() !== '') return value;
   }
   return null;
@@ -185,11 +188,11 @@ function importedInvoiceAmount(row: Record<string, unknown>, total: number) {
 
 function mapInvoiceStatus(value: unknown, hasElectronicInvoice: boolean): InvoiceStatus {
   const text = textValue(value).toLowerCase();
-  if (['non prevista', 'non previsto', 'nonprevista', 'n/a', 'na'].includes(text)) return 'NON_PREVISTA';
-  if (['ok', 'emessa', 'ricevuta'].includes(text)) return 'RICEVUTA';
-  if (['parziale', 'fatturato parzialmente', 'fatturata parzialmente'].includes(text)) return 'PARZIALE';
-  if (['inviata sdi', 'sdi', 'emessa sdi'].includes(text)) return 'RICEVUTA';
-  if (text.includes('contest')) return 'CONTESTAZIONE';
+  if (['non prevista', 'not required', 'non previsto', 'nonprevista', 'n/a', 'na'].includes(text)) return 'NON_PREVISTA';
+  if (['ok', 'emessa', 'issued', 'ricevuta', 'received'].includes(text)) return 'RICEVUTA';
+  if (['parziale', 'partially invoiced', 'fatturato parzialmente', 'fatturata parzialmente'].includes(text)) return 'PARZIALE';
+  if (['inviata sdi', 'sent to sdi', 'sdi', 'emessa sdi'].includes(text)) return 'RICEVUTA';
+  if (text.includes('contest') || text === 'disputed') return 'CONTESTAZIONE';
   return 'IN_ATTESA';
 }
 
@@ -367,7 +370,7 @@ export async function importRecurringExpenseDefinitionsWorkbook(buffer: Buffer, 
     const paymentMethod = channel
       ? (refs.paymentMethods[channel] ?? await getOrCreatePaymentMethod(channel, options.workspaceId))
       : refs.paymentMethods[fallbackPaymentMethodName];
-    const vatRate = parseMoney(rowValue(row, ['Aliquota IVA', '% IVA', 'Applicazione IVA', 'IVA']));
+    const vatRate = parseMoney(rowValue(row, ['Aliquota IVA', 'IVA %', '% IVA', 'Applicazione IVA', 'IVA']));
     const isDeclared = parseBool(rowValue(row, ['Detrazione', 'Dich.', 'Dichiarazione']));
     const hasElectronicInvoice = parseBool(rowValue(row, ['Fattura elettronica', 'F. Elett.', 'Fattura Elettronica']));
     const cadence = mapCadence(rowValue(row, ['Cadenza', 'Frequenza', 'Ricorrenza']));
@@ -488,7 +491,7 @@ export async function importExpensesWorkbook(buffer: Buffer, options: { clearBef
     const amount = parseMoney(rowValue(row, ['Costo', 'Costo IVA inclusa', 'Importo']));
     const supplierName = rowValue(row, ['Fornitore', 'Esercente']);
     const description = textValue(rowValue(row, ['Descrizione', 'Prodotto/servizio', 'Prodotto / Servizio']));
-    const orderDateRaw = parseDate(rowValue(row, ['Data ordine', 'Data Ricez', 'Data ricezione']));
+    const orderDateRaw = parseDate(rowValue(row, ['Data ordine', 'Data riferimento', 'Data Ricez', 'Data ricezione']));
     const dueDateRaw = parseDate(rowValue(row, ['Data scadenza', 'Scadenza']));
     const orderDate = orderDateRaw ?? dueDateRaw;
     if (!supplierName && !description && amount <= 0) {
@@ -499,7 +502,7 @@ export async function importExpensesWorkbook(buffer: Buffer, options: { clearBef
     const paymentDateRaw = parseDate(rowValue(row, ['Data pagamento', 'Data Pag']));
     const dueDate = dueDateRaw ?? orderDateRaw;
     const effectivePaymentDate = paymentDateRaw;
-    const vatRate = parseMoney(rowValue(row, ['Aliquota IVA', '% IVA', 'Applicazione IVA', 'IVA']));
+    const vatRate = parseMoney(rowValue(row, ['Aliquota IVA', 'IVA %', '% IVA', 'Applicazione IVA', 'IVA']));
     const hasElectronicInvoice = parseBool(rowValue(row, ['Fattura elettronica', 'F. Elett.', 'Fattura Elettronica']));
     const isDeclared = parseBool(rowValue(row, ['Detrazione', 'Dich.', 'Dichiarazione', 'Fiscale']));
     const mappedInvoiceStatus = mapInvoiceStatus(rowValue(row, ['Stato fattura', 'Fattura']), hasElectronicInvoice);

@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,6 +15,8 @@ function setup() {
   const state: any[] = []; let index = 0, closes = 0;
   const exports: any = {};
   runInNewContext(compile('../components/BulkEditFieldsModal.tsx'), {exports, document: {body: {}, querySelector: () => null}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {useState: (initial: any) => {const i = index++; if (!(i in state)) state[i] = initial; return [state[i], (value: any) => state[i] = typeof value === 'function' ? value(state[i]) : value];}, useRef: (initial: any) => ({current: initial}), useEffect() {}};
     if (name === 'react-dom') return {createPortal: (tree: any) => tree};
     if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
@@ -69,6 +72,8 @@ test('dates and invoice values are prefilled; Back returns to the shared choice 
 test('dedicated edit pages retain the full desktop form and specialize only mobile standard documents', () => {
   const exports: any = {}, states: any[] = [], effects: any[] = []; let index = 0, mobile = false;
   runInNewContext(compile('../components/SingleRecordFieldsModal.tsx'), {exports, window: {matchMedia: () => ({matches: mobile, addEventListener() {}, removeEventListener() {}})}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {useState: (initial: any) => {const i = index++; if (!(i in states)) states[i] = initial; return [states[i], (value: any) => states[i] = value];}, useEffect: (effect: any) => effects.push(effect)};
     if (name === 'next/navigation') return {useRouter: () => ({replace() {}})};
     if (name === 'react/jsx-runtime') return require(name);
@@ -111,6 +116,8 @@ test('income single editor groups customer, channel and description without sepa
   const source = compile('../components/BulkEditFieldsModal.tsx');
   const exports: any = {}; let step = 'choice';
   runInNewContext(source, {exports, document: {body: {}}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
     if (name === 'react') return {useState: (initial: any) => [initial === 'choice' ? step : initial, (value: any) => {if (['identity', 'choice'].includes(value)) step = value;}], useRef: () => ({current: {separatorDigits: null}}), useEffect() {}};
     if (name === 'react-dom') return {createPortal: (tree: any) => tree};
     if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};

@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +12,7 @@ function load(file: string, mocks: Record<string, unknown>) {
   const url = new URL(`../${file}`, import.meta.url);
   const exports: any = {};
   const source = ts.transpileModule(readFileSync(url, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
-  runInNewContext(source, {exports, URL, URLSearchParams, Date, require: (name: string) => mocks[name] ?? (name.startsWith('@/') ? require(name.replace('@/', '../')) : name.startsWith('./') ? require(new URL(name, url).pathname) : require(name))});
+  runInNewContext(source, {exports, URL, URLSearchParams, Date, require: (name: string) => name === 'next-intl' ? testIntl : mocks[name] ?? (name.startsWith('@/') ? require(name.replace('@/', '../')) : name.startsWith('./') ? require(new URL(name, url).pathname) : require(name))});
   return exports;
 }
 const party = (id: number, alias: string): any => ({id, businessName: `Azienda ${id}`, alias, email: null, vatNumber: null, taxCodeSdi: null, pec: null, iban: null, swift: null, internalNotes: '=formula', defaultVatRate: null});

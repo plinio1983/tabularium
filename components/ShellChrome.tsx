@@ -1,5 +1,7 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
+
 import BackTrigger from '@/components/BackTrigger';
 import {Suspense} from 'react';
 import Link from 'next/link';
@@ -83,6 +85,8 @@ function DesktopHeader({
     workspaceName?: string;
     userName?: string | null
 }) {
+    const t = useTranslations('navigation');
+    const common = useTranslations('common');
     const className = `${compactOnMobile ? "nav compact-mobile-header-path fixed" : "nav fixed"}${ledgerKind ? " ledger-page-header" : ""}${reportPage ? " report-page-header" : ""}${employeePage ? " employee-page-header" : ""}${clientPage ? " client-page-header" : ""}${supplierPage ? " supplier-page-header" : ""}${productTrackingPage ? " product-tracking-page-header" : ""}${companyPage ? " company-page-header" : ""}${importPage ? " import-page-header" : ""}${settingsPage ? " settings-page-header" : ""}${dashboardPage ? " dashboard-page-header" : ""}${incomePage ? " income-page-header" : ""}${expensePage ? " expense-page-header" : ""}${recurringExpensePage ? " recurring-expense-page-header" : ""}${recurringIncomePage ? " recurring-income-page-header" : ""}`;
 
     return <div className={`${className}${notificationsPage ? ' notifications-page-header' : ''}`}>
@@ -94,88 +98,88 @@ function DesktopHeader({
                  height={logoHorizontal.height}/>
         </div>
         {notificationsPage ? <div className="notifications-mobile-header-actions">
-            <BackTrigger href="/">Dashboard</BackTrigger>
+            <BackTrigger href="/">{t('dashboard')}</BackTrigger>
         </div> : null}
         {productTrackingPage ? <div className="product-tracking-mobile-header-actions">
             <ProductTrackingHeaderTitle/>
         </div> : null}
         {ledgerKind ? <div className="ledger-mobile-header-actions">
             <div className="info-title-row">
-                <h2>{ledgerKind === 'payments' ? 'Pagamenti' : 'Accrediti'}</h2>
-                <InfoHint compactOnly title={ledgerKind === 'payments' ? 'Pagamenti' : 'Accrediti'}>
-                    {ledgerKind === 'payments' ? 'Pagamenti registrati sulle spese, compresi gli stipendi.' : 'Accrediti registrati sulle entrate, inclusi gli scontrini.'}
+                <h2>{ledgerKind === 'payments' ? t('payments') : t('credits')}</h2>
+                <InfoHint compactOnly title={ledgerKind === 'payments' ? t('payments') : t('credits')}>
+                    {ledgerKind === 'payments' ? t('paymentsHelp') : t('creditsHelp')}
                 </InfoHint>
             </div>
         </div> : null}
         {reportPage ? <div className="report-mobile-header-actions" id="report-mobile-year-control"/> : null}
 
         {settingsPage ? <Suspense fallback={null}><SettingsMobileHeader/></Suspense> : null}
-        {importPage ? <div className="import-mobile-header-actions" aria-label="Azioni importazione">
+        {importPage ? <div className="import-mobile-header-actions" aria-label={t('importActions')}>
             <BackTrigger href="/"
-                  aria-label="Indietro alla dashboard">
-                Indietro
+                  aria-label={t('dashboardBack')}>
+                {common('back')}
             </BackTrigger>
         </div> : null}
-        {companyPage ? <div className="company-mobile-header-actions" aria-label="Azioni società">
+        {companyPage ? <div className="company-mobile-header-actions" aria-label={t('companyActions')}>
             <BackTrigger href="/settings"
-                  aria-label="Indietro"><span
-                className="company-header-back-label">Indietro</span></BackTrigger>
+                  aria-label={common('back')}><span
+                className="company-header-back-label">{common('back')}</span></BackTrigger>
             <button className="btn btn-lg btn-primary" type="button" data-company-new><span
-                className="btn-icon btn-icon-add">＋</span>Nuova società
+                className="btn-icon btn-icon-add">＋</span>{t('newCompany')}
             </button>
         </div> : null}
-        {dashboardPage ? <div className="dashboard-mobile-header-actions" aria-label="Azioni dashboard">
+        {dashboardPage ? <div className="dashboard-mobile-header-actions" aria-label={t('dashboardActions')}>
             <Suspense fallback={null}>
-                <ExpenseNewTriggerButton className="btn btn-lg btn-primary" floatingLabel="Spesa">
-                    <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Spesa
+                <ExpenseNewTriggerButton className="btn btn-lg btn-primary" floatingLabel={t('expense')}>
+                    <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{t('expense')}
                 </ExpenseNewTriggerButton>
             </Suspense>
             <button className="btn btn-lg btn-primary" type="button" data-income-new>
-                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Entrata
+                <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{t('income')}
             </button>
         </div> : null}
-        {incomePage ? <div className="income-mobile-header-actions" aria-label="Azioni entrate">
+        {incomePage ? <div className="income-mobile-header-actions" aria-label={t('incomeActions')}>
             <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-incomes">
                 <span className="btn-icon" aria-hidden="true">↻</span>
-                Entrate Ricorrenti
+                {t('recurring-incomes')}
             </Link>
         </div> : null}
-        {expensePage ? <div className="expense-mobile-header-actions" aria-label="Azioni spese">
+        {expensePage ? <div className="expense-mobile-header-actions" aria-label={t('expenseActions')}>
             <Link className="btn btn-lg btn-secondary btn-ghost" href="/recurring-expenses">
-                <span className="btn-icon" aria-hidden="true">↻</span>Spese ricorrenti</Link>
+                <span className="btn-icon" aria-hidden="true">↻</span>{t('recurring-expenses')}</Link>
         </div> : null}
-        {clientPage ? <div className="client-mobile-header-actions" aria-label="Azioni clienti">
+        {clientPage ? <div className="client-mobile-header-actions" aria-label={t('customerActions')}>
             <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-client-new>
                 <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>
-                </svg></span>Nuovo cliente
+                </svg></span>{t('newCustomer')}
             </button>
         </div> : null}
-        {employeePage ? <div className="employee-mobile-header-actions" aria-label="Azioni dipendenti">
+        {employeePage ? <div className="employee-mobile-header-actions" aria-label={t('employeeActions')}>
             <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-employee-new>
                 <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>
-                </svg></span>Nuovo dipendente
+                </svg></span>{t('newEmployee')}
             </button>
         </div> : null}
-        {supplierPage ? <div className="supplier-mobile-header-actions" aria-label="Azioni fornitori">
+        {supplierPage ? <div className="supplier-mobile-header-actions" aria-label={t('supplierActions')}>
             <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-supplier-new>
                 <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 21V5l6-3 6 3v16H3ZM7 7h1m3 0h1M7 11h1m3 0h1M8 21v-5h3M20 6v6M17 9h6"/>
-                </svg></span>Nuovo fornitore
+                </svg></span>{t('newSupplier')}
             </button>
         </div> : null}
         {recurringExpensePage ?
-            <div className="recurring-expense-mobile-header-actions" aria-label="Azioni spese ricorrenti">
-                <BackTrigger href="/expenses">Spese</BackTrigger>
+            <div className="recurring-expense-mobile-header-actions" aria-label={t('recurringExpenseActions')}>
+                <BackTrigger href="/expenses">{t('expenses')}</BackTrigger>
             </div> : null}
         {recurringIncomePage ?
-            <div className="recurring-income-mobile-header-actions" aria-label="Azioni entrate ricorrenti">
+            <div className="recurring-income-mobile-header-actions" aria-label={t('recurringIncomeActions')}>
                 <BackTrigger href="/incomes">
-                    Entrate
+                    {t('incomes')}
                 </BackTrigger>
             </div> : null}
         <div className="site-header-actions">

@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import BackTrigger from '@/components/BackTrigger';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -44,6 +45,7 @@ type Props = {
 };
 
 export default function NewRecurringExpensePanel({categories, banks, paymentMethods, suppliers, employees}: Props) {
+    const tr = useTranslations('records');
     const [isOpen, setIsOpen] = useState(false);
     const [action, setAction] = useState('/api/recurring-expenses');
 
@@ -69,22 +71,22 @@ export default function NewRecurringExpensePanel({categories, banks, paymentMeth
 
     return <>
         <div className="toolbar-actions record-toolbar-actions">
-            <BackTrigger href="/expenses">Lista spese</BackTrigger>
+            <BackTrigger href="/expenses">{tr('expenseList')}</BackTrigger>
             <button className="btn btn-lg btn-secondary" type="button" data-recurring-expense-new><span
-                className="btn-icon btn-icon-add">＋</span>Spesa ricorrente
+                className="btn-icon btn-icon-add">＋</span>{tr('recurringExpense2')}
             </button>
         </div>
 
         {isOpen ? createPortal(<div className="modal-backdrop app-form-modal app-wizard-modal" role="dialog" aria-modal="true"
-                       aria-label="Spesa ricorrente" onMouseDown={() => setIsOpen(false)}>
+                       aria-label={tr('recurringExpense2')} onMouseDown={() => setIsOpen(false)}>
             <div className="modal-card modal-card-wide app-wizard-modal-card"
                  onMouseDown={(event) => event.stopPropagation()}>
                 <div className="modal-title">
                     <div>
-                        <h3>Nuova spesa ricorrente</h3>
-                        <p className="muted">Definisci una regola di spesa ricorrente.</p>
+                        <h3>{tr('newRecurringExpense')}</h3>
+                        <p className="muted">{tr('setUpARecurringExpenseRule')}</p>
                     </div>
-                    <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button"
+                    <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button"
                             type="button" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
                 </div>
                 <RecurringExpenseForm

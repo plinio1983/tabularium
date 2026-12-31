@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useLayoutEffect, useState} from 'react';
 import FloatingFeedback from './FloatingFeedback';
 
@@ -11,6 +12,7 @@ export function reportUploadedFiles(files: File[]) {
 }
 
 export default function UploadFeedback() {
+  const t = useTranslations('common');
   const [names, setNames] = useState<string[]>([]);
 
   // Normal multipart submits reload the page. Consume the names once, before the
@@ -57,8 +59,8 @@ export default function UploadFeedback() {
   }, [names]);
 
   if (!names.length) return null;
-  return <FloatingFeedback closeLabel="Chiudi conferma caricamento" onClose={() => setNames([])}>
-    <strong>✓ {names.length === 1 ? 'File caricato' : `${names.length} file caricati`} con successo</strong>
+  return <FloatingFeedback closeLabel={t('closeUpload')} onClose={() => setNames([])}>
+    <strong>✓ {t('uploaded', {count: names.length})}</strong>
     <ul>{names.map((name, index) => <li key={index}>{name}</li>)}</ul>
   </FloatingFeedback>;
 }

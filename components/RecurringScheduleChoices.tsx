@@ -1,27 +1,19 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import {FormField} from '@/components/FormControls';
-import {weekdayOptions} from '@/lib/recurring-cadence';
-
-const cadenceOptions = [
-  {value: 'WEEKLY', label: 'Settimana'},
-  {value: 'MONTHLY', label: 'Mese'},
-  {value: 'EVERY_2_MONTHS', label: '2 mesi'},
-  {value: 'EVERY_3_MONTHS', label: '3 mesi'},
-  {value: 'EVERY_6_MONTHS', label: '6 mesi'},
-  {value: 'YEARLY', label: 'Anno'},
-  {value: 'EVERY_2_YEARS', label: '2 anni'},
-];
+import {localizedWeekdays} from '@/lib/recurring-cadence';
 
 type ChoiceProps = {value: string; onChange: (value: string) => void; className?: string};
 
 export function BillingPeriodChoices({value, onChange, label, customLabel, disabled = false}: ChoiceProps & {
   label: string; customLabel: string; disabled?: boolean;
 }) {
+  const tr = useTranslations('records');
   const selected = disabled ? 'SAME_MONTH' : value;
   const options = [
-    {value: 'SAME_MONTH', label: 'Stesso mese'},
-    {value: 'NEXT_MONTH', label: 'Mese successivo'},
+    {value: 'SAME_MONTH', label: tr('sameMonth')},
+    {value: 'NEXT_MONTH', label: tr('nextMonth')},
     {value: 'CUSTOM_MONTH', label: customLabel},
   ];
   return <FormField label={label} icon="▦" className="recurring-billing-period-field full">
@@ -34,7 +26,18 @@ export function BillingPeriodChoices({value, onChange, label, customLabel, disab
   </FormField>;
 }
 
-export function CadenceChoices({value, onChange, className = '', label = 'Cadenza', hint}: ChoiceProps & {label?: string; hint?: string}) {
+export function CadenceChoices({value, onChange, className = '', label: providedLabel, hint}: ChoiceProps & {label?: string; hint?: string}) {
+  const tr = useTranslations('records');
+  const label = providedLabel ?? tr('frequency');
+  const cadenceOptions = [
+    {value: 'WEEKLY', label: tr('week')},
+    {value: 'MONTHLY', label: tr('month')},
+    {value: 'EVERY_2_MONTHS', label: tr('label2Months')},
+    {value: 'EVERY_3_MONTHS', label: tr('label3Months')},
+    {value: 'EVERY_6_MONTHS', label: tr('label6Months')},
+    {value: 'YEARLY', label: tr('year')},
+    {value: 'EVERY_2_YEARS', label: tr('label2Years')},
+  ];
   return <FormField label={label} icon="↻" className={className} hint={hint}>
     <input type="hidden" name="cadence" value={value}/>
     <div className="recurring-cadence-choices" role="group" aria-label={label}>
@@ -46,9 +49,11 @@ export function CadenceChoices({value, onChange, className = '', label = 'Cadenz
 }
 
 export function WeekdayChoices({value, onChange, className = '', name}: ChoiceProps & {name: 'dueDay' | 'creditDay'}) {
-  return <FormField label="Giorno della settimana" icon="№" className={className}>
+  const tr = useTranslations('records');
+  const weekdayOptions = localizedWeekdays(useLocale());
+  return <FormField label={tr('dayOfWeek')} icon="№" className={className}>
     <input type="hidden" name={name} value={value}/>
-    <div className="btn-group recurring-weekday-choices" role="group" aria-label="Giorno della settimana">
+    <div className="btn-group recurring-weekday-choices" role="group" aria-label={tr('dayOfWeek')}>
       {weekdayOptions.map(option => <button key={option.value} type="button"
         className={`btn btn-lg ${Number(value) === option.value ? 'btn-primary' : 'btn-default'}`}
         aria-label={option.label} title={option.label} aria-pressed={Number(value) === option.value}

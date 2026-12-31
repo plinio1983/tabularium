@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -15,6 +16,7 @@ test('tracking header uses the full title whenever its actual available width pe
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
   runInNewContext(source, {exports, ResizeObserver: class {constructor(callback: () => void) {resize = callback;} observe() {} disconnect() {}}, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
     if (name === 'react') return {useRef: () => ({current: text}), useState: () => [full, (value: boolean) => {full = value;}], useLayoutEffect: (fn: Function) => fn()};
     return require(name);
   }});

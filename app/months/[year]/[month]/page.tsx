@@ -1,3 +1,4 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import {vatQuarters} from '@/lib/vat-reconciliation';
 import {allows} from '@/lib/access-profile';
 import ReportReceiptTrendChart from '@/components/ReportReceiptTrendChart';
@@ -15,6 +16,7 @@ import ReportPeriodTypeSwitch from '@/components/ReportPeriodTypeSwitch';
 import {prisma} from '@/lib/prisma';
 import {getPeriodReport} from '@/lib/reports';
 import {moneyTone, monthName} from '@/lib/money';
+import {currencyDecimal} from '@/lib/currency-input';
 import ReportImpact from '@/components/ReportImpact';
 import {buildReportImpact, impactComparisonPeriods} from '@/lib/report-impact';
 import {hasWorkspaceRole, workspaceOperationalRoles, requireWorkspace} from '@/lib/auth';
@@ -32,29 +34,27 @@ function capitalize(value: string) {
     return value ? `${value.charAt(0).toUpperCase()}${value.slice(1)}` : value;
 }
 
-function euroInt(value: number | string | null | undefined, fractionDigits = 2) {
-    const n = Number(value ?? 0);
-    return new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits}).format(n);
-}
-
-function revenuePercentage(value: number, revenue: number) {
-    return revenue ? `${(value / revenue * 100).toFixed(1).replace('.', ',')}%` : '—';
-}
-
 function monthValue(period: {year: number; month: number}) {
     return `${period.year}-${String(period.month).padStart(2, '0')}`;
 }
-
 
 function safeReturnTo(value: string | string[] | undefined) {
     const raw = Array.isArray(value) ? value[0] : value;
     return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/';
 }
 
-const monthNavLabels = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
-const monthSelectLabels = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-
 export default async function MonthPage({params, searchParams}: { params: Promise<{ year: string; month: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+    const t = await getTranslations('analytics');
+    const locale = await getLocale();
+    function euroInt(value: number | string | null | undefined, fractionDigits = 2) {
+        const n = Number(value ?? 0);
+        return new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits}).format(n);
+    }
+    function revenuePercentage(value: number, revenue: number) {
+        return revenue ? `${(value / revenue * 100).toFixed(1).replace('.', currencyDecimal(locale))}%` : '—';
+    }
+    const monthSelectLabels = Array.from({length: 12}, (_, index) => capitalize(monthName(index + 1, locale)));
+    const monthNavLabels = monthSelectLabels.map(name => name.slice(0, 3));
     const resolvedParams = await params;
     const query = (await searchParams) ?? {};
     const year = Number(resolvedParams.year);
@@ -86,23 +86,23 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const closingQuarters = reportPeriods.filter(p => p.month % 3 === 0 && p.year * 12 + p.month <= currentPeriod.year * 12 + currentPeriod.month)
         .map(p => p.month / 3);
     const reconciliation = view === 'vat' ? vatQuarters({workspaceId: current.workspace.id, companyId: current.company.id}, year, closingQuarters, canAdjust) : Promise.resolve([]);
-    const viewerPeriod = `${periodType === 'month' ? capitalize(monthName(month)) + ' ' : periodType === 'quarter' ? quarter + '° trimestre ' : ''}${year}`;
+    const viewerPeriod = `${periodType === 'month' ? capitalize(monthName(month, locale)) + ' ' : periodType === 'quarter' ? t('quarterNumber', {v0: quarter}) + ' ' : ''}${year}`;
     if (restricted) {
         const [vat, quarters] = await Promise.all([
             getPeriodReport(reportPeriods, current.workspace.id, 'fiscal', current.company.id, current.company.timeZone, {year, month}),
             reconciliation,
         ]);
-        return <ReportChartViewer key={viewerPeriod} label={`${viewerPeriod} · IVA`}>
+        return <ReportChartViewer key={viewerPeriod} label={`${viewerPeriod} · ${t('vat')}`}>
             <div className="grid month-report-page">
                 <nav className="actions-row">
-                    <Link href="/area">← Area personale</Link>
+                    <Link href="/area">{t('personalArea')}</Link>
                     <Link href={`/months/${year - 1}/1?mode=vat&period=year`}>‹ {year - 1}</Link>
-                    <ChartTitle presentation><strong>Report IVA {year}</strong></ChartTitle>
+                    <ChartTitle presentation><strong>{t('vatReport')} {year}</strong></ChartTitle>
                     {year < currentPeriod.year && <Link href={`/months/${year + 1}/1?mode=vat&period=year`}>{year + 1} ›</Link>}
                 </nav>
-                {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? 'Escludi' : 'Includi'} il mese corrente</Link>}
+                {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? t('exclude') : t('include')} {t('theCurrentMonth')}</Link>}
                 {reportPeriods.length ? <PeriodVatOverview restricted months={vat.monthlyBreakdown} quarters={quarters} periodType={periodType}/>
-                    : <p>Nessun mese concluso nel periodo.</p>}
+                    : <p>{t('noCompletedMonthsInThisPeriod')}</p>}
             </div>
         </ReportChartViewer>;
     }
@@ -149,8 +149,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const receiptTrend = view === 'vat' ? [] : buildReportReceiptTrend(report, current.company.timeZone, monthlyReceipts);
     const receiptChart = <ReportReceiptTrendChart key={`receipts-${year}-${month}-${periodType}-${mode}-${includeCurrentMonth}`} points={receiptTrend} monthly={monthlyReceipts}/>;
     const currentReportHref = `/months/${year}/${month}?mode=${view}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`;
-    const periodLabel = periodType === 'month' ? 'mese' : periodType === 'quarter' ? 'trimestre' : 'anno';
-    const periodTitle = periodType === 'year' ? 'dell’anno' : `del ${periodLabel}`;
+    const periodTitle = periodType === 'year' ? t('forYear') : periodType === 'quarter' ? t('forQuarter') : t('forMonth');
     const recordListQuery = reportPeriods.length ? new URLSearchParams({
         billingPeriodFrom: monthValue(reportPeriods[0]),
         billingPeriodTo: monthValue(reportPeriods[reportPeriods.length - 1])
@@ -158,14 +157,14 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     const expenseListQuery = recordListQuery;
     const fiscalTotals = report.summary;
     const metrics: Array<{label: string; value: number; className?: string}> = [
-        {label: mode === 'overall' ? 'Entrate' : 'Entrate fiscali', value: report.totals.totalRevenue, className: 'is-gross'},
-        {label: mode === 'overall' ? 'Spese' : 'Spese fiscali', value: report.totals.totalExpenses, className: 'is-fiscal'},
+        {label: mode === 'overall' ? t('incomePlural') : t('taxableSales'), value: report.totals.totalRevenue, className: 'is-gross'},
+        {label: mode === 'overall' ? t('expenses') : t('taxRelatedExpenses'), value: report.totals.totalExpenses, className: 'is-fiscal'},
         ...(mode === 'overall' ? [
-            {label: 'Margine lordo', value: report.totals.grossProfit, className: 'is-gross'},
-            {label: 'Utile netto', value: report.totals.estimatedNetProfit, className: 'is-net'},
+            {label: t('grossMargin'), value: report.totals.grossProfit, className: 'is-gross'},
+            {label: t('netProfit'), value: report.totals.estimatedNetProfit, className: 'is-net'},
         ] : [
-            {label: 'Utile fiscale', value: report.totals.declaredProfit, className: 'is-fiscal'},
-            {label: 'Margine lordo', value: report.totals.grossProfit, className: 'is-gross'},
+            {label: t('taxableProfit'), value: report.totals.declaredProfit, className: 'is-fiscal'},
+            {label: t('grossMargin'), value: report.totals.grossProfit, className: 'is-gross'},
         ]),
     ];
     const monthNavOptions = monthNavLabels.map((label, index) => {
@@ -184,7 +183,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         const navMonth = index * 3 + 1;
         return {
             quarter: navQuarter,
-            label: `Tri ${navQuarter}`,
+            label: t('quarterAbbreviation', {v0: navQuarter}),
             href: `/months/${year}/${navMonth}?mode=${view}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`,
             disabled: year > currentYear || (year === currentYear && navQuarter > Math.floor((currentMonth - 1) / 3) + 1)
         };
@@ -227,10 +226,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         );
 
     const reportDescription = view === 'vat'
-                ? 'IVA generata, IVA detraibile e versamenti del periodo di competenza.'
+                ? t('outputVatDeductibleVatAndPayments')
                 : mode === 'overall'
-                ? 'Entrate e spese del periodo contabile, comprese le somme ancora da accreditare o da saldare. Il calcolo coincide con la dashboard a parità di periodo. L’utile netto tiene conto del saldo IVA prima delle rettifiche.'
-                : 'Entrate e spese fiscali del periodo di fatturazione, indipendentemente dalle date di accredito e pagamento. L’utile fiscale esclude l’IVA. I versamenti IVA sono separati dai costi.';
+                ? t('incomeAndExpensesForTheAccounting')
+                : t('taxableSalesAndTaxRelatedExpenses');
 
     const reportContent = <div className="grid month-report-page">
         <NewExpensePanel
@@ -274,20 +273,20 @@ export default async function MonthPage({params, searchParams}: { params: Promis
         />
         <section className="month-report-header">
             <div className="month-report-navigation">
-                <ReportPeriodTypeSwitch value={view} className="month-report-mode-toggle" ariaLabel="Modalità report"
+                <ReportPeriodTypeSwitch value={view} className="month-report-mode-toggle" ariaLabel={t('reportMode')}
                     options={[
-                        {value: 'overall', label: 'Complessivo', href: `/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                        {value: 'fiscal', label: 'Fiscale', href: `/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                        {value: 'vat', label: 'IVA', href: `/months/${year}/${month}?mode=vat${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
+                        {value: 'overall', label: t('overall'), href: `/months/${year}/${month}?mode=overall${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'fiscal', label: t('tax'), href: `/months/${year}/${month}?mode=fiscal${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'vat', label: t('vat'), href: `/months/${year}/${month}?mode=vat${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
                     ]}/>
                 <ReportYearControls options={yearNavOptions} mobileOptions={mobileYearNavOptions} year={year}/>
                 <div className="flex">
                     <ReportPeriodTypeSwitch value={periodType} className="report-period-type-toggle segmented-switch" options={[
-                        {value: 'month', label: 'Mese', href: `/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${view}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                        {value: 'quarter', label: 'Trimestre', href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${view}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
-                        {value: 'year', label: 'Anno', href: `/months/${year}/1?mode=${view}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
+                        {value: 'month', label: t('month'), href: `/months/${lastCompletedMonth.year}/${lastCompletedMonth.month}?mode=${view}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'quarter', label: t('quarterLabel'), href: `/months/${year}/${(quarter - 1) * 3 + 1}?mode=${view}&period=quarter${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`},
+                        {value: 'year', label: t('year'), href: `/months/${year}/1?mode=${view}&period=year${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`}
                     ]}/>
-                    {periodType !== 'year' ? <div className={periodType === 'quarter' ? 'btn-group month-report-month-nav month-report-quarter-nav' : 'btn-group month-report-month-nav'} aria-label={periodType === 'month' ? 'Seleziona mese' : 'Seleziona trimestre'}>
+                    {periodType !== 'year' ? <div className={periodType === 'quarter' ? 'btn-group month-report-month-nav month-report-quarter-nav' : 'btn-group month-report-month-nav'} aria-label={periodType === 'month' ? t('selectMonth') : t('selectQuarter')}>
                         {(periodType === 'month' ? monthNavOptions : quarterNavOptions).map((option) => {
                             const optionValue = 'month' in option ? option.month : option.quarter;
                             const isActive = optionValue === (periodType === 'month' ? month : quarter);
@@ -301,9 +300,9 @@ export default async function MonthPage({params, searchParams}: { params: Promis
 
             <div className={`month-report-title${periodType === 'year' ? ' annual-report-title' : ''}`}>
                 <div>
-                    <ChartTitle presentation><p>{periodType === 'month' ? 'Report mensile' : periodType === 'quarter' ? 'Report trimestrale' : 'Report annuale'}</p></ChartTitle>
-                    <div className="info-title-row"><h2>{periodType === 'month' ? `${capitalize(monthName(month))} ${year}` : periodType === 'quarter' ? `${quarter}° trimestre ${year} · ${capitalize(monthName(selectedPeriods[0].month))}–${capitalize(monthName(selectedPeriods[2].month))}` : `${year}`}</h2>
-                        <InfoHint compactOnly title={view === 'vat' ? 'Report IVA' : mode === 'overall' ? 'Report complessivo' : 'Report fiscale'}>{reportDescription}</InfoHint>
+                    <ChartTitle presentation><p>{periodType === 'month' ? t('monthlyReport') : periodType === 'quarter' ? t('quarterlyReport') : t('annualReport')}</p></ChartTitle>
+                    <div className="info-title-row"><h2>{periodType === 'month' ? `${capitalize(monthName(month, locale))} ${year}` : periodType === 'quarter' ? t('quarterRange', {v0: quarter, v1: year, v2: capitalize(monthName(selectedPeriods[0].month, locale)), v3: capitalize(monthName(selectedPeriods[2].month, locale))}) : `${year}`}</h2>
+                        <InfoHint compactOnly title={view === 'vat' ? t('vatReport') : mode === 'overall' ? t('overallReport') : t('taxReport')}>{reportDescription}</InfoHint>
                         {periodType === 'year' && canIncludeCurrentMonth ? <div className="annual-report-title-month-switch">
                             <ReportCurrentMonthSwitch checked={includeCurrentMonth}/>
                         </div> : null}
@@ -312,8 +311,8 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             </div>
             {periodType !== 'month' ? <div className={`report-period-scope${periodType === 'year' ? ' annual-report-period-scope' : ''}`}>
                 <span className="muted">{lastReportPeriod
-                    ? `Dati fino a ${monthName(lastReportPeriod.month)} ${lastReportPeriod.year}. ${includeCurrentMonth ? 'Mese in corso incluso.' : 'Sono inclusi soltanto i mesi conclusi.'}`
-                    : 'Nessun mese concluso nel periodo.'}</span>
+                    ? t('dataThrough', {v0: monthName(lastReportPeriod.month, locale), v1: lastReportPeriod.year, v2: includeCurrentMonth ? t('currentMonthIncluded') : t('onlyCompletedMonthsAreIncluded')})
+                    : t('noCompletedMonthsInThisPeriod')}</span>
                 {canIncludeCurrentMonth ? <ReportCurrentMonthSwitch checked={includeCurrentMonth}/> : null}
             </div> : null}
             {view !== 'vat' && <ExpandableChart chart="summary" showTitle className="grid">
@@ -321,15 +320,15 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                     {metrics.map(metric => <article className={`profitability-summary-kpi ${metric.className}`} key={metric.label}>
                         <span>{metric.label}</span>
                         <strong className={moneyTone(metric.value)}>{euroInt(metric.value)}</strong>
-                        <div className={moneyTone(metric.value, 'profitability-summary-percentage')} aria-label={`Percentuale ${metric.label.toLowerCase()} sulle entrate`}>
+                        <div className={moneyTone(metric.value, 'profitability-summary-percentage')} aria-label={t('asAPercentageOfIncome', {v0: metric.label.toLowerCase()})}>
                             <b>{revenuePercentage(metric.value, report.totals.totalRevenue)}</b>
-                            <small>sulle entrate</small>
+                            <small>{t('ofIncome')}</small>
                         </div>
                     </article>)}
                 </div>
                 <dl className="month-report-summary-grid month-report-outstanding">
-                    <div><dt>Ancora da accreditare</dt><dd>{euroInt(fiscalTotals.nonAccreditato)}</dd></div>
-                    <div><dt>Ancora da saldare</dt><dd>{euroInt(fiscalTotals.nonSaldato)}</dd></div>
+                    <div><dt>{t('stillReceivable')}</dt><dd>{euroInt(fiscalTotals.nonAccreditato)}</dd></div>
+                    <div><dt>{t('stillPayable')}</dt><dd>{euroInt(fiscalTotals.nonSaldato)}</dd></div>
                 </dl>
             </ExpandableChart>}
         </section>
@@ -340,7 +339,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
                 includeCurrentMonth={includeCurrentMonth}
                 returnTo={currentReportHref}
                 periodType={periodType}
-            /> : <p className="record-empty-state">Nessun dato IVA disponibile per il periodo selezionato.</p>
+            /> : <p className="record-empty-state">{t('noVatDataForTheSelected')}</p>
         ) : <>
             {periodType !== 'month' ? <PeriodMonthlyMarginChart data={chartMonths} annual={periodType === 'year'} mode={mode} returnTo={currentReportHref}/> : null}
 
@@ -353,33 +352,33 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             /> : null}
 
             <ExpandableChart chart={mode === 'overall' ? 'movements' : 'indicators'} className={`grid month-report-panels${mode === 'overall' ? ' grid-2' : ''}`}>
-                {mode === 'overall' && <section className="card month-report-section"><h3>IVA</h3>
+                {mode === 'overall' && <section className="card month-report-section"><h3>{t('vat')}</h3>
                     <dl className="month-report-summary-grid">
-                        <div><dt>IVA vendite</dt><dd>{euroInt(report.totals.vatToPay)}</dd></div>
-                        <div><dt>IVA detraibile sulle spese</dt><dd>{euroInt(report.totals.totalVatOnExpenses)}</dd></div>
-                        {report.summary.rettificaIva !== 0 && <div><dt>Rettifica IVA</dt><dd>{euroInt(report.summary.rettificaIva)}</dd></div>}
-                        <div><dt>Versamenti IVA registrati</dt><dd>{euroInt(report.totals.paidVat)}</dd></div>
+                        <div><dt>{t('outputVatOnSales')}</dt><dd>{euroInt(report.totals.vatToPay)}</dd></div>
+                        <div><dt>{t('deductibleVatOnExpenses')}</dt><dd>{euroInt(report.totals.totalVatOnExpenses)}</dd></div>
+                        {report.summary.rettificaIva !== 0 && <div><dt>{t('vatAdjustment')}</dt><dd>{euroInt(report.summary.rettificaIva)}</dd></div>}
+                        <div><dt>{t('recordedVatPayments')}</dt><dd>{euroInt(report.totals.paidVat)}</dd></div>
                         <div data-total="vat" className={report.totals.remainingVat > 0 ? 'is-debit' : report.totals.remainingVat < 0 ? 'is-credit' : undefined}>
-                            <dt>{report.totals.remainingVat > 0 ? 'Saldo IVA a debito' : report.totals.remainingVat < 0 ? 'Saldo IVA a credito' : 'Saldo IVA'}</dt>
+                            <dt>{report.totals.remainingVat > 0 ? t('vatPayable') : report.totals.remainingVat < 0 ? t('vatCredit') : t('vatBalance')}</dt>
                             <dd>{euroInt(Math.abs(report.totals.remainingVat))}</dd>
                         </div>
                     </dl>
                     <Link className="month-report-vat-detail-link"
                         href={`/months/${year}/${month}?mode=vat${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}#iva`}
-                    >Apri il prospetto IVA dettagliato <span className="btn-icon">→</span></Link>
+                    >{t('openDetailedVatStatement')} <span className="btn-icon">→</span></Link>
                 </section>}
-                <section className="card month-report-section"><h3>{mode === 'fiscal' ? 'Indicatori fiscali' : 'Composizione dei movimenti'}</h3>
+                <section className="card month-report-section"><h3>{mode === 'fiscal' ? t('taxIndicators') : t('transactionBreakdown')}</h3>
                     <dl className="month-report-summary-grid">
                         {mode === 'fiscal' ? <>
-                            <div><dt>Imponibile entrate</dt><dd>{euroInt(report.totals.taxableIncome)}</dd></div>
-                            <div><dt>Fatture non ricevute</dt><dd className="month-report-warning">{fiscalTotals.fattureNonRicevute}</dd></div>
-                            <div><dt>Tot. in attesa di fattura</dt><dd className="month-report-warning">{euroInt(fiscalTotals.totaleInAttesaFattura)}</dd></div>
-                            <div><dt>Fatture da inviare</dt><dd className="month-report-warning">{fiscalTotals.fattureNonInviate}</dd></div>
+                            <div><dt>{t('taxableRevenue')}</dt><dd>{euroInt(report.totals.taxableIncome)}</dd></div>
+                            <div><dt>{t('invoicesNotReceived')}</dt><dd className="month-report-warning">{fiscalTotals.fattureNonRicevute}</dd></div>
+                            <div><dt>{t('totalAwaitingInvoice')}</dt><dd className="month-report-warning">{euroInt(fiscalTotals.totaleInAttesaFattura)}</dd></div>
+                            <div><dt>{t('invoicesToSend')}</dt><dd className="month-report-warning">{fiscalTotals.fattureNonInviate}</dd></div>
                         </> : <>
-                            <div data-total="revenue"><dt>Totale entrate</dt><dd>{euroInt(report.totals.totalRevenue)}</dd></div>
-                            <div><dt>Entrate fiscali</dt><dd>{euroInt(fiscalTotals.incassoFiscale)}</dd></div>
-                            <div><dt>Entrate non fiscali</dt><dd>{euroInt(fiscalTotals.incassoNonFiscale)}</dd></div>
-                            <div><dt>Spese non fiscali</dt><dd>{euroInt(fiscalTotals.usciteNonFiscali)}</dd></div>
+                            <div data-total="revenue"><dt>{t('totalIncome')}</dt><dd>{euroInt(report.totals.totalRevenue)}</dd></div>
+                            <div><dt>{t('taxableSales')}</dt><dd>{euroInt(fiscalTotals.incassoFiscale)}</dd></div>
+                            <div><dt>{t('nonTaxableIncome')}</dt><dd>{euroInt(fiscalTotals.incassoNonFiscale)}</dd></div>
+                            <div><dt>{t('nonTaxExpenses')}</dt><dd>{euroInt(fiscalTotals.usciteNonFiscali)}</dd></div>
                         </>}
                     </dl>
                 </section>
@@ -414,15 +413,15 @@ export default async function MonthPage({params, searchParams}: { params: Promis
 
     return <div className="grid">
         <ReportChartViewer key={currentReportHref}
-            label={`${viewerPeriod} · ${view === 'vat' ? 'IVA' : mode === 'fiscal' ? 'Fiscale' : 'Complessivo'}`}>
+            label={`${viewerPeriod} · ${view === 'vat' ? t('vat') : mode === 'fiscal' ? t('tax') : t('overall')}`}>
             {reportContent}
         </ReportChartViewer>
-        {view !== 'vat' && reportPeriods.length > 0 ? <nav className="month-report-record-links" aria-label={`Movimenti ${periodTitle}`}>
+        {view !== 'vat' && reportPeriods.length > 0 ? <nav className="month-report-record-links" aria-label={t('transactions', {v0: periodTitle})}>
             <Link className="card month-report-record-link is-expense" href={`/expenses?${expenseListQuery}&mobileList=1`}>
-                <span>Spese {periodTitle}</span><strong aria-hidden="true">→</strong>
+                <span>{t('expenses')} {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
             <Link className="card month-report-record-link is-income" href={`/incomes?${recordListQuery}&mobileList=1`}>
-                <span>Entrate {periodTitle}</span><strong aria-hidden="true">→</strong>
+                <span>{t('incomePlural')} {periodTitle}</span><strong aria-hidden="true">→</strong>
             </Link>
         </nav> : null}
     </div>;

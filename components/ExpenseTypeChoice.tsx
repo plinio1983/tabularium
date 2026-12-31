@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 export type ExpenseCreationType = "counter" | "single" | "recurring" | "vat" | "tax" | "payroll";
 
 type Props = {
@@ -15,13 +16,6 @@ type Props = {
     title?: string;
 };
 
-const options: Array<{type: ExpenseCreationType; icon: string; label: string; description: string}> = [
-    {type: "single", icon: "●", label: "Singola", description: "Spesa occasionale"},
-    {type: "vat", icon: "IVA", label: "Saldo IVA", description: "Versamento IVA"},
-    {type: "tax", icon: "F24", label: "Imposte", description: "Imposte e contributi non IVA"},
-    {type: "payroll", icon: "BP", label: "Stipendio", description: "Retribuzione dipendente"},
-];
-
 export default function ExpenseTypeChoice({
     selected,
     availableTypes,
@@ -32,14 +26,22 @@ export default function ExpenseTypeChoice({
     disabled = false,
     disabledTypes = [],
     className = "",
-    title = "Tipo di spesa",
+    title: providedTitle,
 }: Props) {
+    const tr = useTranslations('records');
+    const title = providedTitle ?? tr('expenseType2');
+    const options: Array<{type: ExpenseCreationType; icon: string; label: string; description: string}> = [
+        {type: "single", icon: "●", label: tr('oneOff'), description: tr('oneOffExpense')},
+        {type: "vat", icon: tr('vat'), label: tr('vatSettlement'), description: tr('vatPayment')},
+        {type: "tax", icon: tr('f24'), label: tr('taxes'), description: tr('nonVatTaxesAndContributions')},
+        {type: "payroll", icon: "BP", label: tr('salary'), description: tr('employeePay')},
+    ];
     return <div className={`entry-type-choice full ${className}`.trim()}>
         <span className="entry-type-choice-title">{title}</span>
-        <div className="entry-type-choice-grid" role="radiogroup" aria-label="Tipo di spesa">
-            {options.slice(0, 1).filter(option => !availableTypes || availableTypes.includes(option.type)).map(option => <TypeButton key={option.type} option={recurringOnly ? {...option, label: "Ordinaria", description: "Spesa ricorrente standard"} : option} selected={selected} disabled={disabled || disabledTypes.includes(option.type) || (!onSelect && selected !== option.type)} onSelect={onSelect}/>) }
+        <div className="entry-type-choice-grid" role="radiogroup" aria-label={tr('expenseType2')}>
+            {options.slice(0, 1).filter(option => !availableTypes || availableTypes.includes(option.type)).map(option => <TypeButton key={option.type} option={recurringOnly ? {...option, label: tr('standard'), description: tr('standardRecurringExpense')} : option} selected={selected} disabled={disabled || disabledTypes.includes(option.type) || (!onSelect && selected !== option.type)} onSelect={onSelect}/>) }
             {showCounter ? <button type="button" role="radio" aria-checked={selected === "counter"} className={selected === "counter" ? "is-selected" : ""} disabled={disabled || disabledTypes.includes("counter") || !onSelectCounter} onClick={onSelectCounter}>
-                <span className="btn-icon" aria-hidden="true">🛍️</span><strong>Da banco</strong><small>Acquisto già pagato</small>
+                <span className="btn-icon" aria-hidden="true">🛍️</span><strong>{tr('counterPurchase')}</strong><small>{tr('purchaseAlreadyPaid')}</small>
             </button> : null}
             {options.slice(1).filter(option => !availableTypes || availableTypes.includes(option.type)).map(option => <TypeButton key={option.type} option={option} selected={selected} disabled={disabled || disabledTypes.includes(option.type) || (!onSelect && selected !== option.type)} onSelect={onSelect}/>) }
         </div>

@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,6 +17,8 @@ const source = ts.transpileModule(readFileSync(new URL('../components/MovementLe
 async function render(kind: ledger.LedgerKind, page: number, role = 'ACCOUNTANT', params: ledger.LedgerParams = {}) {
   const exports: any = {};
   runInNewContext(source, {exports, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
+    if (name === 'next-intl/server') return testServerIntl;
     if (name === '@/lib/auth') return {workspaceOperationalRoles: ['OWNER', 'ADMIN', 'ACCOUNTANT'], hasWorkspaceRole: (role: string, roles: string[]) => roles.includes(role), requireWorkspace: async () => ({membership: {role}, workspace: {id: 1}, company: {id: 1, name: 'Test', timeZone: 'Europe/Rome'}})};
     if (name === '@/lib/movement-ledger-export') return {ledgerExportLimit: 5000};
     if (name === '@/lib/prisma') return {prisma: {}};
@@ -23,7 +26,7 @@ async function render(kind: ledger.LedgerKind, page: number, role = 'ACCOUNTANT'
     if (name === '@/lib/linked-record-list') return linkedRecords;
     if (name === '@/lib/live-search') return liveSearch;
     if (name === '@/lib/company-time') return {dateInputInTimeZone: () => '2026-09-29'};
-    if (name === '@/lib/date-format') return {formatItalianCompactDate: (value: string) => value};
+    if (name === '@/lib/date-format') return {formatCompactDate: (value: string) => value};
     if (name === '@/lib/money') return {euro: String};
     if (name === '@/lib/movement-ledger-data') return {loadMovementLedger: async () => ({
       summary: {count: 125}, total: 125, groups: [], options: [], channels: [], page, pages: 3,

@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useId, useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -8,6 +9,7 @@ export type Action = (data: FormData) => void | Promise<void>;
 export default function PaymentCreditModal({title, submitLabel, action, onClose, danger, submitDisabled, children}: {
   title: string; submitLabel: ReactNode; submitDisabled?: boolean; action: Action; onClose: () => void; danger?: boolean; children: ReactNode;
 }) {
+  const tr = useTranslations('settings');
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [busy, setBusy] = useState(false);
@@ -59,15 +61,15 @@ export default function PaymentCreditModal({title, submitLabel, action, onClose,
     }}>
       <div className="modal-title">
         <h3 id={titleId}>{title}</h3>
-        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi" disabled={busy} onClick={close}>×</button>
+        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={tr('close')} disabled={busy} onClick={close}>×</button>
       </div>
       <div className="payment-settings-fields app-record-form entity-form entity-styled-form" inert={busy}>
         {children}
       </div>
       <footer>
-        <button type="button" className="btn btn-lg btn-default" disabled={busy} onClick={close}>Annulla</button>
+        <button type="button" className="btn btn-lg btn-default" disabled={busy} onClick={close}>{tr('cancel')}</button>
         <button type="submit" className={'btn btn-lg '+(danger ? 'btn-danger' : 'btn-primary')} disabled={busy || submitDisabled}>
-          {busy ? (danger ? 'Rimozione…' : 'Salvataggio…') : submitLabel}
+          {busy ? (danger ? tr('removing') : tr('saving')) : submitLabel}
         </button>
       </footer>
     </form>

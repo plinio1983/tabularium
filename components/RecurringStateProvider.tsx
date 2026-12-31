@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {createContext, useContext, useEffect, useState, type ReactNode} from 'react';
 
 type State = {active: boolean; archived: boolean};
@@ -22,7 +23,8 @@ type Props = State & {kind: Kind; id: number};
 export function RecurringStateBadge({kind, id, active, archived}: Props) {
   const {records} = useRecurringStates();
   const state = records[`${kind}:${id}`] ?? {active, archived};
-  return <span className={state.active ? 'recurring-mobile-status is-active' : 'recurring-mobile-status'}>{state.archived ? 'ARCHIVIATA' : state.active ? 'ON' : 'OFF'}</span>;
+  const tr = useTranslations('records');
+  return <span className={state.active ? 'recurring-mobile-status is-active' : 'recurring-mobile-status'}>{state.archived ? tr('archived') : state.active ? 'ON' : 'OFF'}</span>;
 }
 
 export function RecurringStateCard({kind, id, active, archived, children}: Props & {children: ReactNode}) {

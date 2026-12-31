@@ -1,8 +1,9 @@
 'use client';
 
+import {useLocale, useTranslations} from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { euro, moneyTone, monthName } from '@/lib/money';
+import { euro, moneyTone, monthName, shortMonthName } from '@/lib/money';
 
 type Period = { year: number; month: number };
 type MonthOption = { year: number; month: number };
@@ -43,24 +44,12 @@ function quarterValue(year: number, quarterIndex: number) {
   return `${year}-Q${quarterIndex + 1}`;
 }
 
-function fiscalQuarterLabel(periods: Period[]) {
+function compactQuarterLabel(periods: Period[], locale = 'it-IT') {
   if (!periods.length) return '-';
   const first = periods[0];
   const last = periods[periods.length - 1];
-  return `${monthName(first.month)} ${first.year} - ${monthName(last.month)} ${last.year}`;
-}
-
-function shortMonthName(month: number) {
-  const label = new Intl.DateTimeFormat('it-IT', { month: 'short' }).format(new Date(2026, month - 1, 1)).replace('.', '');
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-function compactQuarterLabel(periods: Period[]) {
-  if (!periods.length) return '-';
-  const first = periods[0];
-  const last = periods[periods.length - 1];
-  if (first.year === last.year) return `${shortMonthName(first.month)} - ${shortMonthName(last.month)} ${last.year}`;
-  return `${shortMonthName(first.month)} ${first.year} - ${shortMonthName(last.month)} ${last.year}`;
+  if (first.year === last.year) return `${shortMonthName(first.month, locale)} - ${shortMonthName(last.month, locale)} ${last.year}`;
+  return `${shortMonthName(first.month, locale)} ${first.year} - ${shortMonthName(last.month, locale)} ${last.year}`;
 }
 
 function periodRangeQuery(periods: Period[]) {
@@ -103,8 +92,9 @@ function monthReportLink(year: number, month: number) {
 }
 
 function StatementMoneyRow({ label, value, highlight = false, warning = false, vat = false, href }: { label: string; value: number; highlight?: boolean; warning?: boolean; vat?: boolean; href?: string }) {
+  const locale = useLocale();
   const valueClass = [highlight ? 'money-highlight' : '', warning ? 'money-warning' : '', vat ? '' : ''].filter(Boolean).join(' ');
-  const valueNode = <strong className={moneyTone(value, valueClass)}>{euro(value)}</strong>;
+  const valueNode = <strong className={moneyTone(value, valueClass)}>{euro(value, locale)}</strong>;
 
   const recordAddClass = warning ? `row-warning` : '';
   return <tr className={highlight ? `dashboard-statement-result ${recordAddClass}` : `${recordAddClass}`} title={valueClass}>
@@ -158,14 +148,16 @@ function PeriodOverviewCard({
   selector: React.ReactNode;
   loading: boolean;
 }) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
   const periods = overallState.periods;
   const overall = overallState.totals;
   const fiscal = fiscalState.totals;
   const isMonth = kind === 'month';
-  const title = isMonth ? 'Andamento mese' : kind === 'quarter' ? 'Andamento trimestre' : 'Andamento anno';
+  const title = isMonth ? t('monthlyTrend') : kind === 'quarter' ? t('quarterlyTrend') : t('annualTrend');
   const subtitle = isMonth && periods[0]
-    ? `${monthName(periods[0].month)} ${periods[0].year}`
-    : periods.length ? compactQuarterLabel(periods) : 'Nessun mese concluso';
+    ? `${monthName(periods[0].month, locale)} ${periods[0].year}`
+    : periods.length ? compactQuarterLabel(periods, locale) : t('noCompletedMonths');
   const overallExpensesHref = dateRangeLinkForPeriods('/expenses', periods);
   const overallIncomesHref = dateRangeLinkForPeriods('/incomes', periods);
   const nonFiscalExpensesHref = dateRangeLinkForPeriods('/expenses', periods, {declared: 'no'});
@@ -189,37 +181,37 @@ function PeriodOverviewCard({
       {selector}
     </header>
     <div className="dashboard-period-overview-groups" style={loading ? {visibility: 'hidden'} : undefined}>
-      <section className="dashboard-period-overview-group is-overall" aria-label="Andamento complessivo">
-        <div className="dashboard-period-overview-group-heading"><span>Movimenti effettivi</span><h3>Andamento complessivo</h3></div>
-        <p className="muted">Incassi e pagamenti effettivi del periodo, compresi quelli parziali.</p>
+      <section className="dashboard-period-overview-group is-overall" aria-label={t('overallTrend')}>
+        <div className="dashboard-period-overview-group-heading"><span>{t('actualTransactions')}</span><h3>{t('overallTrend')}</h3></div>
+        {/*<p className="muted">Incassi e pagamenti effettivi del periodo, compresi quelli parziali.</p>*/}
         <table className="dashboard-statement-table"><tbody>
-          <StatementMoneyRow label="Incassi totali" value={overall.incassoTotale} href={overallIncomesHref} highlight />
-          <StatementMoneyRow label="Pagamenti totali" value={overall.speseTotali} href={overallExpensesHref} />
-          <StatementMoneyRow label="Utile netto" value={overall.utileNetto} highlight />
-          <StatementMoneyRow label="Incassi non fiscali" value={overall.incassoNonFiscale} href={nonFiscalIncomesHref} />
-          <StatementMoneyRow label="Pagamenti non fiscali" value={overall.usciteNonFiscali} warning={overall.usciteNonFiscali > 0} href={nonFiscalExpensesHref} />
-          <StatementMoneyRow label="Non saldato complessivo" value={overall.nonSaldato} warning={overall.nonSaldato > 0} href={overallUnpaidHref} />
-          <StatementCountRow label="Scaduti complessivi" value={overall.fattureScaduteCount} warning={overall.fattureScaduteCount > 0} href={overallOverdueHref} />
+          <StatementMoneyRow label={t('totalCollections')} value={overall.incassoTotale} href={overallIncomesHref} highlight />
+          <StatementMoneyRow label={t('totalPayments')} value={overall.speseTotali} href={overallExpensesHref} />
+          <StatementMoneyRow label={t('netProfit')} value={overall.utileNetto} highlight />
+          <StatementMoneyRow label={t('nonTaxCollections')} value={overall.incassoNonFiscale} href={nonFiscalIncomesHref} />
+          <StatementMoneyRow label={t('nonTaxPayments')} value={overall.usciteNonFiscali} warning={overall.usciteNonFiscali > 0} href={nonFiscalExpensesHref} />
+          <StatementMoneyRow label={t('totalOutstanding')} value={overall.nonSaldato} warning={overall.nonSaldato > 0} href={overallUnpaidHref} />
+          <StatementCountRow label={t('totalOverdue')} value={overall.fattureScaduteCount} warning={overall.fattureScaduteCount > 0} href={overallOverdueHref} />
         </tbody></table>
       </section>
-      <section className="dashboard-period-overview-group is-fiscal" aria-label="Situazione fiscale">
-        <div className="dashboard-period-overview-group-heading"><span>Periodo di competenza</span><h3>Situazione fiscale</h3></div>
+      <section className="dashboard-period-overview-group is-fiscal" aria-label={t('taxPosition')}>
+        <div className="dashboard-period-overview-group-heading"><span>{t('reportingPeriod')}</span><h3>{t('taxPosition')}</h3></div>
         <table className="dashboard-statement-table"><tbody>
-          <StatementMoneyRow label="Entrate fiscali" value={fiscal.incassoFiscale} href={fiscalIncomesHref} />
-          <StatementMoneyRow label="Imponibile" value={fiscal.imponibileIncassi} />
-          <StatementMoneyRow label="Spese fiscali" value={fiscal.usciteFiscali} href={fiscalExpensesHref} />
-          <StatementMoneyRow label="Utile fiscale" value={fiscal.utileFiscale} highlight />
-          <StatementMoneyRow label="Non saldato fiscale" value={fiscal.nonSaldato} warning={fiscal.nonSaldato > 0} href={fiscalUnpaidHref} />
-          <StatementMoneyRow label="Previsione saldo IVA" value={fiscal.debitoIva} vat highlight />
-          <StatementCountRow label="Scaduti fiscali" value={fiscal.fattureScaduteCount} warning={fiscal.fattureScaduteCount > 0} href={fiscalOverdueHref} />
-          <StatementCountRow label="Fatture non inviate" value={fiscal.fattureNonInviate} warning={fiscal.fattureNonInviate > 0} href={invoicesNotSentHref} />
-          <StatementCountRow label="Fatture non ricevute" value={fiscal.fattureNonRicevute} warning={fiscal.fattureNonRicevute > 0} href={invoicesNotReceivedHref} />
+          <StatementMoneyRow label={t('taxableSales')} value={fiscal.incassoFiscale} href={fiscalIncomesHref} />
+          <StatementMoneyRow label={t('taxableIncome')} value={fiscal.imponibileIncassi} />
+          <StatementMoneyRow label={t('taxRelatedExpenses')} value={fiscal.usciteFiscali} href={fiscalExpensesHref} />
+          <StatementMoneyRow label={t('taxableProfit')} value={fiscal.utileFiscale} highlight />
+          <StatementMoneyRow label={t('outstandingTaxRelatedAmounts')} value={fiscal.nonSaldato} warning={fiscal.nonSaldato > 0} href={fiscalUnpaidHref} />
+          <StatementMoneyRow label={t('vatForecast')} value={fiscal.debitoIva} vat highlight />
+          <StatementCountRow label={t('overdueTaxRelatedAmounts')} value={fiscal.fattureScaduteCount} warning={fiscal.fattureScaduteCount > 0} href={fiscalOverdueHref} />
+          <StatementCountRow label={t('unsentInvoices')} value={fiscal.fattureNonInviate} warning={fiscal.fattureNonInviate > 0} href={invoicesNotSentHref} />
+          <StatementCountRow label={t('invoicesNotReceived')} value={fiscal.fattureNonRicevute} warning={fiscal.fattureNonRicevute > 0} href={invoicesNotReceivedHref} />
         </tbody></table>
       </section>
     </div>
     <footer className="dashboard-statement-actions dashboard-period-overview-actions">
       <Link className="btn btn-lg btn-ghost" aria-disabled={loading} tabIndex={loading ? -1 : undefined} style={loading ? {pointerEvents: 'none'} : undefined} href={reportHref}>
-        Apri Report {isMonth ? 'mensile' : kind === 'quarter' ? 'trimestrale' : 'annuale'}
+        {isMonth ? t('openMonthly') : kind === 'quarter' ? t('openQuarterly') : t('openAnnual')}
         <span className="btn-icon" aria-hidden="true">→</span>
       </Link>
     </footer>
@@ -235,6 +227,8 @@ export default function DashboardFiscalAjax({annualYear, monthOptions, quarterOp
   initialMonth: FiscalState;
   initialQuarter: FiscalState;
 }) {
+  const t = useTranslations('analytics');
+  const locale = useLocale();
   const [kind, setKind] = useState<'month' | 'quarter' | 'year'>('month');
   const [month, setMonth] = useState(initialTrend.month);
   const [quarter, setQuarter] = useState(Math.floor(((initialTrendQuarter.periods[0]?.month ?? 1) - 1) / 3));
@@ -254,7 +248,7 @@ export default function DashboardFiscalAjax({annualYear, monthOptions, quarterOp
     try {
       const params = new URLSearchParams({type: `${nextKind}Overview`, year: String(annualYear), month: String(nextMonth), quarterIndex: String(nextQuarter)});
       const response = await fetch(`/api/dashboard/fiscal-summary?${params}`, {cache: 'no-store'});
-      if (!response.ok) throw new Error('Impossibile caricare il riepilogo. Riprova.');
+      if (!response.ok) throw new Error(t('unableToLoadTheSummaryTry'));
       const data = await response.json();
       if (id !== requestId.current) return;
       setOverall({periods: data.periods, totals: data.overallTotals});
@@ -266,7 +260,7 @@ export default function DashboardFiscalAjax({annualYear, monthOptions, quarterOp
       if (nextKind === 'quarter') url.searchParams.set('overviewQuarter', quarterValue(annualYear, nextQuarter));
       window.history.replaceState(null, '', `${url.pathname}?${url.searchParams}`);
     } catch (cause) {
-      if (id === requestId.current) setError(cause instanceof Error ? cause.message : 'Impossibile caricare il riepilogo.');
+      if (id === requestId.current) setError(cause instanceof Error ? cause.message : t('unableToLoadTheSummary'));
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -280,18 +274,18 @@ export default function DashboardFiscalAjax({annualYear, monthOptions, quarterOp
   }, []);
 
   return <div className="dashboard-unified-overview">
-    {error ? <p role="alert">{error} <button type="button" className="btn btn-default" onClick={() => void load(kind)}>Riprova</button></p> : null}
+    {error ? <p role="alert">{error} <button type="button" className="btn btn-default" onClick={() => void load(kind)}>{t('tryAgain')}</button></p> : null}
     <PeriodOverviewCard kind={kind} overallState={overall} fiscalState={fiscal} loading={loading}
       selector={<div className="dashboard-overview-controls">
-        <div className="trend-mode-toggle report-period-type-toggle report-sliding-toggle" role="group" aria-label="Tipo periodo andamento">
-          {([['month', 'Mese'], ['quarter', 'Trimestre'], ['year', 'Anno']] as const).map(([value, label]) =>
+        <div className="trend-mode-toggle report-period-type-toggle report-sliding-toggle" role="group" aria-label={t('trendPeriodType')}>
+          {([['month', t('month')], ['quarter', t('quarterLabel')], ['year', t('year')]] as const).map(([value, label]) =>
             <button type="button" key={value} className={`btn-lg trend-mode-button${kind === value ? ' is-active' : ''}`} aria-pressed={kind === value} onClick={() => void load(value)}>{label}</button>)}
         </div>
-        {kind === 'month' ? <div className="btn-group month-report-month-nav" role="group" aria-label="Mese andamento">
-          {monthOptions.map(option => <button type="button" key={option.month} className={`btn-lg btn-action month-report-month-button${month === option.month ? ' btn-active' : ''}`} aria-pressed={month === option.month} onClick={() => void load('month', option.month)}>{shortMonthName(option.month)}</button>)}
+        {kind === 'month' ? <div className="btn-group month-report-month-nav" role="group" aria-label={t('trendMonth')}>
+          {monthOptions.map(option => <button type="button" key={option.month} className={`btn-lg btn-action month-report-month-button${month === option.month ? ' btn-active' : ''}`} aria-pressed={month === option.month} onClick={() => void load('month', option.month)}>{shortMonthName(option.month, locale)}</button>)}
         </div> : null}
-        {kind === 'quarter' ? <div className="btn-group month-report-month-nav month-report-quarter-nav" role="group" aria-label="Trimestre andamento">
-          {quarterOptions.map(option => <button type="button" key={option.quarterIndex} className={`btn-lg btn-action month-report-month-button${quarter === option.quarterIndex ? ' btn-active' : ''}`} aria-pressed={quarter === option.quarterIndex} onClick={() => void load('quarter', month, option.quarterIndex)}>T{option.quarterIndex + 1}</button>)}
+        {kind === 'quarter' ? <div className="btn-group month-report-month-nav month-report-quarter-nav" role="group" aria-label={t('trendQuarter')}>
+          {quarterOptions.map(option => <button type="button" key={option.quarterIndex} className={`btn-lg btn-action month-report-month-button${quarter === option.quarterIndex ? ' btn-active' : ''}`} aria-pressed={quarter === option.quarterIndex} onClick={() => void load('quarter', month, option.quarterIndex)}>{t('quarterShort', {v0: option.quarterIndex + 1})}</button>)}
         </div> : null}
       </div>}/>
   </div>;

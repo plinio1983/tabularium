@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations, useLocale} from 'next-intl';
 import ProformaEditor from './ProformaEditor';
 import {ProformaReviewItems} from './ProformaSummary';
 import {fiscalDocument, newLine, summarizeProforma, type Proforma} from '@/lib/proforma';
@@ -21,7 +22,7 @@ import {incomeCreditState} from '@/lib/income-status';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
 import {dateInputInTimeZone, monthInputInTimeZone} from '@/lib/company-time';
 import AttachmentFormSection, {type FormAttachment} from '@/components/AttachmentFormSection';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 import {resolveCustomerSalesChannelId} from '@/lib/customer-defaults';
 
 type InitialIncome = {
@@ -91,6 +92,8 @@ type Props = {
     paymentMethods: PaymentMethodOption[];
     salesChannels: IncomeEntityOption[];
     customers: CustomerOption[];
+    mobileStepOffset?: number;
+    onBackToType?: () => void;
     onSwitchToRecurring?: () => void;
     accountingOnly?: boolean;
     initialMobileStep?: number;
@@ -126,18 +129,6 @@ function toMonthInput(income: InitialIncome | undefined, currentMonth: string) {
 function normalizeMoney(value: unknown) {
     if (value === null || value === undefined) return "";
     return String(value).replace(",", ".");
-}
-
-function formatEuro(value: number) {
-    return new Intl.NumberFormat("it-IT", {style: "currency", currency: "EUR"}).format(value || 0);
-}
-
-function formatDateInputLabel(value: string) {
-    return formatItalianCompactDate(value);
-}
-
-function formatCreditDateLabel(value: string) {
-    return formatItalianCompactDate(value);
 }
 
 function MoneyInput({inputRef, ...props}: React.ComponentProps<typeof CurrencyInput> & {
@@ -179,8 +170,8 @@ function isMobileWizard() {
 export default function IncomeForm({
                                        initialIncome,
                                        action = "/api/incomes",
-                                       title = "Nuova entrata",
-                                       submitLabel = "Salva entrata",
+                                       title: providedTitle,
+                                       submitLabel: providedSubmitLabel,
                                        onCancel,
                                        onSubmitData,
                                        preserveLinkedRecords = false,
@@ -191,11 +182,26 @@ export default function IncomeForm({
                                        salesChannels,
                                        customers,
                                        onSwitchToRecurring,
+                                       mobileStepOffset = 0,
+                                       onBackToType,
                                        accountingOnly = false,
                                         initialMobileStep = 1,
                                        openNewCredit = false,
                                        focusAttachments = false,
                                    }: Props) {
+    const tr = useTranslations('records');
+    const title = providedTitle ?? tr('newIncome');
+    const submitLabel = providedSubmitLabel ?? tr('saveIncome');
+    const locale = useLocale();
+    function formatEuro(value: number) {
+        return new Intl.NumberFormat(locale, {style: "currency", currency: "EUR"}).format(value || 0);
+    }
+    function formatDateInputLabel(value: string) {
+        return formatCompactDate(value, locale);
+    }
+    function formatCreditDateLabel(value: string) {
+        return formatCompactDate(value, locale);
+    }
     const timeZone = useCompanyTimeZone();
     const today = dateInputInTimeZone(timeZone);
     const currentMonth = monthInputInTimeZone(timeZone);
@@ -274,10 +280,10 @@ export default function IncomeForm({
     const creditState = incomeCreditState({amount: amountValue, credits, dueDate}, new Date(), timeZone);
     const isCredited = creditState === 'ACCREDITATO';
     const creditStatusLabel = {
-        ACCREDITATO: 'Accreditato',
-        PARZIALE: 'Accreditato parzialmente',
-        DA_ACCREDITARE: 'Da accreditare',
-        SCADUTO: 'Scaduto'
+        ACCREDITATO: tr('received2'),
+        PARZIALE: tr('partiallyReceived'),
+        DA_ACCREDITARE: tr('outstanding2'),
+        SCADUTO: tr('overdue')
     }[creditState];
     const canAddCredit = !isCredited && openCreditKey === null && credits.every(isCreditComplete) && creditResidual > 0.005;
     const isCreditOnlyMode = openNewCredit;
@@ -337,7 +343,7 @@ export default function IncomeForm({
 
     function removeCredit(index: number) {
         const credit = credits[index];
-        if (credit?.id && !window.confirm("Eliminare questo accredito?")) return;
+        if (credit?.id && !window.confirm(tr('deleteThisIncomingPayment'))) return;
         setCredits(rows => rows.filter((_, rowIndex) => rowIndex !== index));
         if (credit?.key === openCreditKey) setOpenCreditKey(null);
     }
@@ -394,7 +400,7 @@ export default function IncomeForm({
         }
         if (mobileStep === 3 && !proforma) {
             const amountIsValid = Number.isFinite(amountValue) && amountValue > 0;
-            amountRef.current?.setCustomValidity(amountIsValid ? "" : "Inserisci un importo maggiore di zero.");
+            amountRef.current?.setCustomValidity(amountIsValid ? "" : tr('enterAnAmountGreaterThanZero'));
             if (!amountIsValid) {
                 amountRef.current?.reportValidity();
                 focusAmount();
@@ -460,18 +466,22 @@ export default function IncomeForm({
     }
 
     const orderMode = !preserveLinkedRecords && !initialIncome?.id && <div className="pf-mode">
-        <span className="app-form-field-label">Modalità ordine</span>
-        <div className="pf-switch trend-mode-toggle report-sliding-toggle" role="group" aria-label="Modalità ordine">
+        <span className="app-form-field-label">{tr('orderMode')}</span>
+        <div className="pf-switch trend-mode-toggle report-sliding-toggle" role="group" aria-label={tr('orderMode')}>
             {[false, true].map(value => <button key={String(value)} type="button"
                 className={`btn-lg trend-mode-button${proforma === value ? ' is-active' : ''}`}
                 aria-pressed={proforma === value} onClick={() => setProforma(value)}>
-                {value ? 'Proforma' : 'Semplice'}
+                {value ? tr('proForma') : tr('simple')}
             </button>)}
         </div>
     </div>;
 
+    const displayStep = mobileStep + mobileStepOffset;
+    const totalSteps = 7 + mobileStepOffset;
+    const stepLabel = tr('stepOf', {v0: displayStep, v1: totalSteps});
+
     return (
-        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
+        <form data-in-place-submit={onSubmitData ? "true" : undefined} ref={formRef} className={`form income-form app-record-form${accountingOnly ? " accounting-only" : ""} app-form-wizard income-mobile-wizard app-form-wizard-current-${mobileStep}${mobileStepOffset ? " expense-type-step-external" : ""}`} action={action} method="post" noValidate={accountingOnly} encType="multipart/form-data" onSubmit={handleSubmit}>
             {accountingOnly && <>
                 <input type="hidden" name="bulkAction" value="change_accounting"/>
                 <input type="hidden" name="ids" value={initialIncome?.id ?? ""}/>
@@ -480,12 +490,12 @@ export default function IncomeForm({
             </>}
             <div className="app-form-wizard-header full">
                 <div className="app-form-wizard-heading">
-                    <span>Passaggio {mobileStep} di 7</span>
-                    <strong>{["Vendita", "Cliente", proforma ? summary ? "Voci · " + formatEuro(amountValue) : "Voci proforma" : "Importo", "Accredito", "Contabilità", "Riepilogo", "Allegati"][mobileStep - 1]}</strong>
+                    <span>{stepLabel}</span>
+                    <strong>{[tr('sale'), tr('customer'), proforma ? summary ? tr('items') + formatEuro(amountValue) : tr('proFormaItems') : tr('amount'), tr('incomingPayment'), tr('accounting'), tr('summary2'), tr('attachments')][mobileStep - 1]}</strong>
                 </div>
-                <InfoHint compactOnly title="Informazioni sul passaggio">{["Dati principali della vendita e date dell’entrata.", proforma ? "Cliente e canale di vendita. Inserisci le descrizioni nelle singole voci." : "Cliente, canale di vendita e descrizione.", proforma ? "Inserisci le voci e scegli se i prezzi includono l’IVA. Quantità e prezzo accettano fino a quattro decimali." : "Importo, fiscalità e aliquota IVA.", "Importi, date, metodi e conti di destinazione degli accrediti.", "Stato fattura e periodo contabile.", "Controlla i dati prima di salvare.", "Allega fatture, documenti e ricevute."][mobileStep - 1]}</InfoHint>
-                <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep} di 7`}>
-                    <span style={{width: `${mobileStep / 7 * 100}%`}}/>
+                <InfoHint compactOnly title={tr('stepInformation')}>{[tr('mainSaleDetailsAndIncomeDates'), proforma ? tr('customerAndSalesChannelAddDescriptionsTo') : tr('customerSalesChannelAndDescription2'), proforma ? tr('enterItemsAndChooseWhetherPricesInclude') : tr('amountTaxTreatmentAndVatRate'), tr('incomingPaymentAmountsDatesMethodsAndDestination'), tr('invoiceStatusAndAccountingPeriod'), tr('reviewTheDetailsBeforeSaving'), tr('attachInvoicesDocumentsAndReceipts')][mobileStep - 1]}</InfoHint>
+                <div className="app-form-wizard-progress" aria-label={stepLabel}>
+                    <span style={{width: `${displayStep / totalSteps * 100}%`}}/>
                 </div>
             </div>
             {/*<h2 className="full">{title}</h2>*/}
@@ -495,25 +505,24 @@ export default function IncomeForm({
                 className={`app-form-wizard-step app-form-wizard-step-1${initialIncome?.id ? " hidden-md-up" : ""}`}
                 disabled={Boolean(initialIncome?.id)}
                 onSelect={type => type === "recurring" && onSwitchToRecurring?.()}
-                onSelectCounter={() => window.location.assign(`/incomes/cash-register?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
             />
 
             {mobileWizard && mobileStep === 1 && orderMode}
 
             <details className="form-section full income-form-section income-document-section" open>
                 <summary>
-                    <span className="info-label-row"><span>Documento</span><InfoHint compactOnly title="Documento">Dati principali dell'entrata</InfoHint></span><small className="info-hint-desktop-text">Dati principali dell'entrata</small>
+                    <span className="info-label-row"><span>{tr('document')}</span><InfoHint compactOnly title={tr('document')}>{tr('mainIncomeDetails')}</InfoHint></span><small className="info-hint-desktop-text">{tr('mainIncomeDetails')}</small>
                 </summary>
                 <div className="form-section-grid income-form-section-grid">
-                    <DateField className="app-form-wizard-step app-form-wizard-step-1" label="Data ordine" name="orderDate" value={orderDate} onChange={setOrderDate} required/>
+                    <DateField className="app-form-wizard-step app-form-wizard-step-1" label={tr('orderDate')} name="orderDate" value={orderDate} onChange={setOrderDate} required/>
 
-                    <DateField className="app-form-wizard-step app-form-wizard-step-1" label="Data scadenza" name="dueDate" value={dueDate} onChange={setDueDate} required>
-                        <span className="app-due-date-shortcuts" aria-label="Selezione rapida data scadenza">
+                    <DateField className="app-form-wizard-step app-form-wizard-step-1" label={tr('dueDate2')} name="dueDate" value={dueDate} onChange={setDueDate} required>
+                        <span className="app-due-date-shortcuts" aria-label={tr('quickDueDateSelection')}>
                             {[0, 7, 15, 30].map(days => {
                                 const value = addDaysToDateInput(orderDate, days, today);
                                 return <button type="button" key={days} className={dueDate === value ? "is-selected" : ""}
                                                aria-pressed={dueDate === value} onClick={() => setDueDate(value)}>
-                                    {days === 0 ? "Stesso g" : `+${days} gg`}
+                                    {days === 0 ? tr('sameDay') : tr('dayOffset', {days})}
                                 </button>;
                             })}
                         </span>
@@ -527,7 +536,7 @@ export default function IncomeForm({
                                               setSalesChannelId(String(resolveCustomerSalesChannelId(salesChannels, customer.defaultSalesChannelId) ?? ""));
                                           }}/>
 
-                    <SelectField className="app-form-wizard-step app-form-wizard-step-2" label="Canale di vendita" icon="▣" name="salesChannelId" value={salesChannelId} onChange={setSalesChannelId} required options={salesChannels.map(option => ({
+                    <SelectField className="app-form-wizard-step app-form-wizard-step-2" label={tr('salesChannel2')} icon="▣" name="salesChannelId" value={salesChannelId} onChange={setSalesChannelId} required options={salesChannels.map(option => ({
                         value: option.id,
                         label: option.name
                     }))}/>
@@ -536,8 +545,8 @@ export default function IncomeForm({
                     {!proforma && <DescriptionAutocomplete
                         multiline
                         endpoint="/api/income-descriptions"
-                        label="Descrizione"
-                        placeholder="Descrizione dell'entrata"
+                        label={tr('description')}
+                        placeholder={tr('incomeDescription')}
                         initialValue={description}
                         onValueChange={setDescription}
                         className="full app-form-wizard-step app-form-wizard-step-2"
@@ -548,8 +557,8 @@ export default function IncomeForm({
 
             {proforma ? <details key="proforma" className="form-section full income-form-section income-amount-section app-form-wizard-step app-form-wizard-step-3" open>
                 <summary>
-                    <span className="info-label-row"><span>Voci proforma</span><InfoHint compactOnly title="Voci proforma">Inserisci quantità e prezzo unitario con un massimo di quattro decimali.</InfoHint></span>
-                    <small className="info-hint-desktop-text">Quantità, prezzi e IVA per voce</small>
+                    <span className="info-label-row"><span>{tr('proFormaItems')}</span><InfoHint compactOnly title={tr('proFormaItems')}>{tr('enterQuantityAndUnitPriceWithUp')}</InfoHint></span>
+                    <small className="info-hint-desktop-text">{tr('quantitiesPricesAndVatPerItem')}</small>
                 </summary>
                 <div className="form-section-grid income-form-section-grid">
                     <ProformaEditor value={documentData} onChange={setDocumentData} summary={summary} fiscal={isFiscal}
@@ -557,7 +566,7 @@ export default function IncomeForm({
                 </div>
             </details> : <details className="form-section full income-form-section income-amount-section app-form-wizard-step app-form-wizard-step-3" open>
                 <summary>
-                    <span className="info-label-row"><span>Importo e IVA</span><InfoHint compactOnly title="Importo e IVA">Fiscalità, importo e aliquota IVA</InfoHint></span><small className="info-hint-desktop-text">Fiscalità, importo e aliquota IVA</small>
+                    <span className="info-label-row"><span>{tr('amountAndVat')}</span><InfoHint compactOnly title={tr('amountAndVat')}>{tr('taxTreatmentAmountAndVatRate')}</InfoHint></span><small className="info-hint-desktop-text">{tr('taxTreatmentAmountAndVatRate')}</small>
                 </summary>
                 <div className="form-section-grid income-form-section-grid">
                     <div className="amount-vat-row full income-amount-vat-row income-wizard-amount w100 amount-fiscal-layout">
@@ -569,7 +578,7 @@ export default function IncomeForm({
                                     <div className="app-form-field-label">
                                         <span className="app-form-field-icon">€</span>
                                         <span className="app-form-label">
-                                            Importo IVA inclusa
+                                            {tr('amountIncludingVat')}
                                         </span>
                                     </div>
                                     {/*<div>Importo <span className="hidden-xs-down">IVA inclusa</span></div>*/}
@@ -577,7 +586,7 @@ export default function IncomeForm({
                                         <MoneyInput inputRef={amountRef} required value={amount} onValueChange={handleAmountChange}
                                                     onClear={() => resetCurrencyInput(amountKeyStateRef.current)} suppressSoftKeyboard/>
                                         <div className="income-amount-vat-excluded amount-input-net" aria-live="polite">
-                                            <div className="text-muted net-label hidden-sm-down">Netto:</div>
+                                            <div className="text-muted net-label hidden-sm-down">{tr('net')}</div>
                                             <strong>{formatEuro(netAmount)}</strong>
                                 </div>
                                         <input type="hidden" name="amount" value={normalizedAmount}/>
@@ -589,9 +598,9 @@ export default function IncomeForm({
 
                         <input type="hidden" name="vatRate" value={isFiscal ? vatRate : "0"}/>
 
-                        <div className="app-amount-keypad full" aria-label="Tastiera numerica">
+                        <div className="app-amount-keypad full" aria-label={tr('numberPad')}>
                             {["1", "2", "3", "4", "5", "6", "7", "8", "9", ",", "0", "backspace"].map(key =>
-                                <button type="button" key={key} aria-label={key === "backspace" ? "Cancella ultima cifra" : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
+                                <button type="button" key={key} aria-label={key === "backspace" ? tr('deleteLastDigit') : key} onMouseDown={event => event.preventDefault()} onClick={() => appendAmountKey(key)}>{key === "backspace" ? <span className="btn-icon">⌫</span> : key}</button>)}
                         </div>
                         <AmountFiscalOptions mobile fiscal={isFiscal} vatRate={vatRate} onFiscalChange={value => {toggleFiscal(value); focusAmount();}} onVatChange={value => {setVatRate(value); focusAmount();}}/>
                     </div>
@@ -600,27 +609,27 @@ export default function IncomeForm({
 
             <details className="form-section full income-form-section income-payment-section income-credits-section app-form-wizard-step app-form-wizard-step-4" open>
                 <summary>
-                    <span className="info-label-row"><span>Accrediti</span><InfoHint compactOnly title="Accrediti">Importi, date e conti di destinazione</InfoHint></span><small className="info-hint-desktop-text">Importi, date e conti di destinazione</small>
+                    <span className="info-label-row"><span>{tr('incomingPayments')}</span><InfoHint compactOnly title={tr('incomingPayments')}>{tr('amountsDatesAndDestinationAccounts')}</InfoHint></span><small className="info-hint-desktop-text">{tr('amountsDatesAndDestinationAccounts')}</small>
                 </summary>
                 <LinkedRecordFields locked={preserveLinkedRecords}>
                     <section className="payments-box income-credits-box full">
                         <div className="form-summary full">
-                            <div><span className="muted">Accreditato</span><strong>{formatEuro(creditedAmount)}</strong>
+                            <div><span className="muted">{tr('received2')}</span><strong>{formatEuro(creditedAmount)}</strong>
                             </div>
                             <div>
-                                <span className="muted">Residuo</span><strong className={creditResidual > 0 ? "text-critical" : "text-ok"}>{formatEuro(creditResidual)}</strong>
+                                <span className="muted">{tr('remaining')}</span><strong className={creditResidual > 0 ? "text-critical" : "text-ok"}>{formatEuro(creditResidual)}</strong>
                             </div>
                             <div>
-                                <span className="muted">Stato</span><strong className={isCredited ? "text-ok" : creditState === 'PARZIALE' ? "text-warning" : "text-critical"}>{creditStatusLabel}</strong>
+                                <span className="muted">{tr('status')}</span><strong className={isCredited ? "text-ok" : creditState === 'PARZIALE' ? "text-warning" : "text-critical"}>{creditStatusLabel}</strong>
                             </div>
                             <button type="button" className="btn btn-lg btn-default" disabled={!canAddCredit}
                                     onClick={addCredit}>
-                                <span className="btn-icon" aria-hidden="true">€</span> Aggiungi accredito
+                                <span className="btn-icon" aria-hidden="true">€</span> {tr('addIncomingPayment')}
                             </button>
                         </div>
 
                         {excessCredit && <p className="pf-error full" role="alert">
-                            Gli accrediti superano il totale della proforma di {formatEuro(creditedAmount - amountValue)}.
+                            {tr('incomingPaymentsExceedTheProFormaTotal')} {formatEuro(creditedAmount - amountValue)}.
                         </p>}
                         {credits.map((credit, index) => {
                             const isOpen = openCreditKey === credit.key;
@@ -631,66 +640,66 @@ export default function IncomeForm({
                             if (!isOpen) return <div className="payment-row payment-summary-row" key={credit.key}>
                                 {renderCreditHiddenInputs(credit)}
                                 <div className="payment-summary-primary">
-                                    <span className="payment-summary-kicker">Accredito registrato</span>
+                                    <span className="payment-summary-kicker">{tr('incomingPaymentRecorded')}</span>
                                     <strong className="payment-summary-amount">{formatEuro(Number(credit.amount || 0))}</strong>
                                 </div>
                                 <div className="payment-summary-date">
-                                    <span>Data accredito</span><strong>{credit.creditDate ? formatCreditDateLabel(credit.creditDate) : "Non impostata"}</strong>
+                                    <span>{tr('dateReceived2')}</span><strong>{credit.creditDate ? formatCreditDateLabel(credit.creditDate) : tr('notSet')}</strong>
                                 </div>
                                 <div className="payment-summary-meta">
                                     <div>
-                                        <span>Metodo</span><strong>{method?.icon ?? "•"} {method?.name ?? "Non impostato"}</strong>
+                                        <span>{tr('method')}</span><strong>{method?.icon ?? "•"} {method?.name ?? tr('notSet2')}</strong>
                                     </div>
                                     <div>
-                                        <span>Banca</span><strong>{bank?.icon ?? "•"} {bank?.name ?? "Non impostata"}</strong>
+                                        <span>{tr('bank')}</span><strong>{bank?.icon ?? "•"} {bank?.name ?? tr('notSet')}</strong>
                                     </div>
                                 </div>
                                 <div className="payment-row-actions">
-                                    <button type="button" className="btn btn-lg btn-default" onClick={() => setOpenCreditKey(credit.key)}><span className="btn-icon">✎</span> Modifica</button>
-                                    <button type="button" className="btn btn-lg btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Elimina</button>
+                                    <button type="button" className="btn btn-lg btn-default" onClick={() => setOpenCreditKey(credit.key)}><span className="btn-icon">✎</span> {tr('edit')}</button>
+                                    <button type="button" className="btn btn-lg btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> {tr('delete')}</button>
                                 </div>
                             </div>;
 
                             return <div className="payment-row" key={credit.key} ref={openCreditRef}>
                                 <input type="hidden" name="creditId[]" value={credit.id ?? ""}/>
-                                <DateField className="payment-date-field" label="Data accredito" name="creditDate[]" value={credit.creditDate} onChange={value => updateCredit(index, {creditDate: value})} required/>
+                                <DateField className="payment-date-field" label={tr('dateReceived2')} name="creditDate[]" value={credit.creditDate} onChange={value => updateCredit(index, {creditDate: value})} required/>
                                 <label className="payment-amount-field">
                                     <span className="app-form-field-label">
                                         <span className="app-form-field-icon" aria-hidden="true">€</span>
-                                        <span>Importo accredito</span>
+                                        <span>{tr('amountReceived')}</span>
                                     </span>
                                     <MoneyInput required value={credit.amount} onValueChange={value => updateCredit(index, {amount: value.replace(',', '.')})}/>
                                     <input type="hidden" name="creditAmount[]" value={credit.amount}/>
-                                    <span className="payment-amount-shortcuts" aria-label="Impostazione rapida importo accredito">
+                                    <span className="payment-amount-shortcuts" aria-label={tr('quickReceiptAmount')}>
                                         {[25, 50, 75, 100].map(percentage => <button type="button" key={percentage}
                                                                                      className={Math.abs(Number(credit.amount || 0) - creditAvailableAmount(index) * percentage / 100) < 0.005 ? "is-selected" : ""}
                                                                                      onClick={() => setCreditPercentage(index, percentage)}>{percentage}%</button>)}
                                     </span>
                                 </label>
                                 <div className="payment-select-field">
-                                    <span className="payment-select-label"><i aria-hidden="true">▣</i> Metodo di accredito</span>
+                                    <span className="payment-select-label"><i aria-hidden="true">▣</i> {tr('receivingMethod')}</span>
                                     <div className="payment-select-control">
                                         <select name="creditPaymentMethodId[]" value={credit.paymentMethodId} required onChange={event => updateCredit(index, {paymentMethodId: event.currentTarget.value})}>
-                                            <option value="">Seleziona metodo</option>
+                                            <option value="">{tr('selectMethod')}</option>
                                             {paymentMethods.map(item =>
                                                 <option key={item.id} value={item.id}>{item.icon ?? "•"} {item.name}</option>)}
                                         </select><span className="payment-select-caret" aria-hidden="true">⌄</span>
                                     </div>
                                 </div>
                                 <div className="payment-select-field">
-                                    <span className="payment-select-label"><i aria-hidden="true">▥</i> Banca di accredito</span>
+                                    <span className="payment-select-label"><i aria-hidden="true">▥</i> {tr('receivingBank')}</span>
                                     {cashSelected && cashBank ?
                                         <input type="hidden" name="creditBankId[]" value={cashBank.id}/> : null}
                                     <div className="payment-select-control">
                                         <select name={cashSelected && cashBank ? undefined : "creditBankId[]"} value={bankId} disabled={cashSelected && Boolean(cashBank)} required onChange={event => updateCredit(index, {bankId: event.currentTarget.value})}>
-                                            <option value="">Seleziona banca</option>
+                                            <option value="">{tr('selectBank')}</option>
                                             {banks.map(item =>
                                                 <option key={item.id} value={item.id}>{item.icon ?? "•"} {item.name}</option>)}
                                         </select><span className="payment-select-caret" aria-hidden="true">⌄</span>
                                     </div>
                                 </div>
                                 <div className="payment-edit-actions">
-                                    <button type="button" className="btn btn-lg btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> Rimuovi</button>
+                                    <button type="button" className="btn btn-lg btn-danger remove-row" onClick={() => removeCredit(index)}><span className="btn-icon">🗑️</span> {tr('remove')}</button>
                                     <button type="button" className="btn btn-lg btn-primary payment-collapse-action" disabled={!isCreditComplete({
                                         ...credit,
                                         bankId
@@ -701,18 +710,18 @@ export default function IncomeForm({
                         })}
 
                         {credits.length && !canAddCredit && creditResidual > 0.005 ?
-                            <p className="inline-warning">Completa l’accredito aperto prima di aggiungerne un altro.</p> : null}
+                            <p className="inline-warning">{tr('completeTheCurrentIncomingPaymentBeforeAdding')}</p> : null}
                     </section>
                 </LinkedRecordFields>
             </details>
 
             <details className="form-section full income-form-section income-fiscal-section app-form-wizard-step app-form-wizard-step-5" open>
                 <summary>
-                    <span className="info-label-row"><span>Contabilità</span><InfoHint compactOnly title="Contabilità">Stato fattura e periodo contabile</InfoHint></span><small className="info-hint-desktop-text">Stato fattura e periodo contabile</small>
+                    <span className="info-label-row"><span>{tr('accounting')}</span><InfoHint compactOnly title={tr('accounting')}>{tr('invoiceStatusAndAccountingPeriod2')}</InfoHint></span><small className="info-hint-desktop-text">{tr('invoiceStatusAndAccountingPeriod2')}</small>
                 </summary>
                 <div className="form-section-grid accounting-fields-grid">
-                    <MonthField className="full" label="Periodo contabile" name="billingPeriod" value={billingPeriod} onChange={setBillingPeriod} required/>
-                    <FormField className="full" label="Stato fattura" icon="▤">
+                    <MonthField className="full" label={tr('accountingPeriod')} name="billingPeriod" value={billingPeriod} onChange={setBillingPeriod} required/>
+                    <FormField className="full" label={tr('invoiceStatus')} icon="▤">
                         <InvoiceStatusButtons kind="income" value={isFiscal ? invoiceStatus : ""} disabled={!isFiscal}
                             onChange={setInvoiceStatus}/>
                         <input type="hidden" name="invoiceStatus" value={isFiscal ? invoiceStatus : ""}/>
@@ -720,67 +729,67 @@ export default function IncomeForm({
                 </div>
             </details>
 
-            <section className="expense-review-step record-review-step full app-form-wizard-step app-form-wizard-step-6" aria-label="Riepilogo entrata">
+            <section className="expense-review-step record-review-step full app-form-wizard-step app-form-wizard-step-6" aria-label={tr('incomeSummary2')}>
                 <div className="record-review-heading">
-                    <div><span className="record-review-kicker">Controlla prima di salvare</span>
-                        <h3>Riepilogo dell’entrata</h3></div>
+                    <div><span className="record-review-kicker">{tr('reviewBeforeSaving')}</span>
+                        <h3>{tr('incomeSummary3')}</h3></div>
                     <strong>{formatEuro(amountValue)}</strong>
                 </div>
                 <div className="record-review-grid">
                             {summary && <ProformaReviewItems summary={summary}/>}
                             <div className="record-review-item">
-                                <i aria-hidden="true">◷</i><span>Data ordine<strong>{formatDateInputLabel(orderDate) || "Non indicata"}</strong></span>
+                                <i aria-hidden="true">◷</i><span>{tr('orderDate')}<strong>{formatDateInputLabel(orderDate) || tr('notSpecified2')}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">◷</i><span>Scadenza<strong>{formatDateInputLabel(dueDate) || "Non indicata"}</strong></span>
+                                <i aria-hidden="true">◷</i><span>{tr('dueDate')}<strong>{formatDateInputLabel(dueDate) || tr('notSpecified2')}</strong></span>
                             </div>
                             <div className="record-review-item wide">
-                                <i aria-hidden="true">◎</i><span>Cliente<strong>{customerName || "Non indicato"}</strong></span>
+                                <i aria-hidden="true">◎</i><span>{tr('customer')}<strong>{customerName || tr('notSpecified')}</strong></span>
                             </div>
                             {!proforma && <div className="record-review-item wide">
-                                <i aria-hidden="true">≡</i><span>Descrizione<strong className="income-description-text">{description || "Non indicata"}</strong></span>
+                                <i aria-hidden="true">≡</i><span>{tr('description')}<strong className="income-description-text">{description || tr('notSpecified2')}</strong></span>
                             </div>}
                             <div className="record-review-item wide">
-                                <i aria-hidden="true">▣</i><span>Canale di vendita<strong>{salesChannels.find(channel => String(channel.id) === salesChannelId)?.name ?? "Non indicato"}</strong></span>
+                                <i aria-hidden="true">▣</i><span>{tr('salesChannel2')}<strong>{salesChannels.find(channel => String(channel.id) === salesChannelId)?.name ?? tr('notSpecified')}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">▦</i><span>Periodo contabile<strong>{billingPeriod || "Non indicato"}</strong></span>
+                                <i aria-hidden="true">▦</i><span>{tr('accountingPeriod')}<strong>{billingPeriod || tr('notSpecified')}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">%</i><span>Fiscale / IVA<strong>{isFiscal ? summary ? [...summary.byRate.keys()].map(rate => rate+"%").join(" / ") : `Sì · ${vatRate}%` : "No · 0%"}</strong></span>
+                                <i aria-hidden="true">%</i><span>{tr('taxVat')}<strong>{isFiscal ? summary ? [...summary.byRate.keys()].map(rate => rate+"%").join(" / ") : tr('yes2', {v0: vatRate}) : tr('no0')}</strong></span>
                             </div>
                             <div className="record-review-item wide">
-                                <i aria-hidden="true">▤</i><span>Stato fattura<strong>{!isFiscal ? "Non prevista" : invoiceStatus === "EMESSA" ? "Emessa" : invoiceStatus === "PARZIALE" ? "Fatturata parzialmente" : "Non inviata"}</strong></span>
+                                <i aria-hidden="true">▤</i><span>{tr('invoiceStatus')}<strong>{!isFiscal ? tr('notRequired') : invoiceStatus === "EMESSA" ? tr('issued') : invoiceStatus === "PARZIALE" ? tr('partiallyInvoiced3') : tr('notSent')}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">€</i><span>Accrediti<strong>{credits.length ? `${credits.length} · ${formatEuro(creditedAmount)}` : "Nessun accredito"}</strong></span>
+                                <i aria-hidden="true">€</i><span>{tr('incomingPayments')}<strong>{credits.length ? `${credits.length} · ${formatEuro(creditedAmount)}` : tr('noIncomingPayments')}</strong></span>
                             </div>
                             <div className="record-review-item">
-                                <i aria-hidden="true">=</i><span>Residuo<strong className={creditResidual > 0 ? "text-critical" : "text-ok"}>{formatEuro(creditResidual)}</strong></span>
+                                <i aria-hidden="true">=</i><span>{tr('remaining')}<strong className={creditResidual > 0 ? "text-critical" : "text-ok"}>{formatEuro(creditResidual)}</strong></span>
                             </div>
                 </div>
                 <button className="btn btn-lg btn-default expense-review-attachments-button" type="button" onClick={() => goToMobileStep(7)}>
-                    <span className="btn-icon btn-icon-add">＋</span><span><strong>Allegati</strong><small>{attachmentCount ? `${attachmentCount} allegati selezionati` : "Aggiungi allegati opzionali"}</small></span><span className="btn-icon" aria-hidden="true">→</span>
+                    <span className="btn-icon btn-icon-add">＋</span><span><strong>{tr('attachments')}</strong><small>{attachmentCount ? tr('attachmentsSelected', {v0: attachmentCount}) : tr('addOptionalAttachments')}</small></span><span className="btn-icon" aria-hidden="true">→</span>
                 </button>
                 <label className="card full expense-review-notes expense-review-notes-mobile">
-                    Note
-                    <textarea name="notes" rows={3} value={notes} onChange={event => setNotes(event.currentTarget.value)} placeholder="Note interne opzionali"/>
+                    {tr('notes')}
+                    <textarea name="notes" rows={3} value={notes} onChange={event => setNotes(event.currentTarget.value)} placeholder={tr('optionalInternalNotes')}/>
                 </label>
             </section>
 
             <AttachmentFormSection initialAttachments={initialIncome?.attachments} onStateChange={updateAttachmentState} focusOnMount={focusAttachments} readOnly={preserveLinkedRecords}/>
 
             {!hideMobileActions ? <MobileFormStickyActions
-                currentStep={accountingOnly || isCreditOnlyMode ? 1 : mobileStep}
-                submitStep={accountingOnly || isCreditOnlyMode ? 1 : 6}
-                onBack={() => goToMobileStep(mobileStep - 1)}
+                currentStep={accountingOnly || isCreditOnlyMode ? 1 : displayStep}
+                submitStep={accountingOnly || isCreditOnlyMode ? 1 : 6 + mobileStepOffset}
+                onBack={mobileStep === 1 && onBackToType ? onBackToType : () => goToMobileStep(mobileStep - 1)}
                 onNext={nextMobileStep}
                 onCancel={onCancel}
                 cancelHref={cancelHref ?? "/incomes"}
-                submitLabel={isCreditOnlyMode ? "Salva accredito" : submitLabel}
+                submitLabel={isCreditOnlyMode ? tr('saveIncomingPayment') : submitLabel}
                 submitDisabled={Boolean(attachmentError)}
                 error={attachmentError}
-                backLabel={mobileStep === 7 ? "Riepilogo" : "Indietro"}
+                backLabel={mobileStep === 7 ? tr('summary2') : tr('back')}
             /> : null}
 
             <div className="actions-row full form-actions-row form-sticky-actions">
@@ -788,9 +797,9 @@ export default function IncomeForm({
                     <span className="btn-icon">✓</span> {submitLabel}</button>
                 {onCancel ? (
                     <button className="btn btn-lg btn-default" type="button" onClick={onCancel}>
-                        <span className="btn-icon">×</span> Annulla</button>
+                        <span className="btn-icon">×</span> {tr('cancel')}</button>
                 ) : (
-                    <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref ?? "/incomes"}><span className="btn-icon">×</span> Annulla</Link>
+                    <Link data-page-transition="backward" className="btn btn-lg btn-default" href={cancelHref ?? "/incomes"}><span className="btn-icon">×</span> {tr('cancel')}</Link>
                 )}
             </div>
         </form>

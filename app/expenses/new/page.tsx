@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import ExpenseCreationSwitcher from '@/components/ExpenseCreationSwitcher';
@@ -5,6 +6,7 @@ import { requireWorkspace } from '@/lib/auth';
 import { orderBanks, orderExpenseCategories, orderPaymentMethods } from '@/lib/workspace-defaults';
 
 export default async function NewExpensePage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const tr = await getTranslations('records');
   const current = await requireWorkspace('/expenses/new');
   const params = (await searchParams) ?? {};
   const copyIdValue = Array.isArray(params.copyId) ? params.copyId[0] : params.copyId;
@@ -34,10 +36,10 @@ export default async function NewExpensePage({ searchParams }: { searchParams?: 
     <div className="modal-card modal-card-wide modal-page-card">
     <div className="toolbar-card modal-toolbar-card">
       <div>
-        <h2>{copyExpense ? `Copia spesa #${copyExpense.id}` : 'Nuova spesa'}</h2>
-        <p className="muted">{copyExpense ? 'I dati sono precompilati, pagamenti e stato pagamento restano azzerati.' : 'Inserisci una nuova spesa.'}</p>
+        <h2>{copyExpense ? tr('copyExpense', {v0: copyExpense.id}) : tr('newExpense')}</h2>
+        <p className="muted">{copyExpense ? tr('theDetailsArePrefilledPaymentsAndPayment') : tr('enterANewExpense')}</p>
       </div>
-      <Link data-page-transition="backward" className="btn btn-lg btn-default" href={returnTo}><span className="btn-icon">×</span> Annulla</Link>
+      <Link data-page-transition="backward" className="btn btn-lg btn-default" href={returnTo}><span className="btn-icon">×</span> {tr('cancel')}</Link>
     </div>
     <ExpenseCreationSwitcher
       categories={orderedCategories.map(c => ({ id: c.id, code: c.code, name: c.name, icon: c.icon, isVatSettlementDefault: c.id === current.workspace.vatSettlementCategoryId }))}
@@ -49,9 +51,9 @@ export default async function NewExpensePage({ searchParams }: { searchParams?: 
       recurringAction={`/api/recurring-expenses?returnTo=${encodedReturnTo}`}
       initialType={copyExpense ? (copyExpense.expenseType === 'VAT_SETTLEMENT' ? 'vat' : copyExpense.expenseType === 'TAX_CONTRIBUTION' ? 'tax' : copyExpense.expenseType === 'PAYROLL' ? 'payroll' : 'single') : requestedType}
       skipTypeStep={Boolean(copyExpense || requestedTypeValue)}
-      title={copyExpense ? 'Nuova spesa da copia' : 'Nuova spesa'}
+      title={copyExpense ? tr('newExpenseFromCopy') : tr('newExpense')}
       cancelHref={returnTo}
-      submitLabel={copyExpense ? 'Salve spesa copiata' : 'Salva spesa'}
+      submitLabel={copyExpense ? tr('saveCopiedExpense') : tr('saveExpense')}
       initialExpense={copyExpense ? {
         receivedDate: copyExpense.receivedDate,
         dueDate: copyExpense.dueDate,

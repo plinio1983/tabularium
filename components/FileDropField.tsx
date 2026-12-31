@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useRef, useState, type RefObject} from 'react';
 
 const documents = '.pdf,.jpg,.jpeg,.png,.webp,.xml,.p7m';
@@ -19,8 +20,10 @@ type Props = {
   onSelect?: (files: File[]) => void;
 };
 
-export default function FileDropField({id, name, label = 'Allegati', accept = documents, hint, required, disabled,
+export default function FileDropField({id, name, label: providedLabel, accept = documents, hint, required, disabled,
   maxMB = 10, inputRef, files, retained = 0, onSelect}: Props) {
+  const tr = useTranslations('records');
+  const label = providedLabel ?? tr('attachments');
   const localRef = useRef<HTMLInputElement>(null);
   const ref = inputRef ?? localRef;
   const [single, setSingle] = useState<File[]>([]);
@@ -39,11 +42,11 @@ export default function FileDropField({id, name, label = 'Allegati', accept = do
     const invalid = incoming.find(file => !accept.split(',').some(ext => ext.startsWith('.') && file.name.toLowerCase().endsWith(ext)));
     const empty = incoming.find(file => !file.size);
     const large = incoming.find(file => maxMB && file.size > maxMB * 1024 * 1024);
-    const message = invalid ? `Formato non supportato per «${invalid.name}».`
-      : empty ? `Il file «${empty.name}» è vuoto.`
-      : large ? `«${large.name}» supera il limite di ${maxMB} MB.`
-      : !multiple && incoming.length > 1 ? 'Scegli un solo file alla volta.'
-      : multiple && retained + selected.length + incoming.length > 5 ? 'Puoi aggiungere al massimo 5 allegati complessivi.'
+    const message = invalid ? tr('unsupportedFormatFor', {v0: invalid.name})
+      : empty ? tr('fileIsEmpty', {v0: empty.name})
+      : large ? tr('exceedsTheMbLimit', {v0: large.name, v1: maxMB})
+      : !multiple && incoming.length > 1 ? tr('chooseOneFileAtATime')
+      : multiple && retained + selected.length + incoming.length > 5 ? tr('youCanAddUpTo5Attachments')
       : '';
     const added = message ? [] : incoming;
     const next = multiple || !added.length ? [...selected, ...added] : added;
@@ -78,15 +81,15 @@ export default function FileDropField({id, name, label = 'Allegati', accept = do
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 16V3m-5 5 5-5 5 5M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/>
       </svg>
-      <strong>{full ? 'Limite di 5 allegati raggiunto' : multiple ? 'Trascina qui i file' : 'Trascina qui il file'}</strong>
-      {!full && <span>oppure <b>{selected.length ? multiple ? 'aggiungi altri file' : 'sostituisci il file' : 'sfoglia i file'}</b></span>}
-      <small id={hintId}>{hint ?? `PDF, JPG, PNG, WebP, XML, P7M · ${multiple ? 'Max 5 file · ' : ''}10 MB per file`}</small>
+      <strong>{full ? tr('label5AttachmentLimitReached') : multiple ? tr('dropFilesHere') : tr('dropFileHere')}</strong>
+      {!full && <span>{tr('or')} <b>{selected.length ? multiple ? tr('addMoreFiles') : tr('replaceTheFile') : tr('browseFiles')}</b></span>}
+      <small id={hintId}>{hint ?? tr('pdfJpgPngWebpXmlP7m10', {v0: multiple ? tr('max5Files') : ''})}</small>
     </label>
     {error && <div role="alert" className="inline-warning">{error}</div>}
     <div role="status" className="file-drop-status">
       {selected.length > 0 && (multiple
-        ? `✓ ${selected.length === 1 ? '1 file selezionato' : selected.length + ' file selezionati'}. Salva per completare il caricamento.`
-        : <>✓ File selezionato <strong>{selected[0].name}</strong> · {Math.max(1, Math.round(selected[0].size / 1024))} KB</>)}
+        ? tr('saveToFinishUploading', {v0: selected.length === 1 ? tr('label1FileSelected') : selected.length + tr('filesSelected')})
+        : <>{tr('fileSelected')} <strong>{selected[0].name}</strong> · {Math.max(1, Math.round(selected[0].size / 1024))} KB</>)}
     </div>
   </div>;
 }

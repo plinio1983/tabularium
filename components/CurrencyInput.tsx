@@ -1,7 +1,8 @@
 'use client';
 
+import {useTranslations, useLocale} from 'next-intl';
 import { forwardRef, type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
-import { applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput } from "@/lib/currency-input";
+import { currencyDecimal, currencyFromPaste, applyCurrencyInputKeyWithState, formatCurrencyInput, resetCurrencyInput } from "@/lib/currency-input";
 
 type CurrencyInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "defaultValue" | "onChange"> & {
   value: string | number;
@@ -24,6 +25,8 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(fu
   { value, onValueChange, suppressSoftKeyboard = false, clearable = false, onClear, onKeyDown, onFocus, onClick, onPaste, onPointerDown, ...props },
   ref,
 ) {
+  const t = useTranslations('common');
+  const locale = useLocale();
   const keyStateRef = useRef<{separatorDigits: 0 | 1 | null}>({separatorDigits: null});
   const [isInternalKeypadDevice, setIsInternalKeypadDevice] = useState(false);
   const useInternalKeypad = suppressSoftKeyboard && isInternalKeypadDevice;
@@ -64,7 +67,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(fu
       ref={ref}
       type="text"
       inputMode={useInternalKeypad ? "none" : "decimal"}
-      value={formatCurrencyInput(value)}
+      value={formatCurrencyInput(value).replace(",", currencyDecimal(locale))}
       onChange={event => {
         keyStateRef.current.separatorDigits = null;
         onValueChange(formatCurrencyInput(event.currentTarget.value));
@@ -89,14 +92,14 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(fu
         if (event.defaultPrevented) return;
         event.preventDefault();
         keyStateRef.current.separatorDigits = null;
-        onValueChange(formatCurrencyInput(event.clipboardData.getData("text")));
+        onValueChange(currencyFromPaste(event.clipboardData.getData("text"), locale));
         moveCaretToEnd(event.currentTarget);
       }}
     />
     {clearable ? <button
       type="button"
       className="amount-clear-button"
-      aria-label="Azzera importo"
+      aria-label={t('clearAmount')}
       disabled={props.disabled}
       onPointerDown={event => event.preventDefault()}
       onClick={event => {

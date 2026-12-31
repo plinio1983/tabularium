@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import Link from 'next/link';
 import CounterExpenseForm from './CounterExpenseForm';
 
@@ -18,11 +19,12 @@ type Props = {
 };
 
 export default function CounterExpenseRegister({initialDate, categories, methods, banks}: Props) {
+    const tr = useTranslations('records');
     return <div className="card">
-        <div className="modal-title"><h2>Spesa da banco</h2>
+        <div className="modal-title"><h2>{tr('counterExpense')}</h2>
             <Link data-page-transition="backward"
                   className="btn btn-neutral btn-icon-only modal-close-button"
-                  href="/expenses" aria-label="Torna alle spese">
+                  href="/expenses" aria-label={tr('backToExpenses2')}>
                 <span className="btn-icon">×</span>
             </Link>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal, useFormStatus} from 'react-dom';
 import {FormField} from '@/components/FormControls';
@@ -14,19 +15,21 @@ type Props = {
 };
 
 function FormActions({editing, onCancel}: {editing: boolean; onCancel: () => void}) {
+  const tr = useTranslations('settings');
   const {pending} = useFormStatus();
-  const label = editing ? 'Salva categoria' : 'Aggiungi categoria';
+  const label = editing ? tr('saveCategory') : tr('addCategory');
   return <EntityFormActions onCancel={onCancel} submitting={pending} submitLabel={label} mobileSubmitLabel={label}/>;
 }
 
 /** Creation and editing share the application's entity modal, fields and actions. */
 export default function ExpenseCategoryFormModal({category, action, iconOptions, onClose}: Props) {
+  const tr = useTranslations('settings');
   const cardRef = useRef<HTMLElement>(null);
   const busyRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const titleId = useId();
   const fieldPrefix = useId();
-  const title = category ? 'Modifica categoria' : 'Nuova categoria';
+  const title = category ? tr('editCategory') : tr('newCategory');
   function close() {if (!busyRef.current) onClose();}
 
   useEffect(() => {
@@ -66,24 +69,24 @@ export default function ExpenseCategoryFormModal({category, action, iconOptions,
     }}>
     <section ref={cardRef} className="modal-card modal-card-wide entity-form-modal-card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div className="modal-title">
-        <div><h3 id={titleId}>{title}</h3><p className="muted">{category ? category.name : 'Inserisci i dati della nuova categoria di spesa.'}</p></div>
-        <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label="Chiudi" disabled={saving} onClick={close}><span className="btn-icon">×</span></button>
+        <div><h3 id={titleId}>{title}</h3><p className="muted">{category ? category.name : tr('enterTheNewExpenseCategoryDetails')}</p></div>
+        <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label={tr('close')} disabled={saving} onClick={close}><span className="btn-icon">×</span></button>
       </div>
       <form action={submit} className="form app-record-form entity-form entity-styled-form">
         {category ? <input type="hidden" name="id" value={category.id}/> : null}
         <details className="form-section full entity-form-section" open>
-          <summary><span>Dati categoria</span><small>Nome, acronimo e icona</small></summary>
+          <summary><span>{tr('categoryDetails')}</span><small>{tr('nameAbbreviationAndIcon')}</small></summary>
           <div className="form-section-grid entity-form-section-grid">
-            <FormField label="Nome" icon="✎" htmlFor={`${fieldPrefix}-name`} className="span-2">
+            <FormField label={tr('name')} icon="✎" htmlFor={`${fieldPrefix}-name`} className="span-2">
               <input id={`${fieldPrefix}-name`} name="name" defaultValue={category?.name ?? ''} maxLength={80} required/>
             </FormField>
-            <FormField label="Acronimo" icon="#" htmlFor={`${fieldPrefix}-code`} hint={category?.protected ? 'Acronimo di sistema non modificabile.' : 'Massimo 5 lettere o numeri.'}>
+            <FormField label={tr('abbreviation')} icon="#" htmlFor={`${fieldPrefix}-code`} hint={category?.protected ? tr('theSystemAbbreviationCannotBeChanged') : tr('upTo5LettersOrNumbers')}>
               <input id={`${fieldPrefix}-code`} name="code" defaultValue={category?.code ?? ''} maxLength={5} pattern="[A-Za-z0-9]{1,5}" readOnly={category?.protected ?? false} required/>
             </FormField>
-            <FormField label="Icona" icon="◇" htmlFor={`${fieldPrefix}-icon`} hint="Icona mostrata nei form e nelle liste.">
+            <FormField label={tr('icon')} icon="◇" htmlFor={`${fieldPrefix}-icon`} hint={tr('iconShownInFormsAndLists')}>
               <div className="app-select-control">
                 <select id={`${fieldPrefix}-icon`} name="icon" defaultValue={category?.icon ?? ''}>
-                  <option value="">Nessuna</option>
+                  <option value="">{tr('none')}</option>
                   {iconOptions.map(icon => <option key={icon} value={icon}>{icon}</option>)}
                 </select>
                 <span className="app-select-caret" aria-hidden="true">⌄</span>

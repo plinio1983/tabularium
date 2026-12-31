@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,6 +17,7 @@ function setup() {
   class Node {}
   const exports: any = {};
   runInNewContext(source, {exports, Node, document: {addEventListener: (name: string, fn: Function) => listeners.set(name, fn), removeEventListener() {}}, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
     if (name === 'react') return {useRef: () => ({current: menu}), useEffect: (fn: Function) => fn(), useLayoutEffect() {}, useState: () => [false, () => {}]};
     if (name === 'next/link') return {default: 'Link'};
     return require(name);

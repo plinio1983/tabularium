@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
@@ -11,6 +12,7 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
   onApply: (ids: Set<number> | null) => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('analytics');
   const [draft, setDraft] = useState(() => new Set(selected ?? channels.map(channel => channel.id)));
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -35,17 +37,17 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
     <div className="income-channel-filter-content">
       <header className="income-channel-filter-heading">
         <div>
-          <span className="income-channel-filter-eyebrow">Filtro grafico</span>
-          <h2 id={titleId}>{kind === 'expense' ? 'Categorie di spesa' : 'Canali di vendita'}</h2>
-          <p>{kind === 'expense' ? 'Mostra le spese delle categorie che ti interessano.' : shared ? 'La selezione si applica ai grafici delle entrate e degli scontrini.' : 'Mostra le entrate dei canali che ti interessano.'}</p>
+          <span className="income-channel-filter-eyebrow">{t('chartFilter')}</span>
+          <h2 id={titleId}>{kind === 'expense' ? t('expenseCategories') : t('salesChannels')}</h2>
+          <p>{kind === 'expense' ? t('showExpensesForTheCategoriesYou') : shared ? t('yourSelectionAppliesToBothIncome') : t('showIncomeForTheChannelsYou')}</p>
         </div>
-        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={kind === 'expense' ? 'Chiudi filtro categorie' : 'Chiudi filtro canali'} onClick={onClose}>×</button>
+        <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={kind === 'expense' ? t('closeCategoryFilter') : t('closeChannelFilter')} onClick={onClose}>×</button>
       </header>
       <div className="income-channel-filter-toolbar">
-        <span aria-live="polite"><strong>{selectedCount}</strong> di {channels.length} selezionati</span>
+        <span aria-live="polite"><strong>{selectedCount}</strong> {t('of')} {channels.length} {t('selected')}</span>
         <div className="income-channel-filter-bulk">
-          <button type="button" onClick={() => setDraft(new Set(channels.map(channel => channel.id)))}>Tutti</button>
-          <button type="button" onClick={() => setDraft(new Set())}>Nessuno</button>
+          <button type="button" onClick={() => setDraft(new Set(channels.map(channel => channel.id)))}>{t('all')}</button>
+          <button type="button" onClick={() => setDraft(new Set())}>{t('none')}</button>
         </div>
       </div>
       <div className="income-channel-filter-options">
@@ -57,14 +59,14 @@ export default function IncomeChannelFilterModal({channels, selected, onApply, o
           <span className="income-channel-filter-icon" aria-hidden="true">{channel.icon ?? '•'}</span>
           <span className="income-channel-filter-name">{channel.name}</span>
         </label>)}
-        {!channels.length ? <p className="muted">{kind === 'expense' ? 'Nessuna categoria disponibile.' : 'Nessun canale disponibile.'}</p> : null}
+        {!channels.length ? <p className="muted">{kind === 'expense' ? t('noCategoriesAvailable') : t('noChannelsAvailable')}</p> : null}
       </div>
       <footer className="income-channel-filter-footer">
-        <button type="button" className="btn btn-default" onClick={onClose}>Annulla</button>
+        <button type="button" className="btn btn-default" onClick={onClose}>{t('cancel')}</button>
         <button type="button" className="btn btn-primary" onClick={() => {
           onApply(channels.every(channel => draft.has(channel.id)) ? null : draft);
           onClose();
-        }}>Mostra risultati</button>
+        }}>{t('showResults')}</button>
       </footer>
     </div>
   </dialog>, document.body);

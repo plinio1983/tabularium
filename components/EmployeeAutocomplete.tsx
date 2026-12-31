@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useMemo, useRef, useState} from 'react';
 
 type Employee = {id: number; firstName: string; lastName: string; employeeCode?: string | null; status: 'ACTIVE' | 'INACTIVE'};
@@ -8,6 +9,7 @@ const employeeName = (employee: Employee) => `${employee.lastName} ${employee.fi
 export default function EmployeeAutocomplete({employees, value, onChange, className = ''}: {
   employees: Employee[]; value: string; onChange: (value: string) => void; className?: string;
 }) {
+  const tr = useTranslations('records');
   const selected = employees.find(employee => String(employee.id) === value);
   const [query, setQuery] = useState(selected ? employeeName(selected) : '');
   const [open, setOpen] = useState(false);
@@ -22,7 +24,7 @@ export default function EmployeeAutocomplete({employees, value, onChange, classN
   }, [employees, query, value]);
 
   useEffect(() => {if (selected) setQuery(employeeName(selected));}, [selected]);
-  useEffect(() => {inputRef.current?.setCustomValidity(value ? '' : 'Seleziona un dipendente dai suggerimenti.');}, [value, query]);
+  useEffect(() => {inputRef.current?.setCustomValidity(value ? '' : tr('selectAnEmployeeFromTheSuggestions'));}, [value, query]);
   useEffect(() => {
     const handler = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) setOpen(false);
@@ -41,14 +43,14 @@ export default function EmployeeAutocomplete({employees, value, onChange, classN
   return <div className={`entity-autocomplete entity-autocomplete-wide full ${className}`} ref={containerRef}>
     <input type="hidden" name="employeeId" value={value}/>
     <label>
-      <span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">♙</span><span>Dipendente</span></span>
+      <span className="app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">♙</span><span>{tr('employee')}</span></span>
       <div className="entity-autocomplete-input-row">
-        <input ref={inputRef} value={query} required autoComplete="off" placeholder="Cerca per nome, cognome o codice"
+        <input ref={inputRef} value={query} required autoComplete="off" placeholder={tr('searchByFirstNameSurnameOrCode')}
           role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={open ? listId : undefined}
           aria-activedescendant={open && matches[activeIndex] ? `${listId}-${matches[activeIndex].id}` : undefined}
           onFocus={() => setOpen(true)} onChange={event => {
             setQuery(event.currentTarget.value); onChange(''); setActiveIndex(0); setOpen(true);
-            event.currentTarget.setCustomValidity('Seleziona un dipendente dai suggerimenti.');
+            event.currentTarget.setCustomValidity(tr('selectAnEmployeeFromTheSuggestions'));
           }} onKeyDown={event => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault(); setOpen(true);
@@ -59,14 +61,14 @@ export default function EmployeeAutocomplete({employees, value, onChange, classN
           }}/>
       </div>
     </label>
-    {open && <div className="entity-autocomplete-results" role="listbox" id={listId} aria-label="Dipendenti">
+    {open && <div className="entity-autocomplete-results" role="listbox" id={listId} aria-label={tr('employees')}>
       {matches.map((employee, index) => <button type="button" role="option" id={`${listId}-${employee.id}`} key={employee.id}
         aria-selected={value === String(employee.id)} className={index === activeIndex ? 'active' : ''}
         onMouseEnter={() => setActiveIndex(index)} onMouseDown={event => {event.preventDefault(); select(employee);}}>
         <strong>{employeeName(employee)}</strong>
-        {employee.employeeCode || employee.status === 'INACTIVE' ? <small>{[employee.employeeCode, employee.status === 'INACTIVE' ? 'Inattivo' : ''].filter(Boolean).join(' · ')}</small> : null}
+        {employee.employeeCode || employee.status === 'INACTIVE' ? <small>{[employee.employeeCode, employee.status === 'INACTIVE' ? tr('inactive') : ''].filter(Boolean).join(' · ')}</small> : null}
       </button>)}
-      {!matches.length && <div className="entity-autocomplete-empty">Nessun dipendente trovato.</div>}
+      {!matches.length && <div className="entity-autocomplete-empty">{tr('noEmployeeFound')}</div>}
     </div>}
   </div>;
 }

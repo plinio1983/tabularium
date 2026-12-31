@@ -1,3 +1,5 @@
+import {exportText} from '@/i18n/exports';
+import {resolveLanguage} from '@/i18n/config';
 import {z} from 'zod';
 import {prisma} from '@/lib/prisma';
 import {getWorkspaceApiAccess, workspaceOperationalRoles} from '@/lib/auth';
@@ -21,21 +23,23 @@ async function handle(request:Request, {params}:{params:Promise<{id:string}>}) {
   const access = await getWorkspaceApiAccess(workspaceOperationalRoles);
   if (!access.ok) return Response.json({error:access.error},{status:access.status});
   const {company,workspace} = access.current;
+  const language = resolveLanguage(access.current.user?.language);
+  const t = exportText(language);
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id<1) return new Response(null,{status:400});
   const post = request.method === 'POST';
   if (post && !request.headers.get('content-type')?.startsWith('application/json')) return new Response(null,{status:415});
   const input = post ? z.union([download,mail.strict()]).safeParse(await request.json().catch(() => null)) : null;
-  if (input && !input.success) return Response.json({error:'Controlla destinatario, oggetto e messaggio.'},{status:400});
+  if (input && !input.success) return Response.json({error:t('Controlla destinatario, oggetto e messaggio.')},{status:400});
   const income = await prisma.income.findFirst({
     where:{id,companyId:company.id,workspaceId:workspace.id,proformaNumber:{not:null}},
     include:{company:true,customer:true,creditBank:true}
   });
   if (!income?.proformaNumber || !income.customer || income.customer.workspaceId !== workspace.id)
-    return Response.json({error:'Proforma o cliente non disponibile.'},{status:404});
+    return Response.json({error:t('Proforma o cliente non disponibile.')},{status:404});
   const summary = summarizeProforma(income.proforma);
   if (!summary || summary.gross !== Math.round(Number(income.amount)*100))
-    return Response.json({error:'Verifica le voci e il totale della proforma.'},{status:409});
+    return Response.json({error:t('Verifica le voci e il totale della proforma.')},{status:409});
   const iban = income.creditBank.workspaceId === workspace.id ? income.creditBank.iban : null;
   const payment = input?.data.payment;
   if (payment === null) {
@@ -43,14 +47,14 @@ async function handle(request:Request, {params}:{params:Promise<{id:string}>}) {
   } else if (payment !== undefined && !(summary.data.payments === undefined && iban && payment === paymentToken(iban))) {
     const saved = summary.data.payments?.find(item => paymentToken(item) === payment);
     const chosen = saved ?? (await loadReceivingMethods(company.id,workspace.id)).find(item => paymentToken(item) === payment);
-    if (!chosen) return Response.json({error:'Metodo di pagamento non disponibile. Ricarica la pagina.'},{status:409});
+    if (!chosen) return Response.json({error:t('Metodo di pagamento non disponibile. Ricarica la pagina.')},{status:409});
     summary.data.payments = [chosen];
   }
   const content = await proformaPdf({
     company:income.company, customer:income.customer, number:income.proformaNumber,
     orderDate:income.orderDate ?? income.creditDate, dueDate:income.dueDate,
     iban, summary
-  });
+  }, language);
   const filename = income.proformaNumber+'.pdf';
   if (!input || 'download' in input.data) return new Response(new Uint8Array(content),{headers:{
     'Content-Type':'application/pdf','Cache-Control':'private, no-store',
@@ -63,7 +67,7 @@ async function handle(request:Request, {params}:{params:Promise<{id:string}>}) {
       attachments:[{filename,content,contentType:'application/pdf'}]});
     return Response.json({sent:true});
   } catch {
-    return Response.json({error:'Invio non riuscito. Verifica la configurazione email.'},{status:502});
+    return Response.json({error:t('Invio non riuscito. Verifica la configurazione email.')},{status:502});
   }
 }
 

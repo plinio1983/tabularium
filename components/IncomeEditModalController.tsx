@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import {copyProforma} from '@/lib/proforma';
 import { useEffect, useState } from "react";
 import IncomeForm from "@/components/IncomeForm";
@@ -50,6 +51,7 @@ type Props = {
 };
 
 export default function IncomeEditModalController({ formId, returnTo, banks, paymentMethods, salesChannels, customers }: Props) {
+  const tr = useTranslations('records');
   const [income, setIncome] = useState<EditIncome | null>(null);
   const [mode, setMode] = useState<"accounting" | "edit" | "copy" | "credit" | "attachments">("edit");
   const [loadingId, setLoadingId] = useState<number | null>(null);
@@ -62,7 +64,7 @@ export default function IncomeEditModalController({ formId, returnTo, banks, pay
 
     try {
       const response = await fetch(`/api/incomes/${id}/edit-data`, { cache: "no-store" });
-      if (!response.ok) throw new Error("Impossibile caricare l'entrata.");
+      if (!response.ok) throw new Error(tr('unableToLoadIncome'));
       const payload = await response.json();
       const loadedIncome = payload.income as EditIncome;
       if (loadedIncome.incomeType === 'CASH_REGISTER' && nextMode === 'edit') {
@@ -76,7 +78,7 @@ export default function IncomeEditModalController({ formId, returnTo, banks, pay
       }
       const creditedAmount = (loadedIncome.credits ?? []).reduce((sum, credit) => sum + Number(credit.amount ?? 0), 0);
       if (nextMode === "credit" && (loadedIncome.isCredited || creditedAmount >= Number(loadedIncome.amount ?? 0) - 0.005)) {
-        setError("Questa entrata risulta già completamente accreditata.");
+        setError(tr('thisIncomeHasAlreadyBeenReceivedIn'));
         return;
       }
       if (nextMode === "copy") {
@@ -97,7 +99,7 @@ export default function IncomeEditModalController({ formId, returnTo, banks, pay
         setIncome(nextMode === "accounting" ? {...loadedIncome, invoiceStatus: "EMESSA"} : loadedIncome);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore nel caricamento dell'entrata.");
+      setError(err instanceof Error ? err.message : tr('errorLoadingIncome'));
     } finally {
       setLoadingId(null);
     }
@@ -132,7 +134,7 @@ export default function IncomeEditModalController({ formId, returnTo, banks, pay
         if (creditTrigger && selectedIds.length !== 1) {
           event.preventDefault();
           event.stopPropagation();
-          window.alert("Seleziona una sola entrata per inserire l’accredito.");
+          window.alert(tr('selectASingleIncomeEntryToAdd'));
           return;
         }
         id = selectedIds[0] ?? 0;
@@ -162,24 +164,24 @@ export default function IncomeEditModalController({ formId, returnTo, banks, pay
   }, [formId]);
 
   return <>
-    {loadingId ? <div className="inline-modal-loading">Caricamento entrata #{loadingId}…</div> : null}
+    {loadingId ? <div className="inline-modal-loading">{tr('loadingIncome')}{loadingId}…</div> : null}
     {error ? <div className="inline-modal-error">{error}</div> : null}
 
-    {income ? <div className="modal-backdrop app-form-modal edit-income-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={mode === "copy" ? `Copia entrata ${income.id}` : mode === "credit" ? `Inserisci accredito per l’entrata ${income.id}` : mode === "attachments" ? `Modifica allegati dell’entrata ${income.id}` : `Modifica entrata ${income.id}`} onMouseDown={() => setIncome(null)}>
+    {income ? <div className="modal-backdrop app-form-modal edit-income-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={mode === "copy" ? tr('copyIncome3', {v0: income.id}) : mode === "credit" ? tr('addIncomingPaymentForIncome', {v0: income.id}) : mode === "attachments" ? tr('editAttachmentsForIncome', {v0: income.id}) : tr('editIncome3', {v0: income.id})} onMouseDown={() => setIncome(null)}>
       <div className="modal-card modal-card-wide app-wizard-modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-title">
           <div>
-            <h3>{mode === "copy" ? `Copia entrata #${income.id}` : mode === "credit" ? `Nuovo accredito · entrata #${income.id}` : mode === "attachments" ? `Modifica allegati · entrata #${income.id}` : `Modifica entrata #${income.id}`}</h3>
-            <p className="muted">{mode === "copy" ? "I dati sono precompilati: puoi modificarli prima di salvare la nuova entrata." : mode === "credit" ? "Registra un nuovo accredito per questa entrata." : mode === "attachments" ? "Aggiungi, classifica o rimuovi gli allegati dell’entrata." : "Aggiorna l'entrata."}</p>
+            <h3>{mode === "copy" ? tr('copyIncome', {v0: income.id}) : mode === "credit" ? tr('newIncomingPaymentIncome', {v0: income.id}) : mode === "attachments" ? tr('editAttachmentsIncome', {v0: income.id}) : tr('editIncome', {v0: income.id})}</h3>
+            <p className="muted">{mode === "copy" ? tr('detailsArePrefilledYouCanEditThem') : mode === "credit" ? tr('recordAnIncomingPaymentForThisIncome') : mode === "attachments" ? tr('addClassifyOrRemoveIncomeAttachments') : tr('updateIncome')}</p>
           </div>
-          <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIncome(null)}><span className="btn-icon">×</span></button>
+          <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIncome(null)}><span className="btn-icon">×</span></button>
         </div>
         <IncomeForm
           key={`${mode}-${income.id}`}
           initialIncome={income}
           action={mode === "accounting" ? `/api/incomes/bulk?returnTo=${encodeURIComponent(returnTo)}` : mode === "copy" ? `/api/incomes?returnTo=${encodeURIComponent(returnTo)}` : `/api/incomes/${income.id}?returnTo=${encodeURIComponent(returnTo)}`}
-          title={mode === "copy" ? "Nuova entrata da copia" : `Modifica entrata #${income.id}`}
-          submitLabel={mode === "accounting" ? "Salva" : mode === "copy" ? "Crea entrata copiata" : mode === "credit" ? "Salva accredito" : "Salva modifiche"}
+          title={mode === "copy" ? tr('newIncomeFromCopy') : tr('editIncome', {v0: income.id})}
+          submitLabel={mode === "accounting" ? tr('save') : mode === "copy" ? tr('createCopiedIncome') : mode === "credit" ? tr('saveIncomingPayment') : tr('saveChanges')}
           onCancel={() => setIncome(null)}
           banks={banks}
           paymentMethods={paymentMethods}

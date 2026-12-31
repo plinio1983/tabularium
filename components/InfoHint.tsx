@@ -1,10 +1,13 @@
 'use client';
 
 import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
+import {useTranslations} from 'next-intl';
 import {createPortal} from 'react-dom';
 
 /** Contextual help, including inside an existing form dialog. */
-export default function InfoHint({title = 'Informazioni', children, compactOnly = false, desktopAs: DesktopText = 'span'}: {title?: string; children: ReactNode; compactOnly?: boolean; desktopAs?: 'span' | 'small' | 'p' | 'div'}) {
+export default function InfoHint({title: customTitle, children, compactOnly = false, desktopAs: DesktopText = 'span'}: {title?: string; children: ReactNode; compactOnly?: boolean; desktopAs?: 'span' | 'small' | 'p' | 'div'}) {
+  const t = useTranslations('common');
+  const title = customTitle ?? t('information');
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -33,7 +36,7 @@ export default function InfoHint({title = 'Informazioni', children, compactOnly 
   }, [open]);
 
   return <>
-    <button ref={triggerRef} type="button" className="info-hint-trigger" aria-label={`Informazioni: ${title}`}
+    <button ref={triggerRef} type="button" className="info-hint-trigger" aria-label={`${t('information')}: ${title}`}
       aria-haspopup="dialog" aria-expanded={open} onClick={event => {
         event.preventDefault(); event.stopPropagation(); setOpen(true);
       }}>
@@ -50,7 +53,7 @@ export default function InfoHint({title = 'Informazioni', children, compactOnly 
       <div className="info-hint-content">
         <div className="info-hint-heading">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi informazioni" onClick={() => setOpen(false)}><span className="btn-icon">×</span></button>
+          <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={t('closeInfo')} onClick={() => setOpen(false)}><span className="btn-icon">×</span></button>
         </div>
         <div className="info-hint-body">{children}</div>
       </div>

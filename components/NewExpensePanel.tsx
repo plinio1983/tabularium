@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import Link from 'next/link';
 import {useEffect, useState} from 'react';
 import {useRouter} from 'next/navigation';
@@ -56,6 +57,7 @@ export default function NewExpensePanel({
                                             skipTypeStep = false,
                                             showToolbar = true
                                         }: Props) {
+    const tr = useTranslations('records');
     const router = useRouter();
     const [isOpen, setIsOpen] = useState(initialOpen);
     const [returnAction, setReturnAction] = useState('/api/expenses');
@@ -68,16 +70,16 @@ export default function NewExpensePanel({
     const [availableEmployees, setAvailableEmployees] = useState<EmployeeOption[]>(employees);
 
     const modalCopy = creationType === 'counter'
-        ? {title: 'Nuova spesa da banco', description: 'Registra un acquisto già pagato.'}
+        ? {title: tr('newCounterExpense'), description: tr('recordAPurchaseAlreadyPaidFor')}
         : creationType === 'recurring'
-        ? {title: 'Nuova spesa ricorrente', description: 'Configura una nuova spesa ricorrente.'}
+        ? {title: tr('newRecurringExpense'), description: tr('setUpANewRecurringExpense')}
         : creationType === 'vat'
-            ? {title: 'Nuovo saldo IVA', description: 'Inserisci un nuovo versamento IVA.'}
+            ? {title: tr('newVatSettlement'), description: tr('enterANewVatPayment')}
             : creationType === 'tax'
-                ? {title: 'Nuove imposte - non IVA', description: 'Registra imposte e contributi non soggetti a IVA.'}
+                ? {title: tr('newNonVatTaxes'), description: tr('recordTaxesAndContributionsOutsideTheScope')}
             : creationType === 'payroll'
-                ? {title: 'Nuovo stipendio', description: 'Registra la retribuzione di un dipendente.'}
-            : {title: 'Nuova spesa singola', description: 'Inserisci una nuova spesa singola.'};
+                ? {title: tr('newSalary'), description: tr('recordEmployeePay')}
+            : {title: tr('newOneOffExpense'), description: tr('enterANewOneOffExpense')};
 
     useEffect(() => {
         const url = new URL(window.location.href);
@@ -126,20 +128,20 @@ export default function NewExpensePanel({
         {showToolbar ? <div className="toolbar-card record-toolbar-card">
             <div className="record-toolbar-card-content">
                 <div className="record-toolbar-card-title">
-                    <h2>Spese</h2>
+                    <h2>{tr('expenses')}</h2>
                 </div>
                 <div className="record-toolbar-card-text">
-                    <p className="muted">Consulta e gestisci le spese fiscali e non fiscali compresi stipendi e saldi IVA .</p>
+                    <p className="muted">{tr('viewAndManageTaxRelatedAndNon')}</p>
                 </div>
             </div>
             <div className="toolbar-actions record-toolbar-actions">
                 {/*<Link className="btn btn-lg btn-default expense-import-btn-large" href="/expenses/import"><span className="btn-icon">⬆</span>Importa Excel</Link>*/}
                 <Link className="btn btn-lg btn-secondary" href="/recurring-expenses">
-                    <span className="btn-icon">↻</span>Spese ricorrenti
+                    <span className="btn-icon">↻</span>{tr('recurringExpenses')}
                 </Link>
                 <button className="btn btn-lg btn-primary" type="button" onClick={() => setIsOpen(true)}>
                     <span className="btn-icon btn-icon-add">＋</span>
-                    <span className="">Spesa</span>
+                    <span className="">{tr('expense4')}</span>
                     {/*<span className="hidden-desktop">Spesa</span>*/}
                 </button>
             </div>
@@ -153,7 +155,7 @@ export default function NewExpensePanel({
                             <h3>{modalCopy.title}</h3>
                             <p className="muted">{modalCopy.description}</p>
                         </div>
-                        <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
+                        <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
                     </div>
                     <ExpenseCreationSwitcher key={creationKey} skipTypeStep={skipTypeStep} categories={categories} banks={banks} paymentMethods={paymentMethods}
                                              suppliers={suppliers} employees={availableEmployees} initialExpense={initialExpense} expenseAction={returnAction}

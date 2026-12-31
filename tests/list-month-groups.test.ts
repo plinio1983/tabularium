@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -14,7 +15,7 @@ function load(path: string, extra = '', globals = {}) {
     compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}
   }).outputText;
   const exports: any = {};
-  runInNewContext(compiled, {exports, require, ...globals});
+  runInNewContext(compiled, {exports, require: (name: string) => name === 'next-intl' ? testIntl : require(name), ...globals});
   return exports;
 }
 const MonthGroupedRecords = load('../components/MonthGroupedRecords.tsx').default;

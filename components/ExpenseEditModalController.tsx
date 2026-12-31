@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from 'next-intl';
 import { useEffect, useState } from "react";
 import CounterExpenseForm from "@/components/CounterExpenseForm";
 import {useRouter} from "next/navigation";
@@ -83,6 +84,7 @@ function selectedExpenseIdsFromBulk(formId: string) {
 }
 
 export default function ExpenseEditModalController({ categories, banks, paymentMethods, suppliers, employees = [], listHref, formId = "expenseBulkForm" }: Props) {
+  const tr = useTranslations('records');
   const [availableEmployees, setAvailableEmployees] = useState(employees);
   const router = useRouter();
   const [expense, setExpense] = useState<EditExpense | null>(null);
@@ -103,7 +105,7 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
 
     try {
       const response = await fetch(`/api/expenses/${id}/edit-data`, { cache: "no-store" });
-      if (!response.ok) throw new Error("Impossibile caricare la spesa.");
+      if (!response.ok) throw new Error(tr('unableToLoadExpense'));
       const payload = await response.json();
       const loadedExpense = payload.expense as EditExpense;
       if (nextMode === "copy") {
@@ -119,7 +121,7 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
         setExpense(nextMode === "accounting" ? {...loadedExpense, invoiceStatus: "RICEVUTA"} : loadedExpense);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore nel caricamento della spesa.");
+      setError(err instanceof Error ? err.message : tr('errorLoadingExpense'));
     } finally {
       setLoadingId(null);
     }
@@ -175,17 +177,17 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
 
   return <>
     {bulkPaymentIds && <BulkExpensePaymentModal ids={bulkPaymentIds} banks={banks} methods={paymentMethods} onClose={() => setBulkPaymentIds(null)} onSaved={() => {setBulkPaymentIds(null); router.refresh();}}/>}
-    {loadingId ? <div className="inline-modal-loading">Caricamento spesa #{loadingId}…</div> : null}
+    {loadingId ? <div className="inline-modal-loading">{tr('loadingExpense')}{loadingId}…</div> : null}
     {error ? <div className="inline-modal-error">{error}</div> : null}
 
-    {expense ? <div className="modal-backdrop app-form-modal edit-expense-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={mode === "copy" ? `Copia spesa ${expense.id}` : mode === "payment" ? `Inserisci pagamento per la spesa ${expense.id}` : `Modifica spesa ${expense.id}`} onMouseDown={() => setExpense(null)}>
+    {expense ? <div className="modal-backdrop app-form-modal edit-expense-client-modal app-wizard-modal" role="dialog" aria-modal="true" aria-label={mode === "copy" ? tr('copyExpense2', {v0: expense.id}) : mode === "payment" ? tr('enterPaymentForExpense', {v0: expense.id}) : tr('editExpense2', {v0: expense.id})} onMouseDown={() => setExpense(null)}>
       <div className="modal-card modal-card-wide app-wizard-modal-card" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-title">
           <div>
-            <h3>{mode === "copy" ? `Copia spesa #${expense.id}` : mode === "payment" ? `Nuovo pagamento · spesa #${expense.id}` : `Modifica spesa #${expense.id}`}</h3>
-            <p className="muted">{mode === "copy" ? "I dati sono precompilati, pagamenti e stato pagamento restano azzerati." : mode === "payment" ? "Registra un nuovo pagamento per questa spesa." : "Aggiorna dati e pagamenti."}</p>
+            <h3>{mode === "copy" ? tr('copyExpense', {v0: expense.id}) : mode === "payment" ? tr('newPaymentExpense', {v0: expense.id}) : tr('editExpense3', {v0: expense.id})}</h3>
+            <p className="muted">{mode === "copy" ? tr('theDetailsArePrefilledPaymentsAndPayment') : mode === "payment" ? tr('recordANewPaymentForThisExpense') : tr('updateDetailsAndPayments')}</p>
           </div>
-          <button aria-label="Chiudi" className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setExpense(null)}><span className="btn-icon">×</span></button>
+          <button aria-label={tr('close')} className="btn btn-neutral btn-icon-only modal-close-button" type="button" onClick={() => setExpense(null)}><span className="btn-icon">×</span></button>
         </div>
         {expense.expenseType === 'COUNTER' && (mode === 'edit' || mode === 'copy') ? <CounterExpenseForm
           key={`${mode}-${expense.id}`} categories={categories} banks={banks} paymentMethods={paymentMethods}
@@ -193,10 +195,10 @@ export default function ExpenseEditModalController({ categories, banks, paymentM
           onCancel={() => setExpense(null)} onSaved={() => {setExpense(null); router.refresh();}} cancelHref={listHref}/>
         : <ExpenseForm
           key={`${mode}-${expense.id}`}
-          title={mode === "copy" ? "Nuova spesa da copia" : "Modifica spesa"}
+          title={mode === "copy" ? tr('newExpenseFromCopy') : tr('editExpense')}
           cancelHref={listHref}
           onCancel={() => setExpense(null)}
-          submitLabel={mode === "accounting" ? "Salva" : mode === "copy" ? "Crea spesa copiata" : mode === "payment" ? "Salva pagamento" : "Salva modifiche"}
+          submitLabel={mode === "accounting" ? tr('save') : mode === "copy" ? tr('createCopiedExpense') : mode === "payment" ? tr('savePayment') : tr('saveChanges')}
           action={mode === "accounting" ? `/api/expenses/bulk?returnTo=${encodeURIComponent(listHref)}` : mode === "copy" ? `/api/expenses?returnTo=${encodeURIComponent(listHref)}` : `/api/expenses/${expense.id}?returnTo=${encodeURIComponent(listHref)}`}
           categories={categories}
           banks={banks}

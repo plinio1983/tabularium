@@ -1,3 +1,5 @@
+import {languages, type Language} from '../i18n/config';
+import {exportText} from '../i18n/exports';
 import {methodTitle} from './company-receiving-methods';
 import PDFDocument from 'pdfkit';
 import {join} from 'node:path';
@@ -13,11 +15,13 @@ type DocumentData = {
   iban:string|null;
   summary:NonNullable<ReturnType<typeof summarizeProforma>>;
 };
-const date = (d:Date) => d.toLocaleDateString('it-IT',{timeZone:'UTC'});
 const navy = '#193354', blue = '#195ba8', muted = '#47627d';
-const money = (n:number) => euroCents(n).replace(/\s/g,' ');
 
-export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summary}:DocumentData) {
+export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summary}:DocumentData, language: Language = 'it') {
+  const t = exportText(language);
+  const locale = languages[language].locale;
+  const date = (d: Date) => d.toLocaleDateString(locale, {timeZone: 'UTC'});
+  const money = (n: number) => euroCents(n, locale).replace(/\s/g,' ');
   const doc = new PDFDocument({size:'A4',margin:0,info:{Title:'Proforma '+number, Author:company.legalName || company.name}});
   const chunks:Buffer[] = [];
   const output = new Promise<Buffer>((resolve,reject) => {
@@ -34,23 +38,23 @@ export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summ
   function header() {
     if (page++) doc.addPage();
     doc.rect(36,30,523,3).fill(blue);
-    text('Fattura proforma',36,44,300,18,true);
+    text(t('Fattura proforma'),36,44,300,18,true);
     text(number,340,46,219,15,true,true,blue);
-    text('Documento proforma privo di valore fiscale.',36,792,415,8,false,false,muted);
-    text('Pagina '+page,460,792,99,8,false,true,muted);
+    text(t('Documento proforma privo di valore fiscale.'),36,792,415,8,false,false,muted);
+    text(t('Pagina')+' '+page,460,792,99,8,false,true,muted);
   }
   header();
-  text('Data ordine  '+date(orderDate)+(dueDate ? '     Scadenza  '+date(dueDate):''),36,76,523,10);
+  text(t('Data ordine')+'  '+date(orderDate)+(dueDate ? '     '+t('Scadenza')+'  '+date(dueDate):''),36,76,523,10);
   function party(x:number,label:string,name:string,details:Party,code?:string|null) {
     text(label,x,115,245,8,true,false,blue);
     let y = text(name,x,131,245,11,true);
-    for (const line of [details.address,details.vatNumber && 'P. IVA '+details.vatNumber,code && 'C.F. '+code]) {
+    for (const line of [details.address,details.vatNumber && t('P. IVA')+' '+details.vatNumber,code && t('C.F.')+' '+code]) {
       if (line) y = text(line.replace(/\s+/g,' '),x,y+3,245,9,false,false,muted);
     }
     return y;
   }
-  let y = Math.max(party(36,'EMITTENTE',company.legalName || company.name,company,company.taxCode),
-    party(308,'CLIENTE',customer.businessName,customer))+24;
+  let y = Math.max(party(36,t('EMITTENTE'),company.legalName || company.name,company,company.taxCode),
+    party(308,t('CLIENTE'),customer.businessName,customer))+24;
   const columns = [164,75,78,40,67,85];
   function row(values:string[],heading=false) {
     let x = 43;
@@ -63,16 +67,16 @@ export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summ
     doc.rect(36,y-1,523,0.6).fill('#d4dfed');
   }
   function table() {
-    text('Prezzi unitari IVA '+(summary.data.included?'inclusa':'esclusa')+'  ·  Importi in euro',36,y,523,9,false,false,muted);
+    text(t(summary.data.included ? 'Prezzi unitari IVA inclusa  ·  Importi in euro' : 'Prezzi unitari IVA esclusa  ·  Importi in euro'),36,y,523,9,false,false,muted);
     y += 20;
-    row(['Descrizione','Quantità','Prezzo unit.','IVA','Imposta','Totale'],true);
+    row([t('Descrizione'),t('Quantità'),t('Prezzo unit.'),t('IVA'),t('Imposta'),t('Totale')],true);
   }
   table();
   const descriptionHeight = (value:string) =>
     doc.font('400').fontSize(9).heightOfString(value,{width:columns[0]-6});
   for (const item of summary.rows) {
     const name = item.description.replace(/\r\n?/g,'\n').replace(/[^\S\n]+/g,' ');
-    let amounts = [item.quantity.replace('.',',')+' '+item.unit,item.price.replace('.',','),item.rate+'%',money(item.vat),money(item.gross)];
+    let amounts = [item.quantity.replace('.',language === 'it' ? ',' : '.')+' '+(item.unit === 'pz' || item.unit === 'mt' ? t(item.unit) : item.unit),item.price.replace('.',language === 'it' ? ',' : '.'),item.rate+'%',money(item.vat),money(item.gross)];
     const height = descriptionHeight(name);
     if (height <= 600) {
       if (y + Math.max(50,height) + 18 > 765) {header(); y=90; table();}
@@ -118,15 +122,15 @@ export function proformaPdf({company,customer,number,orderDate,dueDate,iban,summ
   if (y+Math.max(totalsHeight,blocks[0]?.required ?? 0) > 770) {header(); y=90;}
   let paymentY = y;
   if (iban && summary.data.payments === undefined) {
-    text('BONIFICO BANCARIO',36,y,243,8,true,false,blue);
+    text(t('BONIFICO BANCARIO'),36,y,243,8,true,false,blue);
     const end = text('IBAN '+iban,36,y+17,243);
-    text('Causale '+number,36,end+5,243);
+    text(t('Causale')+' '+number,36,end+5,243);
   }
-  for (const [label,amount] of [['Imponibile',summary.net],...[...summary.byRate].map(([rate,tax]) => ['IVA '+rate+'%',tax] as const)] as const) {
+  for (const [label,amount] of [[t('Imponibile'),summary.net],...[...summary.byRate].map(([rate,tax]) => [t('IVA')+' '+rate+'%',tax] as const)] as const) {
     text(label,315,y,110); text(money(amount),425,y,127,9,false,true); y+=20;
   }
   doc.rect(307,y,252,37).fill('#eaf2fe');
-  text('Totale',315,y+8,78,12,true);
+  text(t('Totale'),315,y+8,78,12,true);
   text(money(summary.gross),393,y+8,159,12,true,true,blue);
   for (const block of blocks) {
     if (paymentY + block.required > 770) {header(); paymentY=90;}

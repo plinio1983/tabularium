@@ -1,3 +1,4 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import {matchesPartySearch} from '@/lib/entity-list-search';
 import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
@@ -21,21 +22,23 @@ const input = (filters: Record<string, string | string[] | undefined>, key: stri
     const item = filters[key];
     return Array.isArray(item) ? item[0] ?? '' : item ?? '';
 };
-const mobileSortOptions = [
-    {value: 'businessName_asc', label: 'Ragione sociale (A-Z)'}, {
-        value: 'businessName_desc',
-        label: 'Ragione sociale (Z-A)'
-    },
-    {value: 'openCount_desc', label: 'Più entrate da accreditare'}, {
-        value: 'openAmount_desc',
-        label: 'Importo da accreditare alto'
-    },
-    {value: 'annualCount_desc', label: 'Più entrate nell’anno'}, {value: 'annualAmount_desc', label: 'Importo annuo più alto'}
-];
 
 export default async function ClientsPage({searchParams}: {
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const mobileSortOptions = [
+        {value: 'businessName_asc', label: tr('businessNameAZ')}, {
+            value: 'businessName_desc',
+            label: tr('businessNameZA')
+        },
+        {value: 'openCount_desc', label: tr('mostOutstandingEntries')}, {
+            value: 'openAmount_desc',
+            label: tr('highestOutstandingAmount')
+        },
+        {value: 'annualCount_desc', label: tr('mostEntriesThisYear')}, {value: 'annualAmount_desc', label: tr('highestAnnualAmount')}
+    ];
     const current = await requireWorkspace('/clients');
     const rawFilters = (await searchParams) ?? {};
     const filters = stripFlashRecord(rawFilters);
@@ -90,46 +93,46 @@ export default async function ClientsPage({searchParams}: {
         <ClientEditModalController salesChannels={salesChannels}/><ClickableDesktopRows/><BulkSelectionController/>
         <div className="toolbar-card toolbar-card-wrap">
             <div>
-                <h2>Clienti</h2><p className="muted">Anagrafica dei clienti usati nell’inserimento delle entrate.</p>
+                <h2>{tr('customers')}</h2><p className="muted">{tr('customersUsedWhenEnteringIncome')}</p>
 
             </div>
             <div className="toolbar-actions">
                 <button className="btn btn-lg btn-primary" type="button" data-client-new><span
-                    className="btn-icon btn-icon-add">＋</span> Nuovo cliente
+                    className="btn-icon btn-icon-add">＋</span> {tr('newCustomer')}
                 </button>
             </div>
         </div>
         <NewClientPanel initialOpen={input(filters, 'new') === '1'} salesChannels={salesChannels}/>
         <ActionFeedbackBanner searchParams={rawFilters} savedMessages={{
-            created: 'Cliente creato.',
-            updated: 'Cliente aggiornato.',
-            deleted: 'Cliente eliminato.',
-            bulk_deleted: 'Clienti eliminati.'
+            created: tr('customerCreated'),
+            updated: tr('customerUpdated'),
+            deleted: tr('customerDeleted'),
+            bulk_deleted: tr('customersDeleted')
         }} errorMessages={{
-            not_found: 'Cliente non trovato.',
-            in_use: 'Il cliente ha entrate collegate.',
-            system_protected: 'Il cliente predefinito non può essere eliminato.',
-            invalid_sales_channel: 'Il canale di vendita selezionato non è valido.'
-        }} defaultSavedMessage="Operazione completata." defaultErrorMessage="Impossibile completare l’operazione."/>
+            not_found: tr('customerNotFound'),
+            in_use: tr('thisCustomerHasLinkedIncome'),
+            system_protected: tr('theDefaultCustomerCannotBeDeleted'),
+            invalid_sales_channel: tr('theSelectedSalesChannelIsInvalid')
+        }} defaultSavedMessage={tr('operationCompleted')} defaultErrorMessage={tr('unableToCompleteTheOperation')}/>
         <div className="card record-list-card record-list-grid">
             <div className="list-heading recurring-list-heading entity-list-heading">
                 <div>
                     <div className="info-title-row">
-                        <h2 className="hidden-sm-up">Clienti</h2>
-                        <h2 className="hidden-sm-down">Lista clienti</h2>
+                        <h2 className="hidden-sm-up">{tr('customers')}</h2>
+                        <h2 className="hidden-sm-down">{tr('customerList')}</h2>
 
-                        <InfoHint compactOnly title="Lista clienti">Anagrafica dei clienti usati nell’inserimento delle entrate.</InfoHint></div>
-                    <p className="muted">Risultati mostrati: {rows.length}</p></div>
+                        <InfoHint compactOnly title={tr('customerList')}>{tr('customersUsedWhenEnteringIncome')}</InfoHint></div>
+                    <p className="muted">{tr('resultsShown')} {rows.length}</p></div>
 
             </div>
-            <LiveSearch name="businessName" label="Ricerca cliente" placeholder="Nome o ragione sociale"/>
+            <LiveSearch name="businessName" label={tr('searchCustomers')} placeholder={tr('nameOrBusinessName')}/>
             {active.length ? <div className="recurring-active-filters">
-                <div><span className="recurring-active-filters-title">Filtri attivi</span>
+                <div><span className="recurring-active-filters-title">{tr('activeFilters')}</span>
                     <div className="recurring-active-filter-tags">{active.map(key =>
                         <span className="badge" key={key}><strong>{key}:</strong> {input(filters, key)}</span>)}</div>
                 </div>
                 <Link className="btn btn-xs btn-neutral recurring-active-filters-reset" href="/clients"><span
-                    className="btn-icon">×</span> Reset</Link>
+                    className="btn-icon">×</span> {tr('reset')}</Link>
             </div> : null}
 
             <form id="clientBulkForm" action={`/api/clients/bulk?returnTo=${returnTo}`} method="post"
@@ -137,31 +140,31 @@ export default async function ClientsPage({searchParams}: {
                   data-bulk-button-group="true">
                 <label className="bulk-select-all-inline">
                     <input type="checkbox" className="bulk-select-all" data-bulk-target="clientBulkForm"
-                           aria-label="Seleziona tutti i clienti visibili"/>
+                           aria-label={tr('selectAllVisibleCustomers')}/>
                 </label>
                 <div className="bulk-action-buttons btn-group">
                     <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu
                              data-bulk-form="clientBulkForm">
-                        <summary className="bulk-action-trigger" aria-label="Azioni multiple">
-                            <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
+                        <summary className="bulk-action-trigger" aria-label={tr('bulkActions')}>
+                            <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">{tr('actions')}</span>
                         </summary>
                         <div className="bulk-action-menu-panel">
                             <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
                                     formAction="/api/exports/clients" formMethod="post"
-                                    data-confirm-label="Esporta dati">
-                                <span className="btn-icon">⇩</span><span>Esporta dati</span>
+                                    data-confirm-label={tr('exportData')}>
+                                <span className="btn-icon">⇩</span><span>{tr('exportData')}</span>
                             </button>
                             <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction"
                                     value="delete">
                                 <span className="btn-icon">🗑</span><span
-                                className="hidden-sm-down">Rimuovi selezionati</span>
+                                className="hidden-sm-down">{tr('removeSelected')}</span>
                             </button>
                         </div>
                     </details>
                     <div className="bulk-direct-actions" data-bulk-direct-actions data-bulk-form="clientBulkForm"
                          data-edit-trigger-attr="data-client-edit-id">
                         <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span
-                            className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
+                            className="btn-icon">✎</span><span className="hidden-sm-down">{tr('edit')}</span></a>
                         <SearchExportButton entity="clients" returnTo={returnTo} disabled={rows.length === 0}/>
 
                     </div>
@@ -169,13 +172,13 @@ export default async function ClientsPage({searchParams}: {
                 <div className="bulk-inner-container">
                     <button className="bulk-direct-link btn btn-lg bulk-add-link btn-primary entity-bar-add" type="button"
                             data-bulk-new data-client-new data-floating-label="Cliente">
-                        <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">Cliente</span>
+                        <span className="btn-icon btn-icon-add">＋</span><span className="hidden-sm-down">{tr('customer')}</span>
                     </button>
                     <ClientFiltersDrawer filters={filters}/>
                 </div>
             </form>
             <SortableTableController/>
-            <div className="party-mobile-list mobile-record-list" aria-label="Lista clienti mobile">{sortedRows.map(({
+            <div className="party-mobile-list mobile-record-list" aria-label={tr('mobileCustomerList')}>{sortedRows.map(({
                                                                                                                          customer,
                                                                                                                          openCount,
                                                                                                                          openAmount,
@@ -198,24 +201,24 @@ export default async function ClientsPage({searchParams}: {
                                     {/*{customer.systemRole ? <span className="badge">Sistema</span> : null}*/}
                                 </div>
                                 <div className="mobile-record-title-right">
-                                    <span className={openAmount ? 'text-warning' : 'text-ok'}>{euro(openAmount)}</span>
+                                    <span className={openAmount ? 'text-warning' : 'text-ok'}>{euro(openAmount, locale)}</span>
                                 </div>
                             </div>
                             <div className="mobile-record-subtitle">
                                 <span
-                                    className="party-mobile-row-grow">{customer.alias || 'Nessun referente'}</span><span
-                                className="party-mobile-row-grow text-right"><strong>{openCount}</strong> entrate da accreditare</span>
+                                    className="party-mobile-row-grow">{customer.alias || tr('noContactPerson')}</span><span
+                                className="party-mobile-row-grow text-right"><strong>{openCount}</strong> {tr('outstandingEntries', {count: openCount})}</span>
                             </div>
                             <div className="mobile-record-meta">
                                 <span className="party-mobile-row-grow">
                                     <strong
-                                        className="badge color-badge tone-insurance">{euro(annualAmount)}</strong> di entrate nel {currentYear}
+                                        className="badge color-badge tone-insurance">{euro(annualAmount, locale)}</strong> {tr('inIncomeIn')} {currentYear}
                                 </span>
-                                <span className="badge badge-color">{annualCount} entrate {currentYear}</span>
+                                <span className="badge badge-color">{annualCount} {tr('annualIncomeEntries', {count: annualCount})} {currentYear}</span>
                             </div>
                         </div>
                     </Link></div>)}{!rows.length ?
-                <div className="record-empty-state">Nessun cliente trovato.</div> : null}</div>
+                <div className="record-empty-state">{tr('noCustomerFound')}</div> : null}</div>
             <div className="table-scroll">
                 <table className="suppliers-table compact-suppliers-table" data-sortable-table
                        data-default-sort="business-name" data-default-sort-dir="asc">
@@ -223,16 +226,15 @@ export default async function ClientsPage({searchParams}: {
                     <tr>
                         <th className="cell-center">
                             <input type="checkbox" className="bulk-select-all" data-bulk-target="clientBulkForm"/></th>
-                        <th data-sort-key="business-name">Ragione<br/>sociale</th>
-                        <th data-sort-key="alias">Referente</th>
-                        <th className="text-center" data-sort-key="open-count" data-sort-type="number">Entrate<br/>non
-                            accr.
+                        <th data-sort-key="business-name">{tr('business')}<br/>{tr('name')}</th>
+                        <th data-sort-key="alias">{tr('contact2')}</th>
+                        <th className="text-center" data-sort-key="open-count" data-sort-type="number">{tr('income4')}<br/>{tr('pending3')}
                         </th>
-                        <th className="" data-sort-key="open-amount" data-sort-type="number">Importo<br/>Non accr.
+                        <th className="" data-sort-key="open-amount" data-sort-type="number">{tr('amount')}<br/>{tr('pending4')}
                         </th>
-                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">Ordini<br/>anno
+                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">{tr('orders')}<br/>{tr('year2')}
                         </th>
-                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">Entrate<br/>anno
+                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">{tr('income4')}<br/>{tr('year2')}
                         </th>
                     </tr>
                     </thead>
@@ -255,16 +257,16 @@ export default async function ClientsPage({searchParams}: {
                             <td className="text-center">
                                 <strong className={openCount ? 'text-warning' : ''}>{openCount}</strong></td>
                             <td className="party-amount-cell">
-                                <strong className={openAmount ? 'text-warning' : 'text-ok'}>{euro(openAmount)}</strong>
+                                <strong className={openAmount ? 'text-warning' : 'text-ok'}>{euro(openAmount, locale)}</strong>
                             </td>
                             <td className="text-center">
                                 <strong>{annualCount}</strong>
                             </td>
                             <td className="text-right party-amount-cell">
-                                <strong className="badge color-badge tone-insurance">{euro(annualAmount)}</strong>
+                                <strong className="badge color-badge tone-insurance">{euro(annualAmount, locale)}</strong>
                             </td>
                         </tr>)}{!rows.length ? <tr>
-                        <td colSpan={7}>Nessun cliente trovato.</td>
+                        <td colSpan={7}>{tr('noCustomerFound')}</td>
                     </tr> : null}</tbody>
                 </table>
             </div>

@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -142,7 +143,7 @@ test('la conferma include il nome della società e l’annullamento impedisce l�
   }).outputText;
   const exports: any = {};
   let message = '', prevented = false;
-  runInNewContext(source, {exports, require, window: {confirm: (value: string) => {message = value; return false;}}});
+  runInNewContext(source, {exports, require: (name: string) => name === 'next-intl' ? testIntl : require(name), window: {confirm: (value: string) => {message = value; return false;}}});
   const form = exports.default({id: 1, name: 'Società di prova', action: async () => {}});
   form.props.onSubmit({preventDefault() {prevented = true;}});
   assert.ok(message.includes('Società di prova'));

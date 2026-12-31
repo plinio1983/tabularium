@@ -3641,6 +3641,11 @@ html, body {
 
 .vat-situation-card {
   border-color: #d8d1f2;
+
+  .btn {
+    display: flex;
+    justify-content: flex-end;
+  }
 }
 
 .vat-balance-badge {

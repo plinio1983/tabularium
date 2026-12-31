@@ -1,6 +1,7 @@
+import {getLocale, getTranslations} from 'next-intl/server';
 import {prisma} from '@/lib/prisma';
 import {calendarDateInput} from '@/lib/company-time';
-import {formatItalianCompactDate} from '@/lib/date-format';
+import {formatCompactDate} from '@/lib/date-format';
 import {euro} from '@/lib/money';
 
 export type DashboardSearchItem = {id: number; title: string; subtitle: string; href: string};
@@ -9,7 +10,6 @@ const limit = 5;
 const text = (value: string, exact: boolean) => exact
   ? {equals: value, mode: 'insensitive' as const}
   : {contains: value, mode: 'insensitive' as const};
-const dateLabel = (date: Date | null) => date ? formatItalianCompactDate(calendarDateInput(date)) : '';
 const join = (...values: (string | null | undefined)[]) => values.filter(Boolean).join(' · ');
 
 export function normalizeDashboardSearch(value: string) {return value.trim().replace(/\s+/g, ' ').slice(0, 120);}
@@ -23,6 +23,8 @@ async function group<T extends {id: number}>(key: string, label: string, find: (
 }
 
 export async function searchDashboard(raw: string, context: {workspaceId: number; companyId: number}): Promise<DashboardSearchGroup[]> {
+  const [locale, t] = await Promise.all([getLocale(), getTranslations('analytics')]);
+  const dateLabel = (date: Date | null) => date ? formatCompactDate(calendarDateInput(date), locale) : '';
   const q = normalizeDashboardSearch(raw);
   if (q.length < 2) return [];
   const scope = {workspaceId: context.workspaceId, companyId: context.companyId};
@@ -42,20 +44,20 @@ export async function searchDashboard(raw: string, context: {workspaceId: number
   const counterparty = (row: {merchant: string; supplier: {businessName: string} | null; employee: {firstName: string; lastName: string} | null; taxAuthority: {name: string} | null}) =>
     row.supplier?.businessName || (row.employee ? `${row.employee.firstName} ${row.employee.lastName}` : '') || row.taxAuthority?.name || row.merchant;
   const groups = await Promise.all([
-    group('expenses', 'Spese', exact => prisma.expense.findMany({where: {...scope, ...expenseMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, merchant: true, amount: true, receivedDate: true, paymentDate: true, ...expenseRelations}}),
-      row => ({id: row.id, title: row.description || counterparty(row) || `Spesa #${row.id}`, subtitle: join(counterparty(row), euro(Number(row.amount)), dateLabel(row.receivedDate || row.paymentDate)), href: `/expenses/${row.id}`})),
-    group('incomes', 'Entrate', exact => prisma.income.findMany({where: {...scope, ...incomeMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, amount: true, creditDate: true, customer: {select: {businessName: true}}}}),
-      row => ({id: row.id, title: row.description || row.customer?.businessName || `Entrata #${row.id}`, subtitle: join(row.customer?.businessName, euro(Number(row.amount)), dateLabel(row.creditDate)), href: `/incomes/${row.id}`})),
-    group('recurring-expenses', 'Spese ricorrenti', exact => prisma.recurringExpense.findMany({where: {...scope, ...expenseMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, merchant: true, amount: true, startDate: true, ...expenseRelations}}),
-      row => ({id: row.id, title: row.description || counterparty(row) || `Ricorrenza #${row.id}`, subtitle: join(counterparty(row), euro(Number(row.amount)), `Dal ${dateLabel(row.startDate)}`), href: `/recurring-expenses/${row.id}`})),
-    group('recurring-incomes', 'Entrate ricorrenti', exact => prisma.recurringIncome.findMany({where: {...scope, ...incomeMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, amount: true, startDate: true, customer: {select: {businessName: true}}}}),
-      row => ({id: row.id, title: row.description || row.customer?.businessName || `Ricorrenza #${row.id}`, subtitle: join(row.customer?.businessName, euro(Number(row.amount)), `Dal ${dateLabel(row.startDate)}`), href: `/recurring-incomes/${row.id}`})),
-    group('suppliers', 'Fornitori', exact => prisma.supplier.findMany({where: {workspaceId: context.workspaceId, systemRole: null, ...matches(exact, (value, isExact) => [{businessName: text(value, isExact)}, {alias: text(value, isExact)}, {vatNumber: text(value, isExact)}])}, take: limit, orderBy: [{businessName: 'asc'}, {id: 'asc'}], select: {id: true, businessName: true, alias: true, vatNumber: true}}),
-      row => ({id: row.id, title: row.businessName, subtitle: join(row.alias, row.vatNumber ? `P. IVA ${row.vatNumber}` : ''), href: `/suppliers/${row.id}`})),
-    group('clients', 'Clienti', exact => prisma.customer.findMany({where: {workspaceId: context.workspaceId, systemRole: null, ...matches(exact, (value, isExact) => [{businessName: text(value, isExact)}, {alias: text(value, isExact)}, {vatNumber: text(value, isExact)}])}, take: limit, orderBy: [{businessName: 'asc'}, {id: 'asc'}], select: {id: true, businessName: true, alias: true, vatNumber: true}}),
-      row => ({id: row.id, title: row.businessName, subtitle: join(row.alias, row.vatNumber ? `P. IVA ${row.vatNumber}` : ''), href: `/clients/${row.id}`})),
-    group('employees', 'Dipendenti', exact => prisma.employee.findMany({where: {...scope, ...matches(exact, (value, isExact) => [{firstName: text(value, isExact)}, {lastName: text(value, isExact)}, {employeeCode: text(value, isExact)}, {taxCode: text(value, isExact)}])}, take: limit, orderBy: [{lastName: 'asc'}, {firstName: 'asc'}, {id: 'asc'}], select: {id: true, firstName: true, lastName: true, employeeCode: true, taxCode: true}}),
-      row => ({id: row.id, title: `${row.firstName} ${row.lastName}`, subtitle: join(row.employeeCode ? `Matricola ${row.employeeCode}` : '', row.taxCode), href: `/employees/${row.id}`})),
+    group('expenses', t('expenses'), exact => prisma.expense.findMany({where: {...scope, ...expenseMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, merchant: true, amount: true, receivedDate: true, paymentDate: true, ...expenseRelations}}),
+      row => ({id: row.id, title: row.description || counterparty(row) || `${t('expense')} #${row.id}`, subtitle: join(counterparty(row), euro(Number(row.amount), locale), dateLabel(row.receivedDate || row.paymentDate)), href: `/expenses/${row.id}`})),
+    group('incomes', t('incomePlural'), exact => prisma.income.findMany({where: {...scope, ...incomeMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, amount: true, creditDate: true, customer: {select: {businessName: true}}}}),
+      row => ({id: row.id, title: row.description || row.customer?.businessName || `${t('income')} #${row.id}`, subtitle: join(row.customer?.businessName, euro(Number(row.amount), locale), dateLabel(row.creditDate)), href: `/incomes/${row.id}`})),
+    group('recurring-expenses', t('recurringExpenses'), exact => prisma.recurringExpense.findMany({where: {...scope, ...expenseMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, merchant: true, amount: true, startDate: true, ...expenseRelations}}),
+      row => ({id: row.id, title: row.description || counterparty(row) || `${t('recurrence')} #${row.id}`, subtitle: join(counterparty(row), euro(Number(row.amount), locale), `${t('fromDate')} ${dateLabel(row.startDate)}`), href: `/recurring-expenses/${row.id}`})),
+    group('recurring-incomes', t('recurringIncome'), exact => prisma.recurringIncome.findMany({where: {...scope, ...incomeMatch(exact)}, take: limit, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], select: {id: true, description: true, amount: true, startDate: true, customer: {select: {businessName: true}}}}),
+      row => ({id: row.id, title: row.description || row.customer?.businessName || `${t('recurrence')} #${row.id}`, subtitle: join(row.customer?.businessName, euro(Number(row.amount), locale), `${t('fromDate')} ${dateLabel(row.startDate)}`), href: `/recurring-incomes/${row.id}`})),
+    group('suppliers', t('suppliers'), exact => prisma.supplier.findMany({where: {workspaceId: context.workspaceId, systemRole: null, ...matches(exact, (value, isExact) => [{businessName: text(value, isExact)}, {alias: text(value, isExact)}, {vatNumber: text(value, isExact)}])}, take: limit, orderBy: [{businessName: 'asc'}, {id: 'asc'}], select: {id: true, businessName: true, alias: true, vatNumber: true}}),
+      row => ({id: row.id, title: row.businessName, subtitle: join(row.alias, row.vatNumber ? `${t('vatNumber')} ${row.vatNumber}` : ''), href: `/suppliers/${row.id}`})),
+    group('clients', t('customers'), exact => prisma.customer.findMany({where: {workspaceId: context.workspaceId, systemRole: null, ...matches(exact, (value, isExact) => [{businessName: text(value, isExact)}, {alias: text(value, isExact)}, {vatNumber: text(value, isExact)}])}, take: limit, orderBy: [{businessName: 'asc'}, {id: 'asc'}], select: {id: true, businessName: true, alias: true, vatNumber: true}}),
+      row => ({id: row.id, title: row.businessName, subtitle: join(row.alias, row.vatNumber ? `${t('vatNumber')} ${row.vatNumber}` : ''), href: `/clients/${row.id}`})),
+    group('employees', t('employees'), exact => prisma.employee.findMany({where: {...scope, ...matches(exact, (value, isExact) => [{firstName: text(value, isExact)}, {lastName: text(value, isExact)}, {employeeCode: text(value, isExact)}, {taxCode: text(value, isExact)}])}, take: limit, orderBy: [{lastName: 'asc'}, {firstName: 'asc'}, {id: 'asc'}], select: {id: true, firstName: true, lastName: true, employeeCode: true, taxCode: true}}),
+      row => ({id: row.id, title: `${row.firstName} ${row.lastName}`, subtitle: join(row.employeeCode ? `${t('employeeNumber')} ${row.employeeCode}` : '', row.taxCode), href: `/employees/${row.id}`})),
   ]);
   return groups.filter(result => result.items.length > 0);
 }

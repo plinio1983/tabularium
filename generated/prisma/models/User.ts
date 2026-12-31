@@ -42,6 +42,7 @@ export type UserMinAggregateOutputType = {
   googleEmailVerified: boolean | null
   emailVerifiedAt: Date | null
   name: string | null
+  language: string | null
   isActive: boolean | null
   isSystemAdmin: boolean | null
   createdAt: Date | null
@@ -56,6 +57,7 @@ export type UserMaxAggregateOutputType = {
   googleEmailVerified: boolean | null
   emailVerifiedAt: Date | null
   name: string | null
+  language: string | null
   isActive: boolean | null
   isSystemAdmin: boolean | null
   createdAt: Date | null
@@ -70,6 +72,7 @@ export type UserCountAggregateOutputType = {
   googleEmailVerified: number
   emailVerifiedAt: number
   name: number
+  language: number
   isActive: number
   isSystemAdmin: number
   createdAt: number
@@ -94,6 +97,7 @@ export type UserMinAggregateInputType = {
   googleEmailVerified?: true
   emailVerifiedAt?: true
   name?: true
+  language?: true
   isActive?: true
   isSystemAdmin?: true
   createdAt?: true
@@ -108,6 +112,7 @@ export type UserMaxAggregateInputType = {
   googleEmailVerified?: true
   emailVerifiedAt?: true
   name?: true
+  language?: true
   isActive?: true
   isSystemAdmin?: true
   createdAt?: true
@@ -122,6 +127,7 @@ export type UserCountAggregateInputType = {
   googleEmailVerified?: true
   emailVerifiedAt?: true
   name?: true
+  language?: true
   isActive?: true
   isSystemAdmin?: true
   createdAt?: true
@@ -223,6 +229,7 @@ export type UserGroupByOutputType = {
   googleEmailVerified: boolean
   emailVerifiedAt: Date | null
   name: string | null
+  language: string
   isActive: boolean
   isSystemAdmin: boolean
   createdAt: Date
@@ -260,6 +267,7 @@ export type UserWhereInput = {
   googleEmailVerified?: Prisma.BoolFilter<"User"> | boolean
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   name?: Prisma.StringNullableFilter<"User"> | string | null
+  language?: Prisma.StringFilter<"User"> | string
   isActive?: Prisma.BoolFilter<"User"> | boolean
   isSystemAdmin?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -282,6 +290,7 @@ export type UserOrderByWithRelationInput = {
   googleEmailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
+  language?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isSystemAdmin?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -307,6 +316,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   googleEmailVerified?: Prisma.BoolFilter<"User"> | boolean
   emailVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   name?: Prisma.StringNullableFilter<"User"> | string | null
+  language?: Prisma.StringFilter<"User"> | string
   isActive?: Prisma.BoolFilter<"User"> | boolean
   isSystemAdmin?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -329,6 +339,7 @@ export type UserOrderByWithAggregationInput = {
   googleEmailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrderInput | Prisma.SortOrder
+  language?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isSystemAdmin?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -351,6 +362,7 @@ export type UserScalarWhereWithAggregatesInput = {
   googleEmailVerified?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   emailVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   name?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  language?: Prisma.StringWithAggregatesFilter<"User"> | string
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   isSystemAdmin?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -364,6 +376,7 @@ export type UserCreateInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -386,6 +399,7 @@ export type UserUncheckedCreateInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -407,6 +421,7 @@ export type UserUpdateInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -429,6 +444,7 @@ export type UserUncheckedUpdateInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -451,6 +467,7 @@ export type UserCreateManyInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -464,6 +481,7 @@ export type UserUpdateManyMutationInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -478,6 +496,7 @@ export type UserUncheckedUpdateManyInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -492,6 +511,7 @@ export type UserCountOrderByAggregateInput = {
   googleEmailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  language?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isSystemAdmin?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -510,6 +530,7 @@ export type UserMaxOrderByAggregateInput = {
   googleEmailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  language?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isSystemAdmin?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -524,6 +545,7 @@ export type UserMinOrderByAggregateInput = {
   googleEmailVerified?: Prisma.SortOrder
   emailVerifiedAt?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  language?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   isSystemAdmin?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -693,6 +715,7 @@ export type UserCreateWithoutOwnedWorkspacesInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -714,6 +737,7 @@ export type UserUncheckedCreateWithoutOwnedWorkspacesInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -750,6 +774,7 @@ export type UserUpdateWithoutOwnedWorkspacesInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -771,6 +796,7 @@ export type UserUncheckedUpdateWithoutOwnedWorkspacesInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -791,6 +817,7 @@ export type UserCreateWithoutMembershipsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -812,6 +839,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -848,6 +876,7 @@ export type UserUpdateWithoutMembershipsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -869,6 +898,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -889,6 +919,7 @@ export type UserCreateWithoutSessionsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -910,6 +941,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -946,6 +978,7 @@ export type UserUpdateWithoutSessionsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -967,6 +1000,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -987,6 +1021,7 @@ export type UserCreateWithoutEmailVerificationTokensInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1008,6 +1043,7 @@ export type UserUncheckedCreateWithoutEmailVerificationTokensInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1044,6 +1080,7 @@ export type UserUpdateWithoutEmailVerificationTokensInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1065,6 +1102,7 @@ export type UserUncheckedUpdateWithoutEmailVerificationTokensInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1085,6 +1123,7 @@ export type UserCreateWithoutPasswordResetTokensInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1106,6 +1145,7 @@ export type UserUncheckedCreateWithoutPasswordResetTokensInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1142,6 +1182,7 @@ export type UserUpdateWithoutPasswordResetTokensInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1163,6 +1204,7 @@ export type UserUncheckedUpdateWithoutPasswordResetTokensInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1183,6 +1225,7 @@ export type UserCreateWithoutAuditLogsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1204,6 +1247,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1240,6 +1284,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1261,6 +1306,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1281,6 +1327,7 @@ export type UserCreateWithoutNotificationRecipientsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1302,6 +1349,7 @@ export type UserUncheckedCreateWithoutNotificationRecipientsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1338,6 +1386,7 @@ export type UserUpdateWithoutNotificationRecipientsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1359,6 +1408,7 @@ export type UserUncheckedUpdateWithoutNotificationRecipientsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1379,6 +1429,7 @@ export type UserCreateWithoutCreatedReceiptsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1400,6 +1451,7 @@ export type UserUncheckedCreateWithoutCreatedReceiptsInput = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: Date | string | null
   name?: string | null
+  language?: string
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: Date | string
@@ -1436,6 +1488,7 @@ export type UserUpdateWithoutCreatedReceiptsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1457,6 +1510,7 @@ export type UserUncheckedUpdateWithoutCreatedReceiptsInput = {
   googleEmailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   emailVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isSystemAdmin?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1572,6 +1626,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   googleEmailVerified?: boolean
   emailVerifiedAt?: boolean
   name?: boolean
+  language?: boolean
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: boolean
@@ -1595,6 +1650,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   googleEmailVerified?: boolean
   emailVerifiedAt?: boolean
   name?: boolean
+  language?: boolean
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: boolean
@@ -1609,6 +1665,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   googleEmailVerified?: boolean
   emailVerifiedAt?: boolean
   name?: boolean
+  language?: boolean
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: boolean
@@ -1623,13 +1680,14 @@ export type UserSelectScalar = {
   googleEmailVerified?: boolean
   emailVerifiedAt?: boolean
   name?: boolean
+  language?: boolean
   isActive?: boolean
   isSystemAdmin?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "googleId" | "googleEmailVerified" | "emailVerifiedAt" | "name" | "isActive" | "isSystemAdmin" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "googleId" | "googleEmailVerified" | "emailVerifiedAt" | "name" | "language" | "isActive" | "isSystemAdmin" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   ownedWorkspaces?: boolean | Prisma.User$ownedWorkspacesArgs<ExtArgs>
   createdReceipts?: boolean | Prisma.User$createdReceiptsArgs<ExtArgs>
@@ -1664,6 +1722,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     googleEmailVerified: boolean
     emailVerifiedAt: Date | null
     name: string | null
+    language: string
     isActive: boolean
     isSystemAdmin: boolean
     createdAt: Date
@@ -2106,6 +2165,7 @@ export interface UserFieldRefs {
   readonly googleEmailVerified: Prisma.FieldRef<"User", 'Boolean'>
   readonly emailVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly name: Prisma.FieldRef<"User", 'String'>
+  readonly language: Prisma.FieldRef<"User", 'String'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly isSystemAdmin: Prisma.FieldRef<"User", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>

@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import RecordConversionForm, {type RecordConversionFormProps} from './RecordConversionForm';
 import RecordConversionModal from './RecordConversionModal';
@@ -9,6 +10,7 @@ type OpenDetail = {kind: 'expenses' | 'incomes'; id: number; formId: string};
 export default function RecordConversionListController({kind, formId, returnHref}: {
     kind: OpenDetail['kind']; formId: string; returnHref: string;
 }) {
+    const tr = useTranslations('records');
     const [form, setForm] = useState<RecordConversionFormProps | null>(null);
     const [loadingId, setLoadingId] = useState<number | null>(null);
     const [error, setError] = useState('');
@@ -35,11 +37,11 @@ export default function RecordConversionListController({kind, formId, returnHref
                 const response = await fetch(`/api/${kind}/${detail.id}/convert`, {signal: controller.signal, cache: 'no-store'});
                 const data = await response.json();
                 if (controller.signal.aborted) return;
-                if (!response.ok) throw new Error(data.error || 'Impossibile caricare la conversione.');
+                if (!response.ok) throw new Error(data.error || tr('unableToLoadConversion'));
                 setForm(data);
                 setLoadingId(null);
             } catch (cause) {
-                if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Connessione non disponibile. Riprova.');
+                if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : tr('connectionUnavailableTryAgain'));
             }
         }
         document.addEventListener('record-conversion:open', open);
@@ -51,7 +53,7 @@ export default function RecordConversionListController({kind, formId, returnHref
 
     if (form) return <RecordConversionForm {...form} returnHref={returnHref} onClose={close} onSaved={close}/>;
     if (loadingId === null) return null;
-    return <RecordConversionModal title={`Converti ${kind === 'expenses' ? 'spesa' : 'entrata'} #${loadingId}`} description="" help={null} busy={false} onClose={close}>
-        {error ? <p role="alert" className="text-critical">{error}</p> : <p role="status">Caricamento…</p>}
+    return <RecordConversionModal title={tr('convert', {v0: kind === 'expenses' ? tr('expense2') : tr('income5'), v1: loadingId})} description="" help={null} busy={false} onClose={close}>
+        {error ? <p role="alert" className="text-critical">{error}</p> : <p role="status">{tr('loading')}</p>}
     </RecordConversionModal>;
 }

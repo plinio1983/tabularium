@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -21,6 +22,7 @@ function setup(file: string) {
     querySelector: (_selector: string): any => null, querySelectorAll: () => []};
   const exports: any = {};
   runInNewContext(compiled, {exports, document, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
     if (name === 'react') return {
       useState: (initial: any) => {const index = stateIndex++; if (!(index in states)) states[index] = initial; return [states[index], (value: any) => states[index] = value];},
       useRef: (initial: any) => {const index = refIndex++; return refs[index] ??= {current: initial};},

@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,6 +17,7 @@ for (const className of ['', 'month-report-mode-toggle']) {
     runInNewContext(compile('../components/ReportPeriodTypeSwitch.tsx'), {exports,
       setTimeout: (callback: () => void) => {navigate = callback; return 1;}, clearTimeout() {}, window: {matchMedia: () => ({matches: false})},
       require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
         if (name === 'react') return {useState: (initial: string) => [selected ?? initial, (value: string) => {selected = value;}], useRef: () => pending, useEffect() {}};
         if (name === 'next/navigation') return {useRouter: () => ({push: (url: string) => routes.push(url)})};
         if (name === 'next/link') return {default: 'Link'};
@@ -39,6 +41,7 @@ for (const className of ['', 'month-report-mode-toggle']) {
 test('mobile mode selector delegates to the shared switch and retains the period and return destination', () => {
   const exports: any = {};
   runInNewContext(compile('../components/ReportMobileModeSwitch.tsx'), {exports, URLSearchParams, require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
     if (name === './ReportPeriodTypeSwitch') return {default: 'SharedSwitch'};
     if (name === 'next/navigation') return {usePathname: () => '/months/2026/10', useSearchParams: () => new URLSearchParams('mode=overall&period=quarter&returnTo=%2F')};
     return require(name);

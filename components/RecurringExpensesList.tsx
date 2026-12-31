@@ -1,3 +1,4 @@
+import {useLocale, useTranslations} from 'next-intl';
 import SearchExportButton from '@/components/SearchExportButton';
 import InfoHint from '@/components/InfoHint';
 import {weekdayLabel} from '@/lib/recurring-cadence';
@@ -15,25 +16,6 @@ import {euro} from '@/lib/money';
 import {badgeClass, categoryLabel, categoryTone} from '@/lib/expense-ui';
 import {compareDate, compareNumber, compareText} from '@/lib/mobile-sort';
 
-const cadenceLabels: Record<string, string> = {
-    WEEKLY: 'Settimanale', MONTHLY: 'Ogni mese',
-    EVERY_2_MONTHS: 'Ogni 2 mesi',
-    EVERY_3_MONTHS: 'Ogni 3 mesi',
-    EVERY_6_MONTHS: 'Ogni 6 mesi',
-    YEARLY: 'Annuale',
-    EVERY_2_YEARS: 'Ogni 2 anni'
-};
-const billingLabels: Record<string, string> = {
-    SAME_MONTH: 'Stesso mese',
-    NEXT_MONTH: 'Mese successivo',
-    CUSTOM_MONTH: 'Mese impostato'
-};
-const expenseTypeLabels: Record<string, string> = {
-    STANDARD: 'Singola',
-    TAX_CONTRIBUTION: 'Imposte',
-    PAYROLL: 'Stipendio'
-};
-const months = ['', 'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 const cadenceStyles: Record<string, { icon: string; className: string }> = {
     WEEKLY: {icon: '7G', className: 'tone-paid'},
     MONTHLY: {icon: '↻', className: 'tone-paid'},
@@ -48,51 +30,22 @@ const billingStyles: Record<string, { icon: string; className: string }> = {
     NEXT_MONTH: {icon: '+1', className: 'tone-vat-10'},
     CUSTOM_MONTH: {icon: 'CAL', className: 'tone-vat-4'}
 };
-const recurringMobileSortOptions = [
-    {value: 'active_desc', label: 'Attive prima'},
-    {value: 'startDate_asc', label: 'Inizio meno recente'},
-    {value: 'startDate_desc', label: 'Inizio recente'},
-    {value: 'supplier_asc', label: 'Fornitore (A-Z)'},
-    {value: 'supplier_desc', label: 'Fornitore (Z-A)'},
-    {value: 'description_asc', label: 'Descrizione (A-Z)'},
-    {value: 'description_desc', label: 'Descrizione (Z-A)'},
-    {value: 'notes_asc', label: 'Note (A-Z)'},
-    {value: 'category_asc', label: 'Categoria (A-Z)'},
-    {value: 'category_desc', label: 'Categoria (Z-A)'},
-    {value: 'amount_desc', label: 'Importo alto'},
-    {value: 'amount_asc', label: 'Importo basso'},
-    {value: 'cadence_asc', label: 'Cadenza (A-Z)'},
-    {value: 'dueDay_asc', label: 'Giorno scadenza crescente'},
-    {value: 'dueMonth_asc', label: 'Mese scadenza crescente'},
-    {value: 'billingPeriodMode_asc', label: 'Periodo fatt. (A-Z)'},
-    {value: 'billingMonth_asc', label: 'Mese fatt. crescente'},
-    {value: 'automaticPayment_desc', label: 'Pagamento automatico prima'},
-    {value: 'paymentMethod_asc', label: 'Metodo pagamento (A-Z)'},
-    {value: 'bank_asc', label: 'Banca (A-Z)'},
-    {value: 'declared_desc', label: 'Fiscali prima'},
-    {value: 'electronicInvoice_desc', label: 'Fattura elettronica prima'},
-    {value: 'vatRate_desc', label: 'IVA alta'},
-    {value: 'createdAt_desc', label: 'Creazione recente'},
-    {value: 'updatedAt_desc', label: 'Aggiornamento recente'},
-    // { value: 'id_desc', label: 'ID decrescente' },
-    // { value: 'id_asc', label: 'ID crescente' }
-];
 
-function dateLabel(value?: Date | string | null) {
+function dateLabel(locale: string, value?: Date | string | null) {
     if (!value) return '-';
     const date = value instanceof Date ? value : new Date(value);
-    return Number.isNaN(date.getTime()) ? '-' : new Intl.DateTimeFormat('it-IT', {
+    return Number.isNaN(date.getTime()) ? '-' : new Intl.DateTimeFormat(locale, {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric'
     }).format(date);
 }
 
-function desktopStartDateLabel(value?: Date | string | null) {
+function desktopStartDateLabel(locale: string, value?: Date | string | null) {
     if (!value) return '-';
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return '-';
-    const parts = new Intl.DateTimeFormat('it-IT', {
+    const parts = new Intl.DateTimeFormat(locale, {
         day: '2-digit',
         month: 'short',
         year: 'numeric'
@@ -101,13 +54,6 @@ function desktopStartDateLabel(value?: Date | string | null) {
     const month = parts.find(part => part.type === 'month')?.value ?? '';
     const year = parts.find(part => part.type === 'year')?.value ?? '';
     return `${day} ${month.charAt(0).toUpperCase()}${month.slice(1)} ${year}`;
-}
-
-function dueLabel(item: any) {
-    if (item.cadence === 'WEEKLY') return weekdayLabel(item.dueDay);
-    if (item.dueMonth) return `${item.dueDay ?? '-'} ${months[item.dueMonth] ?? ''}`;
-    if (item.dueDay) return `Giorno ${item.dueDay}`;
-    return '-';
 }
 
 function inputDefault(filters: Record<string, string | string[] | undefined>, key: string) {
@@ -119,11 +65,6 @@ function optionLabel(options: FilterOption[], value: string) {
     const id = Number(value);
     return options.find(option => option.id === id)?.name ?? value;
 }
-
-const activeLabels: Record<string, string> = {
-    true: 'Attive',
-    false: 'Disattivate'
-};
 
 type FilterOption = { id: number; name: string; icon?: string | null; kind?: string; isFallback?: boolean | null };
 type CategoryOption = { id: number; code?: string; name: string; icon?: string | null };
@@ -165,6 +106,66 @@ export default function RecurringExpensesList({
     suppliers: SupplierOption[];
     employees?: EmployeeOption[];
 }) {
+    const tr = useTranslations('records');
+    const cadenceLabels: Record<string, string> = {
+        WEEKLY: tr('weekly'), MONTHLY: tr('monthly'),
+        EVERY_2_MONTHS: tr('every2Months'),
+        EVERY_3_MONTHS: tr('every3Months'),
+        EVERY_6_MONTHS: tr('every6Months'),
+        YEARLY: tr('yearly'),
+        EVERY_2_YEARS: tr('every2Years')
+    };
+    const billingLabels: Record<string, string> = {
+        SAME_MONTH: tr('sameMonth'),
+        NEXT_MONTH: tr('nextMonth'),
+        CUSTOM_MONTH: tr('specifiedMonth')
+    };
+    const expenseTypeLabels: Record<string, string> = {
+        STANDARD: tr('oneOff'),
+        TAX_CONTRIBUTION: tr('taxes'),
+        PAYROLL: tr('salary')
+    };
+    const months = ['', tr('january'), tr('february'), tr('march'), tr('april'), tr('may'), tr('june'), tr('july'), tr('august'), tr('september'), tr('october'), tr('november'), tr('december')];
+    const recurringMobileSortOptions = [
+        {value: 'active_desc', label: tr('activeFirst')},
+        {value: 'startDate_asc', label: tr('earliestStart')},
+        {value: 'startDate_desc', label: tr('latestStart')},
+        {value: 'supplier_asc', label: tr('supplierAZ')},
+        {value: 'supplier_desc', label: tr('supplierZA')},
+        {value: 'description_asc', label: tr('descriptionAZ')},
+        {value: 'description_desc', label: tr('descriptionZA')},
+        {value: 'notes_asc', label: tr('notesAZ')},
+        {value: 'category_asc', label: tr('categoryAZ')},
+        {value: 'category_desc', label: tr('categoryZA')},
+        {value: 'amount_desc', label: tr('highestAmount2')},
+        {value: 'amount_asc', label: tr('lowestAmount2')},
+        {value: 'cadence_asc', label: tr('frequencyAZ')},
+        {value: 'dueDay_asc', label: tr('dueDayAscending')},
+        {value: 'dueMonth_asc', label: tr('dueMonthAscending')},
+        {value: 'billingPeriodMode_asc', label: tr('billingPeriodAZ')},
+        {value: 'billingMonth_asc', label: tr('billingMonthAscending')},
+        {value: 'automaticPayment_desc', label: tr('automaticPaymentFirst2')},
+        {value: 'paymentMethod_asc', label: tr('paymentMethodAZ')},
+        {value: 'bank_asc', label: tr('bankAZ')},
+        {value: 'declared_desc', label: tr('taxRelatedFirst2')},
+        {value: 'electronicInvoice_desc', label: tr('eInvoicesFirst2')},
+        {value: 'vatRate_desc', label: tr('highestVat')},
+        {value: 'createdAt_desc', label: tr('recentlyCreated2')},
+        {value: 'updatedAt_desc', label: tr('recentlyUpdated2')},
+        // { value: 'id_desc', label: 'ID decrescente' },
+        // { value: 'id_asc', label: 'ID crescente' }
+    ];
+    function dueLabel(item: any) {
+        if (item.cadence === 'WEEKLY') return weekdayLabel(item.dueDay, locale);
+        if (item.dueMonth) return `${item.dueDay ?? '-'} ${months[item.dueMonth] ?? ''}`;
+        if (item.dueDay) return tr('day', {v0: item.dueDay});
+        return '-';
+    }
+    const activeLabels: Record<string, string> = {
+        true: tr('active'),
+        false: tr('disabled2')
+    };
+    const locale = useLocale();
     const itemCount = items.length;
     const currentFilters = filters ?? {};
     const listHref = filteredListHref('/recurring-expenses', currentFilters);
@@ -234,38 +235,38 @@ export default function RecurringExpensesList({
         }
     });
     const activeFilterItems = [
-        inputDefault(currentFilters, 'search') ? `Ricerca: ${inputDefault(currentFilters, 'search')}` : '',
-        inputDefault(currentFilters, 'merchant') ? `Fornitore: ${inputDefault(currentFilters, 'merchant')}` : '',
-        inputDefault(currentFilters, 'description') ? `Descrizione: ${inputDefault(currentFilters, 'description')}` : '',
-        inputDefault(currentFilters, 'categoryId') ? `Categoria: ${optionLabel(categories, inputDefault(currentFilters, 'categoryId'))}` : '',
-        inputDefault(currentFilters, 'isActive') ? `Stato: ${activeLabels[inputDefault(currentFilters, 'isActive')] ?? inputDefault(currentFilters, 'isActive')}` : '',
-        inputDefault(currentFilters, 'cadence') ? `Cadenza: ${cadenceLabels[inputDefault(currentFilters, 'cadence')] ?? inputDefault(currentFilters, 'cadence')}` : '',
-        inputDefault(currentFilters, 'billingPeriodMode') ? `Periodo: ${billingLabels[inputDefault(currentFilters, 'billingPeriodMode')] ?? inputDefault(currentFilters, 'billingPeriodMode')}` : '',
-        inputDefault(currentFilters, 'paymentMethodId') ? `Pagamento: ${optionLabel(paymentMethods, inputDefault(currentFilters, 'paymentMethodId'))}` : '',
-        inputDefault(currentFilters, 'bankId') ? `Banca: ${optionLabel(banks, inputDefault(currentFilters, 'bankId'))}` : '',
-        inputDefault(currentFilters, 'amountMin') ? `Importo min: ${inputDefault(currentFilters, 'amountMin')}` : '',
-        inputDefault(currentFilters, 'amountMax') ? `Importo max: ${inputDefault(currentFilters, 'amountMax')}` : '',
+        inputDefault(currentFilters, 'search') ? tr('search', {v0: inputDefault(currentFilters, 'search')}) : '',
+        inputDefault(currentFilters, 'merchant') ? tr('supplier2', {v0: inputDefault(currentFilters, 'merchant')}) : '',
+        inputDefault(currentFilters, 'description') ? tr('description2', {v0: inputDefault(currentFilters, 'description')}) : '',
+        inputDefault(currentFilters, 'categoryId') ? tr('category2', {v0: optionLabel(categories, inputDefault(currentFilters, 'categoryId'))}) : '',
+        inputDefault(currentFilters, 'isActive') ? tr('status2', {v0: activeLabels[inputDefault(currentFilters, 'isActive')] ?? inputDefault(currentFilters, 'isActive')}) : '',
+        inputDefault(currentFilters, 'cadence') ? tr('frequency2', {v0: cadenceLabels[inputDefault(currentFilters, 'cadence')] ?? inputDefault(currentFilters, 'cadence')}) : '',
+        inputDefault(currentFilters, 'billingPeriodMode') ? tr('period2', {v0: billingLabels[inputDefault(currentFilters, 'billingPeriodMode')] ?? inputDefault(currentFilters, 'billingPeriodMode')}) : '',
+        inputDefault(currentFilters, 'paymentMethodId') ? tr('payment2', {v0: optionLabel(paymentMethods, inputDefault(currentFilters, 'paymentMethodId'))}) : '',
+        inputDefault(currentFilters, 'bankId') ? tr('bank2', {v0: optionLabel(banks, inputDefault(currentFilters, 'bankId'))}) : '',
+        inputDefault(currentFilters, 'amountMin') ? tr('minimumAmount2', {v0: inputDefault(currentFilters, 'amountMin')}) : '',
+        inputDefault(currentFilters, 'amountMax') ? tr('maximumAmount2', {v0: inputDefault(currentFilters, 'amountMax')}) : '',
     ].filter(Boolean);
     return <div className="card recurring-expenses-card">
         <RecurringExpenseDetailEditModalController categories={categories} banks={banks} paymentMethods={paymentMethods} suppliers={suppliers} employees={employees} returnTo={listHref}/>
         <div className="list-heading recurring-list-heading mobile-page-title recurring-expense-mobile-page-title">
             <div>
-                <div className="info-title-row"><h2>Spese ricorrenti</h2><InfoHint compactOnly title="Spese ricorrenti">Gestisci le regole di spesa ricorrente.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci le regole di spesa ricorrente.</p>
+                <div className="info-title-row"><h2>{tr('recurringExpenses')}</h2><InfoHint compactOnly title={tr('recurringExpenses')}>{tr('manageRecurringExpenseRules')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('manageRecurringExpenseRules')}</p>
             </div>
             <button className="btn btn-lg btn-primary recurring-expense-title-add" type="button"
-                    data-recurring-expense-new aria-label="Nuova spesa ricorrente">
+                    data-recurring-expense-new aria-label={tr('newRecurringExpense')}>
                 <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>
             </button>
         </div>
-        <LiveSearch name="search" label="Ricerca spesa ricorrente" placeholder="Fornitore, esercente, dipendente o descrizione"/>
+        <LiveSearch name="search" label={tr('searchRecurringExpenses')} placeholder={tr('supplierMerchantEmployeeOrDescription')}/>
         {activeFilterItems.length ? <div className="recurring-active-filters">
             <div>
-                <span className="recurring-active-filters-title">Filtri attivi</span>
+                <span className="recurring-active-filters-title">{tr('activeFilters')}</span>
                 <div className="recurring-active-filter-tags">
                     {activeFilterItems.map(item => <span className="badge" key={item}>{item}</span>)}
                 </div>
             </div>
-            <Link className="btn btn-lg btn-default recurring-active-filters-reset" href="/recurring-expenses"><span className="btn-icon">↺</span> Reset</Link>
+            <Link className="btn btn-lg btn-default recurring-active-filters-reset" href="/recurring-expenses"><span className="btn-icon">↺</span> {tr('reset')}</Link>
         </div> : null}
 
         <BulkSelectionController/>
@@ -291,23 +292,23 @@ export default function RecurringExpensesList({
       });
     `
         }}/>
-        <p className="muted">Risultati mostrati: {itemCount}</p>
+        <p className="muted">{tr('resultsShown')} {itemCount}</p>
         <form id="recurringExpenseBulkForm" action={`/api/recurring-expenses/bulk?returnTo=${returnTo}`} method="post" className="bulk-actions-bar grouped-bulk-actions-bar recurring-bulk-actions-bar confirm-bulk-form" data-bulk-button-group="true">
             <label className="bulk-select-all-inline">
-                <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label="Seleziona tutte le spese ricorrenti visibili"/>
+                <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label={tr('selectAllVisibleRecurringExpenses')}/>
             </label>
             <div className="bulk-action-buttons btn-group">
                 <details className="bulk-action-menu bulk-action-menu-disabled" data-bulk-menu data-bulk-form="recurringExpenseBulkForm">
-                    <summary className="bulk-action-trigger" aria-label="Azioni multiple">
-                        <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">Azioni</span>
+                    <summary className="bulk-action-trigger" aria-label={tr('bulkActions')}>
+                        <span className="btn-icon" aria-hidden="true">⚙</span><span className="bulk-label">{tr('actions')}</span>
                     </summary>
                     <div className="bulk-action-menu-panel">
-                        <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction" value="delete" data-confirm-label="Elimina"><span className="btn-icon">🗑</span><span>Elimina selezionati</span></button>
-                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label="Attiva selezionate">ON · Attiva selezionate</button>
-                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label="Disattiva selezionate">OFF · Disattiva selezionate</button>
+                        <button className="btn btn-lg btn-option danger-menu-item" type="submit" name="bulkAction" value="delete" data-confirm-label={tr('delete')}><span className="btn-icon">🗑</span><span>{tr('deleteSelected')}</span></button>
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="activate" data-confirm-label={tr('enableSelected')}>{tr('onEnableSelected')}</button>
+                        <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="deactivate" data-confirm-label={tr('disableSelected')}>{tr('offDisableSelected')}</button>
                         <button className="btn btn-lg btn-option" type="submit" name="bulkAction" value="export_csv"
-                                formAction="/api/exports/recurring-expenses" formMethod="post" data-confirm-label="Esporta dati">
-                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">Esporta dati</span>
+                                formAction="/api/exports/recurring-expenses" formMethod="post" data-confirm-label={tr('exportData')}>
+                            <span className="btn-icon">⇩</span><span className="hidden-sm-down">{tr('exportData')}</span>
                         </button>
                         <BulkChangeCategoryModal
                             formId="recurringExpenseBulkForm"
@@ -322,15 +323,15 @@ export default function RecurringExpensesList({
                     </div>
                 </details>
                 <div className="bulk-direct-actions" data-bulk-direct-actions data-bulk-form="recurringExpenseBulkForm" data-bulk-multi-edit="true" data-bulk-edit-event="true" data-edit-base="/recurring-expenses/" data-edit-suffix="" data-edit-trigger-attr="data-recurring-expense-detail-edit-id" data-return-to={returnTo}>
-                    <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span className="btn-icon">✎</span><span className="hidden-sm-down">Modifica</span></a>
-                    <button type="submit" className="bulk-direct-link is-disabled" name="bulkAction" value="deactivate" data-bulk-shortcut data-recurring-state-action data-floating-label="Disattiva" data-floating-icon="⏻" data-confirm-label="Disattiva" disabled><span className="btn-icon">⏻</span><span className="bulk-label" data-recurring-state-label>Disattiva</span></button>
+                    <a href="#" className="bulk-direct-link is-disabled" data-bulk-edit aria-disabled="true"><span className="btn-icon">✎</span><span className="hidden-sm-down">{tr('edit')}</span></a>
+                    <button type="submit" className="bulk-direct-link is-disabled" name="bulkAction" value="deactivate" data-bulk-shortcut data-recurring-state-action data-floating-label={tr('disable')} data-floating-icon="⏻" data-confirm-label={tr('disable')} disabled><span className="btn-icon">⏻</span><span className="bulk-label" data-recurring-state-label>{tr('disable')}</span></button>
                     <SearchExportButton entity="recurring-expenses" returnTo={returnTo} disabled={!items.length}/>
                 </div>
             </div>
             <div className="bulk-inner-container">
-                <button className="bulk-direct-link bulk-add-link btn btn-lg btn-primary recurring-expense-bar-add" type="button" data-bulk-new data-recurring-expense-new data-floating-label="Spesa ricorrente">
+                <button className="bulk-direct-link bulk-add-link btn btn-lg btn-primary recurring-expense-bar-add" type="button" data-bulk-new data-recurring-expense-new data-floating-label={tr('recurringExpense2')}>
                     <span className="btn-icon btn-icon-add">＋</span>
-                    <span className="hidden-sm-down">Spesa ricorrente</span>
+                    <span className="hidden-sm-down">{tr('recurringExpense2')}</span>
                 </button>
                 <RecurringExpenseFiltersDrawer filters={filters ?? {}} categories={categories} banks={banks} paymentMethods={paymentMethods}/>
             </div>
@@ -341,18 +342,18 @@ export default function RecurringExpensesList({
                     <thead>
                     <tr>
                         <th className="cell-center">
-                            <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label="Seleziona tutte le spese ricorrenti"/>
+                            <input type="checkbox" className="bulk-select-all" data-bulk-target="recurringExpenseBulkForm" aria-label={tr('selectAllRecurringExpenses')}/>
                         </th>
-                        <th className="cell-left">Stato</th>
-                        <th className="cell-left">Riferimento</th>
-                        <th className="cell-left">Descrizione</th>
-                        <th className="cell-left">Categoria</th>
-                        <th className="cell-right">Importo</th>
-                        <th className="cell-left">Cadenza</th>
-                        <th className="cell-left">Scadenza</th>
-                        <th className="cell-left"><span className="th-wrap">Periodo<br/>fatt.</span></th>
-                        <th className="cell-left">Pagamento</th>
-                        <th className="cell-left">Inizio</th>
+                        <th className="cell-left">{tr('status')}</th>
+                        <th className="cell-left">{tr('reference')}</th>
+                        <th className="cell-left">{tr('description')}</th>
+                        <th className="cell-left">{tr('category')}</th>
+                        <th className="cell-right">{tr('amount')}</th>
+                        <th className="cell-left">{tr('frequency')}</th>
+                        <th className="cell-left">{tr('dueDate')}</th>
+                        <th className="cell-left"><span className="th-wrap">{tr('period')}<br/>{tr('bill')}</span></th>
+                        <th className="cell-left">{tr('payment')}</th>
+                        <th className="cell-left">{tr('start')}</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -370,20 +371,20 @@ export default function RecurringExpensesList({
 
                         return <tr className="clickable-desktop-row" data-row-href={`/recurring-expenses/${item.id}?returnTo=${returnTo}`} tabIndex={0} key={item.id}>
                             <td className="cell-center">
-                                <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={`Seleziona spesa ricorrente ${item.id}`}/>
+                                <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={tr('selectRecurringExpense', {v0: item.id})}/>
                             </td>
                             <td className="cell-left">
                                 <RecurringStateToggle variant="button" kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)} returnTo={returnTo}/>
                             </td>
                             <td className="cell-left recurring-supplier-cell" title={supplier}>
-                                <span className={badgeClass('tone-neutral')}>{expenseTypeLabels[item.expenseType] ?? 'Singola'}</span> {supplier}
+                                <span className={badgeClass('tone-neutral')}>{expenseTypeLabels[item.expenseType] ?? tr('oneOff')}</span> {supplier}
                             </td>
                             <td className="cell-left recurring-description-cell" title={item.description ?? ''}>{item.description || '-'}</td>
                             <td className="cell-left">{item.category ?
                                 <span title={item.category.name} className={badgeClass(categoryClassName)}>{categoryLabel(item.category, item.category.code)}</span> :
-                                <span className={badgeClass('tone-neutral')}>  •   ND</span>}</td>
+                                <span className={badgeClass('tone-neutral')}>  {tr('nA2')}</span>}</td>
                             <td className="cell-right nowrap-cell">
-                                <strong className="recurring-table-amount">€ {euro(item.amount.toString()).replace('€', '').trim()}</strong>
+                                <strong className="recurring-table-amount">{euro(item.amount.toString(), locale)}</strong>
                             </td>
                             <td className="cell-left">
                                 <span className={badgeClass(cadenceStyle.className)}>{cadenceStyle.icon} {cadenceLabels[item.cadence] ?? item.cadence}</span>
@@ -395,35 +396,35 @@ export default function RecurringExpensesList({
                             </td>
                             <td className="cell-left recurring-payment-cell" title={payment}>{paymentChannelName ?
                                 <span className={badgeClass(item.bank ? 'tone-bank-services' : 'tone-neutral')}>{payment}</span> :
-                                <span className={badgeClass('tone-neutral')}>  •   Manuale</span>}</td>
-                            <td className="cell-left nowrap-cell">{desktopStartDateLabel(item.startDate)}</td>
+                                <span className={badgeClass('tone-neutral')}>  {tr('manual3')}</span>}</td>
+                            <td className="cell-left nowrap-cell">{desktopStartDateLabel(locale, item.startDate)}</td>
                         </tr>;
                     })}
                     </tbody>
                 </table>
             </div>
 
-            <div className="recurring-expenses-mobile-list" aria-label="Lista spese ricorrenti">
+            <div className="recurring-expenses-mobile-list" aria-label={tr('recurringExpenseList')}>
                 {mobileSortedItems.map(item => {
                     const cadence = cadenceLabels[item.cadence] ?? item.cadence;
                     const billing = `${billingLabels[item.billingPeriodMode] ?? item.billingPeriodMode}${item.billingMonth ? ` · ${months[item.billingMonth]}` : ''}`;
-                    const supplier = item.supplier?.businessName || item.merchant || 'Fornitore non impostato';
+                    const supplier = item.supplier?.businessName || item.merchant || tr('supplierNotSet');
                     const paymentChannelName = item.paymentMethod?.name;
                     // const payment = paymentChannelName ? `${item.paymentMethod?.icon ?? '  •  '} ${paymentChannelName}${item.bank ? ` · ${item.bank.icon ?? '  •  '} ${item.bank.name}` : ''}` : 'Pagamento manuale';
-                    const payment = paymentChannelName ? `${item.paymentMethod?.icon ?? '  •  '} ${paymentChannelName}` : 'Manuale';
+                    const payment = paymentChannelName ? `${item.paymentMethod?.icon ?? '  •  '} ${paymentChannelName}` : tr('manual');
                     return <div className="recurring-mobile-item-shell" key={`mobile-recurring-${item.id}`}>
                         <div className="recurring-mobile-select">
-                            <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={`Seleziona spesa ricorrente ${item.id}`}/>
+                            <input form="recurringExpenseBulkForm" type="checkbox" name="ids" value={item.id} data-recurring-active={String(item.isActive)} aria-label={tr('selectRecurringExpense', {v0: item.id})}/>
                         </div>
                         <Link className="recurring-mobile-item-link" href={`/recurring-expenses/${item.id}?returnTo=${returnTo}`}>
                             <RecurringStateCard kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)}>
                                 <div className="recurring-mobile-top">
                                     <div className="recurring-mobile-main-title">
                                         <span className="badge tone-insurance">{cadence}</span>
-                                        <span className="badge">{expenseTypeLabels[item.expenseType] ?? 'Singola'}</span>
+                                        <span className="badge">{expenseTypeLabels[item.expenseType] ?? tr('oneOff')}</span>
                                         <span className="badge">{dueLabel(item)}</span>
                                     </div>
-                                    <strong className="recurring-mobile-amount">{euro(item.amount.toString())}</strong>
+                                    <strong className="recurring-mobile-amount">{euro(item.amount.toString(), locale)}</strong>
                                 </div>
                                 <div className="recurring-mobile-top-middle">
                                     <RecurringStateBadge kind="expense" id={item.id} active={item.isActive} archived={Boolean(item.archivedAt)}/>
@@ -432,8 +433,8 @@ export default function RecurringExpensesList({
                                 </div>
 
                                 <div className="recurring-mobile-middle">
-                                    <div className="recurring-mobile-description">{item.description || 'Spesa ricorrente senza descrizione'}</div>
-                                    <div><span className="badge">{item.category?.name ?? 'Senza categoria'}</span></div>
+                                    <div className="recurring-mobile-description">{item.description || tr('recurringExpenseWithoutDescription')}</div>
+                                    <div><span className="badge">{item.category?.name ?? tr('uncategorised')}</span></div>
                                 </div>
 
                                 {/*<div className="recurring-mobile-badges">*/}
@@ -442,9 +443,9 @@ export default function RecurringExpensesList({
                                 {/*</div>*/}
 
                                 <div className="recurring-mobile-meta">
-                                    <div><span>Periodo fatt.</span><strong>{billing}</strong></div>
+                                    <div><span>{tr('billingPeriod')}</span><strong>{billing}</strong></div>
                                     <div className="recurring-mobile-meta-right">
-                                        <span>{item.endDate ? 'Periodo' : 'Inizio'}</span><strong>{dateLabel(item.startDate)}{item.endDate ? ` – ${dateLabel(item.endDate)}` : ''}</strong>
+                                        <span>{item.endDate ? tr('period') : tr('start')}</span><strong>{dateLabel(locale, item.startDate)}{item.endDate ? ` – ${dateLabel(locale, item.endDate)}` : ''}</strong>
                                     </div>
                                 </div>
                             </RecurringStateCard>
@@ -452,6 +453,6 @@ export default function RecurringExpensesList({
                     </div>;
                 })}
             </div>
-        </> : <p className="muted">Nessuna spesa ricorrente configurata.</p>}
+        </> : <p className="muted">{tr('noRecurringExpensesConfigured')}</p>}
     </div>;
 }

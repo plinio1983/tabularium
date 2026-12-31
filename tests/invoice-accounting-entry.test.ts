@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -29,6 +30,8 @@ function selectionAction(mobile: boolean, selected: string[], kind = 'expenses')
     CustomEvent: CustomEventMock, document: {querySelectorAll: (selector: string) => selector.includes(':checked') ? selected.map(value => ({value})) : [], addEventListener: (name: string, callback: any) => listeners[name] = callback, dispatchEvent: (event: any) => events.push(event)},
     window: {matchMedia: () => ({matches: mobile}), addEventListener() {}, requestAnimationFrame() {return 1;}},
     require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
+      if (name === 'next-intl/server') return testServerIntl;
       if (name === 'react') return {useLayoutEffect: (effect: any) => effect()};
       if (name === 'next/navigation') return {useSearchParams: () => new URLSearchParams()};
       if (name === '@/lib/expense-invoice-action') return {eligibleInvoiceSelection};
@@ -76,6 +79,8 @@ for (const [component, kind, scope] of [
     const listeners: Record<string, any> = {}, state: any[] = []; let index = 0;
     const exports: any = {};
     runInNewContext(compile(component), {exports, document: {addEventListener: (name: string, callback: any) => listeners[name] = callback}, fetch: async () => ({ok: true, json: async () => ({expense: {id: 1, expenseType: 'STANDARD'}, income: {id: 1, incomeType: 'STANDARD', amount: '10', credits: []}})}), require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
       if (name === 'react') return {useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => state[i] = value];}, useEffect: (effect: any) => effect()};
       if (name === 'next/navigation') return {useRouter: () => ({refresh() {}})};
       if (name === 'react/jsx-runtime') return require(name);
@@ -110,6 +115,8 @@ test('bulk modal invoice preset activates only invoice status and prefills Emess
     const listeners: Record<string, any> = {}, state: any[] = []; let index = 0;
     const exports: any = {};
     runInNewContext(compile('BulkEditFieldsModal'), {exports, document: {body: {}, addEventListener: (name: string, callback: any) => listeners[name] = callback}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
       if (name === 'react') return {useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => state[i] = value];}, useRef: () => ({current: null}), useEffect: (effect: any) => effect()};
       if (name === 'react-dom') return {createPortal: (tree: any) => tree};
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
@@ -150,6 +157,8 @@ for (const kind of ['Expense', 'Income']) {
   test(`${kind} accounting mode submits from step five and shows Save/Cancel without touching other groups`, async () => {
     const exports: any = {}, state: any[] = []; let index = 0;
     runInNewContext(compile(`${kind}Form`), {exports, window: {matchMedia: () => ({matches: true}), requestAnimationFrame() {}}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
       if (name === 'react') return {
         useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => state[i] = value];},
         useSyncExternalStore: (_subscribe: unknown, snapshot: () => boolean) => snapshot(),

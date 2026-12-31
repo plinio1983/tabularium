@@ -1,5 +1,7 @@
 'use client';
+import {trackingMessage} from '@/lib/tracking-message';
 
+import {useTranslations} from 'next-intl';
 import {reportUploadedFiles} from '@/components/UploadFeedback';
 import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -27,6 +29,7 @@ export type TrackingEditorRecord = {
 export default function ProductTrackingEditor({record, returnTo = '/product-trackings', initiallyOpen = false, className, initialMobileStep = 1, openNewInvoice = false, openNewDocument = false, disabled = false, mobileSummaryAction = false, triggerLabel, managementStep, onClose}: {
   managementStep?: 2 | 3; onClose?: () => void; triggerLabel?: string; record?: TrackingEditorRecord; returnTo?: string; initiallyOpen?: boolean; className?: string; initialMobileStep?: number; openNewInvoice?: boolean; openNewDocument?: boolean; disabled?: boolean; mobileSummaryAction?: boolean;
 }) {
+  const tr = useTranslations('tracking');
   const router = useRouter();
   const timeZone = useCompanyTimeZone();
   const [mounted, setMounted] = useState(false);
@@ -95,7 +98,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
     const fields = Array.from(scope.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea'));
     const invalid = fields.find(field => {
       if (field.disabled) return false;
-      if (field instanceof HTMLInputElement && ['name', 'batch'].includes(field.name)) field.setCustomValidity(field.value.trim() ? '' : 'Compila questo campo.');
+      if (field instanceof HTMLInputElement && ['name', 'batch'].includes(field.name)) field.setCustomValidity(field.value.trim() ? '' : tr('fillInThisField'));
       return !field.checkValidity();
     });
     if (invalid) {revealInvalid(invalid); return false;}
@@ -103,7 +106,7 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
   }
   function nextMobileStep() {
     if (saving || isolatedStep) return;
-    if (mobileStep === 2 && documentState.hasDraft) {setError('Conferma o annulla il documento aperto prima di proseguire.'); return;}
+    if (mobileStep === 2 && documentState.hasDraft) {setError(tr('confirmOrCancelTheOpenDocumentBefore')); return;}
     if (mobileStep === 2 && trackingError) {setError(trackingError); return;}
     if (!validateFields(formRef.current?.querySelector<HTMLElement>(`[data-tracking-step="${mobileStep}"]`) ?? null)) return;
     setError(''); goToMobileStep(mobileStep + 1);
@@ -124,20 +127,20 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
     focusStep(); media.addEventListener('change', focusStep);
     return () => media.removeEventListener('change', focusStep);
   }, [mobileStep, open, mounted, initialMobileStep]);
-  const title = isolatedStep ? isolatedStep === 2 ? 'Gestisci documenti' : 'Gestisci fatture' : record ? 'Modifica tracciatura' : 'Nuova tracciatura';
+  const title = isolatedStep ? isolatedStep === 2 ? tr('manageDocuments') : tr('manageInvoices') : record ? tr('editTrackingRecord') : tr('newTrackingRecord');
   const mobileSummary = mobileSummaryAction && mounted ? document.getElementById('product-tracking-mobile-summary-actions') : null;
   return <>
     {mobileSummary && !record && !initiallyOpen && createPortal(<button type="button" className="btn btn-lg btn-primary" onClick={startEditing} disabled={disabled || saving}>
-      <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Nuova tracciatura
+      <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{tr('newTrackingRecord')}
     </button>, mobileSummary)}
     {!initiallyOpen && <button type="button" className={className ?? (record ? 'btn btn-lg btn-default' : 'btn btn-lg btn-primary btn-stretch')} onClick={startEditing} disabled={disabled}>
-      <span className={record && !openNewInvoice && !openNewDocument ? 'btn-icon' : 'btn-icon btn-icon-add'} aria-hidden="true">{record && !openNewInvoice && !openNewDocument ? '✎' : '＋'}</span>{triggerLabel ?? (openNewDocument ? 'Aggiungi documento' : openNewInvoice ? 'Aggiungi fattura' : record ? 'Modifica' : 'Nuova tracciatura')}
+      <span className={record && !openNewInvoice && !openNewDocument ? 'btn-icon' : 'btn-icon btn-icon-add'} aria-hidden="true">{record && !openNewInvoice && !openNewDocument ? '✎' : '＋'}</span>{triggerLabel ?? (openNewDocument ? tr('addDocument') : openNewInvoice ? tr('addInvoice') : record ? tr('edit') : tr('newTrackingRecord'))}
     </button>}
     {mounted && open && createPortal(<div className="modal-backdrop app-form-modal product-tracking-modal" role="dialog" aria-modal="true" aria-label={title}
       onMouseDown={event => {if (event.target === event.currentTarget) close();}}>
       <div className="modal-card modal-card-wide entity-form-modal-card">
-        <div className="modal-title"><div><h3>{title}</h3><p className="muted">Dati della merce e documenti associati.</p></div>
-          <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label="Chiudi" onClick={close} disabled={saving}><span className="btn-icon">×</span></button>
+        <div className="modal-title"><div><h3>{title}</h3><p className="muted">{tr('productDetailsAndAssociatedDocuments')}</p></div>
+          <button type="button" className="btn btn-neutral btn-icon-only modal-close-button" aria-label={tr('close')} onClick={close} disabled={saving}><span className="btn-icon">×</span></button>
         </div>
         <form id={formId} ref={formRef} noValidate className={`card form app-record-form entity-form entity-styled-form inline-create-form app-form-wizard product-tracking-wizard app-form-wizard-current-${mobileStep}`} onInvalidCapture={event => {
           // Reveal invalid required fields before the browser moves focus to them.
@@ -150,39 +153,39 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
           event.preventDefault();
           if (saving) return;
           if (!isolatedStep && window.matchMedia('(max-width: 900px)').matches && mobileStep < 3) {nextMobileStep(); return;}
-          if (documentState.hasDraft) {setMobileStep(2); setError('Conferma o annulla il documento di tracciamento aperto prima di salvare.'); return;}
-          if (invoiceState.hasDraft) {setMobileStep(3); setError('Conferma o annulla la fattura aperta prima di salvare.'); return;}
+          if (documentState.hasDraft) {setMobileStep(2); setError(tr('confirmOrCancelTheOpenTrackingDocument')); return;}
+          if (invoiceState.hasDraft) {setMobileStep(3); setError(tr('confirmOrCancelTheOpenInvoiceBefore')); return;}
           if (trackingError) {setMobileStep(2); setError(trackingError); return;}
           if (overLimit || !validateFields(formRef.current)) return;
           const data = new FormData(event.currentTarget);
-          try {appendTrackingDocuments(data, documentState); appendTrackingInvoices(data, invoiceState);} catch (err) {setError(err instanceof Error ? err.message : 'Controlla i documenti e le fatture.'); return;}
+          try {appendTrackingDocuments(data, documentState); appendTrackingInvoices(data, invoiceState);} catch (err) {setError(err instanceof Error ? err.message : tr('checkTheDocumentsAndInvoices')); return;}
           setSaving(true); setError('');
           try {
             const response = await fetch(`/api/product-trackings${record ? `/${record.id}` : ''}`, {method: 'POST', body: data});
             const payload = await response.json();
-            if (!response.ok) throw new Error(payload.error || 'Impossibile salvare la tracciatura.');
+            if (!response.ok) throw new Error(payload.error || tr('couldNotSaveTheTrackingRecord'));
             reportUploadedFiles([...documentState.rows, ...invoiceState.rows].flatMap(row => row.file ? [row.file] : []));
             setOpen(false); onClose?.(); preparePageReturn(returnTo);
             router.push(appendFlash(returnTo, {saved: record ? 'updated' : 'created'})); router.refresh();
-          } catch (err) {setError(err instanceof Error ? err.message : 'Impossibile salvare la tracciatura.');}
+          } catch (err) {setError(err instanceof Error ? err.message : tr('couldNotSaveTheTrackingRecord'));}
           finally {setSaving(false);}
         }}>
           {!isolatedStep && <div className="app-form-wizard-header full">
-            <div className="app-form-wizard-heading"><span>Passaggio {mobileStep} di 3</span><strong>{trackingWizardSteps[mobileStep - 1].title}</strong></div>
-            <InfoHint compactOnly title="Informazioni sul passaggio">{trackingWizardSteps[mobileStep - 1].description}</InfoHint>
-            <div className="app-form-wizard-progress" aria-label={`Passaggio ${mobileStep} di 3`}><span style={{width: `${mobileStep / 3 * 100}%`}}/></div>
+            <div className="app-form-wizard-heading"><span>{tr('stepOf3', {v0: mobileStep})}</span><strong>{tr(trackingWizardSteps[mobileStep - 1].title)}</strong></div>
+            <InfoHint compactOnly title={tr('aboutThisStep')}>{tr(trackingWizardSteps[mobileStep - 1].description)}</InfoHint>
+            <div className="app-form-wizard-progress" aria-label={tr('stepOf3', {v0: mobileStep})}><span style={{width: `${mobileStep / 3 * 100}%`}}/></div>
           </div>}
           <fieldset disabled={saving} className="full product-tracking-fields">
             <details className="form-section full entity-form-section app-form-wizard-step app-form-wizard-step-1" data-tracking-step="1" open>
-              <summary><span className="info-label-row"><span><span className="entity-form-section-icon" aria-hidden="true">▤</span>Merce</span><InfoHint compactOnly title="Merce">Riferimento, lotto e anno obbligatori; nome e data ingresso facoltativi.</InfoHint></span><small className="info-hint-desktop-text">Riferimento, lotto e anno obbligatori</small></summary>
+              <summary><span className="info-label-row"><span><span className="entity-form-section-icon" aria-hidden="true">▤</span>{tr('product')}</span><InfoHint compactOnly title={tr('product')}>{tr('referenceBatchAndYearAreRequiredName')}</InfoHint></span><small className="info-hint-desktop-text">{tr('referenceBatchAndYearAreRequired')}</small></summary>
               <div className="form-section-grid entity-form-section-grid">
-                <FormField label="Riferimento *" icon="▤" htmlFor={`${formId}-name`}><input id={`${formId}-name`} name="name" required autoFocus={initialMobileStep === 1} onChange={event => event.currentTarget.setCustomValidity('')} maxLength={250} defaultValue={record?.name} placeholder="Riferimento del prodotto"/></FormField>
-                <FormField label="Lotto *" icon="#" htmlFor={`${formId}-batch`}><input id={`${formId}-batch`} name="batch" required onChange={event => event.currentTarget.setCustomValidity('')} maxLength={250} autoComplete="off" defaultValue={record?.batch} placeholder="Es. LOT-001"/></FormField>
-                <FormField label="Anno *" icon="▦" htmlFor={`${formId}-batchYear`}><input id={`${formId}-batchYear`} name="batchYear" type="number" required min={1000} max={9999} step={1} defaultValue={record?.batchYear ?? Number(dateInputInTimeZone(timeZone).slice(0, 4))}/></FormField>
-                <FormField label="Nome" icon="◇" htmlFor={`${formId}-alias`}><input id={`${formId}-alias`} name="alias" maxLength={250} defaultValue={record?.alias ?? ''} placeholder="Nome del prodotto"/></FormField>
-                <SupplierAutocomplete label="Fornitore" required={false} allowCreate={false} wizardStep={false}
+                <FormField label={tr('reference2')} icon="▤" htmlFor={`${formId}-name`}><input id={`${formId}-name`} name="name" required autoFocus={initialMobileStep === 1} onChange={event => event.currentTarget.setCustomValidity('')} maxLength={250} defaultValue={record?.name} placeholder={tr('productReference')}/></FormField>
+                <FormField label={tr('batch3')} icon="#" htmlFor={`${formId}-batch`}><input id={`${formId}-batch`} name="batch" required onChange={event => event.currentTarget.setCustomValidity('')} maxLength={250} autoComplete="off" defaultValue={record?.batch} placeholder={tr('eGLot001')}/></FormField>
+                <FormField label={tr('year2')} icon="▦" htmlFor={`${formId}-batchYear`}><input id={`${formId}-batchYear`} name="batchYear" type="number" required min={1000} max={9999} step={1} defaultValue={record?.batchYear ?? Number(dateInputInTimeZone(timeZone).slice(0, 4))}/></FormField>
+                <FormField label={tr('name')} icon="◇" htmlFor={`${formId}-alias`}><input id={`${formId}-alias`} name="alias" maxLength={250} defaultValue={record?.alias ?? ''} placeholder={tr('productName')}/></FormField>
+                <SupplierAutocomplete label={tr('supplier')} required={false} allowCreate={false} wizardStep={false}
                   initialSupplierId={record?.supplierId} suppliers={record?.supplier ? [record.supplier] : []}/>
-                <DateField label="Data ingresso" name="entryDate" value={entryDate} onChange={setEntryDate}/>
+                <DateField label={tr('arrivalDate')} name="entryDate" value={entryDate} onChange={setEntryDate}/>
                 <div className="switch-toggle-field switch-inline wide">
                   <div className="switch-toggle-field-label app-form-field-label"><span className="app-form-field-icon" aria-hidden="true">●</span><label htmlFor={`${formId}-inStock`}>In stock</label></div>
                   <input type="hidden" name="inStock" value={inStock ? 'true' : 'false'}/>
@@ -201,13 +204,13 @@ export default function ProductTrackingEditor({record, returnTo = '/product-trac
               <ProductTrackingInvoices initialInvoices={initialInvoices} onStateChange={setInvoiceState} disabled={saving} initiallyAddInvoice={openNewInvoice}/>
             </div>
           </fieldset>
-          {overLimit && <p role="alert" className="full form-error">Massimo 5 documenti per categoria. Rimuovi i documenti in eccesso.</p>}
-          {error && <p role="alert" className="full form-error">{error}</p>}
+          {overLimit && <p role="alert" className="full form-error">{tr('upTo5DocumentsPerCategoryRemove')}</p>}
+          {error && <p role="alert" className="full form-error">{trackingMessage(error, tr)}</p>}
           <div className="full actions-row form-actions-row form-sticky-actions entity-form-actions product-tracking-desktop-actions">
-            <button className="btn btn-lg btn-default" type="button" onClick={close} disabled={saving}><span className="btn-icon">✕</span> Annulla</button>
-            <button className="btn btn-lg btn-primary" type="submit" disabled={saving || overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft}><span className="btn-icon">✓</span> {saving ? 'Salvataggio…' : 'Salva tracciatura'}</button>
+            <button className="btn btn-lg btn-default" type="button" onClick={close} disabled={saving}><span className="btn-icon">✕</span> {tr('cancel')}</button>
+            <button className="btn btn-lg btn-primary" type="submit" disabled={saving || overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft}><span className="btn-icon">✓</span> {saving ? tr('saving') : tr('saveTrackingRecord')}</button>
           </div>
-          <MobileFormStickyActions currentStep={isolatedStep ? 1 : mobileStep} submitStep={isolatedStep ? 1 : 3} onBack={() => goToMobileStep(mobileStep - 1)} onNext={nextMobileStep} onCancel={close} submitLabel={isolatedStep ? "Salva" : "Salva tracciatura"} isSubmitting={saving} nextDisabled={saving || mobileStep === 2 && (!!trackingError || documentState.hasDraft)} submitDisabled={overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft} error={error}/>
+          <MobileFormStickyActions currentStep={isolatedStep ? 1 : mobileStep} submitStep={isolatedStep ? 1 : 3} onBack={() => goToMobileStep(mobileStep - 1)} onNext={nextMobileStep} onCancel={close} submitLabel={isolatedStep ? tr('save') : tr('saveTrackingRecord')} isSubmitting={saving} nextDisabled={saving || mobileStep === 2 && (!!trackingError || documentState.hasDraft)} submitDisabled={overLimit || !!trackingError || invoiceState.hasDraft || documentState.hasDraft} error={trackingMessage(error, tr)}/>
         </form>
       </div>
     </div>, document.body)}

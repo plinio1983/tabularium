@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,6 +12,8 @@ function load(file: string) {
   const exports: any = {};
   runInNewContext(ts.transpileModule(readFileSync(new URL(`../components/${file}.tsx`, import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText, {
     exports, window: {requestAnimationFrame() {}, matchMedia: () => ({matches: true})}, require: (name: string) => {
+   if (name === 'next-intl') return testIntl;
+   if (name === 'next-intl/server') return testServerIntl;
       if (name === 'react') return {useSyncExternalStore: (_subscribe: unknown, snapshot: () => boolean) => snapshot(), useId: () => 'notes', useState(initial: any) {const i = index++; if (!(i in state)) state[i] = typeof initial === 'function' ? initial() : initial; return [state[i], (value: any) => {state[i] = typeof value === 'function' ? value(state[i]) : value;}];}, useRef: (initial: any) => ({current: initial}), useEffect() {}, useMemo: (fn: Function) => fn(), useCallback: (fn: Function) => fn};
       if (name === 'next/navigation') return {useRouter: () => ({refresh() {}})};
       if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
@@ -30,7 +33,7 @@ for (const [type, field] of [['single', 'receivedDate'], ['tax', 'receivedDate']
   test(`${type}: Ripeti uses its requested date position and is absent from the type-choice screen`, () => {
     const switcher = load('ExpenseCreationSwitcher');
     const tree = switcher({...options, initialType: type});
-    const typeStep = nodes(tree).find(node => node.type === './ExpenseTypeStep');
+    const typeStep = nodes(tree).find(node => node.type === './EntryTypeStep');
     assert.equal(nodes(typeStep).some(node => node.props?.className?.includes('expense-recurring-definition-toggle')), false);
     const form = formNode(tree);
     assert.equal(form.props.mobileStepOffset, 1);
@@ -88,7 +91,7 @@ for (const [expenseType, entityKey, id] of [['STANDARD', 'supplierId', 17], ['PA
     const render = load('ExpenseCreationSwitcher');
     const props = {...options, skipTypeStep: true, initialExpense: {expenseType, [entityKey]: id}};
     let tree = render(props);
-    assert.equal(nodes(tree).some(node => node.type === './ExpenseTypeStep'), false);
+    assert.equal(nodes(tree).some(node => node.type === './EntryTypeStep'), false);
     let form = formNode(tree);
     assert.equal(form.props.initialExpense.expenseType, expenseType);
     assert.equal(form.props.initialExpense[entityKey], id);
@@ -158,4 +161,38 @@ test('mobile income creation shows order mode only on the first step, before bot
     assert.ok(first.findIndex(node => node.props?.name === name) > mode);
   }
   assert.equal(renderStep(2).some(node => node.props?.className === 'pf-mode'), false);
+});
+
+test('income creation keeps the current form until the new selection is confirmed', () => {
+    const render = load('IncomeCreationSwitcher');
+    const find = (name: string) => nodes(render({})).find(node => node.type === name)?.props;
+    const choice = () => find('./IncomeTypeChoice');
+    const confirm = () => find('./MobileFormStickyActions').onNext();
+    assert.equal(choice().selected, 'single');
+    assert.equal(find('./EntryTypeStep').totalSteps, 8);
+    confirm();
+    const single = find('@/components/IncomeForm');
+    assert.equal(single.mobileStepOffset, 1);
+    assert.equal(single.hideMobileActions, false);
+    single.onBackToType();
+    choice().onSelectCounter();
+    assert.equal(choice().selected, 'counter');
+    assert.equal(find('@/components/IncomeForm').hideMobileActions, true);
+    choice().onSelect('recurring');
+    assert.equal(find('./EntryTypeStep').totalSteps, 6);
+    assert.equal(find('@/components/RecurringIncomeForm'), undefined);
+    confirm();
+    const recurring = find('@/components/RecurringIncomeForm');
+    assert.equal(recurring.hideMobileActions, false);
+    recurring.onBackToType();
+    assert.equal(choice().selected, 'recurring');
+});
+
+test('direct recurring income and copies retain their original steps', () => {
+    for (const props of [{initialType: 'recurring'}, {skipTypeStep: true}]) {
+        const form = load('IncomeCreationSwitcher')(props);
+        assert.equal(form.props.mobileStepOffset, 0);
+        assert.equal(form.props.hideMobileActions, false);
+        assert.equal(form.props.onBackToType, undefined);
+    }
 });

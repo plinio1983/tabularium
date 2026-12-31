@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -17,11 +18,12 @@ export default function DeleteActionButton({
   action,
   method = 'POST',
   confirmMessage,
-  title = 'Elimina',
-  ariaLabel = 'Elimina',
+  title,
+  ariaLabel,
   className = 'btn btn-xs btn-danger icon-action',
   children = <span className="btn-icon">🗑️</span>
 }: DeleteActionButtonProps) {
+  const t = useTranslations('common');
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function handleClick() {
@@ -49,11 +51,11 @@ export default function DeleteActionButton({
         return;
       }
 
-      alert('Non è stato possibile eliminare il record. Riprova.');
+      alert(t('deleteFailed'));
       setIsDeleting(false);
     } catch (error) {
       console.error(error);
-      alert('Errore durante l’eliminazione del record.');
+      alert(t('deleteError'));
       setIsDeleting(false);
     }
   }
@@ -61,8 +63,8 @@ export default function DeleteActionButton({
   return (
     <button
       type="button"
-      title={title}
-      aria-label={ariaLabel}
+      title={title ?? t('delete')}
+      aria-label={ariaLabel ?? t('delete')}
       className={className}
       onClick={handleClick}
       disabled={isDeleting}

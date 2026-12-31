@@ -1,3 +1,4 @@
+import {testIntl, testServerIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ const require = createRequire(import.meta.url);
 function load(file: string, mocks: Record<string, unknown>, globals = {}) {
   const exports: any = {};
   const source = ts.transpileModule(readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
-  runInNewContext(source, {exports, require: (id: string) => mocks[id] ?? require(id), URL, process: {env: {NODE_ENV: 'test'}}, console: {error() {}}, ...globals});
+  runInNewContext(source, {exports, require: (id: string) => id === 'next-intl/server' ? testServerIntl : id === 'next-intl' ? testIntl : mocks[id] ?? require(id), URL, process: {env: {NODE_ENV: 'test'}}, console: {error() {}}, ...globals});
   return exports;
 }
 const libraries = {'@/lib/company-time': companyTime, '@/lib/date-format': dateFormat, '@/lib/money': money};

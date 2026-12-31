@@ -1,3 +1,4 @@
+import {getTranslations, getLocale} from 'next-intl/server';
 import MovementLedgerLink from '@/components/MovementLedgerLink';
 import Link from 'next/link';
 import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
@@ -22,10 +23,6 @@ import NewExpensePanel from '@/components/NewExpensePanel';
 import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/workspace-defaults';
 
 const show = (value?: string | null) => value?.trim() || '—';
-const date = (value: Date | null) => value ? new Intl.DateTimeFormat('it-IT', {
-    dateStyle: 'long',
-    timeZone: 'UTC'
-}).format(value) : '—';
 
 function Field({label, value, copy = true}: { label: string; value: string; copy?: boolean }) {
     return <div className="copyable-detail-field"><span>{label}</span><strong>{value}</strong>{copy ?
@@ -36,6 +33,12 @@ export default async function EmployeeDetailPage({params, searchParams}: {
     params: Promise<{ id: string }>;
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
+    const date = (value: Date | null) => value ? new Intl.DateTimeFormat(locale, {
+        dateStyle: 'long',
+        timeZone: 'UTC'
+    }).format(value) : '—';
     const current = await requireWorkspaceRole(workspaceOperationalRoles, '/employees');
     const {id} = await params;
     const query = (await searchParams) ?? {};
@@ -135,7 +138,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         expenseType: 'PAYROLL',
         employeeId: employee.id
     }} initialOpen={(Array.isArray(query.new) ? query.new[0] : query.new) === '1'} showToolbar={false}/>
-        <MobileRecordViews linkedListHref={listHref} kind="expense" title="Spese collegate" linkLabel="Spese collegate"
+        <MobileRecordViews linkedListHref={listHref} kind="expense" title={tr('linkedExpenses')} linkLabel={tr('linkedExpenses')}
                            count={employee.expenses.length} mobileListAction={ledgerLink} summary={<>
             <div className="record-detail-shell">
                 <article className="record-detail-document party-detail-document">
@@ -146,14 +149,14 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                             controls={<EmployeeStateSwitch id={employee.id} active={employee.status === 'ACTIVE'}/>}
                             primary={<>
                                 <button className="btn btn-lg btn-option" type="button"
-                                        data-employee-edit-id={employee.id}><span className="btn-icon">✎</span> Modifica
+                                        data-employee-edit-id={employee.id}><span className="btn-icon">✎</span> {tr('edit')}
                                 </button>
                                 <ExpenseNewTriggerButton className="btn btn-lg btn-option"><span
-                                    className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
+                                    className="btn-icon btn-icon-add">＋</span> {tr('expense4')}</ExpenseNewTriggerButton>
                                 <DeleteActionButton action={'/api/employees/' + employee.id}
-                                                    confirmMessage="Eliminare definitivamente il dipendente?"
+                                                    confirmMessage={tr('permanentlyDeleteThisEmployee')}
                                                     className="btn btn-lg btn-option detail-actions-delete"><span
-                                    className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                    className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                             </>}
                         />
                     </div>
@@ -166,14 +169,14 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                                 primary={<>
                                     <button className="btn btn-lg btn-option" type="button"
                                             data-employee-edit-id={employee.id}><span
-                                        className="btn-icon">✎</span> Modifica
+                                        className="btn-icon">✎</span> {tr('edit')}
                                     </button>
                                     <ExpenseNewTriggerButton className="btn btn-lg btn-option"><span
-                                        className="btn-icon btn-icon-add">＋</span> Spesa</ExpenseNewTriggerButton>
+                                        className="btn-icon btn-icon-add">＋</span> {tr('expense4')}</ExpenseNewTriggerButton>
                                     <DeleteActionButton action={'/api/employees/' + employee.id}
-                                                        confirmMessage="Eliminare definitivamente il dipendente?"
+                                                        confirmMessage={tr('permanentlyDeleteThisEmployee')}
                                                         className="btn btn-lg btn-option detail-actions-delete"><span
-                                        className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                        className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                                 </>}
                             />
                         </div>
@@ -181,60 +184,58 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                     <section className="record-detail-hero">
                         <div>
                             <div className="record-detail-title-block">
-                                <p className="record-detail-kicker">Dipendente #{employee.id}</p>
+                                <p className="record-detail-kicker">{tr('employee2')}{employee.id}</p>
                                 <h1>{employee.firstName} {employee.lastName}</h1>
                                 <div className="record-detail-meta-line">
-                                    <span>{employee.employeeCode ? `Matricola ${employee.employeeCode}` : 'Matricola non inserita'}</span><span
-                                    className={`badge employee-status-badge ${employee.status === 'ACTIVE' ? 'tone-ok' : 'tone-neutral'}`}>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</span>
+                                    <span>{employee.employeeCode ? tr('employeeId', {v0: employee.employeeCode}) : tr('noEmployeeId')}</span><span
+                                    className={`badge employee-status-badge ${employee.status === 'ACTIVE' ? 'tone-ok' : 'tone-neutral'}`}>{employee.status === 'ACTIVE' ? tr('active3') : tr('inactive')}</span>
                                 </div>
                             </div>
                         </div>
                         <aside className="record-detail-amount-panel">
                             <span
-                                className="record-detail-amount-panel-header">Rapporto</span><strong className={`employee-relationship-state ${employee.status === 'ACTIVE' ? 'is-active' : 'is-suspended'}`}>{employee.status === 'ACTIVE' ? 'In corso' : 'Sospeso'}</strong>
+                                className="record-detail-amount-panel-header">{tr('employment')}</span><strong className={`employee-relationship-state ${employee.status === 'ACTIVE' ? 'is-active' : 'is-suspended'}`}>{employee.status === 'ACTIVE' ? tr('ongoing') : tr('suspended')}</strong>
                             <div className="record-detail-badge-row">
-                                <span className="badge">Dal {date(employee.hiredAt)}</span></div>
+                                <span className="badge">{tr('from')} {date(employee.hiredAt)}</span></div>
                         </aside>
                     </section>
                     <section className="record-detail-status-strip employee-compensation-summary"
-                             aria-label="Riepilogo retribuzione">
+                             aria-label={tr('paySummary')}>
                         <Link className="party-summary-link" href={paidHref} prefetch={false}>
-                            <span>Retribuzione corrisposta</span>
-                            <strong className="text-ok">{euro(compensation.paid)}</strong>
+                            <span>{tr('payDisbursed')}</span>
+                            <strong className="text-ok">{euro(compensation.paid, locale)}</strong>
                         </Link>
                         <Link className="party-summary-link" href={openHref} prefetch={false}>
-                            <span>Da corrispondere</span>
-                            <strong className={compensation.toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(compensation.toPay)}</strong>
+                            <span>{tr('outstandingPay')}</span>
+                            <strong className={compensation.toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(compensation.toPay, locale)}</strong>
                         </Link>
                     </section>
                     <section className="record-detail-status-strip employee-relationship-summary">
-                        <div><span>Stato</span><strong>{employee.status === 'ACTIVE' ? 'Attivo' : 'Inattivo'}</strong>
+                        <div><span>{tr('status')}</span><strong>{employee.status === 'ACTIVE' ? tr('active3') : tr('inactive')}</strong>
                         </div>
-                        <div><span>Assunzione</span><strong>{date(employee.hiredAt)}</strong></div>
-                        <div><span>Cessazione</span><strong>{date(employee.terminatedAt)}</strong></div>
+                        <div><span>{tr('hireDate')}</span><strong>{date(employee.hiredAt)}</strong></div>
+                        <div><span>{tr('endDate2')}</span><strong>{date(employee.terminatedAt)}</strong></div>
                     </section>
                     <div className="employee-detail-mobile-add-payroll">
                         <ExpenseNewTriggerButton className="btn btn-lg btn-primary">
-                            <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi Paga
+                            <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{tr('addSalaryPayment')}
                         </ExpenseNewTriggerButton>
                     </div>
                     <ResponsiveDetailSection className="record-detail-section party-detail-collapsible">
                         <summary className="record-detail-section-heading">
                             <div>
-                                <div className="info-title-row"><h2>Anagrafica</h2><InfoHint compactOnly
-                                                                                             title="Anagrafica">Dati
-                                    personali e coordinate del dipendente.</InfoHint></div>
-                                <p className="muted info-hint-desktop-text">Dati personali e coordinate del
-                                    dipendente.</p></div>
+                                <div className="info-title-row"><h2>{tr('details2')}</h2><InfoHint compactOnly
+                                                                                             title={tr('details2')}>{tr('employeeDetailsAndBankInformation')}</InfoHint></div>
+                                <p className="muted info-hint-desktop-text">{tr('employeeDetailsAndBankInformation')}</p></div>
                             <span className="party-detail-collapsible-toggle" aria-hidden="true">⌄</span></summary>
                         <div className="record-detail-status-strip party-detail-info-strip">
-                            <Field label="Nome" value={employee.firstName}/><Field label="Cognome"
+                            <Field label={tr('firstName')} value={employee.firstName}/><Field label={tr('surname')}
                                                                                    value={employee.lastName}/><Field
-                            label="Matricola" value={show(employee.employeeCode)}/><Field label="Codice fiscale"
+                            label={tr('employeeId2')} value={show(employee.employeeCode)}/><Field label={tr('taxId')}
                                                                                           value={show(employee.taxCode)}/><Field
-                            label="Email" value={show(employee.email)}/><Field label="Telefono"
+                            label={tr('email')} value={show(employee.email)}/><Field label={tr('phone')}
                                                                                value={show(employee.phone)}/><Field
-                            label="IBAN" value={show(employee.iban)}/><Field label="Note interne"
+                            label="IBAN" value={show(employee.iban)}/><Field label={tr('internalNotes')}
                                                                              value={show(employee.internalNotes)}/>
                         </div>
                     </ResponsiveDetailSection>
@@ -243,7 +244,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         </>}>
             <div className="card record-list-card record-list-grid">
                 <div className="list-heading mobile-record-list-header">
-                    <div><h2>Spese collegate</h2><p className="muted">Risultati mostrati: {employee.expenses.length}</p>
+                    <div><h2>{tr('linkedExpenses')}</h2><p className="muted">{tr('resultsShown')} {employee.expenses.length}</p>
                     </div>
                     {ledgerLink}
                     <MobileRecordCloseButton/>
@@ -252,8 +253,8 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                               returnTo={encodedEmployeeDetailHref} showSupplierColumn={false} selectable
                               formId="employeeExpenseBulkForm" categories={categoryOptions} banks={bankOptions}
                               paymentMethods={paymentMethodOptions} suppliers={supplierOptions}
-                              employees={employeeOptions} mobileLabel="Spese collegate al dipendente"
-                              emptyMessage="Nessuna spesa collegata a questo dipendente."/>
+                              employees={employeeOptions} mobileLabel={tr('employeeExpenses')}
+                              emptyMessage={tr('noExpensesLinkedToThisEmployee')}/>
             </div>
         </MobileRecordViews>
     </div>;

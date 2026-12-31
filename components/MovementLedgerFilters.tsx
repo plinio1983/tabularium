@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useState, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import FilterDrawer from './FilterDrawer';
@@ -26,6 +27,7 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
     path: string; quick: string; year: string; from: string; to: string;
     methods: Option[]; banks: Option[]; types: { id: string; name: string }[]; channels: Option[];
 }) {
+    const tr = useTranslations('records');
     const router = useRouter();
     const params = useSearchParams();
     const allDates = params.get('dateMode') === 'all';
@@ -41,17 +43,17 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
     }, [path]);
     const companyNow = civilDateInTimeZone(useCompanyTimeZone());
     const filterButton = <button className="btn btn-lg btn-default app-filter-trigger" type="button"
-                                 onClick={() => setOpen(true)} aria-label="Filtri" aria-haspopup="dialog"
+                                 onClick={() => setOpen(true)} aria-label={tr('filters')} aria-haspopup="dialog"
                                  aria-expanded={open}>
-        <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">Filtri</span>
+        <span className="btn-icon"><FilterIcon/></span><span className="app-filter-trigger-text">{tr('filters')}</span>
     </button>;
     return <div>
         <div className="filter-drawer-wrapper period-filter-drawer-wrapper">
             {filterButton}
         </div>
         {listTriggerTarget ? createPortal(filterButton, listTriggerTarget) : null}
-        <PeriodSelectorBox dateQuick={quick} dateYear={year} companyNow={companyNow} label="Periodo movimenti"
-                           inactivePeriodLabel={allDates ? 'Tutte le date' : undefined}
+        <PeriodSelectorBox dateQuick={quick} dateYear={year} companyNow={companyNow} label={tr('transactionPeriod')}
+                           inactivePeriodLabel={allDates ? tr('allDates') : undefined}
                            onSelect={(value, selectedYear) => {
                                const next = receiptPeriodParams(params.toString(), value, selectedYear);
                                next.delete('dateMode');
@@ -59,9 +61,9 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
                            }}
                            onOpenFilters={() => setOpen(true)}/>
         <FilterDrawer open={open} onClose={() => setOpen(false)}
-                      title={path === '/expenses/payments' ? 'Filtri pagamenti' : 'Filtri accrediti'}
+                      title={path === '/expenses/payments' ? tr('paymentFilters') : tr('incomingPaymentFilters')}
                       actions={<EntityFormActions layout="drawer" formId={formId} onCancel={() => setOpen(false)}
-                                                  submitLabel="Filtra" onReset={() => {
+                                                  submitLabel={tr('filter')} onReset={() => {
                           setOpen(false);
                           router.replace(params.get('mobileList') === '1' ? `${path}?mobileList=1` : path, {scroll: false});
                       }}/>}>
@@ -88,38 +90,38 @@ export default function MovementLedgerFilters({path, quick, year, from, to, meth
                 setOpen(false);
                 router.replace(`${path}?${next}`, {scroll: false});
             }}>
-                <FilterField label="Ricerca" icon="⌕"><input name="search" defaultValue={params.get('search') ?? ''}
-                                                             placeholder="Nome, descrizione o numero del documento"/></FilterField>
+                <FilterField label={tr('search2')} icon="⌕"><input name="search" defaultValue={params.get('search') ?? ''}
+                                                             placeholder={tr('nameDescriptionOrDocumentNumber')}/></FilterField>
                 <fieldset className="filter-group">
-                    <legend>Periodo</legend>
+                    <legend>{tr('period')}</legend>
                     {/*<FilterField label="Intervallo" icon="▦">*/}
                     {/*    <select name="dateMode" defaultValue={params.get('dateMode') === 'all' ? 'all' : 'period'}>*/}
                     {/*        <option value="period">Periodo selezionato</option>*/}
                     {/*        <option value="all">Tutte le date</option>*/}
                     {/*    </select>*/}
                     {/*</FilterField>*/}
-                    <FilterField label="Dal" icon="◷"><input type="date" name="dateFrom"
+                    <FilterField label={tr('from')} icon="◷"><input type="date" name="dateFrom"
                                                              defaultValue={allDates ? '' : from}/></FilterField>
-                    <FilterField label="Al" icon="◷"><input type="date" name="dateTo" defaultValue={allDates ? '' : to}/></FilterField>
+                    <FilterField label={tr('to')} icon="◷"><input type="date" name="dateTo" defaultValue={allDates ? '' : to}/></FilterField>
                 </fieldset>
-                <FilterField label="Metodo" icon="◉"><select name="methodId"
+                <FilterField label={tr('method')} icon="◉"><select name="methodId"
                                                              defaultValue={params.get('methodId') ?? ''}>
-                    <option value="">Tutti</option>
+                    <option value="">{tr('all')}</option>
                     {methods.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></FilterField>
-                <FilterField label="Banca / conto" icon="▣"><select name="bankId"
+                <FilterField label={tr('bankAccount')} icon="▣"><select name="bankId"
                                                                     defaultValue={params.get('bankId') ?? ''}>
-                    <option value="">Tutti</option>
-                    <option value="none">Non specificato</option>
+                    <option value="">{tr('all')}</option>
+                    <option value="none">{tr('unspecified')}</option>
                     {banks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></FilterField>
-                <FilterField label="Tipo" icon="◇"><select name="type" defaultValue={params.get('type') ?? ''}>
-                    <option value="">Tutti</option>
+                <FilterField label={tr('type')} icon="◇"><select name="type" defaultValue={params.get('type') ?? ''}>
+                    <option value="">{tr('all')}</option>
                     {types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></FilterField>
-                {channels.length > 0 ? <FilterField label="Canale di vendita" icon="◇"><select name="salesChannelId"
+                {channels.length > 0 ? <FilterField label={tr('salesChannel2')} icon="◇"><select name="salesChannelId"
                                                                                                defaultValue={params.get('salesChannelId') ?? ''}>
-                    <option value="">Tutti</option>
+                    <option value="">{tr('all')}</option>
                     {channels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select></FilterField> : null}
             </form>

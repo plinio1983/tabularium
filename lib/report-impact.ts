@@ -16,9 +16,10 @@ export type ImpactRow = {
   id: number; name: string; total: number; previous: number;
   movements: Movement[]; net: number; extra: number;
 };
+type Exclusion = 'noEmployee' | 'vatPayments' | 'taxesAndContributions' | 'genericCounter' | 'noSupplier' | 'receipts' | 'noCustomer';
 export type ImpactGroup = {
   kind: ImpactKind; rows: ImpactRow[]; total: number; base: number;
-  excluded: {label: string; amount: number}[];
+  excluded: {label: Exclusion; amount: number}[];
 };
 const cents = (value: unknown) => Math.round(Number(value) * 100);
 
@@ -29,11 +30,11 @@ export function buildReportImpact(report: PeriodAnalysisReport, previous: Period
     employees: new Map<number, ImpactRow>(),
     customers: new Map<number, ImpactRow>(),
   };
-  const excluded: Record<ImpactKind, Map<string, number>> = {
+  const excluded: Record<ImpactKind, Map<Exclusion, number>> = {
     suppliers: new Map(), employees: new Map(), customers: new Map(),
   };
   function collect(source: PeriodAnalysisReport, comparison: boolean) {
-    function omit(kind: ImpactKind, label: string, amount: number) {
+    function omit(kind: ImpactKind, label: Exclusion, amount: number) {
       if (!comparison && amount) excluded[kind].set(label, (excluded[kind].get(label) ?? 0) + amount);
     }
     function add(kind: ImpactKind, id: number, name: string, movement: Movement, net = 0, extra = 0) {
@@ -55,17 +56,17 @@ export function buildReportImpact(report: PeriodAnalysisReport, previous: Period
       const amount = cents(expense.amount);
       if (expenseType === 'PAYROLL') {
         if (!showEmployees) continue;
-        if (!employeeId) omit('employees', 'Buste paga senza dipendente', amount);
+        if (!employeeId) omit('employees', 'noEmployee', amount);
         else add('employees', employeeId, employee ? `${employee.firstName} ${employee.lastName}` : `Dipendente #${employeeId}`,
           {id, month, amount}, cents(expense.payrollNetAmount ?? 0), cents(expense.payrollExtraCompensation ?? 0));
       } else if (expenseType === 'VAT_SETTLEMENT' || supplier?.systemRole === 'VAT_SETTLEMENT') {
-        omit('suppliers', 'Versamenti IVA', amount);
+        omit('suppliers', 'vatPayments', amount);
       } else if (expenseType === 'TAX_CONTRIBUTION') {
-        omit('suppliers', 'Imposte e contributi', amount);
+        omit('suppliers', 'taxesAndContributions', amount);
       } else if (supplier?.systemRole === 'COUNTER_MERCHANT' || (!supplier && expenseType === 'COUNTER')) {
-        omit('suppliers', 'Banco generico', amount);
+        omit('suppliers', 'genericCounter', amount);
       } else if (!supplier) {
-        omit('suppliers', 'Senza fornitore', amount);
+        omit('suppliers', 'noSupplier', amount);
       } else {
         add('suppliers', supplier.id, supplier.businessName, {id, month, amount});
       }
@@ -74,9 +75,9 @@ export function buildReportImpact(report: PeriodAnalysisReport, previous: Period
       const {customer, id, billingMonth, billingYear} = income;
       const amount = cents(source.mode === 'fiscal' ? incomeFiscalAmount(income) : income.amount);
       if (income.incomeType === 'CASH_REGISTER' || customer?.systemRole === 'CASH_REGISTER') {
-        omit('customers', 'Scontrini', amount);
+        omit('customers', 'receipts', amount);
       } else if (!customer || customer.systemRole === 'DEFAULT') {
-        omit('customers', 'Senza cliente nominativo', amount);
+        omit('customers', 'noCustomer', amount);
       } else {
         // An uncredited income can be included by due date alone. Count it once.
         const billed = source.periods.some(p => p.year === billingYear && p.month === billingMonth);

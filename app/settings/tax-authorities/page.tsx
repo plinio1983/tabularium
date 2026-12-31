@@ -1,3 +1,4 @@
+import {getTranslations} from 'next-intl/server';
 import {settingsRights} from '@/lib/access-profile';
 import ActionFeedbackBanner from '@/components/ActionFeedbackBanner';
 import InfoHint from '@/components/InfoHint';
@@ -11,6 +12,7 @@ import TaxAuthorityManager from './TaxAuthorityManager';
 export const dynamic = 'force-dynamic';
 
 export default async function TaxAuthoritiesPage({searchParams}: {searchParams?: Promise<Record<string,string|string[]|undefined>>}) {
+  const tr = await getTranslations('settings');
   const current = await requireWorkspaceRole(workspaceManagementRoles, '/settings/tax-authorities');
   const rights=settingsRights(current.membership,'authorities');
   await ensureWorkspaceDefaults(current.workspace.id);
@@ -21,9 +23,9 @@ export default async function TaxAuthoritiesPage({searchParams}: {searchParams?:
   ]);
   const categories = orderExpenseCategories(categoryRecords);
   return <div className="grid admin-page settings-admin-page categories-settings-page tax-authorities-settings-page">
-    <div className="toolbar-card"><div><div className="info-title-row"><h2>Enti fiscali e previdenziali</h2><InfoHint compactOnly title="Enti fiscali e previdenziali">Gestisci i beneficiari disponibili nelle spese di tipo Imposte.</InfoHint></div><p className="muted info-hint-desktop-text">Gestisci i beneficiari disponibili nelle spese di tipo Imposte.</p></div><DetailBackButton href="/settings"/></div>
-    <ActionFeedbackBanner searchParams={params} errorMessages={{duplicate: 'Esiste già un ente con questo nome.'}}
-      defaultSavedMessage="Anagrafica aggiornata." defaultErrorMessage="Controlla i dati inseriti."/>
+    <div className="toolbar-card"><div><div className="info-title-row"><h2>{tr('taxAndSocialSecurityAuthorities')}</h2><InfoHint compactOnly title={tr('taxAndSocialSecurityAuthorities')}>{tr('managePayeesAvailableForTaxExpenses')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('managePayeesAvailableForTaxExpenses')}</p></div><DetailBackButton href="/settings"/></div>
+    <ActionFeedbackBanner searchParams={params} errorMessages={{duplicate: tr('anAuthorityWithThisNameAlreadyExists')}}
+      defaultSavedMessage={tr('detailsUpdated')} defaultErrorMessage={tr('checkTheDetailsEntered')}/>
     <TaxAuthorityManager rights={rights} authorities={authorities.map(authority => ({
       id: authority.id, name: authority.name, kind: authority.kind,
       defaultDescription: authority.defaultDescription,

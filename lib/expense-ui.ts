@@ -84,13 +84,13 @@ export function vatRateLabel(value: { toString(): string } | number | null | und
   return Number.isFinite(rate) ? `${rate.toLocaleString('it-IT')}%` : '-';
 }
 
-export function formatPeriod(month: number, year: number) {
-  const monthName = new Intl.DateTimeFormat('it-IT', { month: 'short' }).format(new Date(year, month - 1, 1));
+export function formatPeriod(month: number, year: number, locale = 'it-IT') {
+  const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(year, month - 1, 1));
   const normalized = monthName.charAt(0).toUpperCase() + monthName.slice(1).replace('.', '');
   return `${normalized} ${year}`;
 }
-export function formatMonthPeriod(month: number) {
-    const monthName = new Intl.DateTimeFormat('it-IT', { month: 'short' }).format(new Date(1970, month - 1, 1));
+export function formatMonthPeriod(month: number, locale = 'it-IT') {
+    const monthName = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(1970, month - 1, 1));
     const normalized = monthName.charAt(0).toUpperCase() + monthName.slice(1).replace('.', '');
     return `${normalized}`;
 }

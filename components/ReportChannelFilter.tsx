@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {createContext, useContext, useState, type ReactNode} from 'react';
 import IncomeChannelFilterModal from './IncomeChannelFilterModal';
 import type {IncomeChannelTrendChannel} from '@/lib/income-channel-trend';
@@ -22,15 +23,16 @@ export function useChannelFilter(channels: Channel[] = []) {
 }
 
 export function ChannelFilterButton({filter, disabled}: {filter: Filter; disabled?: boolean}) {
+  const t = useTranslations('analytics');
   const shared = useContext(ChannelContext) !== null;
   const [open, setOpen] = useState(false);
   const {channels, selected, apply} = filter;
-  const count = selected === null ? 'Tutti' : `${channels.filter(channel => selected.has(channel.id)).length}/${channels.length}`;
+  const count = selected === null ? t('all') : `${channels.filter(channel => selected.has(channel.id)).length}/${channels.length}`;
   return <>
     <button type="button" className={`btn btn-default btn-lg income-channel-filter-trigger${selected !== null ? ' is-filtered' : ''}`}
       aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} disabled={disabled}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
-      <span>Filtra canali</span>
+      <span>{t('filterChannels')}</span>
       <span className="income-channel-filter-badge">{count}</span>
     </button>
     {open && <IncomeChannelFilterModal shared={shared} channels={channels} selected={selected} onClose={() => setOpen(false)} onApply={apply}/>}

@@ -1,5 +1,7 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
+
 import Link from 'next/link';
 import {useEffect, useState} from 'react';
 import MonthlyReportIcon from '@/components/MonthlyReportIcon';
@@ -13,21 +15,20 @@ function currentMonthReportHref(timeZone: string) {
 }
 
 const mainMenuLinks = [
-    {href: (_timeZone: string) => '/', label: 'Home', icon: '⌂'},
-    {href: currentMonthReportHref, label: 'Report', icon: <MonthlyReportIcon/>},
-    {href: (_timeZone: string) => '/incomes/cash-register', label: 'Registratore di cassa', icon: <CashRegisterIcon/>},
-    // {href: (_timeZone: string) => '/recurring-expenses', label: 'Spese ricorrenti', icon: '↻'},
-    // {href: (_timeZone: string) => '/recurring-incomes', label: 'Entrate ricorrenti', icon: '↻'},
-    {href: (_timeZone: string) => '/clients', label: 'Clienti', icon: '♙'},
-    {href: (_timeZone: string) => '/suppliers', label: 'Fornitori', icon: '◇'},
-    {href: (_timeZone: string) => '/employees', label: 'Dipendenti', icon: '♙'},
-    {href: (_timeZone: string) => '/expenses/payments', label: 'Pagamenti', icon: '↗'},
-    {href: (_timeZone: string) => '/incomes/credits', label: 'Accrediti', icon: '↙'},
-    {href: (_timeZone: string) => '/expenses/import', label: 'Importa dati', icon: '⬆'},
-    {href: (_timeZone: string) => '/product-trackings', label: 'Tracciamento prodotti', icon: '▤'},
+    {href: (_timeZone: string) => '/', label: 'home', icon: '⌂'},
+    {href: currentMonthReportHref, label: 'report', icon: <MonthlyReportIcon/>},
+    {href: (_timeZone: string) => '/incomes/cash-register', label: 'register', icon: <CashRegisterIcon/>},
+    {href: (_timeZone: string) => '/clients', label: 'clients', icon: '♙'},
+    {href: (_timeZone: string) => '/suppliers', label: 'suppliers', icon: '◇'},
+    {href: (_timeZone: string) => '/employees', label: 'employees', icon: '♙'},
+    {href: (_timeZone: string) => '/expenses/payments', label: 'payments', icon: '↗'},
+    {href: (_timeZone: string) => '/incomes/credits', label: 'credits', icon: '↙'},
+    {href: (_timeZone: string) => '/expenses/import', label: 'importData', icon: '⬆'},
+    {href: (_timeZone: string) => '/product-trackings', label: 'products', icon: '▤'},
 ] as const;
 
 export default function SettingsMenu() {
+    const t = useTranslations('navigation');
     const timeZone = useCompanyTimeZone();
     const [isOpen, setIsOpen] = useState(false);
     const [returnHref, setReturnHref] = useState('/incomes');
@@ -61,7 +62,7 @@ export default function SettingsMenu() {
         <button
             className="settings-trigger"
             type="button"
-            aria-label="Apri menu"
+            aria-label={t('openMenu')}
             aria-expanded={isOpen}
             aria-controls="settings-drawer"
             onClick={openMenu}
@@ -70,29 +71,23 @@ export default function SettingsMenu() {
         </button>
 
         {isOpen ?
-            <button className="settings-drawer-backdrop" type="button" aria-label="Chiudi menu" onClick={closeMenu}/> : null}
+            <button className="settings-drawer-backdrop" type="button" aria-label={t('closeMenu')} onClick={closeMenu}/> : null}
 
         <aside id="settings-drawer" className={isOpen ? 'settings-drawer is-open' : 'settings-drawer'} aria-hidden={!isOpen}>
             <div className="settings-drawer-header">
                 <div className="settings-drawer-heading">
-                    <h2>Menu</h2>
+                    <h2>{t('menu')}</h2>
                 </div>
-                <button className="btn btn-neutral btn-icon-only modal-close-button settings-drawer-close" type="button" aria-label="Chiudi menu" onClick={closeMenu}><span className="btn-icon">×</span></button>
+                <button className="btn btn-neutral btn-icon-only modal-close-button settings-drawer-close" type="button" aria-label={t('closeMenu')} onClick={closeMenu}><span className="btn-icon">×</span></button>
             </div>
-            <nav className="settings-drawer-nav" aria-label="Menu principale laterale">
-                {mainMenuLinks.map(link => link.href
-                    ? <Link key={link.label} href={link.href(timeZone) === '/incomes/cash-register' ? `/incomes/cash-register?returnTo=${encodeURIComponent(returnHref)}` : link.href(timeZone)} onClick={closeMenu}>
+            <nav className="settings-drawer-nav" aria-label={t('side')}>
+                {mainMenuLinks.map(link => <Link key={link.label} href={link.href(timeZone) === '/incomes/cash-register' ? `/incomes/cash-register?returnTo=${encodeURIComponent(returnHref)}` : link.href(timeZone)} onClick={closeMenu}>
                         <span className="settings-drawer-item-icon" aria-hidden="true">{link.icon}</span>
-                        <span>{link.label}</span>
-                    </Link>
-                    :
-                    <button key={link.label} type="button" className="settings-drawer-item-disabled" disabled aria-disabled="true" title="Gestione clienti non ancora disponibile">
-                        <span className="settings-drawer-item-icon btn-icon" aria-hidden="true">{link.icon}</span>
-                        <span>{link.label}</span>
-                    </button>)}
+                        <span>{t(link.label)}</span>
+                    </Link>)}
                 <Link href="/settings" onClick={closeMenu}>
                     <span className="settings-drawer-item-icon" aria-hidden="true">⚙</span>
-                    <span>Impostazioni</span>
+                    <span>{t('settings')}</span>
                     <span className="settings-drawer-item-arrow" aria-hidden="true">›</span>
                 </Link>
             </nav>

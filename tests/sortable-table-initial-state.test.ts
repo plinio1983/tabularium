@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -22,6 +23,7 @@ test('sortable tables become ready only after their initial order is applied bef
   const source = ts.transpileModule(readFileSync(new URL('../components/SortableTableController.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;
   runInNewContext(source, {exports, document: {querySelectorAll: () => [table], addEventListener() {}, removeEventListener() {}},
     require: (name: string) => {
+      if (name === 'next-intl') return testIntl;
       if (name === 'react') return {useLayoutEffect: (fn: Function) => layoutEffects.push(fn), useEffect() {throw new Error('Initial preparation must run before paint');}, useRef: () => ({current: []})};
       if (name === 'next/navigation') return {useSearchParams: () => new URLSearchParams()};
       return require(name.startsWith('@/lib/') ? name.replace('@/', '../') : name);

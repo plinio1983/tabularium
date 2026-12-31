@@ -1,5 +1,6 @@
 'use client';
 
+import {useTranslations} from 'next-intl';
 import {useEffect, useId, useRef, useState, type ComponentProps} from 'react';
 import {createPortal, useFormStatus} from 'react-dom';
 import CompanyFormFields from '@/components/CompanyFormFields';
@@ -11,13 +12,15 @@ type Props = {
 };
 
 function FormActions({editing, onCancel}: {editing: boolean; onCancel: () => void}) {
+  const tr = useTranslations('settings');
   const {pending} = useFormStatus();
   return <EntityFormActions onCancel={onCancel} submitting={pending}
-    submitLabel={editing ? 'Salva modifiche' : 'Aggiungi società'}
-    mobileSubmitLabel={editing ? 'Salva modifiche' : 'Aggiungi società'}/>;
+    submitLabel={editing ? tr('saveChanges') : tr('addCompany')}
+    mobileSubmitLabel={editing ? tr('saveChanges') : tr('addCompany')}/>;
 }
 
 export default function CompanyCreatePanel({action, company}: Props) {
+  const tr = useTranslations('settings');
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
@@ -59,7 +62,7 @@ export default function CompanyCreatePanel({action, company}: Props) {
   return <>
     <div className="company-modal-trigger">
       <button ref={triggerRef} type="button" className={`btn btn-lg ${company ? 'btn-default' : 'btn-primary'}`} aria-haspopup="dialog" onClick={openModal}>
-        <span className={`btn-icon${company ? '' : ' btn-icon-add'}`} aria-hidden="true">{company ? '✎' : '＋'}</span> {company ? 'Modifica' : 'Nuova società'}
+        <span className={`btn-icon${company ? '' : ' btn-icon-add'}`} aria-hidden="true">{company ? '✎' : '＋'}</span> {company ? tr('edit') : tr('newCompany')}
       </button>
     </div>
     {isOpen ? createPortal(<div className="modal-backdrop app-form-modal company-create-modal" role="presentation"
@@ -76,8 +79,8 @@ export default function CompanyCreatePanel({action, company}: Props) {
       }}>
       <section ref={cardRef} className="modal-card modal-card-wide entity-form-modal-card" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="modal-title">
-          <div><h3 id={titleId}>{company ? 'Modifica società' : 'Nuova società'}</h3><p className="muted">{company ? company.name : 'Inserisci i dati della nuova società contabile.'}</p></div>
-          <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label="Chiudi" onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
+          <div><h3 id={titleId}>{company ? tr('editCompany') : tr('newCompany')}</h3><p className="muted">{company ? company.name : tr('enterTheNewCompanyDetails')}</p></div>
+          <button className="btn btn-neutral btn-icon-only modal-close-button" type="button" aria-label={tr('close')} onClick={() => setIsOpen(false)}><span className="btn-icon">×</span></button>
         </div>
         <form action={submit} className="form app-record-form entity-form entity-styled-form company-settings-form company-create-form">
           {company ? <input type="hidden" name="id" value={company.id}/> : null}

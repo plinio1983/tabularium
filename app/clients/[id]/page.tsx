@@ -1,3 +1,5 @@
+import {useTranslations} from 'next-intl';
+import {getTranslations, getLocale} from 'next-intl/server';
 import MovementLedgerLink from '@/components/MovementLedgerLink';
 import Link from 'next/link';
 import {linkedRecordListHref, summaryListHref} from '@/lib/linked-record-list';
@@ -26,9 +28,10 @@ function valueOrDash(value?: string | null) {
 }
 
 function CopyableField({label, value, className = ''}: { label: string; value?: string | null; className?: string }) {
+    const tr = useTranslations('records');
     const display = valueOrDash(value);
     return <div className={`${className} copyable-detail-field`}>
-        <span>{label}</span><strong className={label === 'Note interne' ? 'displayed-notes' : undefined}>{display}</strong><CopyValueButton value={display === '-' ? '' : display}/>
+        <span>{label}</span><strong className={label === tr('internalNotes') ? 'displayed-notes' : undefined}>{display}</strong><CopyValueButton value={display === '-' ? '' : display}/>
     </div>;
 }
 
@@ -36,6 +39,8 @@ export default async function ClientDetailPage({params, searchParams}: {
     params: Promise<{ id: string }>;
     searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
+    const tr = await getTranslations('records');
+    const locale = await getLocale();
     const current = await requireWorkspace('/clients');
     const id = Number((await params).id);
     const query = (await searchParams) ?? {};
@@ -82,7 +87,7 @@ export default async function ClientDetailPage({params, searchParams}: {
 
     return <div className="grid record-detail-page party-detail-page client-detail-page">
         <ClientEditModalController salesChannels={salesChannels}/>
-        <MobileRecordViews linkedListHref={listHref} kind="income" title="Entrate collegate" linkLabel="Entrate collegate" count={listedIncomes.length + cashRegisterGroups.length} mobileListAction={ledgerLink} summary={<>
+        <MobileRecordViews linkedListHref={listHref} kind="income" title={tr('linkedIncome')} linkLabel={tr('linkedIncome')} count={listedIncomes.length + cashRegisterGroups.length} mobileListAction={ledgerLink} summary={<>
         <div className="record-detail-shell">
             <article className="record-detail-document party-detail-document">
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
@@ -90,76 +95,76 @@ export default async function ClientDetailPage({params, searchParams}: {
                 {!customer.systemRole ? <div className="right-side">
                     <DetailActionsBar mobileMenuOnly
                         primary={<>
-                            <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                            <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi entrata</button>
-                            <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                            <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> {tr('edit')}</button>
+                            <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> {tr('addIncome')}</button>
+                            <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage={tr('confirmCustomerRemoval')} className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                         </>}
                     />
-                </div> : <span className="badge">Cliente di sistema</span>}
+                </div> : <span className="badge">{tr('systemCustomer')}</span>}
             </div>
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={backHref}/></div>
                     {!customer.systemRole ? <div className="right-side">
                         <DetailActionsBar mobileMenuOnly
                             primary={<>
-                                <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> Modifica</button>
-                                <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> Aggiungi entrata</button>
-                                <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage="Confermi la rimozione del cliente?" className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> Elimina</DeleteActionButton>
+                                <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> {tr('edit')}</button>
+                                <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> {tr('addIncome')}</button>
+                                <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage={tr('confirmCustomerRemoval')} className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                             </>}
                         />
-                    </div> : <span className="badge">Cliente di sistema</span>}
+                    </div> : <span className="badge">{tr('systemCustomer')}</span>}
                 </div>
                 <section className="record-detail-hero">
                     <div>
                         <div className="record-detail-title-block">
-                            <p className="record-detail-kicker">Cliente #{customer.id}</p>
+                            <p className="record-detail-kicker">{tr('customer3')}{customer.id}</p>
                             <h1>{customer.businessName}</h1>
                             <div className="record-detail-meta-line">
                                 {customer.alias?.trim() ? <span className="badge color-badge tone-muted">{customer.alias}</span> : null}
-                                <span className="badge color-badge tone-neutral">{customer.incomes.length} entrate collegate</span>
+                                <span className="badge color-badge tone-neutral">{customer.incomes.length} {tr('linkedIncomeEntries', {count: customer.incomes.length})}</span>
                             </div>
                         </div>
                     </div>
                     <aside className="record-detail-amount-panel">
                         <div className="record-detail-amount-panel-header-row">
-                            <span className="record-detail-amount-panel-header">Da accreditare</span></div>
+                            <span className="record-detail-amount-panel-header">{tr('outstanding2')}</span></div>
                         <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>
-                            <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={`Entrate da accreditare · ${euro(uncreditedTotal)}`}>{euro(uncreditedTotal)}</Link>
+                            <Link className="party-summary-link" href={openHref} prefetch={false} aria-label={tr('outstandingIncome', {v0: euro(uncreditedTotal, locale)})}>{euro(uncreditedTotal, locale)}</Link>
                         </strong>
                         <div className="record-detail-badge-row">
-                            <span className={badgeClass(uncreditedTotal > 0 ? incomeCreditStatusStyles.DA_ACCREDITARE.className : incomeCreditStatusStyles.ACCREDITATO.className)}>{uncredited.length} entrate aperte</span>
+                            <span className={badgeClass(uncreditedTotal > 0 ? incomeCreditStatusStyles.DA_ACCREDITARE.className : incomeCreditStatusStyles.ACCREDITATO.className)}>{uncredited.length} {tr('openEntries', {count: uncredited.length})}</span>
                         </div>
                     </aside>
                 </section>
                 <section className="record-detail-status-strip client-income-summary">
                     <Link className="party-summary-link" href={listHref} prefetch={false}>
-                        <span>Entrate collegate</span>
+                        <span>{tr('linkedIncome')}</span>
                         <strong>{customer.incomes.length}</strong>
                     </Link>
                     <Link className="party-summary-link" href={openHref} prefetch={false}>
-                        <span>Da accreditare</span>
+                        <span>{tr('outstanding2')}</span>
                         <strong>{uncredited.length}</strong>
                     </Link>
                     <Link className="party-summary-link" href={openHref} prefetch={false}>
-                        <span>Importo da accreditare</span>
-                        <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal)}</strong>
+                        <span>{tr('outstandingAmount')}</span>
+                        <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal, locale)}</strong>
                     </Link>
                     <Link className="party-summary-link" href={annualHref} prefetch={false}>
-                        <span>Entrate {currentYear}</span>
-                        <strong>{euro(annualTotal)}</strong>
+                        <span>{tr('income4')} {currentYear}</span>
+                        <strong>{euro(annualTotal, locale)}</strong>
                     </Link>
                 </section>
                 <div className="client-detail-mobile-add-order">
                     <button className="btn btn-lg btn-primary" type="button" data-income-new>
-                        <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>Aggiungi ordine
+                        <span className="btn-icon btn-icon-add" aria-hidden="true">＋</span>{tr('addOrder')}
                     </button>
                 </div>
                 <details className="record-detail-section party-detail-collapsible">
                     <summary className="record-detail-section-heading">
-                        <div><div className="info-title-row"><h2>Anagrafica</h2><InfoHint compactOnly title="Anagrafica">Dati principali del cliente.</InfoHint></div><p className="muted info-hint-desktop-text">Dati principali del cliente.</p></div>
+                        <div><div className="info-title-row"><h2>{tr('details2')}</h2><InfoHint compactOnly title={tr('details2')}>{tr('customerDetails')}</InfoHint></div><p className="muted info-hint-desktop-text">{tr('customerDetails')}</p></div>
                         <span className="party-detail-collapsible-toggle" aria-hidden="true">⌄</span></summary>
                     <div className="record-detail-status-strip party-detail-info-strip">
-                        <CopyableField label="Ragione sociale" value={customer.businessName}/><CopyableField label="Referente" value={customer.alias}/><CopyableField label="Email" value={customer.email}/><CopyableField label="P.IVA / C.F." value={customer.vatNumber}/><CopyableField label="Cod. SDI" value={customer.taxCodeSdi}/><CopyableField label="PEC" value={customer.pec}/><CopyableField label="IBAN" value={customer.iban}/><CopyableField label="Swift" value={customer.swift}/><CopyableField label="Canale di vendita predefinito" value={salesChannels.find(channel => channel.id === customer.defaultSalesChannelId)?.name}/><CopyableField label="Note interne" value={customer.internalNotes} className="span-2"/>
+                        <CopyableField label={tr('businessName')} value={customer.businessName}/><CopyableField label={tr('contact2')} value={customer.alias}/><CopyableField label={tr('email')} value={customer.email}/><CopyableField label={tr('vatNoTaxCode')} value={customer.vatNumber}/><CopyableField label={tr('sdiCode')} value={customer.taxCodeSdi}/><CopyableField label="PEC" value={customer.pec}/><CopyableField label="IBAN" value={customer.iban}/><CopyableField label={tr('swift')} value={customer.swift}/><CopyableField label={tr('defaultSalesChannel')} value={salesChannels.find(channel => channel.id === customer.defaultSalesChannelId)?.name}/><CopyableField label={tr('internalNotes')} value={customer.internalNotes} className="span-2"/>
                     </div>
                 </details>
             </article>
@@ -167,8 +172,8 @@ export default async function ClientDetailPage({params, searchParams}: {
         </>}>
         <div className="card record-list-card record-list-grid client-linked-incomes">
             <div className="list-heading mobile-record-list-header">
-                <div><h2>Entrate collegate</h2>
-                    <p className="muted">Risultati mostrati: {listedIncomes.length + cashRegisterGroups.length}</p>
+                <div><h2>{tr('linkedIncome')}</h2>
+                    <p className="muted">{tr('resultsShown')} {listedIncomes.length + cashRegisterGroups.length}</p>
                 </div>
                 {ledgerLink}
                 <MobileRecordCloseButton/>
@@ -176,7 +181,7 @@ export default async function ClientDetailPage({params, searchParams}: {
             <IncomesList timeZone={current.company.timeZone} incomes={listedIncomes} cashRegisterGroups={cashRegisterGroups} returnTo={returnTo} banks={orderBanks(banks).map(bank => ({
                 ...bank,
                 isPrimary: bank.id === current.company.primaryBankId
-            }))} paymentMethods={orderPaymentMethods(paymentMethods, 'INCOME')} salesChannels={salesChannels} customers={customers} initialCustomerId={customer.id} hideCustomer emptyMessage="Nessuna entrata collegata a questo cliente."/>
+            }))} paymentMethods={orderPaymentMethods(paymentMethods, 'INCOME')} salesChannels={salesChannels} customers={customers} initialCustomerId={customer.id} hideCustomer emptyMessage={tr('noIncomeLinkedToThisCustomer')}/>
         </div>
         </MobileRecordViews>
     </div>;

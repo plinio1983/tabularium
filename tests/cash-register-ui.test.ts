@@ -1,3 +1,4 @@
+import {testIntl} from './intl';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -17,13 +18,16 @@ function setup(mode = 'create', initialReceipt: any = null, returnTo = '/incomes
   const exports: any = {};
   const src = ts.transpileModule(readFileSync(new URL('../components/CashRegister.tsx', import.meta.url), 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX}}).outputText;
   runInNewContext(src, {exports, document: {body: {}}, window: {addEventListener: (name: string, fn: Function) => listeners.set(name, fn), removeEventListener() {}}, requestAnimationFrame: (fn: Function) => fn(), crypto: {randomUUID: () => '619f9a97-725a-4f30-8b03-ab9427c51d3b'}, fetch: async (_url: string, options: any) => {posts.push(JSON.parse(options.body)); return {ok: !fail, json: async () => fail ? {error: 'DB non disponibile'} : {receipt: {id: 1}}};}, require: (name: string) => {
+    if (name === 'next-intl') return testIntl;
     if (name === 'react') return {useState(initial: any) {const i = index++; if (!(i in states)) states[i] = i === 13 ? true : i === 12 ? '619f9a97-725a-4f30-8b03-ab9427c51d3b' : typeof initial === 'function' ? initial() : initial; return [states[i], (value: any) => {states[i] = typeof value === 'function' ? value(states[i]) : value;}];}, useRef(initial: any) {const i = refIndex++; return refs[i] ?? (refs[i] = {current: initial});}, useMemo: (fn: Function) => fn(), useEffect(fn: Function) {if (fn.toString().includes('window.addEventListener')) fn();}};
     if (name === './FloatingFeedback') return {default: 'FloatingFeedback'};
     if (name === 'react-dom') return {createPortal: (tree: any) => tree};
     if (name === 'next/link') return {default: 'Link'};
     if (name === 'next/navigation') return {useRouter: () => ({push() {}, refresh() {}})};
     if (name.endsWith('CompanyTimeZoneProvider')) return {useCompanyTimeZone: () => 'Europe/Rome'};
+    if (name.endsWith('date-format')) return require('../lib/date-format');
     if (name.endsWith('currency-input')) return currency;
+    if (name.endsWith('receipt-message')) return require('../lib/receipt-message');
     if (name.endsWith('cash-register-lines')) return lines;
     if (name.endsWith('company-time')) return time;
     if (name.endsWith('FormControls')) return {SelectField: 'SelectField'};

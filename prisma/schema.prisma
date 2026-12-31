@@ -109,6 +109,7 @@ model User {
   googleEmailVerified Boolean   @default(false)
   emailVerifiedAt     DateTime?
   name                String?
+  language            String    @default("it")
   isActive            Boolean   @default(true)
   isSystemAdmin       Boolean   @default(false)
   createdAt           DateTime  @default(now())
