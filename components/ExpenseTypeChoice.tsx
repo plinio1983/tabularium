@@ -33,7 +33,7 @@ export default function ExpenseTypeChoice({
     const options: Array<{type: ExpenseCreationType; icon: string; label: string; description: string}> = [
         {type: "single", icon: "●", label: tr('oneOff'), description: tr('oneOffExpense')},
         {type: "vat", icon: tr('vat'), label: tr('vatSettlement'), description: tr('vatPayment')},
-        {type: "tax", icon: tr('f24'), label: tr('taxes'), description: tr('nonVatTaxesAndContributions')},
+        {type: "tax", icon: "🏛", label: tr('taxesAndContributions'), description: tr('nonVatPayments')},
         {type: "payroll", icon: "BP", label: tr('salary'), description: tr('employeePay')},
     ];
     return <div className={`entry-type-choice full ${className}`.trim()}>

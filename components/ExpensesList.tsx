@@ -382,7 +382,7 @@ export default function ExpensesList({
                                 <div className="mobile-record-meta-left  ml-4">
                                     {/*-- Fiscal Badge -->*/}
                                     {isVatSettlement ? <span className="text-muted strong">{tr('vat')}</span> :
-                                        isTaxContribution ? <span className="text-muted strong">{tr('taxes')}</span> :
+                                        isTaxContribution ? <span className="text-muted strong">{tr('taxesAndContributions')}</span> :
                                         fiscalBadgeMobile(isPayroll ? Boolean(expense.affectsFiscalProfit) : expense.isDeclared)}
 
                                     {/*-- Periodo fiscale -->*/}

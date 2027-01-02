@@ -1,5 +1,6 @@
 "use client";
 
+import {useAccountingYear} from './AccountingYear';
 import {useTranslations} from 'next-intl';
 import {useEffect, useState, type ReactNode} from 'react';
 import YearDropdown from '@/components/YearDropdown';
@@ -44,6 +45,7 @@ function QuickYearPicker({years, value, allowReselect, onChange}: {
 
 export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodFilter = false, inactivePeriodLabel, companyNow, label, years: availableYears, headingControl, footerControl, externalDesktopFilter = false, quickButtons = quickPeriodButtons, onSelect, onOpenFilters}: Props) {
   const tr = useTranslations('records');
+  const {select} = useAccountingYear();
   const [pendingQuickButton, setPendingQuickButton] = useState<string | null>(null);
   useEffect(() => setPendingQuickButton(null), [dateQuick, dateYear, inactivePeriodLabel]);
   const filterOnly = useFiscalPeriodFilter && !headingControl;
@@ -51,13 +53,8 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
   const currentQuickYear = dateYear || String(companyNow.getFullYear());
   const years = Array.from(new Set([...(availableYears ?? Array.from({length: 8}, (_, index) => String(companyNow.getFullYear() - index))), currentQuickYear])).sort((a, b) => Number(b) - Number(a));
   const periodIgnoresYear = filterOnly || Boolean(inactivePeriodLabel) || currentQuickValue === 'custom' || currentQuickValue === 'all' || isRollingPeriod(currentQuickValue);
-  const yearControl = availableYears
-    ? <QuickYearPicker years={years} value={currentQuickYear} allowReselect={periodIgnoresYear}
-        onChange={year => onSelect(periodIgnoresYear ? 'year_to_date' : currentQuickValue, year)}/>
-    : <select aria-label={tr('year')} value={currentQuickYear} disabled={periodIgnoresYear}
-        onChange={event => onSelect(currentQuickValue, event.currentTarget.value)}>
-        {years.map(year => <option key={year} value={year}>{year}</option>)}
-      </select>;
+  const yearControl = <QuickYearPicker years={years} value={currentQuickYear} allowReselect={periodIgnoresYear}
+    onChange={year => select(Number(year), () => onSelect(periodIgnoresYear ? 'year_to_date' : currentQuickValue, year))}/>;
   return <div className={`trend-selectors trend-selectors-switch${externalDesktopFilter ? ' trend-selectors-external-filter' : ''}`} aria-label={label}>
 
     <span className="w100">{tr('period')}</span>
@@ -81,7 +78,7 @@ export default function PeriodSelectorBox({dateQuick, dateYear, useFiscalPeriodF
     <section className="trend-period-actions">
     <div className="trend-quick-date btn-group" role="group" aria-label={tr('periodShortcuts')}>
       {quickButtons.map((value) => {
-          const target = quickPeriodTarget(value, companyNow);
+          const target = quickPeriodTarget(value, companyNow, currentQuickYear);
           const label = value === 'this_month' ? tr('month') : value === 'last_3_months' ? tr('threeMonthsShort') : quickPeriodLabel(value, companyNow, tr);
         const isActive = currentQuickValue === target.value && (isRollingPeriod(target.value) || currentQuickYear === target.year);
         const accessibleLabel = value === 'this_month' ? tr('currentMonth') : value === 'last_3_months' ? tr('currentAndPreviousTwoMonths') : value === "current_quarter" ? tr('quarterCurrent', {period: label}) : value === "previous_quarter" ? tr('quarterPrevious', {period: label}) : label;

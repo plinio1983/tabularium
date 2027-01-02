@@ -108,7 +108,8 @@ test('impostazioni: ogni operazione richiede la sua autorizzazione, inclusa la c
         else await assert.rejects(result,/area/);
       }
     }
-    assert.deepEqual(policy.effectiveGrants([section]),[view,...operations]);
+    // Il profilo storico degli enti consentiva solo l'archiviazione.
+    assert.deepEqual(policy.effectiveGrants([section]),[view,...operations.filter(key=>key!=='authoritiesDelete')]);
   }
 });
 

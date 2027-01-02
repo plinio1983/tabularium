@@ -1,5 +1,6 @@
 'use client';
 
+import {useAccountingYear} from './AccountingYear';
 import {useTranslations} from 'next-intl';
 
 import Link from 'next/link';
@@ -12,6 +13,12 @@ type Props = {options: Option[]; year: number; currentYear?: number};
 export default function YearNavigation({options, year, currentYear}: Props) {
   const t = useTranslations('navigation');
   const menu = useRef<HTMLDetailsElement>(null);
+  const {navigate} = useAccountingYear();
+  const choose = (option: Option) => (event: {preventDefault: () => void}) => {
+    event.preventDefault();
+    if (menu.current) menu.current.open = false;
+    navigate(option.year, option.href);
+  };
   const controls = useRef<HTMLElement>(null);
   const label = useRef<HTMLSpanElement>(null);
   const [showLabel, setShowLabel] = useState(false);
@@ -41,7 +48,7 @@ export default function YearNavigation({options, year, currentYear}: Props) {
   const overflow = options.filter((option, index) => slot(option, index) >= 2);
   const third = options.find((option, index) => slot(option, index) === 2);
   const narrowOnly = overflow.length === 1 && overflow[0] === third;
-  const selected = dashboard && overflow.some(option => option.year === year);
+  const selected = overflow.some(option => option.year === year);
   const activeClass = selected ? (third?.year === year ? ' is-active-narrow' : ' is-active') : ' btn-ghost';
   return <nav ref={controls} className="report-mobile-year-controls" aria-label={dashboard ? t('dashboardYear') : t('reportYear')}>
     <span ref={label} className={`report-mobile-year-label${showLabel ? '' : ' is-hidden'}`} aria-hidden={!showLabel}>
@@ -49,10 +56,7 @@ export default function YearNavigation({options, year, currentYear}: Props) {
     </span>
     <div className="report-mobile-year-buttons">{buttons.map(option => <Link
       key={option.year} href={option.href} scroll={false} aria-current={option.year === year ? 'page' : undefined}
-      onClick={event => {
-        if (menu.current) menu.current.open = false;
-        if (dashboard && option.year === year) event.preventDefault();
-      }}
+      onNavigate={choose(option)}
       className={`btn btn-lg btn-main btn-action${option.year === year ? ' btn-active' : ''}${option === third ? ' report-mobile-year-third' : ''}`}>{option.year}</Link>)}</div>
     {overflow.length > 0 && <details data-dismiss-menu ref={menu} className={`report-mobile-year-menu${narrowOnly ? ' report-year-menu-narrow-only' : ''}`}>
       <summary className={`btn btn-lg${activeClass}`} title={t('moreYears')}>
@@ -64,8 +68,17 @@ export default function YearNavigation({options, year, currentYear}: Props) {
         if ((event.target as Element).closest('a') && menu.current) menu.current.open = false;
       }}>{overflow.map(option => <Link key={option.year} href={option.href} scroll={false}
         className={`btn btn-lg${option === third ? ' report-year-menu-third' : ''}`}
-        onClick={event => {if (dashboard && option.year === year) event.preventDefault();}}
+        onNavigate={choose(option)}
         aria-current={option.year === year ? 'page' : undefined}>{option.year}</Link>)}</div>
     </details>}
   </nav>;
+}
+
+export function ReportYearLink({year, children}: {year: number; children: React.ReactNode}) {
+  const {navigate} = useAccountingYear();
+  const href = `/months/${year}/1?mode=vat&period=year`;
+  return <Link href={href} onNavigate={event => {
+    event.preventDefault();
+    navigate(year, href);
+  }}>{children}</Link>;
 }

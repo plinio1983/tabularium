@@ -1,3 +1,4 @@
+import {accountingYear} from '@/lib/accounting-year';
 import {getTranslations, getLocale} from 'next-intl/server';
 import {useLocale, useTranslations} from 'next-intl';
 import {dashboardVatChecks} from '@/lib/vat-reconciliation';
@@ -1440,7 +1441,7 @@ export default async function Dashboard({searchParams}: {
     const fiscalMonthValue = trendMonthValue;
     const fiscalQuarterValue = trendQuarterValue;
     const annualYearValue = Array.isArray(params.annualYear) ? params.annualYear[0] : params.annualYear;
-    const annualYear = parseYearSelection(annualYearValue, currentYear);
+    const annualYear = parseYearSelection(annualYearValue, accountingYear(current, now));
     const defaultCompletedMonth = annualYear < currentYear
         ? {year: annualYear, month: 12}
         : annualYear === currentYear && currentMonth === 1
@@ -1551,7 +1552,7 @@ export default async function Dashboard({searchParams}: {
     });
     const monthOptionYear = selectedMonth.year || currentYear;
     const quarterOptionYear = selectedQuarter.year || currentYear;
-    const yearOptions = [currentYear, ...dataYears.filter(year => year >= 2000 && year < currentYear)]
+    const yearOptions = Array.from(new Set([currentYear, annualYear, ...dataYears.filter(year => year >= 2000 && year < currentYear)])).sort((a,b) => b-a)
         .map(year => ({year, href: `/?annualYear=${year}`}));
     const monthOptions = Array.from({length: 12}, (_, index) => ({year: monthOptionYear, month: index + 1}));
     const quarterOptions = Array.from({length: 4}, (_, index) => ({year: quarterOptionYear, quarterIndex: index}));

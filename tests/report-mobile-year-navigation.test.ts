@@ -17,6 +17,7 @@ function setup() {
   class Node {}
   const exports: any = {};
   runInNewContext(source, {exports, Node, document: {addEventListener: (name: string, fn: Function) => listeners.set(name, fn), removeEventListener() {}}, require: (name: string) => {
+    if (name === './AccountingYear') return {useAccountingYear: () => ({navigate() {}})};
     if (name === 'next-intl') return testIntl;
     if (name === 'react') return {useRef: () => ({current: menu}), useEffect: (fn: Function) => fn(), useLayoutEffect() {}, useState: () => [false, () => {}]};
     if (name === 'next/link') return {default: 'Link'};
@@ -65,7 +66,7 @@ test('dashboard keeps calendar gaps and shows a historical selection on the trig
   assert.equal(items[1].props['aria-current'], 'page');
   assert.equal(tree.find(node => node.props.className === 'selected-year').props.children, 2021);
   let prevented = false;
-  items[1].props.onClick({preventDefault: () => {prevented = true;}});
+  items[1].props.onNavigate({preventDefault: () => {prevented = true;}});
   assert.equal(prevented, true);
 });
 
@@ -79,4 +80,14 @@ test('dashboard shows overflow only when a year falls outside the visible calend
   assert.doesNotMatch(menu([2026, 2023]).props.className, /narrow-only/);
   const tree = app.render([2026, 2025, 2024, 2023], 2024, 2026);
   assert.match(tree.find(node => node.type === 'summary').props.className, /is-active-narrow/);
+});
+
+test('il menu del Report mostra l’anno selezionato anche quando il pulsante è nascosto', () => {
+  const app = setup();
+  for (const year of [2025, 2024]) {
+    const tree = app.render([2027, 2026, 2025, 2024], year);
+    const trigger = tree.find(node => node.type === 'summary');
+    assert.equal(nodes(trigger).find(node => node.props.className === 'selected-year').props.children, year);
+    assert.ok(trigger.props.className.endsWith(year === 2025 ? 'is-active-narrow' : 'is-active'));
+  }
 });

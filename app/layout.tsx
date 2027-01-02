@@ -1,3 +1,6 @@
+import {AccountingYearProvider} from '@/components/AccountingYear';
+import {accountingYear} from '@/lib/accounting-year';
+import {yearMonthInTimeZone} from '@/lib/company-time';
 import {NextIntlClientProvider} from 'next-intl';
 import {getLocale, getMessages, getTimeZone} from 'next-intl/server';
 import './globals.scss';
@@ -35,12 +38,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     getLayoutSession(), getLocale(), getMessages(), getTimeZone(),
   ]);
   const restricted = current?.membership?.accessProfileId != null;
+  const yearState = current?.company && current.membership ? {
+    companyId: current.company.id,
+    year: accountingYear({company: current.company, membership: current.membership}),
+    today: yearMonthInTimeZone(current.company.timeZone)
+  } : null;
   let style = current?.user.name ? 'app-content fixed' : 'app-content ' ;
   return <html lang={locale} suppressHydrationWarning><head>
     <script dangerouslySetInnerHTML={{__html: "document.documentElement.dataset.uiScripted = 'true';"}}/>
   </head><body>
     <NextIntlClientProvider locale={locale} timeZone={timeZone} messages={{common: messages.common, navigation: messages.navigation, analytics: messages.analytics, records: messages.records, settings: messages.settings, tracking: messages.tracking}}>
     <CompanyTimeZoneProvider timeZone={timeZone}>
+    <AccountingYearProvider value={yearState}>
     <main className="shell">
     <MenuDismissController/>
     {!restricted && <ExportDataModal/>}
@@ -80,6 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <div className={style}>{children}{/* dms-root-suspense-boundary */}</div>
     {!restricted && <ShellChrome slot="footer" />}
     </main>
+    </AccountingYearProvider>
     <div id="feedback-stack"/>
     </CompanyTimeZoneProvider>
     </NextIntlClientProvider>

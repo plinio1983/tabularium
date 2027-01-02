@@ -1,4 +1,5 @@
 {
+  "yearSaveError": "Could not save the year. Please try again.",
   "dashboard": "Dashboard",
   "home": "Home",
   "expenses": "Expenses",
@@ -92,7 +93,7 @@
   "expenseCategoriesHelp": "Manage expense categories, abbreviations and icons.",
   "channelsHelp": "Manage sales channels and their order in selection lists.",
   "methodsAndBanksHelp": "Manage banks, payment methods and routing.",
-  "taxHelp": "Manage tax and social security authorities for tax expenses.",
+  "taxHelp": "Manage tax and social security authorities for taxes and contributions.",
   "permissionsSummary": "Create profiles, grant permissions and assign companies.",
   "auditSummary": "Review user activity.",
   "companiesSummary": "Create and manage companies in this workspace.",

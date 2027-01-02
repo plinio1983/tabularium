@@ -1,5 +1,5 @@
 import {getTranslations} from 'next-intl/server';
-import {yearMonthInTimeZone} from '@/lib/company-time';
+import {accountingYear} from '@/lib/accounting-year';
 import {redirect} from 'next/navigation';
 import {requireWorkspace} from '@/lib/auth';
 import {allows,grants,grantKeys,requiresView} from '@/lib/access-profile';
@@ -36,7 +36,7 @@ export default async function Area() {
       </form>}
     </section>
     <nav className="permissions-grid" aria-label={tr('features')}>
-      {links.map(key=><a className="card" key={key} href={key === "vatAdjustments" ? `/months/${yearMonthInTimeZone(company.timeZone).year}/1?mode=vat&period=year` : grants[key][2]}>
+      {links.map(key=><a className="card" key={key} href={key === "vatAdjustments" ? `/months/${accountingYear({company, membership})}/1?mode=vat&period=year` : grants[key][2]}>
         <strong>{titles[key] ?? tr(`grant_${key}`)} →</strong>
         <small>{key==='register' ? tr('createReceiptHelp') : key==='receiptViewOwn' || key==='receiptViewOthers'
           ? grantKeys.filter(k=>k.startsWith('receipt') && allows(membership,k)).map(k=>tr(`grant_${k}`)).join(' · ')

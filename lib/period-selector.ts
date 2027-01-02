@@ -27,12 +27,13 @@ export function accountingMonthRange(value: string, now: Date) {
   const format = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
   return {from: format(start), to: format(now)};
 }
-export function quickPeriodTarget(value: string, now: Date) {
+export function quickPeriodTarget(value: string, now: Date, selectedYear?: string) {
   const year = now.getFullYear();
   const quarter = Math.floor(now.getMonth() / 3) + 1;
-  if (value === 'current_quarter') return {value: `quarter_${quarter}`, year: String(year)};
-  if (value === 'previous_quarter') return {value: `quarter_${quarter > 1 ? quarter - 1 : 4}`, year: String(quarter > 1 ? year : year - 1)};
-  return {value, year: String(year)};
+  if (value === 'current_quarter') return {value: `quarter_${quarter}`, year: selectedYear || String(year)};
+  if (value === 'previous_quarter') return {value: `quarter_${quarter > 1 ? quarter - 1 : 4}`, year: selectedYear || String(quarter > 1 ? year : year - 1)};
+  // Rolling ranges use today's date, but must keep the picker year for the annual shortcut.
+  return {value, year: selectedYear || String(year)};
 }
 export function quickPeriodLabel(value: string, now: Date, tr: RecordTranslator) {
   if (value === 'last_30_days' || value === 'last_90_days') return tr('daysShort', {days: value === 'last_30_days' ? 30 : 90});

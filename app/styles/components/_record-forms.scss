@@ -2828,14 +2828,6 @@
   font-size: 24px !important;
 }
 
-@media (max-width: 900px) {
-  .bulk-edit-accounting-form .partial-invoice-field .app-amount-keypad {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-}
-
 @media (max-width: 576px) {
   .single-expense-form .expense-invoice-status-options > .expense-invoice-status-button {
     padding-inline: 3px;

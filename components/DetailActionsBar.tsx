@@ -18,9 +18,10 @@ function actionItems(node: ReactNode): ReactNode[] {
   );
 }
 
-export default function DetailActionsBar({primary, secondary, menuLabel, controls, mobileMenuOnly = false, controlsOutsideMobileMenu = false}: {
+export default function DetailActionsBar({beforeMenu, primary, secondary, menuLabel, controls, mobileMenuOnly = false, controlsOutsideMobileMenu = false}: {
   primary: ReactNode;
   secondary?: ReactNode;
+  beforeMenu?: ReactNode;
   menuLabel?: string;
   controls?: ReactNode;
   mobileMenuOnly?: boolean;
@@ -37,6 +38,7 @@ export default function DetailActionsBar({primary, secondary, menuLabel, control
         {inlineActions(action)}
       </div>
     )}</div>
+    {beforeMenu}
     <DetailActionsMenu label={menuLabel} desktop={Boolean(secondary)}>
       {mobileMenuOnly && !controlsOutsideMobileMenu && controls ? <div className="detail-actions-mobile-controls">{controls}</div> : null}
       <div className="detail-actions-mobile-primary">{actions.map((action, index) =>

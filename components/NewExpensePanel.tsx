@@ -76,7 +76,7 @@ export default function NewExpensePanel({
         : creationType === 'vat'
             ? {title: tr('newVatSettlement'), description: tr('enterANewVatPayment')}
             : creationType === 'tax'
-                ? {title: tr('newNonVatTaxes'), description: tr('recordTaxesAndContributionsOutsideTheScope')}
+                ? {title: tr('taxesAndContributions'), description: tr('recordTaxesAndContributionsOutsideTheScope')}
             : creationType === 'payroll'
                 ? {title: tr('newSalary'), description: tr('recordEmployeePay')}
             : {title: tr('newOneOffExpense'), description: tr('enterANewOneOffExpense')};

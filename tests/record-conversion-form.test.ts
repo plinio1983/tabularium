@@ -180,6 +180,23 @@ test('mobile payroll summary saves once with the verified form, without opening 
     assert.ok(!nodes(app.render()).some(node => node.props?.className?.includes('record-conversion-review')));
 });
 
+test('mobile expense conversion keeps Save locked after success until navigation unmounts the form', async () => {
+    let requests = 0;
+    const app = setup('expenses', {}, async () => {
+        requests++;
+        return {ok: true, json: async () => ({saved: true})};
+    });
+    nodes(app.render()).find(node => node.type === './ExpenseTypeChoice').props.onSelect('payroll');
+    nodes(app.render()).find(node => node.type === './MobileFormStickyActions').props.onNext();
+    const conversion = () => nodes(app.render()).find(node => node.type === '@/components/ExpenseForm').props.mobileConversion;
+    conversion().onSave(new FormData());
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(app.navigation.length, 1);
+    assert.equal(conversion().busy, true);
+    conversion().onSave(new FormData());
+    assert.equal(requests, 1);
+});
+
 test('failed mobile confirmation stays on the expense form and retries with a fresh verification', async () => {
     let calls = 0, saved = 0;
     const app = setup('expenses', {onSaved: () => saved++}, async data => {

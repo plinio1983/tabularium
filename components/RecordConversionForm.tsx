@@ -26,7 +26,7 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
     const router = useRouter();
     const inModal = props.kind === 'expenses' || Boolean(props.onClose);
     const conversionLabels: Record<string, string> = {
-        PAYROLL: tr('salary'), TAX_CONTRIBUTION: tr('taxForm'), CASH_REGISTER: tr('receipt4'), COUNTER: tr('counterPurchase')
+        PAYROLL: tr('salary'), TAX_CONTRIBUTION: tr('taxesAndContributions'), CASH_REGISTER: tr('receipt4'), COUNTER: tr('counterPurchase')
     };
     const typeLabel = (type: string) => type === 'STANDARD' ? props.kind === 'expenses' ? tr('oneOffExpense2') : tr('oneOffIncome2') : conversionLabels[type];
     const targets = props.kind === 'expenses' ? expenseConversionTypes : ['STANDARD', 'CASH_REGISTER'];
@@ -70,16 +70,18 @@ export default function RecordConversionForm(props: RecordConversionFormProps) {
                 else if (props.kind === 'expenses') router.replace(props.returnHref, {scroll: false});
                 else router.push(props.returnHref);
                 router.refresh();
-            } else {
-                pending.current = data;
-                setReview(payload);
-                requestAnimationFrame(() => reviewHeading.current?.focus());
+                // Navigation can leave the saved form mounted for another render.
+                return;
             }
+            pending.current = data;
+            setReview(payload);
+            requestAnimationFrame(() => reviewHeading.current?.focus());
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : tr('connectionUnavailableTryAgain'));
             requestAnimationFrame(() => errorMessage.current?.focus());
         }
-        finally { busyRef.current = false; setBusy(false); }
+        busyRef.current = false;
+        setBusy(false);
     }
 
     const close = () => {if (!busyRef.current) {if (props.onClose) props.onClose(); else router.replace(props.returnHref, {scroll: false});}};

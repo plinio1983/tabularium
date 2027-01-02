@@ -1,3 +1,4 @@
+import AccountingYearPicker from '@/components/AccountingYear';
 import {useTranslations} from 'next-intl';
 import {getTranslations, getLocale} from 'next-intl/server';
 import MovementLedgerLink from '@/components/MovementLedgerLink';
@@ -20,7 +21,7 @@ import {detailBackHref} from '@/lib/detail-navigation';
 import {prepareIncomeList} from '@/lib/income-list';
 import {matchesIncomeTask} from '@/lib/dashboard-tasks';
 import {incomeCreditSummary} from '@/lib/income-credits';
-import {yearMonthInTimeZone} from '@/lib/company-time';
+import {accountingYear} from '@/lib/accounting-year';
 import CopyValueButton from '@/components/CopyValueButton';
 
 function valueOrDash(value?: string | null) {
@@ -73,8 +74,8 @@ export default async function ClientDetailPage({params, searchParams}: {
     if (!customer) notFound();
     const uncredited = customer.incomes.filter(income => matchesIncomeTask(income, 'uncredited'));
     const uncreditedTotal = uncredited.reduce((sum, income) => sum + incomeCreditSummary(income).residual, 0);
-    const currentYear = yearMonthInTimeZone(current.company.timeZone).year;
-    const annualIncomes = customer.incomes.filter(income => income.billingYear === currentYear);
+    const selectedYear = accountingYear(current);
+    const annualIncomes = customer.incomes.filter(income => income.billingYear === selectedYear);
     const annualTotal = annualIncomes.reduce((sum, income) => sum + Number(income.amount), 0);
     const returnTo = encodeURIComponent(`/clients/${customer.id}?${new URLSearchParams({mobileList: '1', returnTo: backHref})}`);
     const {standardIncomes: listedIncomes, cashRegisterGroups} = prepareIncomeList(customer.incomes);
@@ -83,7 +84,7 @@ export default async function ClientDetailPage({params, searchParams}: {
     const listHref = linkedRecordListHref('customer', customer.id, origin);
     const ledgerLink = <MovementLedgerLink kind="customer" id={customer.id} origin={origin}/>;
     const openHref = summaryListHref(listHref, {creditStatus: 'not_complete'});
-    const annualHref = summaryListHref(listHref, {accountingYear: currentYear});
+    const annualHref = summaryListHref(listHref, {accountingYear: selectedYear});
 
     return <div className="grid record-detail-page party-detail-page client-detail-page">
         <ClientEditModalController salesChannels={salesChannels}/>
@@ -93,14 +94,14 @@ export default async function ClientDetailPage({params, searchParams}: {
             <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                 <div className="left-side"><DetailBackButton href={backHref}/></div>
                 {!customer.systemRole ? <div className="right-side">
-                    <DetailActionsBar mobileMenuOnly
+                    <DetailActionsBar beforeMenu={<AccountingYearPicker/>} mobileMenuOnly
                         primary={<>
                             <button className="btn btn-lg btn-option" type="button" data-client-edit-id={customer.id}><span className="btn-icon">✎</span> {tr('edit')}</button>
                             <button className="btn btn-lg btn-option" type="button" data-income-new><span className="btn-icon btn-icon-add">＋</span> {tr('addIncome')}</button>
                             <DeleteActionButton action={'/api/clients/' + customer.id} confirmMessage={tr('confirmCustomerRemoval')} className="btn btn-lg btn-option detail-actions-delete"><span className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                         </>}
                     />
-                </div> : <span className="badge">{tr('systemCustomer')}</span>}
+                </div> : <div className="right-side"><AccountingYearPicker/><span className="badge">{tr('systemCustomer')}</span></div>}
             </div>
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                     <div className="left-side"><DetailBackButton href={backHref}/></div>
@@ -150,7 +151,7 @@ export default async function ClientDetailPage({params, searchParams}: {
                         <strong className={uncreditedTotal > 0 ? 'text-warning' : 'text-ok'}>{euro(uncreditedTotal, locale)}</strong>
                     </Link>
                     <Link className="party-summary-link" href={annualHref} prefetch={false}>
-                        <span>{tr('income4')} {currentYear}</span>
+                        <span>{tr('income4')} {selectedYear}</span>
                         <strong>{euro(annualTotal, locale)}</strong>
                     </Link>
                 </section>

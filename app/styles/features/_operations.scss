@@ -2008,12 +2008,8 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   .cash-register-total-display {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    padding: 12px 16px;
-
-    @media(max-width: 576px) {
-      padding: 4px 4px;
-    }
+    gap: 2px;
+    padding: 0 4px;
 
     > strong {
       font-size: clamp(24px, 5vw, 30px);
@@ -2145,7 +2141,7 @@ a.record-top-summary-item.is-invoice-waiting:hover {
 .cash-register-entry-pane, .cash-register-method-pane {
   width: 100%;
   transition: transform 300ms ease, visibility 300ms;
-  margin-top: 14px;
+  margin-top: 2px;
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -2344,7 +2340,11 @@ a.record-top-summary-item.is-invoice-waiting:hover {
 
 @media (max-width: 760px) {
   .cash-register-shell.cash-register-multiple {
-    height: calc(100dvh - 20px);
+    // Match the vertical padding of .shell.
+    height: calc(100dvh - 24px);
+    @media (max-width: 351px) {
+      height: calc(100dvh - 12px);
+    }
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
@@ -2355,11 +2355,6 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     .cash-register-keypad {
       flex: 3 0 221px;
       height: auto;
-    }
-
-    .cash-register-total-display {
-      flex: 1 0 auto;
-      align-content: center;
     }
 
     .cash-register-header {
@@ -2381,34 +2376,25 @@ a.record-top-summary-item.is-invoice-waiting:hover {
   }
 }
 
-@media (max-width: 760px) and (max-height: 810px) {
+@media (max-height: 810px) {
   .cash-register-shell.cash-register-multiple {
     gap: 4px;
     padding: 6px 10px max(6px, env(safe-area-inset-bottom));
     .cash-register-header > div { gap: 0 12px; }
     .cash-register-header .btn-link { font-size: 13px; min-height: 30px; padding-block: 0; }
     .cash-register-date-control, .cash-register-controls select { grid-column: auto; }
-    .cash-register-date-control > span { left: 8px; right: 32px; font-size: 13px; }
-    .cash-register-controls :is(input[type=date], select), .cash-register-description {
-      height: 40px;
-      font-size: 14px;
-      padding-block: 5px;
-      padding-left: 8px;
-    }
-    .cash-register-controls input[type=date] { padding-right: 6px; }
     .cash-register-keypad {
       min-height: 175px;
       flex-basis: 175px;
       grid-template-rows: repeat(4, minmax(40px, 1fr));
       gap: 5px;
     }
-    .cash-register-entry-pane, .cash-register-method-pane { margin-top: 2px; }
     .cash-register-cancel-links { gap: 4px; padding: 0; }
     .cash-register-cancel-links .btn { font-size: 13px; padding-inline: 2px; }
   }
 }
 
-@media (max-width: 760px) and (max-height: 620px) {
+@media (max-height: 680px) {
   .cash-register-shell.cash-register-multiple {
     padding-top: 0;
     .cash-register-total-display { padding: 0; gap: 0; }
@@ -2421,6 +2407,71 @@ a.record-top-summary-item.is-invoice-waiting:hover {
     .cash-register-add, .cash-register-method-buttons { margin-top: 4px; min-height: 44px; }
     .cash-register-cancel-links .btn { min-height: 36px; padding-block: 0; }
     > .cash-register-entry-pane { min-height: 88px; }
+  }
+}
+
+@media (max-width: 549px) and (max-height: 600px), (max-height: 380px) {
+  .cash-register-shell.cash-register-multiple {
+    .cash-register-controls :is(input[type=date], select), .cash-register-description {
+      height: 44px;
+      font-size: 14px;
+      padding-block: 5px;
+      padding-left: 8px;
+    }
+    .cash-register-controls input[type=date] { padding-right: 6px; }
+  }
+}
+
+@media (max-width: 351px), (max-height: 600px) {
+  .cash-register-shell.cash-register-multiple .cash-register-date-control > span {
+    left: 8px;
+    right: 32px;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 610px) {
+  .shell:has(.cash-register-multiple) { padding-block: 0; }
+
+  .cash-register-shell.cash-register-multiple {
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 479px) and (max-height: 610px), (max-height: 380px) {
+  .cash-register-shell.cash-register-multiple {
+    gap: 2px;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+    .cash-register-entry-pane, .cash-register-method-pane { margin-top: 0; }
+    .cash-register-header h1 { font-size: 15px; }
+    .cash-register-header .modal-close-button { width: 36px; min-height: 36px; height: 36px; }
+    .cash-register-header > div { gap: 0 8px; align-items: center; }
+    .cash-register-header .btn-link { font-size: 12px; line-height: 1.3; min-height: 18px; }
+    .cash-register-keypad {
+      min-height: 117px;
+      flex: 1 1 175px;
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 3px;
+      button { padding-block: 0; line-height: 1; }
+    }
+  }
+}
+
+@media (min-width: 480px) and (max-height: 610px) {
+  .cash-register-shell.cash-register-multiple {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 1fr) auto auto;
+    column-gap: 10px;
+
+    .cash-register-controls, .cash-register-description { align-self: center; }
+    .cash-register-keypad { grid-area: 1 / 2 / 4 / 3; }
+    .cash-register-panel-slider, > .cash-register-entry-pane { grid-area: 4 / 2 / 6 / 3; }
+    .cash-register-vat { grid-template-columns: 1.5fr repeat(4, 1fr); gap: 4px; }
+    .cash-register-vat button { padding-inline: 1px; font-size: 14px; }
+    .cash-register-vat button.cash-register-non-fiscal { font-size: 11px; padding-inline: 1px; }
   }
 }
 

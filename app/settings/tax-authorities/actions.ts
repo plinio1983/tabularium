@@ -4,6 +4,7 @@ import {redirect} from 'next/navigation';
 import {revalidatePath} from 'next/cache';
 import {requireWorkspaceRole, workspaceManagementRoles} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
+import {normalizeTaxAuthorityName} from '@/lib/workspace-defaults';
 
 const target = '/settings/tax-authorities';
 const clean = (value: FormDataEntryValue | null) => String(value ?? '').trim();
@@ -11,7 +12,7 @@ const clean = (value: FormDataEntryValue | null) => String(value ?? '').trim();
 export async function saveTaxAuthorityAction(formData: FormData) {
   const current = await requireWorkspaceRole(workspaceManagementRoles, target, Number(formData.get('id')) ? 'authoritiesEdit' : 'authoritiesCreate');
   const id = Number(formData.get('id'));
-  const name = clean(formData.get('name'));
+  const name = normalizeTaxAuthorityName(clean(formData.get('name')));
   const kind = clean(formData.get('kind')) || 'OTHER';
   const categoryId = Number(formData.get('defaultExpenseCategoryId')) || null;
   if (!name) redirect(`${target}?error=invalid`);
@@ -44,4 +45,19 @@ export async function toggleTaxAuthorityAction(formData: FormData) {
   await prisma.taxAuthority.update({where: {id}, data: {isActive: !record.isActive}});
   revalidatePath(target);
   redirect(`${target}?saved=${record.isActive ? 'archived' : 'restored'}`);
+}
+
+export async function deleteTaxAuthorityAction(formData: FormData) {
+  const current = await requireWorkspaceRole(workspaceManagementRoles, target, 'authoritiesDelete');
+  const id = Number(formData.get('id'));
+  if (!Number.isSafeInteger(id) || id <= 0) redirect(`${target}?error=invalid`);
+  const result = await prisma.taxAuthority.deleteMany({
+    where: {
+      id, workspaceId: current.workspace.id, isSystemDefault: false,
+      expenses: {none: {}}, recurringExpenses: {none: {}}
+    }
+  });
+  if (!result.count) redirect(`${target}?error=protected`);
+  revalidatePath(target);
+  redirect(`${target}?saved=removed`);
 }

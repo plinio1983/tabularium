@@ -63,6 +63,7 @@ export type WorkspaceMemberMaxAggregateOutputType = {
 }
 
 export type WorkspaceMemberCountAggregateOutputType = {
+  accountingYears: number
   accessProfileId: number
   allowedCompanyIds: number
   id: number
@@ -112,6 +113,7 @@ export type WorkspaceMemberMaxAggregateInputType = {
 }
 
 export type WorkspaceMemberCountAggregateInputType = {
+  accountingYears?: true
   accessProfileId?: true
   allowedCompanyIds?: true
   id?: true
@@ -210,6 +212,7 @@ export type WorkspaceMemberGroupByArgs<ExtArgs extends runtime.Types.Extensions.
 }
 
 export type WorkspaceMemberGroupByOutputType = {
+  accountingYears: runtime.JsonValue
   accessProfileId: number | null
   allowedCompanyIds: number[]
   id: number
@@ -244,6 +247,7 @@ export type WorkspaceMemberWhereInput = {
   AND?: Prisma.WorkspaceMemberWhereInput | Prisma.WorkspaceMemberWhereInput[]
   OR?: Prisma.WorkspaceMemberWhereInput[]
   NOT?: Prisma.WorkspaceMemberWhereInput | Prisma.WorkspaceMemberWhereInput[]
+  accountingYears?: Prisma.JsonFilter<"WorkspaceMember">
   accessProfileId?: Prisma.IntNullableFilter<"WorkspaceMember"> | number | null
   allowedCompanyIds?: Prisma.IntNullableListFilter<"WorkspaceMember">
   id?: Prisma.IntFilter<"WorkspaceMember"> | number
@@ -258,6 +262,7 @@ export type WorkspaceMemberWhereInput = {
 }
 
 export type WorkspaceMemberOrderByWithRelationInput = {
+  accountingYears?: Prisma.SortOrder
   accessProfileId?: Prisma.SortOrderInput | Prisma.SortOrder
   allowedCompanyIds?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -277,6 +282,7 @@ export type WorkspaceMemberWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.WorkspaceMemberWhereInput | Prisma.WorkspaceMemberWhereInput[]
   OR?: Prisma.WorkspaceMemberWhereInput[]
   NOT?: Prisma.WorkspaceMemberWhereInput | Prisma.WorkspaceMemberWhereInput[]
+  accountingYears?: Prisma.JsonFilter<"WorkspaceMember">
   accessProfileId?: Prisma.IntNullableFilter<"WorkspaceMember"> | number | null
   allowedCompanyIds?: Prisma.IntNullableListFilter<"WorkspaceMember">
   workspaceId?: Prisma.IntFilter<"WorkspaceMember"> | number
@@ -290,6 +296,7 @@ export type WorkspaceMemberWhereUniqueInput = Prisma.AtLeast<{
 }, "id" | "workspaceId_userId">
 
 export type WorkspaceMemberOrderByWithAggregationInput = {
+  accountingYears?: Prisma.SortOrder
   accessProfileId?: Prisma.SortOrderInput | Prisma.SortOrder
   allowedCompanyIds?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -309,6 +316,7 @@ export type WorkspaceMemberScalarWhereWithAggregatesInput = {
   AND?: Prisma.WorkspaceMemberScalarWhereWithAggregatesInput | Prisma.WorkspaceMemberScalarWhereWithAggregatesInput[]
   OR?: Prisma.WorkspaceMemberScalarWhereWithAggregatesInput[]
   NOT?: Prisma.WorkspaceMemberScalarWhereWithAggregatesInput | Prisma.WorkspaceMemberScalarWhereWithAggregatesInput[]
+  accountingYears?: Prisma.JsonWithAggregatesFilter<"WorkspaceMember">
   accessProfileId?: Prisma.IntNullableWithAggregatesFilter<"WorkspaceMember"> | number | null
   allowedCompanyIds?: Prisma.IntNullableListFilter<"WorkspaceMember">
   id?: Prisma.IntWithAggregatesFilter<"WorkspaceMember"> | number
@@ -320,6 +328,7 @@ export type WorkspaceMemberScalarWhereWithAggregatesInput = {
 }
 
 export type WorkspaceMemberCreateInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   role?: $Enums.WorkspaceRole
   createdAt?: Date | string
@@ -330,6 +339,7 @@ export type WorkspaceMemberCreateInput = {
 }
 
 export type WorkspaceMemberUncheckedCreateInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
@@ -341,6 +351,7 @@ export type WorkspaceMemberUncheckedCreateInput = {
 }
 
 export type WorkspaceMemberUpdateInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   role?: Prisma.EnumWorkspaceRoleFieldUpdateOperationsInput | $Enums.WorkspaceRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -351,6 +362,7 @@ export type WorkspaceMemberUpdateInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
@@ -362,6 +374,7 @@ export type WorkspaceMemberUncheckedUpdateInput = {
 }
 
 export type WorkspaceMemberCreateManyInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
@@ -373,6 +386,7 @@ export type WorkspaceMemberCreateManyInput = {
 }
 
 export type WorkspaceMemberUpdateManyMutationInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   role?: Prisma.EnumWorkspaceRoleFieldUpdateOperationsInput | $Enums.WorkspaceRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -380,6 +394,7 @@ export type WorkspaceMemberUpdateManyMutationInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateManyInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
@@ -406,6 +421,7 @@ export type WorkspaceMemberWorkspaceIdUserIdCompoundUniqueInput = {
 }
 
 export type WorkspaceMemberCountOrderByAggregateInput = {
+  accountingYears?: Prisma.SortOrder
   accessProfileId?: Prisma.SortOrder
   allowedCompanyIds?: Prisma.SortOrder
   id?: Prisma.SortOrder
@@ -592,6 +608,7 @@ export type EnumWorkspaceRoleFieldUpdateOperationsInput = {
 }
 
 export type WorkspaceMemberCreateWithoutUserInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   role?: $Enums.WorkspaceRole
   createdAt?: Date | string
@@ -601,6 +618,7 @@ export type WorkspaceMemberCreateWithoutUserInput = {
 }
 
 export type WorkspaceMemberUncheckedCreateWithoutUserInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
@@ -640,6 +658,7 @@ export type WorkspaceMemberScalarWhereInput = {
   AND?: Prisma.WorkspaceMemberScalarWhereInput | Prisma.WorkspaceMemberScalarWhereInput[]
   OR?: Prisma.WorkspaceMemberScalarWhereInput[]
   NOT?: Prisma.WorkspaceMemberScalarWhereInput | Prisma.WorkspaceMemberScalarWhereInput[]
+  accountingYears?: Prisma.JsonFilter<"WorkspaceMember">
   accessProfileId?: Prisma.IntNullableFilter<"WorkspaceMember"> | number | null
   allowedCompanyIds?: Prisma.IntNullableListFilter<"WorkspaceMember">
   id?: Prisma.IntFilter<"WorkspaceMember"> | number
@@ -651,6 +670,7 @@ export type WorkspaceMemberScalarWhereInput = {
 }
 
 export type WorkspaceMemberCreateWithoutWorkspaceInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   role?: $Enums.WorkspaceRole
   createdAt?: Date | string
@@ -660,6 +680,7 @@ export type WorkspaceMemberCreateWithoutWorkspaceInput = {
 }
 
 export type WorkspaceMemberUncheckedCreateWithoutWorkspaceInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
@@ -696,6 +717,7 @@ export type WorkspaceMemberUpdateManyWithWhereWithoutWorkspaceInput = {
 }
 
 export type WorkspaceMemberCreateWithoutAccessProfileInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   role?: $Enums.WorkspaceRole
   createdAt?: Date | string
@@ -705,6 +727,7 @@ export type WorkspaceMemberCreateWithoutAccessProfileInput = {
 }
 
 export type WorkspaceMemberUncheckedCreateWithoutAccessProfileInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
   workspaceId: number
@@ -741,6 +764,7 @@ export type WorkspaceMemberUpdateManyWithWhereWithoutAccessProfileInput = {
 }
 
 export type WorkspaceMemberCreateManyUserInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
@@ -751,6 +775,7 @@ export type WorkspaceMemberCreateManyUserInput = {
 }
 
 export type WorkspaceMemberUpdateWithoutUserInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   role?: Prisma.EnumWorkspaceRoleFieldUpdateOperationsInput | $Enums.WorkspaceRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -760,6 +785,7 @@ export type WorkspaceMemberUpdateWithoutUserInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateWithoutUserInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
@@ -770,6 +796,7 @@ export type WorkspaceMemberUncheckedUpdateWithoutUserInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateManyWithoutUserInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
@@ -780,6 +807,7 @@ export type WorkspaceMemberUncheckedUpdateManyWithoutUserInput = {
 }
 
 export type WorkspaceMemberCreateManyWorkspaceInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
@@ -790,6 +818,7 @@ export type WorkspaceMemberCreateManyWorkspaceInput = {
 }
 
 export type WorkspaceMemberUpdateWithoutWorkspaceInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   role?: Prisma.EnumWorkspaceRoleFieldUpdateOperationsInput | $Enums.WorkspaceRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -799,6 +828,7 @@ export type WorkspaceMemberUpdateWithoutWorkspaceInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateWithoutWorkspaceInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
@@ -809,6 +839,7 @@ export type WorkspaceMemberUncheckedUpdateWithoutWorkspaceInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   accessProfileId?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
@@ -819,6 +850,7 @@ export type WorkspaceMemberUncheckedUpdateManyWithoutWorkspaceInput = {
 }
 
 export type WorkspaceMemberCreateManyAccessProfileInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberCreateallowedCompanyIdsInput | number[]
   id?: number
   workspaceId: number
@@ -829,6 +861,7 @@ export type WorkspaceMemberCreateManyAccessProfileInput = {
 }
 
 export type WorkspaceMemberUpdateWithoutAccessProfileInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   role?: Prisma.EnumWorkspaceRoleFieldUpdateOperationsInput | $Enums.WorkspaceRole
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -838,6 +871,7 @@ export type WorkspaceMemberUpdateWithoutAccessProfileInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateWithoutAccessProfileInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
   workspaceId?: Prisma.IntFieldUpdateOperationsInput | number
@@ -848,6 +882,7 @@ export type WorkspaceMemberUncheckedUpdateWithoutAccessProfileInput = {
 }
 
 export type WorkspaceMemberUncheckedUpdateManyWithoutAccessProfileInput = {
+  accountingYears?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   allowedCompanyIds?: Prisma.WorkspaceMemberUpdateallowedCompanyIdsInput | number[]
   id?: Prisma.IntFieldUpdateOperationsInput | number
   workspaceId?: Prisma.IntFieldUpdateOperationsInput | number
@@ -860,6 +895,7 @@ export type WorkspaceMemberUncheckedUpdateManyWithoutAccessProfileInput = {
 
 
 export type WorkspaceMemberSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  accountingYears?: boolean
   accessProfileId?: boolean
   allowedCompanyIds?: boolean
   id?: boolean
@@ -874,6 +910,7 @@ export type WorkspaceMemberSelect<ExtArgs extends runtime.Types.Extensions.Inter
 }, ExtArgs["result"]["workspaceMember"]>
 
 export type WorkspaceMemberSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  accountingYears?: boolean
   accessProfileId?: boolean
   allowedCompanyIds?: boolean
   id?: boolean
@@ -888,6 +925,7 @@ export type WorkspaceMemberSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
 }, ExtArgs["result"]["workspaceMember"]>
 
 export type WorkspaceMemberSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  accountingYears?: boolean
   accessProfileId?: boolean
   allowedCompanyIds?: boolean
   id?: boolean
@@ -902,6 +940,7 @@ export type WorkspaceMemberSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
 }, ExtArgs["result"]["workspaceMember"]>
 
 export type WorkspaceMemberSelectScalar = {
+  accountingYears?: boolean
   accessProfileId?: boolean
   allowedCompanyIds?: boolean
   id?: boolean
@@ -912,7 +951,7 @@ export type WorkspaceMemberSelectScalar = {
   updatedAt?: boolean
 }
 
-export type WorkspaceMemberOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"accessProfileId" | "allowedCompanyIds" | "id" | "workspaceId" | "userId" | "role" | "createdAt" | "updatedAt", ExtArgs["result"]["workspaceMember"]>
+export type WorkspaceMemberOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"accountingYears" | "accessProfileId" | "allowedCompanyIds" | "id" | "workspaceId" | "userId" | "role" | "createdAt" | "updatedAt", ExtArgs["result"]["workspaceMember"]>
 export type WorkspaceMemberInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   accessProfile?: boolean | Prisma.WorkspaceMember$accessProfileArgs<ExtArgs>
   workspace?: boolean | Prisma.WorkspaceDefaultArgs<ExtArgs>
@@ -937,6 +976,7 @@ export type $WorkspaceMemberPayload<ExtArgs extends runtime.Types.Extensions.Int
     user: Prisma.$UserPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    accountingYears: runtime.JsonValue
     accessProfileId: number | null
     allowedCompanyIds: number[]
     id: number
@@ -1028,8 +1068,8 @@ export interface WorkspaceMemberDelegate<ExtArgs extends runtime.Types.Extension
    * // Get first 10 WorkspaceMembers
    * const workspaceMembers = await prisma.workspaceMember.findMany({ take: 10 })
    * 
-   * // Only select the `accessProfileId`
-   * const workspaceMemberWithAccessProfileIdOnly = await prisma.workspaceMember.findMany({ select: { accessProfileId: true } })
+   * // Only select the `accountingYears`
+   * const workspaceMemberWithAccountingYearsOnly = await prisma.workspaceMember.findMany({ select: { accountingYears: true } })
    * 
    */
   findMany<T extends WorkspaceMemberFindManyArgs>(args?: Prisma.SelectSubset<T, WorkspaceMemberFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkspaceMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -1073,9 +1113,9 @@ export interface WorkspaceMemberDelegate<ExtArgs extends runtime.Types.Extension
    *   ]
    * })
    * 
-   * // Create many WorkspaceMembers and only return the `accessProfileId`
-   * const workspaceMemberWithAccessProfileIdOnly = await prisma.workspaceMember.createManyAndReturn({
-   *   select: { accessProfileId: true },
+   * // Create many WorkspaceMembers and only return the `accountingYears`
+   * const workspaceMemberWithAccountingYearsOnly = await prisma.workspaceMember.createManyAndReturn({
+   *   select: { accountingYears: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -1164,9 +1204,9 @@ export interface WorkspaceMemberDelegate<ExtArgs extends runtime.Types.Extension
    *   ]
    * })
    * 
-   * // Update zero or more WorkspaceMembers and only return the `accessProfileId`
-   * const workspaceMemberWithAccessProfileIdOnly = await prisma.workspaceMember.updateManyAndReturn({
-   *   select: { accessProfileId: true },
+   * // Update zero or more WorkspaceMembers and only return the `accountingYears`
+   * const workspaceMemberWithAccountingYearsOnly = await prisma.workspaceMember.updateManyAndReturn({
+   *   select: { accountingYears: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -1371,6 +1411,7 @@ export interface Prisma__WorkspaceMemberClient<T, Null = never, ExtArgs extends 
  * Fields of the WorkspaceMember model
  */
 export interface WorkspaceMemberFieldRefs {
+  readonly accountingYears: Prisma.FieldRef<"WorkspaceMember", 'Json'>
   readonly accessProfileId: Prisma.FieldRef<"WorkspaceMember", 'Int'>
   readonly allowedCompanyIds: Prisma.FieldRef<"WorkspaceMember", 'Int[]'>
   readonly id: Prisma.FieldRef<"WorkspaceMember", 'Int'>

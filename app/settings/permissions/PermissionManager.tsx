@@ -69,7 +69,7 @@ function ProfileForm({profile,invite,close}: {profile?:CountedProfile;invite?:bo
     [tr('expenseCategories'),['categoriesView', 'categoriesCreate', 'categoriesEdit', 'categoriesDelete']],
     [tr('salesChannels'),['channelsView', 'channelsCreate', 'channelsEdit', 'channelsDelete']],
     [tr('paymentsAndIncomingPayments'),['paymentsView', 'paymentsCreate', 'paymentsEdit', 'paymentsDelete', 'registerSettings']],
-    [tr('taxAuthorities'),['authoritiesView', 'authoritiesCreate', 'authoritiesEdit', 'authoritiesArchive']],
+    [tr('taxAuthorities'),['authoritiesView', 'authoritiesCreate', 'authoritiesEdit', 'authoritiesArchive', 'authoritiesDelete']],
   ];
   const [selected,setSelected] = useState(profile?.permissions ?? []);
   function toggle(key:Grant) {

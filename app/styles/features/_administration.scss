@@ -734,7 +734,33 @@ table {
   padding: 18px;
 }
 
-.tax-authority-item.is-archived {
+.tax-authorities-settings-page {
+  .settings-entity-list-heading {
+    gap: 12px;
+    .btn { flex: none; }
+  }
+  .settings-entity-copy strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 760px) {
+    .settings-entity-list-heading h3 { font-size: 16px; }
+    .settings-entity-list-heading .btn { padding-inline: 10px; }
+    .tax-authority-item .settings-entity-actions {
+      display: grid;
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      .btn { width: 100%; padding-inline: 4px; }
+      &:has(> :nth-child(3)) {
+        .btn { font-size: 13px; }
+        .btn-icon { display: none; }
+      }
+    }
+  }
+}
+
+.tax-authority-item.is-archived .settings-entity-copy {
   opacity: .68;
 }
 
@@ -744,14 +770,6 @@ table {
 
 .tax-authority-item .settings-entity-actions form {
   margin: 0;
-}
-
-.tax-authority-modal-backdrop {
-  z-index: 10100;
-
-  @media (max-width: 760px) {
-    padding: 0;
-  }
 }
 
 .settings-form-modal {
@@ -792,70 +810,6 @@ table {
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
-  }
-}
-
-.tax-authority-modal {
-  max-height: calc(100dvh - 36px);
-  overflow-y: auto;
-
-  .tax-authority-modal-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-    margin: 0;
-    box-sizing: border-box;
-
-    > * {
-      min-width: 0;
-    }
-
-    input,
-    select,
-    textarea {
-      width: 100%;
-      min-width: 0;
-      box-sizing: border-box;
-    }
-
-    textarea {
-      min-height: 6rem;
-      resize: vertical;
-    }
-  }
-
-  .tax-authority-modal-actions {
-    justify-content: flex-end;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-  }
-
-  @media (max-width: 760px) {
-    width: 100vw;
-    max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
-    padding: 14px;
-    border: 0;
-    border-radius: 0;
-
-    .tax-authority-modal-form {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 14px;
-
-      .full {
-        grid-column: 1;
-      }
-    }
-
-    .tax-authority-modal-actions {
-      display: flex;
-      flex-wrap: wrap;
-
-      .btn {
-        flex: 1 1 130px;
-        max-width: none;
-      }
-    }
   }
 }
 

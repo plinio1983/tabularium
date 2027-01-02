@@ -1,3 +1,5 @@
+import AccountingYearPicker from '@/components/AccountingYear';
+import {accountingYear} from '@/lib/accounting-year';
 import {getTranslations, getLocale} from 'next-intl/server';
 import MovementLedgerLink from '@/components/MovementLedgerLink';
 import Link from 'next/link';
@@ -70,7 +72,11 @@ export default async function EmployeeDetailPage({params, searchParams}: {
         })
     ]);
     if (!employee) notFound();
-    const compensation = employeeCompensationTotals(employee.expenses);
+    const year = accountingYear(current);
+    const annualExpenses = employee.expenses.filter(expense => expense.year === year);
+    const annualPay = annualExpenses.reduce((total, expense) => total + Number(expense.amount), 0);
+    const {paid} = employeeCompensationTotals(annualExpenses);
+    const {toPay} = employeeCompensationTotals(employee.expenses);
     const back = detailBackHref(rawReturnTo, `/employees/${id}`, '/employees');
     const orderedCategories = orderExpenseCategories(categories);
     const orderedBanks = orderBanks(banks);
@@ -129,7 +135,8 @@ export default async function EmployeeDetailPage({params, searchParams}: {
     const listHref = linkedRecordListHref('employee', employee.id, origin);
     const ledgerLink = <MovementLedgerLink kind="employee" id={employee.id} origin={origin}/>;
     const openHref = summaryListHref(listHref, {residual: 'open'});
-    const paidHref = summaryListHref(listHref, {paymentStatus: 'with_payments'});
+    const annualHref = summaryListHref(listHref, {accountingYear: year});
+    const paidHref = summaryListHref(annualHref, {paymentStatus: 'with_payments'});
 
     return <div className="grid record-detail-page party-detail-page employee-detail-page">
         <EmployeeEditModalController/><NewExpensePanel categories={categoryOptions} banks={bankOptions}
@@ -145,7 +152,7 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                 <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-up">
                     <div className="left-side"><DetailBackButton href={back}/></div>
                     <div className="right-side">
-                        <DetailActionsBar mobileMenuOnly controlsOutsideMobileMenu
+                        <DetailActionsBar beforeMenu={<AccountingYearPicker/>} mobileMenuOnly controlsOutsideMobileMenu
                             controls={<EmployeeStateSwitch id={employee.id} active={employee.status === 'ACTIVE'}/>}
                             primary={<>
                                 <button className="btn btn-lg btn-option" type="button"
@@ -201,13 +208,17 @@ export default async function EmployeeDetailPage({params, searchParams}: {
                     </section>
                     <section className="record-detail-status-strip employee-compensation-summary"
                              aria-label={tr('paySummary')}>
+                        <Link className="party-summary-link" href={annualHref} prefetch={false}>
+                            <span>{tr('annualPay')} {year}</span>
+                            <strong>{euro(annualPay, locale)}</strong>
+                        </Link>
                         <Link className="party-summary-link" href={paidHref} prefetch={false}>
-                            <span>{tr('payDisbursed')}</span>
-                            <strong className="text-ok">{euro(compensation.paid, locale)}</strong>
+                            <span>{tr('payDisbursed')} {year}</span>
+                            <strong className="text-ok">{euro(paid, locale)}</strong>
                         </Link>
                         <Link className="party-summary-link" href={openHref} prefetch={false}>
                             <span>{tr('outstandingPay')}</span>
-                            <strong className={compensation.toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(compensation.toPay, locale)}</strong>
+                            <strong className={toPay > 0 ? 'text-warning' : 'text-ok'}>{euro(toPay, locale)}</strong>
                         </Link>
                     </section>
                     <section className="record-detail-status-strip employee-relationship-summary">

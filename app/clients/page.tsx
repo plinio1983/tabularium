@@ -1,3 +1,4 @@
+import {partySummaries} from '@/lib/party-summary';
 import {getTranslations, getLocale} from 'next-intl/server';
 import {matchesPartySearch} from '@/lib/entity-list-search';
 import SearchExportButton from '@/components/SearchExportButton';
@@ -15,8 +16,7 @@ import SortableTableController from '@/components/SortableTableController';
 import BulkSelectionController from '@/components/BulkSelectionController';
 import ClickableDesktopRows from '@/components/ClickableDesktopRows';
 import LiveSearch from '@/components/LiveSearch';
-import {incomeCreditSummary} from '@/lib/income-credits';
-import {yearMonthInTimeZone} from '@/lib/company-time';
+import {accountingYear} from '@/lib/accounting-year';
 
 const input = (filters: Record<string, string | string[] | undefined>, key: string) => {
     const item = filters[key];
@@ -47,8 +47,9 @@ export default async function ClientsPage({searchParams}: {
     stripFlashSearchParams(query);
     const listHref = `/clients${query.size ? `?${query}` : ''}`;
     const returnTo = encodeURIComponent(listHref);
-    const currentYear = yearMonthInTimeZone(current.company.timeZone).year;
-    const [customers, salesChannels] = await Promise.all([
+    const selectedYear = accountingYear(current);
+    const [summaries, customers, salesChannels] = await Promise.all([
+        partySummaries('customer', current.workspace.id, current.company.id, selectedYear),
         prisma.customer.findMany({
             where: {
                 workspaceId: current.workspace.id,
@@ -59,7 +60,6 @@ export default async function ClientsPage({searchParams}: {
                     }
                 } : {})
             },
-            include: {incomes: {where: {companyId: current.company.id}, include: {credits: true}}},
             orderBy: {businessName: 'asc'}
         }),
         prisma.incomeSalesChannel.findMany({
@@ -68,14 +68,13 @@ export default async function ClientsPage({searchParams}: {
         })
     ]);
     const rows = customers.map(customer => {
-        const open = customer.incomes.filter(income => !income.isCredited);
-        const annual = customer.incomes.filter(income => income.billingYear === currentYear);
+        const summary = summaries.get(customer.id);
         return {
             customer,
-            openCount: open.length,
-            openAmount: open.reduce((sum, income) => sum + incomeCreditSummary(income).residual, 0),
-            annualCount: annual.length,
-            annualAmount: annual.reduce((sum, income) => sum + Number(income.amount), 0)
+            openCount: summary?.openCount ?? 0,
+            openAmount: summary?.openAmount ?? 0,
+            annualCount: summary?.annualCount ?? 0,
+            annualAmount: summary?.annualAmount ?? 0
         };
     }).filter(({customer}) => matchesPartySearch(customer, filters, 'clients'));
     const mobileSort = input(filters, 'mobileSort') || 'businessName_asc';
@@ -212,9 +211,9 @@ export default async function ClientsPage({searchParams}: {
                             <div className="mobile-record-meta">
                                 <span className="party-mobile-row-grow">
                                     <strong
-                                        className="badge color-badge tone-insurance">{euro(annualAmount, locale)}</strong> {tr('inIncomeIn')} {currentYear}
+                                        className="badge color-badge tone-insurance">{euro(annualAmount, locale)}</strong> {tr('inIncomeIn')} {selectedYear}
                                 </span>
-                                <span className="badge badge-color">{annualCount} {tr('annualIncomeEntries', {count: annualCount})} {currentYear}</span>
+                                <span className="badge badge-color">{annualCount} {tr('annualIncomeEntries', {count: annualCount})} {selectedYear}</span>
                             </div>
                         </div>
                     </Link></div>)}{!rows.length ?
@@ -232,9 +231,9 @@ export default async function ClientsPage({searchParams}: {
                         </th>
                         <th className="" data-sort-key="open-amount" data-sort-type="number">{tr('amount')}<br/>{tr('pending4')}
                         </th>
-                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">{tr('orders')}<br/>{tr('year2')}
+                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">{tr('orders')}<br/>{selectedYear}
                         </th>
-                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">{tr('income4')}<br/>{tr('year2')}
+                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">{tr('income4')}<br/>{selectedYear}
                         </th>
                     </tr>
                     </thead>

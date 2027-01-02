@@ -20,7 +20,10 @@
 }
 .impact-heading { flex-wrap: wrap; }
 .impact-heading .trend-mode-toggle { width: auto; }
-.report-impact .segmented-switch.impact-tabs { display: none; }
+.report-impact .segmented-switch.impact-tabs {
+  display: none;
+  > .trend-mode-button { -webkit-tap-highlight-color: transparent; }
+}
 .impact-grid {
   display: grid;
   grid-auto-flow: column;
@@ -34,9 +37,8 @@
   .impact-grid > div:not(.is-active) { display: none; }
 
   @media (prefers-reduced-motion: no-preference) {
-    .segmented-switch.impact-tabs::before {
-      transition-duration: 340ms;
-      transition-timing-function: cubic-bezier(.2, .8, .25, 1.08);
+    .report-impact .segmented-switch.impact-tabs::before {
+      transition: transform 360ms cubic-bezier(.42, 0, .28, 1);
     }
     .impact-grid[data-direction] {
       overflow-x: clip;

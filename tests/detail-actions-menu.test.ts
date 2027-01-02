@@ -148,7 +148,10 @@ test('le azioni nei fragment mantengono ordine e corrispondenza tra barra e menu
 test('employee state control stays before the burger and is not duplicated inside the mobile menu', () => {
   const Bar = load('DetailActionsBar', {'./DetailActionsMenu': {default: 'detail-menu'}});
   const control = createElement('form', {'data-test-state': true}, 'In corso / Sospeso');
-  const tree = Bar({primary: createElement('button', null, 'Modifica'), controls: control, mobileMenuOnly: true, controlsOutsideMobileMenu: true});
+  const picker = createElement('button', null, '2026');
+  const tree = Bar({primary: createElement('button', null, 'Modifica'), controls: control, beforeMenu: picker, mobileMenuOnly: true, controlsOutsideMobileMenu: true});
+  assert.equal(tree.props.children.at(-2), picker);
+  assert.equal(tree.props.children.at(-1).type, 'detail-menu');
   assert.match(tree.props.className, /detail-actions-external-controls/);
   assert.equal(tree.props.children[0].props.className, 'detail-actions-controls');
   assert.equal(tree.props.children[0].props.children, control);

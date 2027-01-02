@@ -538,36 +538,6 @@ body:has(.report-chart-dialog[open]) .income-channel-filter-dialog[open] {
     .fiscal-overview-note { margin: 0; font-size: 11px; }
   }
 
-  &:has(> .report-table-scroll) { grid-template-rows: auto minmax(0, 1fr); }
-  .report-table-scroll {
-    overflow: auto;
-    table { width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    th, td { padding: 10px 6px; text-align: right; border-bottom: 1px solid var(--line); }
-    th:first-child { text-align: left; position: sticky; left: 0; background: white; }
-    thead th { position: sticky; top: 0; z-index: 1; background: #f1f5f9; }
-    thead th:first-child { z-index: 2; background: #f1f5f9; }
-  }
-
-  &[data-chart="vatDetails"] .report-table-scroll th { font-size: 12px; padding-inline: 4px; text-transform: none; }
-  &[data-chart="vatSummary"] {
-    align-content: center;
-    .report-vat-statement-heading { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
-    .report-vat-balance { width: auto; }
-    .report-vat-foundation { grid-template-columns: repeat(3, 1fr); }
-    .report-vat-foundation > div { padding: 10px; }
-  }
-  &[data-chart="vatBalance"] {
-    grid-template-rows: auto 1fr;
-    .report-vat-equation {
-      grid-template-columns: auto 1fr;
-      gap: 4px 10px;
-      padding: 6px 14px;
-      > div { grid-column: 2; display: flex; align-items: center; justify-content: space-between; padding: 4px 12px; }
-      > b { display: block; grid-column: 1; }
-      span { font-size: 12px; }
-    }
-  }
-
   &.report-impact {
     margin: 0;
     grid-template: auto minmax(0, 1fr) / 1.25fr 1fr;

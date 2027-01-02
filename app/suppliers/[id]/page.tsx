@@ -1,3 +1,4 @@
+import AccountingYearPicker from '@/components/AccountingYear';
 import {useTranslations} from 'next-intl';
 import {getTranslations, getLocale} from 'next-intl/server';
 import MovementLedgerLink from '@/components/MovementLedgerLink';
@@ -19,7 +20,7 @@ import SupplierEditModalController from '@/components/SupplierEditModalControlle
 import DeleteActionButton from '@/components/DeleteActionButton';
 import {badgeClass, paymentStatusStyles, yesNoStyles} from '@/lib/expense-ui';
 import {orderBanks, orderExpenseCategories, orderPaymentMethods} from '@/lib/workspace-defaults';
-import {yearMonthInTimeZone} from '@/lib/company-time';
+import {accountingYear} from '@/lib/accounting-year';
 import CopyValueButton from '@/components/CopyValueButton';
 import {isExpenseInvoiceNotReceived} from '@/lib/expense-invoice';
 
@@ -93,8 +94,8 @@ export default async function SupplierDetailPage({params, searchParams}: {
         mobileList: '1',
         returnTo
     })}`);
-    const currentYear = yearMonthInTimeZone(current.company.timeZone).year;
-    const annualExpenses = supplier.expenses.filter(expense => expense.year === currentYear);
+    const selectedYear = accountingYear(current);
+    const annualExpenses = supplier.expenses.filter(expense => expense.year === selectedYear);
     const annualPurchasedAmount = annualExpenses.reduce((sum, expense) => sum + Number(expense.amount.toString()), 0);
     const invoiced = await prisma.expense.aggregate({
         where: {
@@ -117,7 +118,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
     const listHref = linkedRecordListHref('supplier', supplier.id, origin);
     const ledgerLink = <MovementLedgerLink kind="supplier" id={supplier.id} origin={origin}/>;
     const openHref = summaryListHref(listHref, {residual: 'open'});
-    const annualHref = summaryListHref(listHref, {accountingYear: currentYear});
+    const annualHref = summaryListHref(listHref, {accountingYear: selectedYear});
     const invoicedHref = summaryListHref(listHref, {invoiceStatus: 'received'});
     const uninvoicedHref = summaryListHref(listHref, {invoiceStatus: 'not_received'});
 
@@ -180,7 +181,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
                         <DetailBackButton href={returnTo}/>
                     </div>
                     {!supplier.systemRole ? <div className="right-side">
-                        <DetailActionsBar mobileMenuOnly
+                        <DetailActionsBar beforeMenu={<AccountingYearPicker/>} mobileMenuOnly
                             primary={<>
                                 <button className="btn btn-lg btn-option" type="button"
                                         data-supplier-edit-id={supplier.id}><span className="btn-icon">✎</span> {tr('edit')}
@@ -193,7 +194,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
                                     className="btn-icon">🗑</span> {tr('delete')}</DeleteActionButton>
                             </>}
                         />
-                    </div> : <span className="badge">{tr('systemSupplier')}</span>}
+                    </div> : <div className="right-side"><AccountingYearPicker/><span className="badge">{tr('systemSupplier')}</span></div>}
                 </div>
                     <div className="record-detail-action-row record-detail-responsive-actions hidden-sm-down">
                         <div className="left-side">
@@ -261,7 +262,7 @@ export default async function SupplierDetailPage({params, searchParams}: {
                             <strong>{supplier.expenses.length}</strong>
                         </Link>
                         <Link className="party-summary-link" href={annualHref} prefetch={false}>
-                            <span>{tr('purchased')} {currentYear}</span>
+                            <span>{tr('purchased')} {selectedYear}</span>
                             <strong>{euro(annualPurchasedAmount, locale)}</strong>
                         </Link>
                         <Link className="party-summary-link" href={invoicedHref} prefetch={false}>

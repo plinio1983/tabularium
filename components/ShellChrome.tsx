@@ -1,5 +1,6 @@
 'use client';
 
+import AccountingYearPicker from './AccountingYear';
 import {useTranslations} from 'next-intl';
 
 import BackTrigger from '@/components/BackTrigger';
@@ -149,27 +150,27 @@ function DesktopHeader({
                 <span className="btn-icon" aria-hidden="true">↻</span>{t('recurring-expenses')}</Link>
         </div> : null}
         {clientPage ? <div className="client-mobile-header-actions" aria-label={t('customerActions')}>
-            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-client-new>
+            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-client-new aria-label={t('newCustomer')}>
                 <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>
-                </svg></span>{t('newCustomer')}
+                </svg></span><span className="hidden-sp-down">{t('newCustomer')}</span><span className="hidden-sp-up">{common('new')}</span>
             </button>
         </div> : null}
         {employeePage ? <div className="employee-mobile-header-actions" aria-label={t('employeeActions')}>
-            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-employee-new>
+            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-employee-new aria-label={t('newEmployee')}>
                 <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M16 11h6"/>
-                </svg></span>{t('newEmployee')}
+                </svg></span><span className="hidden-sp-down">{t('newEmployee')}</span><span className="hidden-sp-up">{common('new')}</span>
             </button>
         </div> : null}
         {supplierPage ? <div className="supplier-mobile-header-actions" aria-label={t('supplierActions')}>
-            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-supplier-new>
+            <button className="btn btn-lg btn-secondary btn-ghost" type="button" data-supplier-new aria-label={t('newSupplier')}>
                 <span className="btn-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 21V5l6-3 6 3v16H3ZM7 7h1m3 0h1M7 11h1m3 0h1M8 21v-5h3M20 6v6M17 9h6"/>
-                </svg></span>{t('newSupplier')}
+                </svg></span><span className="hidden-sp-down">{t('newSupplier')}</span><span className="hidden-sp-up">{common('new')}</span>
             </button>
         </div> : null}
         {recurringExpensePage ?
@@ -185,6 +186,7 @@ function DesktopHeader({
         <div className="site-header-actions">
             <Suspense fallback={null}>
                 <MainNav/>
+                <AccountingYearPicker/>
                 <NotificationBell/>
                 <UserMenu workspaceName={workspaceName} userName={userName}/>
                 <SettingsMenu/>

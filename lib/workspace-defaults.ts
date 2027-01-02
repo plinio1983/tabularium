@@ -104,6 +104,12 @@ export const defaultTaxAuthorities = [
   ['Altro ente', 'OTHER']
 ] as const;
 
+export function normalizeTaxAuthorityName(value: string) {
+  const name = value.trim().replace(/\s+/g, ' ');
+  const key = name.toLowerCase();
+  return defaultTaxAuthorities.find(([label]) => label.toLowerCase() === key)?.[0] ?? name;
+}
+
 export function orderExpenseCategories<T extends { id: number; code: string; name: string }>(categories: T[]) {
   const defaultCodes = defaultCategories.map(([code]) => code);
   const defaultItems = defaultCodes

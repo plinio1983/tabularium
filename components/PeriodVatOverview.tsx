@@ -1,7 +1,6 @@
 import {useTranslations, useLocale} from 'next-intl';
-import ExpandableChart, {ChartTitle} from './ExpandableChart';
 import VatAdjustment from './VatAdjustment';
-import {vatQuarterSummary, vatBalance, vatCents, type VatQuarter} from '@/lib/vat-adjustment';
+import {vatBalance, vatCents, type VatQuarter} from '@/lib/vat-adjustment';
 import Link from 'next/link';
 import {moneyTone} from '@/lib/money';
 import {currencyDecimal} from '@/lib/currency-input';
@@ -84,12 +83,10 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
   const effectiveRate = totals.fiscalIncome ? totals.generated / totals.fiscalIncome * 100 : 0;
   const periodLabel = periodType === 'month' ? t('selectedMonth') : periodType === 'quarter' ? t('selectedQuarter') : t('selectedYear');
 
-  const reconciliations = quarters.filter(q => q.editable || (q.entry && !q.entry.cancelled));
-
   return <section id="iva" className="card report-vat-statement">
-    <ExpandableChart chart="vatSummary" className="grid">
+    <div className="grid">
       <header className="report-vat-statement-heading">
-        <div><span className="report-vat-eyebrow">{t('taxStatement')}</span><ChartTitle><h2>{t('vatPosition')}</h2></ChartTitle><p className="muted">{t('transactionsForThe')} {periodLabel}.</p></div>
+        <div><span className="report-vat-eyebrow">{t('taxStatement')}</span><h2>{t('vatPosition')}</h2><p className="muted">{t('transactionsForThe')} {periodLabel}.</p></div>
         <div className={`report-vat-balance ${balance > 0 ? 'is-debit' : balance < 0 ? 'is-credit' : ''}`}>
           <span>{balance > 0 ? t('amountPayable') : balance < 0 ? t('creditBalance') : t('zeroBalance')}</span><strong>{euro(balance)}</strong>
         </div>
@@ -100,31 +97,18 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
         <div><span>{t('taxableIncome')}</span><strong>{euro(totals.taxableIncome)}</strong><small>{t('taxableSalesExcludingVat')}</small></div>
         <div><span>{t('effectiveRate')}</span><strong>{effectiveRate.toFixed(1).replace('.', currencyDecimal(locale))}%</strong><small>{t('outputVatOnTaxableSales')}</small></div>
       </div>
-    </ExpandableChart>
-    <ExpandableChart chart="vatBalance" showTitle>
-      <div className={'report-vat-equation' + (adjusted ? ' with-adjustment' : '')}>
-        <div className="is-generated"><span>{t('outputVat')}</span><strong>{euro(totals.generated)}</strong></div><b aria-hidden="true">−</b>
-        <div className="is-deductible"><span>{t('deductibleVat')}</span><strong>{euro(totals.deductible)}</strong></div><b aria-hidden="true">{adjusted ? '+' : '−'}</b>
-        {adjusted && <><div className="is-adjustment"><span>{t('quarterlyVatAdjustment')}</span><strong>{euro(totals.adjustment)}</strong></div><b aria-hidden="true">−</b></>}
-        <div className="is-settled"><span>{t('vatAlreadyPaid')}</span><strong>{euro(totals.settled)}</strong></div><b aria-hidden="true">=</b>
-        <div className="is-balance"><span>{adjusted ? t('adjustedBalance') : t('estimatedBalance')}</span><strong className={moneyTone(balance)}>{euro(balance)}</strong></div>
-      </div>
-    </ExpandableChart>
+    </div>
+    <div className={'report-vat-equation' + (adjusted ? ' with-adjustment' : '')}>
+      <div className="is-generated"><span>{t('outputVat')}</span><strong>{euro(totals.generated)}</strong></div><b aria-hidden="true">−</b>
+      <div className="is-deductible"><span>{t('deductibleVat')}</span><strong>{euro(totals.deductible)}</strong></div><b aria-hidden="true">{adjusted ? '+' : '−'}</b>
+      {adjusted && <><div className="is-adjustment"><span>{t('quarterlyVatAdjustment')}</span><strong>{euro(totals.adjustment)}</strong></div><b aria-hidden="true">−</b></>}
+      <div className="is-settled"><span>{t('vatAlreadyPaid')}</span><strong>{euro(totals.settled)}</strong></div><b aria-hidden="true">=</b>
+      <div className="is-balance"><span>{adjusted ? t('adjustedBalance') : t('estimatedBalance')}</span><strong className={moneyTone(balance)}>{euro(balance)}</strong></div>
+    </div>
     {periodType !== 'year' && quarters.map(editor)}
     {periodType === 'month' && !quarters.length && <Link href={`/months/${months[0].year}/${months[0].month}?mode=vat&period=quarter&includeCurrentMonth=1#iva`}>{t('openQuarterToAdjustVat')}</Link>}
     {periodType !== 'month' && <>
-      <ExpandableChart chart="vatDetails" showTitle presentation={<div className="report-table-scroll">
-        <table><thead><tr><th>{t('period')}</th><th>{t('output')}</th><th>{t('deductible')}</th>{adjusted && <th>{t('adjustment')}</th>}<th>{t('paid')}</th><th>{t('balance')}</th><th>{t('runningBalance')}</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.key}>
-            <th>{row.label}</th><td>{euro(row.generated)}</td><td>{euro(row.deductible)}</td>
-            {adjusted && <td>{euro(row.adjustment)}</td>}<td>{euro(row.settled)}</td>
-            <td className={moneyTone(row.balance)}>{euro(row.balance)}</td><td>{euro(row.progressive)}</td>
-          </tr>)}</tbody>
-        </table>
-        <p className="muted report-vat-note">{t('theRunningBalanceExcludesVatCredits')}</p>
-      </div>}>
-        <div className="report-vat-periods-heading"><h3>{t('detailsBy')} {periodType === 'quarter' ? t('monthLower') : t('quarterLower')}</h3><p className="muted">{t('balanceBreakdownAndRunningBalanceFor')}</p></div>
-      </ExpandableChart>
+      <div className="report-vat-periods-heading"><h3>{t('detailsBy')} {periodType === 'quarter' ? t('monthLower') : t('quarterLower')}</h3><p className="muted">{t('balanceBreakdownAndRunningBalanceFor')}</p></div>
       <div className="report-vat-period-list" role="list">
         {rows.map(row => <article className="report-vat-period" role="listitem" key={row.key}>
           <header>
@@ -148,18 +132,5 @@ export default function PeriodVatOverview({months, periodType, includeCurrentMon
       </div>
       <p className="muted report-vat-note">{t('theRunningBalanceCoversOnlyTransactions')}</p>
     </>}
-    {reconciliations.length > 0 && <ExpandableChart hidden chart="vatReconciliation" showTitle presentation={<div className="report-table-scroll">
-      <table><thead><tr><th>{t('quarterLabel')}</th><th>{t('status')}</th><th>{t('beforeAdjustment')}</th><th>{t('adjustment')}</th><th>{t('residual')}</th></tr></thead>
-        <tbody>{reconciliations.map(q => {
-          const {active, drift, residual, adjustment, balance} = vatQuarterSummary(q);
-          const status = drift ? t('reviewRequired') : active ? t('reconciled') : q.entry ? t('cancelled') : '—';
-          return <tr key={q.quarter}>
-            <th>{t('quarterNumber', {v0: q.quarter})} {q.year}</th><td>{status}</td><td>{euro(residual / 100)}</td>
-            <td>{active ? euro(adjustment / 100) : '—'}</td>
-            <td className={moneyTone(balance)}>{euro(balance / 100)}</td>
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>}/>}
   </section>;
 }

@@ -1,3 +1,5 @@
+import {ReportYearLink} from '@/components/YearNavigation';
+import {reportMonthForYear} from '@/lib/accounting-year';
 import {getTranslations, getLocale} from 'next-intl/server';
 import {vatQuarters} from '@/lib/vat-reconciliation';
 import {allows} from '@/lib/access-profile';
@@ -92,19 +94,17 @@ export default async function MonthPage({params, searchParams}: { params: Promis
             getPeriodReport(reportPeriods, current.workspace.id, 'fiscal', current.company.id, current.company.timeZone, {year, month}),
             reconciliation,
         ]);
-        return <ReportChartViewer key={viewerPeriod} label={`${viewerPeriod} · ${t('vat')}`}>
-            <div className="grid month-report-page">
-                <nav className="actions-row">
-                    <Link href="/area">{t('personalArea')}</Link>
-                    <Link href={`/months/${year - 1}/1?mode=vat&period=year`}>‹ {year - 1}</Link>
-                    <ChartTitle presentation><strong>{t('vatReport')} {year}</strong></ChartTitle>
-                    {year < currentPeriod.year && <Link href={`/months/${year + 1}/1?mode=vat&period=year`}>{year + 1} ›</Link>}
-                </nav>
-                {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? t('exclude') : t('include')} {t('theCurrentMonth')}</Link>}
-                {reportPeriods.length ? <PeriodVatOverview restricted months={vat.monthlyBreakdown} quarters={quarters} periodType={periodType}/>
-                    : <p>{t('noCompletedMonthsInThisPeriod')}</p>}
-            </div>
-        </ReportChartViewer>;
+        return <div className="grid month-report-page">
+            <nav className="actions-row">
+                <Link href="/area">{t('personalArea')}</Link>
+                {year > 2000 && <ReportYearLink year={year - 1}>‹ {year - 1}</ReportYearLink>}
+                <strong>{t('vatReport')} {year}</strong>
+                {year < currentPeriod.year && <ReportYearLink year={year + 1}>{year + 1} ›</ReportYearLink>}
+            </nav>
+            {canIncludeCurrentMonth && <Link href={`/months/${year}/1?mode=vat&period=year&includeCurrentMonth=${includeCurrentMonth ? 0 : 1}`}>{includeCurrentMonth ? t('exclude') : t('include')} {t('theCurrentMonth')}</Link>}
+            {reportPeriods.length ? <PeriodVatOverview restricted months={vat.monthlyBreakdown} quarters={quarters} periodType={periodType}/>
+                : <p>{t('noCompletedMonthsInThisPeriod')}</p>}
+        </div>;
     }
     const lastReportPeriod = reportPeriods.at(-1);
     const currentYear = currentPeriod.year;
@@ -202,18 +202,14 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     );
     const lastAvailableYear = Math.max(year, currentYear);
     const yearOption = (navYear: number) => {
-        const navMonth = periodType === 'year'
-            ? 1
-            : periodType === 'quarter'
-                ? Math.min((quarter - 1) * 3 + 1, navYear === currentYear ? (Math.floor((currentMonth - 1) / 3) * 3 + 1) : 10)
-                : (navYear === currentYear ? Math.min(month, currentMonth) : month);
+        const navMonth = reportMonthForYear(navYear, currentPeriod, month, periodType);
         return {
             year: navYear,
             href: `/months/${navYear}/${navMonth}?mode=${view}${periodQuery}${includeCurrentMonthQuery}&returnTo=${encodeURIComponent(backHref)}`
         };
     };
     const yearNavOptions = Array.from({length: lastAvailableYear - firstAvailableYear + 1}, (_, index) => lastAvailableYear - index).map(yearOption);
-    const mobileYearNavOptions = dataYears.map(yearOption);
+    const mobileYearNavOptions = Array.from(new Set([currentYear, year, ...dataYears])).sort((a,b) => b-a).map(yearOption);
     const chartMonths = periodType === 'quarter'
         ? selectedPeriods.map(period => ({
             ...period,
@@ -300,7 +296,7 @@ export default async function MonthPage({params, searchParams}: { params: Promis
 
             <div className={`month-report-title${periodType === 'year' ? ' annual-report-title' : ''}`}>
                 <div>
-                    <ChartTitle presentation><p>{periodType === 'month' ? t('monthlyReport') : periodType === 'quarter' ? t('quarterlyReport') : t('annualReport')}</p></ChartTitle>
+                    <ChartTitle presentation={view !== 'vat'}><p>{periodType === 'month' ? t('monthlyReport') : periodType === 'quarter' ? t('quarterlyReport') : t('annualReport')}</p></ChartTitle>
                     <div className="info-title-row"><h2>{periodType === 'month' ? `${capitalize(monthName(month, locale))} ${year}` : periodType === 'quarter' ? t('quarterRange', {v0: quarter, v1: year, v2: capitalize(monthName(selectedPeriods[0].month, locale)), v3: capitalize(monthName(selectedPeriods[2].month, locale))}) : `${year}`}</h2>
                         <InfoHint compactOnly title={view === 'vat' ? t('vatReport') : mode === 'overall' ? t('overallReport') : t('taxReport')}>{reportDescription}</InfoHint>
                         {periodType === 'year' && canIncludeCurrentMonth ? <div className="annual-report-title-month-switch">
@@ -412,10 +408,10 @@ export default async function MonthPage({params, searchParams}: { params: Promis
     </div>;
 
     return <div className="grid">
-        <ReportChartViewer key={currentReportHref}
-            label={`${viewerPeriod} · ${view === 'vat' ? t('vat') : mode === 'fiscal' ? t('tax') : t('overall')}`}>
+        {view === 'vat' ? reportContent : <ReportChartViewer key={currentReportHref}
+            label={`${viewerPeriod} · ${mode === 'fiscal' ? t('tax') : t('overall')}`}>
             {reportContent}
-        </ReportChartViewer>
+        </ReportChartViewer>}
         {view !== 'vat' && reportPeriods.length > 0 ? <nav className="month-report-record-links" aria-label={t('transactions', {v0: periodTitle})}>
             <Link className="card month-report-record-link is-expense" href={`/expenses?${expenseListQuery}&mobileList=1`}>
                 <span>{t('expenses')} {periodTitle}</span><strong aria-hidden="true">→</strong>

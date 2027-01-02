@@ -157,7 +157,7 @@ test('errore audit annulla la transazione', async () => {
     assert.equal(h.updates.length, 0);
 });
 
-test('conversione in F24 e ritorno a spesa singola ripuliscono i campi specifici', async () => {
+test('conversione in imposte e contributi e ritorno a spesa singola ripuliscono i campi specifici', async () => {
     const h = setup({...expense(), expenseType: 'PAYROLL', payrollNetAmount: '100', employeeId: 7});
     const input = {...payrollInput, targetType: 'TAX_CONTRIBUTION', taxAuthorityId: '9', affectsFiscalProfit: 'true'};
     const preview = await h.send(input);

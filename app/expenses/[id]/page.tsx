@@ -325,7 +325,7 @@ export default async function ExpenseDetailPage({params, searchParams}: {
                             <p className="record-detail-kicker">
                                 <span>{tr('expense')}{expense.id}</span>
                                 <span
-                                    className={isVatSettlement ? 'badge vat-settlement-expense-badge' : isTaxContribution || isPayroll ? 'badge tone-neutral' : expense.isRecurring ? 'badge recurring-expense-badge' : 'badge single-expense-badge'}>{expense.isRecurring || expense.recurringExpenseId ? expenseTypeLabel(expense) : isVatSettlement ? tr('vatSettlement') : isTaxContribution ? tr('taxesExcludingVat') : isPayroll ? tr('salary') : expenseTypeLabel(expense)}</span>
+                                    className={isVatSettlement ? 'badge vat-settlement-expense-badge' : isTaxContribution || isPayroll ? 'badge tone-neutral' : expense.isRecurring ? 'badge recurring-expense-badge' : 'badge single-expense-badge'}>{expense.isRecurring || expense.recurringExpenseId ? expenseTypeLabel(expense) : isVatSettlement ? tr('vatSettlement') : isTaxContribution ? tr('taxesAndContributions') : isPayroll ? tr('salary') : expenseTypeLabel(expense)}</span>
                             </p>
                             <div className="expense-detail-title">
                                 <strong>{expense.description}</strong>

@@ -122,7 +122,7 @@ export default function RecurringExpensesList({
     };
     const expenseTypeLabels: Record<string, string> = {
         STANDARD: tr('oneOff'),
-        TAX_CONTRIBUTION: tr('taxes'),
+        TAX_CONTRIBUTION: tr('taxesAndContributions'),
         PAYROLL: tr('salary')
     };
     const months = ['', tr('january'), tr('february'), tr('march'), tr('april'), tr('may'), tr('june'), tr('july'), tr('august'), tr('september'), tr('october'), tr('november'), tr('december')];

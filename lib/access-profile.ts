@@ -34,6 +34,7 @@ export const grants = {
   authoritiesView: ['Visualizzazione enti fiscali', 'Consulta i dati del workspace.', '/settings/tax-authorities'],
   authoritiesCreate: ['Inserimento enti fiscali', 'Aggiungi nuove voci al workspace.', '/settings/tax-authorities'],
   authoritiesEdit: ['Modifica enti fiscali', 'Aggiorna i dati degli enti fiscali.', '/settings/tax-authorities'],
+  authoritiesDelete: ['Rimozione enti fiscali', 'Rimuovi gli enti personalizzati non utilizzati.', '/settings/tax-authorities'],
   authoritiesArchive: ['Archiviazione e ripristino enti fiscali', 'Disattiva o riattiva gli enti senza eliminarli.', '/settings/tax-authorities'],
 } as const;
 export type Grant = keyof typeof grants;
@@ -74,6 +75,7 @@ export const requiresView: Partial<Record<Grant,Grant>> = {
   registerSettings:'paymentsView',
   authoritiesCreate:'authoritiesView',
   authoritiesEdit:'authoritiesView',
+  authoritiesDelete:'authoritiesView',
   authoritiesArchive:'authoritiesView'
 };
 export function effectiveGrants(stored:readonly string[]):Grant[] {
@@ -110,7 +112,8 @@ export function settingsRights(member:AccessMember, section:'categories'|'channe
   return {
     create:can(`${section}Create`),
     edit:can(`${section}Edit`),
-    remove:can(section==='authorities'?'authoritiesArchive':`${section}Delete`)
+    remove:can(`${section}Delete`),
+    archive:section==='authorities' && can('authoritiesArchive')
   };
 }
 export type SettingsRights = ReturnType<typeof settingsRights>;

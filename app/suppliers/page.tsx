@@ -1,3 +1,4 @@
+import {partySummaries} from '@/lib/party-summary';
 import {getTranslations, getLocale} from 'next-intl/server';
 import {useTranslations} from 'next-intl';
 import {matchesPartySearch} from '@/lib/entity-list-search';
@@ -16,7 +17,7 @@ import {requireWorkspace} from '@/lib/auth';
 import {stripFlashRecord, stripFlashSearchParams} from '@/lib/flash';
 import {compareDate, compareNumber, compareText} from '@/lib/mobile-sort';
 import LiveSearch from '@/components/LiveSearch';
-import {yearMonthInTimeZone} from '@/lib/company-time';
+import {accountingYear} from '@/lib/accounting-year';
 
 function inputDefault(searchParams: Record<string, string | string[] | undefined>, key: string) {
     const value = searchParams[key];
@@ -68,7 +69,7 @@ export default async function SuppliersPage({searchParams}: {
     const current = await requireWorkspace('/suppliers');
     const rawFilters = (await searchParams) ?? {};
     const filters = stripFlashRecord(rawFilters);
-    const currentYear = yearMonthInTimeZone(current.company.timeZone).year;
+    const selectedYear = accountingYear(current);
     const currentQuery = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
         if (Array.isArray(value)) value.forEach(item => item && currentQuery.append(key, item));
@@ -79,7 +80,8 @@ export default async function SuppliersPage({searchParams}: {
     const supplierListHref = `/suppliers${currentQueryString ? `?${currentQueryString}` : ''}`;
     const returnTo = encodeURIComponent(supplierListHref);
 
-    const [suppliers, categories] = await Promise.all([
+    const [summaries, suppliers, categories] = await Promise.all([
+        partySummaries('supplier', current.workspace.id, current.company.id, selectedYear),
         prisma.supplier.findMany({
             where: {
                 workspaceId: current.workspace.id,
@@ -91,7 +93,6 @@ export default async function SuppliersPage({searchParams}: {
                 } : {})
             },
             orderBy: {businessName: 'asc'},
-            include: {expenses: {where: {companyId: current.company.id}, include: {payments: true}}}
         }),
         prisma.expenseCategory.findMany({
             where: {workspaceId: current.workspace.id},
@@ -101,21 +102,13 @@ export default async function SuppliersPage({searchParams}: {
     const categoryOptions = categories.map(category => ({id: category.id, name: category.name, icon: category.icon}));
 
     const supplierRows = suppliers.map(supplier => {
-        const openExpenses = supplier.expenses.map(expense => {
-            const amount = Number(expense.amount.toString());
-            const paid = expense.payments.reduce((sum, payment) => sum + Number(payment.amount.toString()), 0);
-            return Math.max(0, amount - paid);
-        }).filter(residual => residual > 0);
-        const annualExpenses = supplier.expenses.filter(expense => expense.year === currentYear);
-        const annualOrdersCount = annualExpenses.length;
-        const annualPurchasedAmount = annualExpenses.reduce((sum, expense) => sum + Number(expense.amount.toString()), 0);
-        const amountToPay = openExpenses.reduce((sum, residual) => sum + residual, 0);
+        const summary = summaries.get(supplier.id);
         return {
             supplier,
-            openExpensesCount: openExpenses.length,
-            amountToPay,
-            annualOrdersCount,
-            annualPurchasedAmount
+            openExpensesCount: summary?.openCount ?? 0,
+            amountToPay: summary?.openAmount ?? 0,
+            annualOrdersCount: summary?.annualCount ?? 0,
+            annualPurchasedAmount: summary?.annualAmount ?? 0
         };
     });
 
@@ -336,12 +329,12 @@ export default async function SuppliersPage({searchParams}: {
                                 </div>
                                 <div className="mobile-record-meta">
                                     <span className="party-mobile-row"><strong
-                                        className="badge color-badge tone-insurance">{euro(annualPurchasedAmount, locale)}</strong> {tr('spent')} {currentYear}</span>
+                                        className="badge color-badge tone-insurance">{euro(annualPurchasedAmount, locale)}</strong> {tr('spent')} {selectedYear}</span>
                                     <div className="party-mobile-row-right">
                                         <span
-                                            className="badge badge-color">{annualOrdersCount} {tr('orders2', {count: annualOrdersCount})} {currentYear}</span>
+                                            className="badge badge-color">{annualOrdersCount} {tr('orders2', {count: annualOrdersCount})} {selectedYear}</span>
                                     </div>
-                                    {/*<span>{euro(annualPurchasedAmount)} acquistati {currentYear}</span>*/}
+                                    {/*<span>{euro(annualPurchasedAmount)} acquistati {selectedYear}</span>*/}
                                     {/*{supplier.email ? <span>{supplier.email}</span> : null}*/}
                                     {/*{supplier.pec ? <span>PEC</span> : null}*/}
                                 </div>
@@ -368,9 +361,9 @@ export default async function SuppliersPage({searchParams}: {
                         <th className="text-right supplier-amount-header" data-sort-key="open-amount"
                             data-sort-type="number">{tr('amount')} <br/>{tr('outstanding4')}
                         </th>
-                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">{tr('orders')} <br/>{tr('year2')}
+                        <th className="text-center" data-sort-key="annual-count" data-sort-type="number">{tr('orders')} <br/>{selectedYear}
                         </th>
-                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">{tr('purchases')} <br/>{tr('year2')}
+                        <th className="text-right" data-sort-key="annual-amount" data-sort-type="number">{tr('purchases')} <br/>{selectedYear}
                         </th>
                     </tr>
                     </thead>

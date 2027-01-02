@@ -1,3 +1,6 @@
+import {euro} from '@/lib/money';
+import {partySummaries} from '@/lib/party-summary';
+import {accountingYear} from '@/lib/accounting-year';
 import {getTranslations, getLocale} from 'next-intl/server';
 import InfoHint from '@/components/InfoHint';
 import {employeeSearchWhere} from '@/lib/entity-list-search';
@@ -48,10 +51,14 @@ export default async function EmployeesPage({searchParams}: {
     const terminatedFrom = text(filters.terminatedFrom);
     const terminatedTo = text(filters.terminatedTo);
     const sort = text(filters.mobileSort) || 'name_asc';
-    const employees = await prisma.employee.findMany({
-        where: employeeSearchWhere(filters, current.workspace.id, current.company.id),
-        orderBy: [{lastName: 'asc'}, {firstName: 'asc'}]
-    });
+    const year = accountingYear(current);
+    const [employees, summaries] = await Promise.all([
+        prisma.employee.findMany({
+            where: employeeSearchWhere(filters, current.workspace.id, current.company.id),
+            orderBy: [{lastName: 'asc'}, {firstName: 'asc'}]
+        }),
+        partySummaries('employee', current.workspace.id, current.company.id, year)
+    ]);
     employees.sort((a, b) => {
         if (sort === 'name_desc') return `${b.lastName} ${b.firstName}`.localeCompare(`${a.lastName} ${a.firstName}`, 'it');
         if (sort === 'hired_desc') return (b.hiredAt?.getTime() ?? 0) - (a.hiredAt?.getTime() ?? 0);
@@ -175,6 +182,9 @@ export default async function EmployeesPage({searchParams}: {
                         <th>{tr('hireDate')}</th>
                         <th>{tr('endDate2')}</th>
                         <th>{tr('status')}</th>
+                        <th className="text-right">{tr('annualPay')} {year}</th>
+                        <th className="text-right">{tr('payDisbursed')} {year}</th>
+                        <th className="text-right">{tr('outstandingPay')}</th>
                     </tr>
                     </thead>
                     <tbody>{employees.map(employee => <tr key={employee.id}
@@ -194,6 +204,9 @@ export default async function EmployeesPage({searchParams}: {
                         <td><span
                             className={employee.status === 'ACTIVE' ? 'badge tone-ok' : 'badge tone-neutral'}>{employee.status === 'ACTIVE' ? tr('active3') : tr('inactive')}</span>
                         </td>
+                        <td className="text-right">{euro(summaries.get(employee.id)?.annualAmount ?? 0, locale)}</td>
+                        <td className="text-right">{euro(summaries.get(employee.id)?.paid ?? 0, locale)}</td>
+                        <td className="text-right">{euro(summaries.get(employee.id)?.openAmount ?? 0, locale)}</td>
                     </tr>)}</tbody>
                 </table>
             </div>
@@ -218,7 +231,11 @@ export default async function EmployeesPage({searchParams}: {
                             <span><span className="employee-mobile-field-label">{tr('taxId2')}</span> {employee.taxCode || '—'}</span>
                         </div>
                         <div className="mobile-record-meta employee-mobile-details">
-                            <span><span className="employee-mobile-field-label">{tr('hireDate2')}</span> {date(employee.hiredAt)}</span></div>
+                            <span><span className="employee-mobile-field-label">{tr('hireDate2')}</span> {date(employee.hiredAt)}</span>
+                            <span>{tr('annualPay')} {year} <strong>{euro(summaries.get(employee.id)?.annualAmount ?? 0, locale)}</strong></span>
+                            <span>{tr('payDisbursed')} {year} <strong>{euro(summaries.get(employee.id)?.paid ?? 0, locale)}</strong></span>
+                            <span>{tr('outstandingPay')} <strong>{euro(summaries.get(employee.id)?.openAmount ?? 0, locale)}</strong></span>
+                        </div>
                     </div>
                 </Link></article>)}</div>
             {!employees.length ? <p className="muted empty-state">{tr('noEmployeeFound')}</p> : null}

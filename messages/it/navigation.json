@@ -1,4 +1,5 @@
 {
+  "yearSaveError": "Impossibile salvare l’anno. Riprova.",
   "dashboard": "Dashboard",
   "home": "Home",
   "expenses": "Spese",
@@ -92,7 +93,7 @@
   "expenseCategoriesHelp": "Gestisci categorie, acronimi e icone delle spese.",
   "channelsHelp": "Gestisci i canali e il loro ordine nelle selezioni.",
   "methodsAndBanksHelp": "Gestisci banche, metodi di pagamento e instradamenti.",
-  "taxHelp": "Gestisci i beneficiari fiscali e previdenziali disponibili nelle spese di tipo Imposte.",
+  "taxHelp": "Gestisci i beneficiari fiscali e previdenziali disponibili nelle spese di tipo Imposte e contributi.",
   "permissionsSummary": "Crea profili, abilita le funzioni e assegna le società.",
   "auditSummary": "Consulta le operazioni effettuate dagli utenti.",
   "companiesSummary": "Crea e gestisci le società contabili del workspace.",

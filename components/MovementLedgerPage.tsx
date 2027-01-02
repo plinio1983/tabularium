@@ -1,3 +1,4 @@
+import {accountingYear} from '@/lib/accounting-year';
 import {getTranslations, getLocale} from 'next-intl/server';
 import {useTranslations, useLocale} from 'next-intl';
 import BackTrigger from '@/components/BackTrigger';
@@ -76,7 +77,8 @@ export default async function MovementLedgerPage({kind, searchParams}: {
     const title = isPayment ? tr('payments') : tr('incomingPayments');
     const current = await requireWorkspace(path);
     const params = await searchParams ?? {};
-    const filters = ledgerFilters(params, dateInputInTimeZone(current.company.timeZone));
+    const year = String(accountingYear(current));
+    const filters = ledgerFilters({...params, dateYear: params.dateYear || year}, dateInputInTimeZone(current.company.timeZone));
     const {
         summary,
         total,
@@ -155,7 +157,7 @@ export default async function MovementLedgerPage({kind, searchParams}: {
                 </Link></div>
             </div>
             <section className="card ledger-overview">
-                <MovementLedgerFilters path={path} quick={filters.period.quick} year={String(filters.period.year)}
+                <MovementLedgerFilters path={path} quick={filters.period.quick} year={filters.dateMode === 'all' || ['custom','last_30_days','last_90_days'].includes(filters.period.quick) ? year : String(filters.period.year)}
                                        from={filters.period.from} to={filters.period.to}
                                        methods={namedOptions('method')} banks={namedOptions('bank')} types={types}
                                        channels={channels}/>

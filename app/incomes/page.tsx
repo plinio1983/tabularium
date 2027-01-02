@@ -1,3 +1,4 @@
+import {accountingYear} from '@/lib/accounting-year';
 import {getTranslations, getLocale} from 'next-intl/server';
 import {useTranslations, useLocale} from 'next-intl';
 import RecordFiltersReset from '@/components/RecordFiltersReset';
@@ -308,6 +309,9 @@ export default async function IncomesPage({searchParams}: {
     const companyNow = civilDateInTimeZone(current.company.timeZone);
     const rawFilters = (await searchParams) ?? {};
     const filters = stripFlashRecord(rawFilters);
+    const selectedYear = String(accountingYear(current));
+    if (filters.dateQuick && !filters.dateYear) filters.dateYear = selectedYear;
+    if (filters.billingPeriodQuick && !filters.billingPeriodYear) filters.billingPeriodYear = selectedYear;
 
     const currentQuery = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
@@ -620,10 +624,10 @@ export default async function IncomesPage({searchParams}: {
             <IncomeTrendSelectors
                 years={quickPeriodYears(incomes, companyNow.getFullYear(), item => useFiscalPeriodFilter ? item.billingYear : item.orderDate?.getUTCFullYear())}
                 dateQuick={dateQuickSelectorValue}
-                dateYear={dateYearFilter}
+                dateYear={dateYearFilter || selectedYear}
                 useFiscalPeriodFilter={useFiscalPeriodFilter}
                 billingPeriodQuick={quickBillingPeriodFilter}
-                billingPeriodYear={inputDefault(filters, 'billingPeriodYear')}
+                billingPeriodYear={inputDefault(filters, 'billingPeriodYear') || selectedYear}
             />
 
             <section className="record-top-summary" aria-labelledby="income-top-summary-title">

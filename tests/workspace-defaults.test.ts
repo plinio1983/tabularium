@@ -6,8 +6,15 @@ import {
   defaultIncomeCategories,
   defaultIncomeSalesChannels,
   defaultPaymentMethods,
+  normalizeTaxAuthorityName,
   orderPaymentMethods
 } from '../lib/workspace-defaults';
+
+test('gli enti predefiniti mantengono lo stesso nome anche con maiuscole e spazi diversi', () => {
+  assert.equal(normalizeTaxAuthorityName('Camera di commercio'), 'Camera di Commercio');
+  assert.equal(normalizeTaxAuthorityName(' CAMERA  DI COMMERCIO '), 'Camera di Commercio');
+  assert.equal(normalizeTaxAuthorityName('Camera di commercio di Roma'), 'Camera di commercio di Roma');
+});
 
 test('the new workspace catalog contains the requested values', () => {
   assert.deepEqual(defaultCategories.map(([, name]) => name), [

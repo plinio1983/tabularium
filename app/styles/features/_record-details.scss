@@ -2976,7 +2976,7 @@ body.invoice-attachments-modal-open {
 }
 
 .record-detail-status-strip.employee-compensation-summary {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .detail-actions-menu {
@@ -3708,6 +3708,7 @@ body.invoice-attachments-modal-open {
 
   .employee-detail-page .record-detail-status-strip.employee-compensation-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    > :first-child { grid-column: 1 / -1; }
     align-items: flex-end;
 
     > :is(div, a):last-child {
@@ -3843,23 +3844,24 @@ body.invoice-attachments-modal-open {
 }
 
 @media (max-width: 760px) {
-  .employee-detail-page .record-detail-responsive-actions .detail-actions-bar.detail-actions-external-controls {
-    flex-wrap: nowrap;
-    gap: 8px;
-
-    > .detail-actions-controls {
-      display: flex;
-      flex: 0 0 auto;
-      align-items: center;
+  .employee-detail-page .record-detail-responsive-actions {
+    .detail-actions-bar.detail-actions-external-controls > .detail-actions-controls {
+      display: block;
+      flex: 0 1 176px;
+      min-width: 0;
     }
-  }
 
-  .employee-detail-page .trend-mode-toggle.employee-state-switch {
-    width: 160px;
-    min-width: 160px;
+    .trend-mode-toggle.employee-state-switch {
+      width: 100%;
+      min-width: 0;
+      > .trend-mode-button { font-size: 13px; }
+    }
 
-    > .trend-mode-button {
-      font-size: 14px;
+    @media (max-width: 374px) {
+      &, .detail-actions-bar { gap: 3px; }
+      .quick-year-menu { width: 68px; }
+      .option-picker-trigger { padding-inline: 4px; gap: 2px; font-size: 15px; }
+      .trend-mode-toggle.employee-state-switch > .trend-mode-button { font-size: 11px; }
     }
   }
 }

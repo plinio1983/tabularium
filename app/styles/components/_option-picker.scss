@@ -101,3 +101,23 @@
     }
   }
 }
+
+@media (max-width: 760px) {
+  .nav:not(.supplier-page-header, .employee-page-header, .client-page-header) .site-header-actions > .accounting-year-picker {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  .party-detail-document .accounting-year-picker { display: none; }
+}
+
+.accounting-year-picker {
+  flex: none;
+  .quick-year-menu { width: 96px; }
+  &[aria-busy=true] { opacity: .65; pointer-events: none; }
+  @media (max-width: 900px) {
+    .quick-year-menu { width: 82px; }
+    .option-picker-trigger { padding-inline: 8px; gap: 4px; }
+    .detail-actions-menu-panel .btn { padding-inline: 4px; }
+  }
+}

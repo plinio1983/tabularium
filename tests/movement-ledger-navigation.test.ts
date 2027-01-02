@@ -25,6 +25,7 @@ async function render(kind: ledger.LedgerKind, page: number, role = 'ACCOUNTANT'
     if (name === '@/lib/movement-ledger') return ledger;
     if (name === '@/lib/linked-record-list') return linkedRecords;
     if (name === '@/lib/live-search') return liveSearch;
+    if (name === '@/lib/accounting-year') return {accountingYear: () => 2026};
     if (name === '@/lib/company-time') return {dateInputInTimeZone: () => '2026-09-29'};
     if (name === '@/lib/date-format') return {formatCompactDate: (value: string) => value};
     if (name === '@/lib/money') return {euro: String};

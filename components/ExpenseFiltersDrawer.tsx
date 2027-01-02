@@ -271,7 +271,7 @@ export default function ExpenseFiltersDrawer({
           <option value="single">{tr('oneOff')}</option>
           <option value="recurring">{tr('recurring')}</option>
           <option value="vat_settlement">{tr('vatSettlement')}</option>
-          <option value="tax_contribution">{tr('taxesExcludingVat')}</option>
+          <option value="tax_contribution">{tr('taxesAndContributions')}</option>
           <option value="payroll">{tr('salary')}</option>
           <option value="counter">{tr('counter')}</option>
         </select></FilterField>

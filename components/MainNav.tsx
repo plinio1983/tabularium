@@ -1,5 +1,7 @@
 'use client';
 
+import {useAccountingYear} from './AccountingYear';
+import {applyPickerYear, reportHref} from '@/lib/accounting-year';
 import {useTranslations} from 'next-intl';
 
 import Link from 'next/link';
@@ -8,7 +10,6 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import MonthlyReportIcon from '@/components/MonthlyReportIcon';
 import CashRegisterIcon from '@/components/CashRegisterIcon';
 import {useCompanyTimeZone} from '@/components/CompanyTimeZoneProvider';
-import {lastCompletedMonthInTimeZone} from '@/lib/company-time';
 import {hasLinkedListContext} from '@/lib/live-search';
 import {isDocumentNavigationActive} from '@/lib/navigation';
 
@@ -60,8 +61,8 @@ function MainNavContent() {
   const searchParams = useSearchParams();
   const [savedFilters, setSavedFilters] = useState<Record<string, string>>({});
   const timeZone = useCompanyTimeZone();
-  const reportPeriod = lastCompletedMonthInTimeZone(timeZone);
-  const currentMonthHref = `/months/${reportPeriod.year}/${reportPeriod.month}?mode=overall&returnTo=${encodeURIComponent('/')}`;
+  const {state} = useAccountingYear();
+  const currentMonthHref = reportHref(state, timeZone);
   const navigationLinks = [
       { href: '/', label: t('dashboard'), shortLabel: t('home'), icon: '⌂', match: (pathname: string) => pathname === '/' },
       { href: '/expenses', label: t('expenses'), shortLabel: t('expenses'), icon: '−', match: (pathname: string) => isDocumentNavigationActive(pathname, '/expenses') },
@@ -108,7 +109,9 @@ function MainNavContent() {
     }
     if (!persistedFilterKeys[baseHref]) return baseHref;
     if (pathname === baseHref) return baseHref;
-    return `${baseHref}${savedFilters[baseHref] ?? ''}`;
+    const params = new URLSearchParams(savedFilters[baseHref]);
+    if (state) applyPickerYear(params, state.year);
+    return params.size ? `${baseHref}?${params}` : baseHref;
   }
 
   return (
